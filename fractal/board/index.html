@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fractal daily board</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Today's Fractal daily: who held all five stages, how fast, and where you landed.">
+<link rel="canonical" href="https://vanity102-crypto.github.io/first-normal/fractal/board/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Fractal daily board">
+<meta property="og:description" content="Today's Fractal daily: who held all five stages, how fast, and where you landed.">
+<meta property="og:url" content="https://vanity102-crypto.github.io/first-normal/fractal/board/">
+<meta property="og:image" content="https://vanity102-crypto.github.io/first-normal/fractal/shots/share.png">
+<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#1a1712">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="../site.css">
+</head>
+<body>
+<nav class="top in" aria-label="Main"><a class="word" href="../">Fractal</a><a href="../board/" aria-current="page">Board</a><a href="../app/">App</a><a class="fb" href="../play/">Play</a></nav>
+<main class="in board">
+<section><h1>Daily board</h1>
+  <div class="pick"><div class="tabs" role="tablist" aria-label="Board"><button role="tab" id="tD" aria-selected="true">Daily</button><button role="tab" id="tH" aria-selected="false">Hardcore</button></div>
+  <div class="day"><button type="button" id="prev" aria-label="Day before"><svg viewBox="0 0 14 16"><path d="M12 1V15L1 8Z"/></svg></button><span id="day"></span><button type="button" id="next" aria-label="Day after"><svg viewBox="0 0 14 16"><path d="M2 1V15L13 8Z"/></svg></button></div></div>
+  <div id="sum" class="sum" hidden></div><p id="msg" role="status"></p>
+  <table class="ranks" id="tab" hidden><thead><tr><th>Place</th><th>Player</th><th class="hs">Stages</th><th class="hs r">Fell</th><th class="r">Time</th></tr></thead><tbody></tbody></table>
+  <div class="mine" id="mine" hidden><h2>On this device</h2><table class="ranks"><tbody></tbody></table></div>
+  <div class="go" style="margin-top:28px"><a class="fb" href="../play/#daily">Play today's daily</a></div></section>
+<aside class="acct" id="acct" hidden></aside></main>
+<footer class="foot"><div class="in"><p>Fractal is a <a href="../../">first normal</a> game.</p><a href="../play/">Play</a><a href="../board/">Board</a><a href="../app/">App</a><a href="../privacy/">Privacy</a></div></footer>
+<script src="../config.js"></script><script src="../play/net.js"></script><script src="board.js"></script>
+</body></html>

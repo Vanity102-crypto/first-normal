@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en" data-site="1">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Play Fractal</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://*.supabase.co; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta name="description" content="Paint out from your capital, hold every town, and don't stretch your supply so far that the realm fractures.">
+<link rel="icon" href="../icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../icons/icon-180.png">
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#1a1712">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta property="og:title" content="Fractal">
+<meta property="og:description" content="Hold every town. Don't overstretch. Five new maps every day, the same for everyone.">
+<meta property="og:image" content="https://vanity102-crypto.github.io/first-normal/fractal/shots/share.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="../fonts/fonts.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body class="menued">
+<header>
+  <div><p id="brand">Fractal</p><p id="sub">&nbsp;</p></div>
+  <div class="tb">
+    <button type="button" id="reset" class="sec" title="Give up your land and start over from the capital">Reset</button>
+    <button type="button" id="sound" class="sec ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9H8L13 5V19L8 15H4Z"/><path class="on" d="M16.5 9 19 12 16.5 15"/><path class="off" d="M16 9 21 15M21 9 16 15"/></svg></button>
+    <button type="button" id="menuBtn" class="fb">Menu</button>
+  </div>
+</header>
+<main>
+  <div id="hud"><b id="clock">0:00.0</b><b id="supTxt">Supply</b><div class="bar"><i id="supBar"></i></div><span id="supMsg"></span><div id="strain" title="Strain. It fills while you're overstretched, and when it's full the realm breaks."><i id="strainBar"></i></div></div>
+  <div id="wrap"><svg id="map" viewBox="0 0 1000 760" tabindex="0" role="application" aria-label="Map. Arrow keys move, Enter claims a tile." aria-describedby="info"></svg>
+    <div id="count" hidden></div>
+    <div id="clear" hidden><div class="end">
+      <p id="clearT"></p><p id="clearTime"></p><ol id="splits"></ol><p id="clearP"></p><div id="rank" hidden></div>
+      <div class="cbtns"><button type="button" id="nextBtn" class="fb"></button><button type="button" id="share" class="sec">Share</button><button type="button" id="retry" class="sec">Retry</button></div>
+    </div></div>
+  </div>
+</main>
+<p id="info" aria-live="polite">&nbsp;</p>
+
+<div id="menu"><div class="card">
+  <h1 id="title"><span class="a">Fractal</span><span class="b" aria-hidden="true">Fractal</span></h1>
+  <p id="tag">Paint out from your capital and hold every town. Stretch too far and the realm fractures.</p>
+  <div class="mbtns">
+    <button type="button" id="cont" class="fb big" hidden>Continue</button>
+    <button type="button" id="daily" class="fb big day"><span>Daily</span><small id="dailyS"></small></button>
+    <button type="button" id="new" class="fb big dark"><span>New run</span><small>10 stages, each one harder</small></button>
+  </div>
+  <div class="mods" role="group" aria-label="Modifiers"><button type="button" id="hard" aria-pressed="false">Hardcore</button><button type="button" id="shift" aria-pressed="false">Shifting land</button></div>
+  <p id="modS"></p>
+  <details id="how"><summary>How to play</summary><ul>
+    <li><svg viewBox="0 0 42 28"><path d="M4 24 21 4 38 24Z" fill="#c6ff3d" fill-opacity=".3" stroke="#c6ff3d" stroke-width="2"/></svg><span>Tap or drag across tiles next to your land to claim them.</span></li>
+    <li><svg viewBox="0 0 42 28"><g fill="#fff6e2"><path d="M3 19 9 9 15 19Z"/><path d="M15 19 21 9 27 19Z"/><path d="M27 19 33 9 39 19Z"/></g></svg><span>Small triangles are what a tile costs to hold. Hatched ground can't be crossed.</span></li>
+    <li><svg viewBox="0 0 42 28"><path d="M10 22 21 3 32 22Z" fill="#14110d" stroke="#fff6e2" stroke-width="2.4" stroke-linejoin="round"/><path d="M16.5 19 21 11 25.5 19Z" fill="#fff6e2"/></svg><span>Towns give you more supply. Hold all of them at once to clear the stage.</span></li>
+    <li><svg viewBox="0 0 42 28"><path d="M4 24 21 4 38 24Z" fill="#e3201b" fill-opacity=".55"/><path d="M12 24 21 14 30 24" fill="none" stroke="#1a1712" stroke-width="2"/></svg><span>Go over your supply and your far edge turns red, then falls. Stay over too long and you break.</span></li>
+    <li><svg viewBox="0 0 42 28"><path d="M10 5 32 5 21 24Z" fill="#e3201b"/><path d="M17 8 25 8 21 15Z" fill="#0f0d0a"/></svg><span>A raider sets out as soon as the map shows. A town it takes first has to be taken last, and a faster raider follows. Lose two towns and you're overrun.</span></li>
+  </ul></details>
+  <details id="opts"><summary>Your realm and options</summary>
+    <p class="lab" id="lc">Color</p><div id="colors" class="picks" role="radiogroup" aria-labelledby="lc"></div>
+    <p class="lab" id="lm">Capital</p><div id="marks" class="picks" role="radiogroup" aria-labelledby="lm"></div>
+    <form id="f"><label class="lab" for="seed">Play a seed</label><div class="row"><input id="seed" inputmode="numeric" autocomplete="off" spellcheck="false" placeholder="Numbers"><button type="submit" class="sec">Play</button><button type="button" id="copy" class="sec">Copy</button></div></form>
+    <div class="row"><select id="biome" aria-label="Biome"></select><button type="button" id="fs" class="sec">Full screen</button></div>
+  </details>
+  <nav class="mlinks"><button type="button" id="acct" class="lk" hidden></button><a href="../board/">Daily board</a><a href="../app/">Get the app</a><a href="../">About</a></nav>
+</div></div>
+<dialog id="acctBox" aria-label="Your player"><button type="button" id="acctX" class="sec ic" aria-label="Close"><svg viewBox="0 0 24 24"><path d="M6 6 18 18M18 6 6 18"/></svg></button><div></div></dialog>
+
+<script src="../config.js"></script>
+<script src="net.js"></script>
+<script src="engine.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
