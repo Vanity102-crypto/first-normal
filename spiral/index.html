@@ -17,7 +17,7 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-we
 .w{max-width:1120px;margin:auto;padding-inline:max(20px,5vw)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:3px}
 </style>
-</head>
+<style>.edge{display:block;width:100%;height:clamp(84px,11vw,150px);margin-block:-1px}.fnbar{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;padding-block:14px}.fnbar a{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px;min-height:44px}.fnbar a:hover{text-decoration:underline}.fnbar a:first-child{margin-right:auto}</style><style>button:focus-visible{outline:3px solid var(--acc)!important}@media(max-width:699px){.hero .dial{width:min(100%,300px)}}</style></head>
 <body>
 <style>
 .hero{display:grid;gap:28px;align-items:center;padding-block:clamp(24px,5vh,64px)}
@@ -31,7 +31,7 @@ h1{font-size:clamp(44px,8vw,52px);line-height:1;letter-spacing:-.03em;font-weigh
 #msg{margin-top:12px;min-height:3em;max-width:38ch}
 @media(min-width:700px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:min(100vh,760px)}.dial{order:2}}
 </style>
-<main>
+<nav class="fnbar w" aria-label="Site"><a href="../games/" data-go="house" data-c="#1b1a17"><img src="../games/icon.png" width="30" height="30" alt="">first normal games</a><button type="button" id="any" style="all:unset;cursor:pointer;min-height:44px;display:flex;align-items:center">Pick me another</button></nav><main>
 <section class="w hero">
 <div class="dial" id="dial" aria-hidden="true"></div>
 <div>
@@ -48,14 +48,14 @@ h1{font-size:clamp(44px,8vw,52px);line-height:1;letter-spacing:-.03em;font-weigh
 .how svg{width:min(100%,220px);margin-bottom:12px}.mp{fill:#3d2a1c}.md{fill:#ecdcc0}.hot{fill:#e2804f}
 h3{font-size:21px;line-height:1.2}
 </style>
-<section class="how"><div class="w">
+<canvas class="edge" data-e="spiral" data-a="@" data-b="#2a1a0f" ></canvas><section class="how"><div class="w">
 <h2>No buttons, three gestures</h2>
 <ul>
 <li><svg viewBox="-51 -51 102 102" aria-hidden="true"><circle r="50" class="mp"/><circle cx="0.0" cy="-3.2" r="1.9" class="md"/><circle cx="0.0" cy="-6.5" r="1.9" class="md"/><circle cx="0.0" cy="-9.7" r="1.9" class="md"/><circle cx="0.0" cy="-12.9" r="1.9" class="md"/><circle cx="0.0" cy="-16.1" r="1.9" class="md"/><circle cx="0.0" cy="-19.4" r="1.9" class="md"/><circle cx="0.0" cy="-22.6" r="1.9" class="md"/><circle cx="0.0" cy="-25.8" r="1.9" class="md"/><circle cx="0.0" cy="-29.0" r="1.9" class="md"/><circle cx="0.0" cy="-32.3" r="1.9" class="md"/><circle cx="0.0" cy="-35.5" r="1.9" class="md"/><circle cx="0.0" cy="-38.7" r="1.9" class="hot"/><circle cx="0.0" cy="-41.9" r="1.9" class="hot"/><circle cx="0.0" cy="-45.2" r="1.9" class="hot"/><circle cx="0.0" cy="-48.4" r="1.9" class="hot"/></svg><h3>Tap the time</h3><p>Pick 5, 15, 25, 45 or 60 minutes before you start.</p></li>
 <li><svg viewBox="-51 -51 102 102" aria-hidden="true"><circle r="50" class="mp"/><circle cx="1.5" cy="-2.9" r="1.9" class="md"/><circle cx="5.3" cy="-3.7" r="1.9" class="md"/><circle cx="9.6" cy="-1.2" r="1.9" class="md"/><circle cx="12.1" cy="4.5" r="1.9" class="md"/><circle cx="10.8" cy="12.0" r="1.9" class="md"/><circle cx="4.8" cy="18.7" r="1.9" class="md"/><circle cx="-5.2" cy="22.0" r="1.9" class="md"/><circle cx="-16.9" cy="19.5" r="1.9" class="md"/><circle cx="-27.0" cy="10.7" r="1.9" class="md"/><circle cx="-32.1" cy="-3.4" r="1.9" class="md"/><circle cx="-29.6" cy="-19.6" r="1.9" class="md"/><circle cx="-18.6" cy="-33.9" r="1.9" class="hot"/><circle cx="-0.9" cy="-41.9" r="1.9" class="hot"/><circle cx="20.1" cy="-40.5" r="1.9" class="hot"/><circle cx="39.1" cy="-28.4" r="1.9" class="hot"/></svg><h3>Tap anywhere</h3><p>Start, pause, and pick up where you left off.</p></li>
 <li><svg viewBox="-51 -51 102 102" aria-hidden="true"><circle r="50" class="mp"/><circle cx="2.8" cy="1.6" r="1.9" class="md"/><circle cx="-5.6" cy="3.2" r="1.9" class="md"/><circle cx="-0.0" cy="-9.7" r="1.9" class="md"/><circle cx="11.2" cy="6.5" r="1.9" class="md"/><circle cx="-14.0" cy="8.1" r="1.9" class="md"/><circle cx="-0.0" cy="-19.4" r="1.9" class="md"/><circle cx="19.6" cy="11.3" r="1.9" class="md"/><circle cx="-22.3" cy="12.9" r="1.9" class="md"/><circle cx="-0.0" cy="-29.0" r="1.9" class="md"/><circle cx="27.9" cy="16.1" r="1.9" class="md"/><circle cx="-30.7" cy="17.7" r="1.9" class="md"/><circle cx="-0.0" cy="-38.7" r="1.9" class="hot"/><circle cx="36.3" cy="21.0" r="1.9" class="hot"/><circle cx="-39.1" cy="22.6" r="1.9" class="hot"/><circle cx="-0.0" cy="-48.4" r="1.9" class="hot"/></svg><h3>Hold</h3><p>Reset to the full time.</p></li>
 </ul>
-</div></section>
+</div></section><canvas class="edge" data-e="spiral" data-a="#2a1a0f" data-b="@" ></canvas>
 <style>
 .in{display:grid;gap:40px;padding-block:clamp(40px,7vw,80px)}
 ol{padding-left:1.3em;margin-top:20px;display:grid;gap:14px}ol::marker,li::marker{font-weight:800}
@@ -74,7 +74,7 @@ ol{padding-left:1.3em;margin-top:20px;display:grid;gap:14px}ol::marker,li::marke
 <p>Spiral collects nothing. It has no account, no ads and no tracking, and it can't go online because it never asks for internet access. Your chosen minutes and the running timer are saved only on your phone, and uninstalling the app deletes them.</p>
 <p>It uses three permissions: vibration, notifications, and exact alarms so it finishes on time.</p></div>
 </section>
-</main><footer class="w" style="display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:22px 40px"><span style="margin-right:auto">Made by first normal</span><a style="color:inherit" href="../games/">Games and apps</a><a style="color:inherit" href="../">Home</a></footer>
+</main><footer class="w" style="display:flex;flex-wrap:wrap;gap:8px 28px;padding-block:22px 40px"><span style="margin-right:auto">Made by first normal</span><a style="color:inherit" href="../games/">Games and apps</a><a style="color:inherit" href="../archive/">Archive</a><a style="color:inherit" href="../">Home</a></footer>
 <script>
 {
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -88,5 +88,5 @@ for(let i=0;i<15;i++){
 $('get').onclick=()=>{$('msg').textContent='Open Spiral-4.apk on your phone to install it.'};
 }
 </script>
-</body>
+<script src="../games/edge.js"></script><script>Recent.add("spiral");const L={"fractal":"#cd7d4b","school":"#e2b13c","stillfall":"#f2a33c","dept-of-buttons":"#5db7f5","kemetropolis":"#1b1440","flop-trot":"#2e7d68","terminus":"#f3ecdd","old-blood":"#a54a26","static-shift":"#0b0906","flyting":"#a3271f","cartographers-table":"#4f97a3","the-draw":"#0e6a66","novares":"#e5d6b4","spiral":"#cfac7f","waterlogged":"#17191c","extinction-run":"#46a85a"};document.getElementById('any').onclick=()=>{const k=Object.keys(L).filter(x=>x!=="spiral"),n=k[Math.random()*k.length|0];Edge.go('../'+n+'/',n,L[n])}</script></body>
 </html>

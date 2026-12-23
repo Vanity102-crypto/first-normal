@@ -1,0 +1,46 @@
+/* The five rivals of the gauntlet. */
+const ROMAN = ["I","II","III","IV","V","VI"];
+const RIVALS = [
+  { id:"rab", name:"Rab Gallowglass", epithet:"the Tavern Flyter", tradition:"Scots flyting", hp:80, dmg:10, names:["rab","gallowglass"],
+    blurb:"Scottish court poets around 1500 held flytings: public contests of outrageous insult in rhymed verse. The Flyting of Dunbar and Kennedy is the famous one.",
+    stakes:"Rab drinks fire and fears the cold. He is thin skinned, so barbs sting him double.",
+    yieldLine:"Aye, fine, ye’ve out-rhymed me. Pour yourself a pint.",
+    winLine:"Away home, wee poet, and practise your rhymes.",
+    phases:[{above:0, rule:{parry:"rhyme", target:10, weak:"frost", resist:"fire", barb:2},
+      lines:["Your verse limps in like a three-legged goat.","I’ve heard sweeter rhymes from a drunken crow.","You fight with words like a bairn with a spoon.","Your wit’s as thin as the ale in this hall.","I’ll fold you small and post you back.","Ye smell of herring three days in the sun.","Sit down before you trip upon your tongue.","Your lines are wetter than a drowning rat.","The barmaid laughs, and even the dog has fled.","The rafters groan each time you speak.","Go home and take your sorry tale.","You couldn’t rhyme your way out of a ditch."]}]},
+  { id:"hotaru", name:"Lady Hotaru", epithet:"of the Willow Court", tradition:"Japanese court poetry", hp:90, dmg:12, names:["hotaru","lady"],
+    blurb:"Japanese court poets competed in uta-awase, judged poetry matches on set topics, many of them seasonal. In linked verse, one poet’s 5-7-5 was capped by another’s 7-7.",
+    stakes:"Cap each of her verses with seven syllables and seven more, and stay in her season. She finds direct address vulgar.",
+    yieldLine:"The willow bows low. Your sevens fell, I admit, exactly in place.",
+    winLine:"The court has stopped listening. Even the moon looks away.",
+    phases:[{above:0, rule:{parry:"season", target:14, strict:true, barb:-1, split:7},
+      lines:[{t:"Plum blossoms open; / even the frogs in the ditch / sing better than you",season:"spring"},{t:"Cicadas shrilling: / your verse, like the summer heat, / makes the whole court leave",season:"summer"},{t:"The harvest moon climbs; / how small your words look beneath / its unhurried light",season:"autumn"},{t:"First snow on the bridge; / even your footprints, poet, / wander off the path",season:"winter"},{t:"Spring mist on the lake / hides the far shore, as your lines / hide any meaning",season:"spring"},{t:"Red maple leaves fall; / the geese fly south, and so should / one so out of tune",season:"autumn"},{t:"Fireflies at dusk, / brief and bright and gone, much like / the wit you came with",season:"summer"},{t:"Embers in the hearth; / even ash keeps more warmth than / the hand you offered",season:"winter"},{t:"Cherry petals drop / one by one, the way your lines / lose heart near the end",season:"spring"},{t:"Crickets in the grass / keep better time than you do, / and they have no hands",season:"autumn"},{t:"Lotus on the pond / opens clean from the mud; you / open and splash mud",season:"summer"},{t:"Bare branches, cold sky; / even the crows have more to / say than you today",season:"winter"}]}]},
+  { id:"hrafn", name:"Hrafn Ironmouth", epithet:"Skald of the Ice Fjord", tradition:"Old Norse verse", hp:110, dmg:13, names:["hrafn","ironmouth","skald"],
+    blurb:"Old Norse poetry binds its lines with alliteration instead of end rhyme, and in the Eddic poem Lokasenna the god Loki trades insults with the whole hall. Any vowel alliterates with any other.",
+    stakes:"Parry by alliterating on his stave sound: two words for a full block. Alliteration hits twice as hard here. Hrafn is ice; he fears the forge.",
+    yieldLine:"Bested by a bard, my beard bows to you.",
+    winLine:"Feed the fish, failed skald; the fjord takes the feeble.",
+    phases:[{above:0, rule:{parry:"stave", target:null, weak:"fire", resist:"frost", barb:1, allit:2},
+      lines:[{t:"Soft-mouthed sluggard, / sour as old herring",stave:"s"},{t:"Bleating like a lamb, / you boast at the benches",stave:"b"},{t:"Wind-wit, worm-tongue, / wobbling on the longship",stave:"w"},{t:"Hollow is your hoard / of half-baked verses",stave:"h"},{t:"Go gulp your gruel, / gutless gull-feather",stave:"g"},{t:"Every oar-thrall / outsings you, idler",stave:"V"},{t:"Feeble is your fist / and frail your fumbling",stave:"f"},{t:"Dull as ditch-water / is your dreary droning",stave:"d"},{t:"Rusted is your wit, / a rattling relic",stave:"r"},{t:"Toothless troll-talker, / tremble at my thunder",stave:"t"},{t:"Mouse-hearted mumbler, / mind the mead you spill",stave:"m"},{t:"Cringe, you cod-gutted / coward of the keel",stave:"k"}]}]},
+  { id:"ligaya", name:"Maestra Ligaya", epithet:"Queen of the Balagtasan", tradition:"Filipino balagtasan", hp:120, dmg:14, names:["ligaya","maestra"],
+    blurb:"The balagtasan is a Filipino debate argued in verse before a live crowd, named for the poet Francisco Balagtas and first staged in 1924. Tagalog verse traditionally keeps measured lines and often holds a single rhyme.",
+    stakes:"She argues the pen beats the sword. The whole debate holds one rhyme, so answer on it without repeating an end word. Twelve syllables a line. Turn her words against her, and argue with but, yet, and because.",
+    yieldLine:"The crowd has chosen, and tonight the choice is you. I yield the stage.",
+    winLine:"The crowd has heard enough. The pen has had its say.",
+    phases:[{above:0, rule:{parry:"mono", target:12, barb:1, turn:2, rebuttal:true},
+      lines:["The pen began the war; the sword just ends the fray.","Your steel will rust, but written words will not decay.","A king with swords is feared, but kings with poets stay.","You swing your logic like a sword that’s gone astray.","Proud generals still beg the poets what to say.","Forgotten heroes die when songs have gone away.","You argue like a mule that’s sulking at its hay.","One pen can topple thrones and mend them the next day.","Your sword arm’s getting tired; your rhymes are turning gray.","So lay your sword down; there is nothing here to slay.","The crowd has heard enough, and they have come my way.","Concede, my friend; it’s far too late for you to pray."]}]},
+  { id:"laureate", name:"The Hollow Laureate", epithet:"who wears every crown", tradition:"All of them", hp:160, dmg:15, names:["laureate","hollow"],
+    blurb:"No tradition claims it. It has taken something from each of them, and it changes form as it weakens.",
+    stakes:"First it rhymes in ten-syllable lines and fears the storm. Then it turns skald. At the last it speaks in seasons.",
+    yieldLine:"Take it, then, the laurel. It was always only leaves.",
+    winLine:"Another name the laurel will forget.",
+    phases:[
+      {above:2/3, name:"rhyme", rule:{parry:"rhyme", target:10, weak:"storm", resist:"night", barb:1},
+        lines:["I wore the laurel when your grandsires were young.","I have outlived a hundred of your kind.","My verses hang like portraits in a tomb.","Your little songs are smoke above a pyre.","Your name will fade before the ink is dry.","I am the hollow where the music dies."]},
+      {above:1/3, name:"stave", banner:"The Laureate changes form. It speaks like a skald now: parry on its stave.", rule:{parry:"stave", target:null, weak:"fire", resist:"frost", barb:1, allit:2},
+        lines:[{t:"Lame little lute-plucker, / leave the laurel lying",stave:"l"},{t:"Pale page-scratcher, / your pride is paper",stave:"p"},{t:"Nameless nobody, / no one will note you",stave:"n"},{t:"Ink-orphan, idler, / all you own is echo",stave:"V"}]},
+      {above:0, name:"season", banner:"The Laureate changes form again. It speaks in seasons now: cap its verses seven and seven.", rule:{parry:"season", target:14, strict:true, barb:1, split:7},
+        lines:[{t:"Snow on the laurel; / every crown I ever wore / weighs less than this cold",season:"winter"},{t:"Last leaves of autumn; / even I, who never die, / feel the year turning",season:"autumn"},{t:"And yet the plum blooms: / out of all my buried lines / one green shoot returns",season:"spring"},{t:"Midsummer silence; / the cicadas, like my fame, / end in a single breath",season:"summer"}]}
+    ]}
+];
+const SEASON_HINT = {spring:"plum, blossom, mist, frogs", summer:"cicadas, lotus, fireflies, heat", autumn:"moon, maple, geese, crickets", winter:"snow, frost, hearth, bare"};
