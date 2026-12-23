@@ -1,0 +1,63 @@
+// What stands on the dunes, laid out from a seed so every run of a world is the same course.
+import { height, slope } from './terrain.js';
+export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+export const LEN = 5200, INTRO = 260;
+export const pathX = (s) => 92 * Math.sin(s / 830) + 38 * Math.sin(s / 337 + 1);
+const FG = 17; // floating gravity, must match sim
+export function build(world, s0, seed) {
+  const R = rng(seed), r = (a, b) => a + (b - a) * R(), out = [], add = (o) => { o.id = out.length; out.push(o); return o; };
+  const end = s0 + LEN, first = s0 + INTRO;
+  // crests along the path
+  const crests = []; let p = height(pathX(s0), s0), q = height(pathX(s0 + 4), s0 + 4);
+  for (let s = s0 + 8; s < end - 260; s += 4) { const h = height(pathX(s), s); if (q > p && q >= h) crests.push(s - 4); p = q; q = h; }
+  let cipher = 0, lastStr = first - 400, lastBeam = s0;
+  const cipherAt = [0.24, 0.52, 0.82];
+  crests.forEach((sc, i) => {
+    if (sc < first - 120) return;
+    const t = (sc - s0) / LEN, x0 = pathX(sc) + r(-20, 20), next = crests[i + 1] || sc + 180;
+    // the launch point is on the rise, before the crest
+    const sl = sc - 34, hl = height(x0, sl), m = Math.max(0.12, slope(x0, sl)[1]), v = r(62, 88), c = 1 / Math.hypot(1, m);
+    const vs = v * c, vy = v * m * c, bend = r(-16, 16);
+    const at = (tt) => { const s = sl + vs * tt; return [x0 + bend * tt * 0.6, hl + 2 + vy * tt - 0.5 * FG * tt * tt, s]; };
+    const apex = vy / FG, kind = R();
+    if (cipher < 3 && t > cipherAt[cipher]) {
+      const a = at(apex * 0.95); a[1] = Math.max(a[1] + 6, height(a[0], a[2]) + 20); add({ t: 'cipher', n: cipher++, x: a[0], y: a[1], s: a[2], r: 9 });
+      for (let k = 1; k < 7; k++) { const b = at(apex * k / 7); add({ t: 'mote', x: b[0], y: Math.max(b[1], height(b[0], b[2]) + 2.6), s: b[2] }); }
+    } else if (kind < 0.42) {
+      for (let k = 1; k <= 10; k++) { const b = at(apex * 1.9 * k / 10); const g = height(b[0], b[2]) + 2.6; if (b[1] < g && k > 5) break; add({ t: 'mote', x: b[0], y: Math.max(b[1], g), s: b[2] }); }
+    } else if (kind < 0.62) {
+      const b = at(apex * r(0.7, 1)); add({ t: 'gate', x: b[0], y: Math.max(b[1], height(b[0], b[2]) + 13), s: b[2], r: 13 });
+      for (let k = 1; k < 5; k++) { const e = at(apex * 0.7 * k / 5); add({ t: 'mote', x: e[0], y: Math.max(e[1], height(e[0], e[2]) + 2.6), s: e[2] }); }
+    } else if (kind < 0.78 && sc - lastStr > 500) { add({ t: 'node', x: x0, y: height(x0, sc), s: sc, r: 17 }); lastStr = sc; }
+    // a run of light down the far face: this is where falling pays
+    const nD = 6 + Math.floor(R() * 4), dx = r(-14, 14), xs = kind < 0.5 ? x0 + r(-34, 34) : x0;
+    for (let k = 0; k < nD; k++) { const s = sc + 26 + k * 8.5, x = xs + dx * k / nD; add({ t: 'mote', x, y: height(x, s) + 2.4, s }); }
+    // trouble
+    const d = world.danger;
+    if (t > 0.05 && R() < 0.35 + d * 0.5) { const n = 1 + Math.floor(R() * (1 + d * 2.4)); for (let k = 0; k < n; k++) { const side = R() < 0.5 ? -1 : 1, x = x0 + side * r(24, 78), s = sc + r(-60, next - sc - 30); add({ t: 'spire', x, y: height(x, s), s, r: r(3.4, 6.2), h: r(26, 72), a: r(0, 6.28), k: Math.floor(r(0, 3)) }); } }
+    if (world.stones && t > 0.08 && R() < world.stones) { const n = 1 + Math.floor(R() * 2.6); for (let k = 0; k < n; k++) { const x = x0 + (R() < 0.5 ? -1 : 1) * r(18, 70), s = sc + r(10, 130); add({ t: 'stone', x, y: height(x, s) + r(13, 44), s, r: r(3.5, 8), a: r(0, 6.28) }); } }
+    if (world.beams && sc - lastBeam > 420 && R() < world.beams) { lastBeam = sc; add({ t: 'beam', x: x0 + r(-10, 10), y: 0, s: sc + r(30, 90), r: 15 }); }
+  });
+  add({ t: 'portal', x: 0, y: height(0, end), s: end, r: 400 });
+  // three places worth leaving the path for, each with a string of light that leads out to it and back
+  const mote = (x, s, up = 2.6) => add({ t: 'mote', x, y: height(x, s) + up, s }), homes = [];
+  [0.16, 0.47, 0.77].forEach((t, n) => {
+    const s = s0 + LEN * t + r(-120, 120), side = (n + seed) % 2 ? 1 : -1, x = pathX(s) + side * r(165, 225); homes.push([x, s]);
+    add({ t: 'echo', n, w: (seed - 1000) % 7919 / 77 | 0, x, y: height(x, s), s, r: 62, a: r(-0.3, 0.3) });
+    for (let k = 0; k < 15; k++) { const u = k / 15, e = u * u * (3 - 2 * u), q = s - 400 + u * 380; mote(pathX(q) * (1 - e) + x * e, q); }
+    for (let k = 1; k < 10; k++) { const u = k / 10, e = u * u * (3 - 2 * u), q = s + 30 + u * 330; mote(x * (1 - e) + pathX(q) * e, q); }
+  });
+  // rising air, and a road of light high above the dunes
+  [0.31, 0.62, 0.89].forEach((t) => {
+    const s = s0 + LEN * t, x = pathX(s) + r(-26, 26), y = height(x, s); add({ t: 'lift', x, y, s, r: 24 }); let q = s, yy = y + 96;
+    for (let k = 0; k < 16; k++) { q += 27; yy -= 0.5 + k * 0.34; const xx = x + Math.sin(k * 0.42) * 34; if (k === 6 || k === 12) add({ t: 'gate', x: xx, y: Math.max(yy, height(xx, q) + 13), s: q, r: 14 }); else add({ t: 'mote', x: xx, y: Math.max(yy, height(xx, q) + 3), s: q }); }
+  });
+  // scenery, each world with its own kit, and a few giants on the horizon
+  const kit = world.kit, solid = { ruin0: 1, ruin3: 1, tree: 1 };
+  for (let s = s0 + 100; s < end; s += r(60, 150)) { const side = R() < 0.5 ? -1 : 1, x = pathX(s) + side * (95 + 480 * Math.pow(R(), 1.4)), k = kit[Math.floor(R() * kit.length)]; if (homes.some(([a, b]) => Math.hypot(a - x, b - s) < 130)) continue; add({ t: 'ruin', x, y: height(x, s), s, r: r(7, 19), h: r(40, 170) * (0.6 + Math.abs(x) / 500), a: r(0, 6.28), k, solid: !!solid[k] }); }
+  for (let i = 0; i < 9; i++) { const s = s0 + 300 + (LEN - 300) * (i + R()) / 9, x = (R() < 0.5 ? -1 : 1) * r(680, 1250); add({ t: 'ruin', x, y: height(x, s) - 10, s, r: r(40, 70), h: r(330, 620), a: r(0, 6.28), k: kit[i % kit.length], big: true }); }
+  // keep hazards off the lights
+  const motes = out.filter((o) => o.t === 'mote' || o.t === 'gate' || o.t === 'cipher');
+  const keep = out.filter((o) => { if (o.t !== 'spire' && o.t !== 'stone') return true; return !homes.some(([a, b]) => Math.hypot(a - o.x, b - o.s) < 70) && !motes.some((m) => Math.abs(m.s - o.s) < 26 && Math.abs(m.x - o.x) < o.r + 9 && (o.t === 'spire' || Math.abs(m.y - o.y) < o.r + 8)); });
+  keep.sort((a, b) => a.s - b.s); keep.forEach((o, i) => { o.id = i; o.on = true; }); return keep;
+}

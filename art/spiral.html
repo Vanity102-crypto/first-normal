@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spiral timer</title>
+<meta name="claude:search" content="A minimal focus timer drawn as a circular pendulum wave: fifteen dots on a paper disc orbit at different speeds, curl into spirals and line back up every minute. Tap to start or pause, tap the time to change minutes, long-press to reset. Earth-tone kraft look, like a Pomodoro timer and the pendulum wave optical illusion.">
+<style>
+html,body{height:100%;margin:0}
+body{background:#cfac7f;color:#2a1a0f;display:grid;place-content:center;justify-items:center;gap:4vh;font:700 clamp(48px,14vw,88px) system-ui,sans-serif;font-variant-numeric:tabular-nums;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;cursor:pointer}
+#d{position:relative;width:min(84vw,56vh);aspect-ratio:1;border-radius:50%;background:#dabd95}
+#d i{position:absolute;left:48.84%;width:2.32%;aspect-ratio:1;border-radius:50%;will-change:transform}
+</style>
+</head>
+<body>
+<div id="d" aria-hidden="true"></div>
+<div id="t" role="timer">25:00</div>
+<script>
+{
+// Dots are spun by the browser's compositor; script only runs once a second and on taps.
+const d=document.getElementById('d'),t=document.getElementById('t'),K='spiral-p2';
+let m=25,end=0,left=0,to=0,ac;
+try{[m,end,left]=JSON.parse(localStorage.getItem(K))||[25,0,0]}catch(e){}
+const an=[...Array(15)].map((_,i)=>{
+  const e=document.createElement('i'),r=(i+1)/15.5*50,c=i/14;
+  e.style.cssText=`top:${50-r-1.16}%;transform-origin:50% ${(r/2.32+.5)*100}%;background:rgb(${42+100*c},${26+32*c},${15+15*c})`;
+  d.append(e);
+  return e.animate([{transform:'rotate(0)'},{transform:`rotate(${360*(i+1)}deg)`}],{duration:6e4,iterations:1/0});
+});
+const save=()=>{try{localStorage.setItem(K,JSON.stringify([m,end,left]))}catch(e){}};
+function beep(){try{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=660;g.gain.setValueAtTime(.3,ac.currentTime);g.gain.exponentialRampToValueAtTime(1e-4,ac.currentTime+1.5);o.connect(g).connect(ac.destination);o.start();o.stop(ac.currentTime+1.5)}catch(e){}}
+function show(){
+  const now=Date.now();
+  if(end&&end<=now){if(now-end<2e3)beep();end=left=0}
+  const r=end?end-now:left||m*6e4,s=Math.ceil(r/1e3);
+  t.textContent=(s/60|0)+':'+String(s%60).padStart(2,'0');
+  an.forEach(a=>{a.currentTime=(m*6e4-r)%6e4;end?a.play():a.pause()});
+  clearTimeout(to);if(end)to=setTimeout(show,r%1e3||1e3);
+  save();
+}
+document.body.onclick=e=>{
+  try{ac=ac||new AudioContext();ac.resume()}catch(_){}
+  const now=Date.now();
+  if(end){left=end-now;end=0}
+  else if(e.target==t){m=m>44?(m>59?5:60):m>24?45:m>14?25:15;left=0}
+  else end=now+(left||m*6e4);
+  show();
+};
+document.body.oncontextmenu=e=>{e.preventDefault();end=left=0;show()};
+document.onvisibilitychange=show;
+show();
+}
+</script>
+</body>
+</html>

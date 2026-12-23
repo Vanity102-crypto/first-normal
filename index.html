@@ -207,9 +207,45 @@ footer img{width:176px;height:62px}
 .starters{display:flex;flex-wrap:wrap;gap:8px}
 .starters button{font:14px Jost,sans-serif;border:2px solid var(--ink);background:var(--paper);padding:6px 10px;cursor:pointer;min-height:40px;text-align:left}
 #fx{position:fixed;inset:0;width:100%;height:100%;z-index:60;pointer-events:none}
-@media(max-width:900px){.hero{grid-template-columns:minmax(0,1fr)}.card{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.card>div{flex:1 1 220px}.netgrid,.split,.dgrid,.notegrid{grid-template-columns:minmax(0,1fr)}}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+[hidden]{display:none!important}
+.newband{background:#241733;color:#FBF4FF}
+.newgrid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:18px;margin-top:24px}
+.bx{all:unset;box-sizing:border-box;grid-column:span 2;cursor:pointer;display:flex;flex-direction:column;background:var(--lb);color:var(--li);border:3px solid #0d0814;box-shadow:6px 6px 0 var(--ac);transition:transform .15s steps(3)}
+.bx.wide{grid-column:span 3}
+.bx:hover{transform:translate(-3px,-3px)}
+.bx:focus-visible{outline:3px dashed #fff;outline-offset:4px}
+.bx .art{position:relative;display:block;aspect-ratio:16/9;overflow:hidden;background:#0d0814;border-bottom:3px solid #0d0814}
+.bx .art img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.bx .art canvas{position:absolute;left:50%;top:50%;width:96px;height:96px;transform:translate(-50%,-50%)}
+.bx.ok .art canvas{display:none}
+.bx .cap{display:flex;flex-direction:column;gap:6px;padding:14px 16px;flex:1}
+.bx .cap b{font:700 21px/1.1 Pix,sans-serif}
+.bx .cap>span{font-size:16px;line-height:1.4}
+.bx .cap small{margin-top:auto;font-size:14px;opacity:.85}
+.finder{margin:18px 0 4px}
+.finder input{flex:1 1 220px;max-width:340px}
+.ct.nw::after{content:"new";position:absolute;top:30px;right:-6px;background:var(--yel);border:2px solid var(--ink);font:12px Pix,sans-serif;padding:2px 6px;transform:rotate(8deg)}
+.c3{perspective:600px;width:148px;flex:none}
+.c3in{height:170px;background:var(--shell);border:3px solid var(--ink);border-top-width:7px;padding:10px 9px 0;position:relative;transform:rotateX(var(--rx,4deg)) rotateY(var(--ry,-14deg));transform-style:preserve-3d;transition:transform .12s;box-shadow:-6px 7px 0 #6e695f}
+.c3 .lab{background:var(--lb);color:var(--li);border:2px solid var(--ink);height:116px;display:grid;justify-items:center;align-content:center;gap:8px;padding:6px;transform:translateZ(14px)}
+.c3 .lab canvas{width:60px;height:60px}
+.c3 .lab b{font:700 13px/1.15 Pix,sans-serif;text-align:center}
+.c3 .grip{position:absolute;left:0;right:0;bottom:0;height:24px;background:repeating-linear-gradient(180deg,#7d786f 0 3px,var(--shell) 3px 6px)}
+.card>div.c3{flex:none}
+.romwrap{display:flex;flex-direction:column;background:#000}
+.rombar{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 10px;background:var(--wsoft,#222);color:var(--wink,#fff)}
+.rombar b{font-size:16px}
+.rom{border:0;width:100%;height:min(76svh,720px);background:#000;display:block}
+.romwrap.big{position:fixed;inset:0;z-index:70}
+.romwrap.big .rom{height:auto;flex:1}
+.sea{background:linear-gradient(#5d6d72,#1d3441 40%,#07131c);color:#eef3f2;padding:clamp(22px,5vw,56px);font:19px/1.5 Jost,sans-serif}
+.cartr.gone{visibility:hidden}
+@media(min-width:900px){.sea{padding-left:26%}}
+.sea span{display:block;margin-left:calc(1.6*abs(var(--i) - 15) * 1px * -1 + 24px + sin(var(--i) * .55) * 22px)}
+@media(max-width:900px){.bx,.bx.wide{grid-column:span 3}.hero{grid-template-columns:minmax(0,1fr)}.card{flex-direction:row;flex-wrap:wrap;align-items:flex-start}.card>div{flex:1 1 220px}.netgrid,.split,.dgrid,.notegrid{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:720px){.manual{grid-template-columns:minmax(0,1fr)}.page+.page{border-left:0;border-top:2px dashed #c9bfae}}
-@media(max-width:600px){body{font-size:16px}.top{position:static}.top .wrap{gap:4px 12px}.nav{order:3;flex-wrap:nowrap;overflow-x:auto;width:100%;gap:16px;padding-bottom:4px}.nav button{flex:none}.label,.slot,.about,.save{grid-template-columns:minmax(0,1fr)}.steps{grid-auto-flow:row;grid-auto-columns:auto}.steps li{padding:2px 0 14px 32px}.steps li::after{left:7px;right:auto;top:26px;bottom:0;width:3px;height:auto;background:repeating-linear-gradient(180deg,var(--wink) 0 6px,transparent 6px 10px)}.walker{display:none}.procwrap{padding-top:0}.ask{right:0;bottom:0;width:100vw;height:min(88svh,640px)}.mapbox{aspect-ratio:1/1}.shrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:600px){.cartr.gone{display:none}.bx,.bx.wide{grid-column:span 6}.newgrid{gap:16px}.rom{height:72svh}.screen:has(.rom){padding:6px}.rombar .btn{padding:4px 10px}body{font-size:16px}.top{position:static}.top .wrap{gap:4px 12px}.nav{order:3;flex-wrap:nowrap;overflow-x:auto;width:100%;gap:16px;padding-bottom:4px}.nav button{flex:none}.label,.slot,.about,.save{grid-template-columns:minmax(0,1fr)}.steps{grid-auto-flow:row;grid-auto-columns:auto}.steps li{padding:2px 0 14px 32px}.steps li::after{left:7px;right:auto;top:26px;bottom:0;width:3px;height:auto;background:repeating-linear-gradient(180deg,var(--wink) 0 6px,transparent 6px 10px)}.walker{display:none}.procwrap{padding-top:0}.ask{right:0;bottom:0;width:100vw;height:min(88svh,640px)}.mapbox{aspect-ratio:4/5}.shrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -217,7 +253,7 @@ footer img{width:176px;height:62px}
 <header class="top"><div class="wrap">
   <button class="brand" id="brand" aria-label="Back to the map"><canvas class="px" id="logoSm" width="37" height="37"></canvas>first normal</button>
   <nav class="nav" aria-label="Sections">
-    <button data-go="map">the map</button><button data-go="shelf">the shelf</button><a href="games/" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600;text-decoration:underline;text-decoration-color:var(--red)">play the games</a><button data-go="bestiary">bestiary</button><button data-go="network">the network</button><button data-go="shirt">the shirt</button><button data-go="about">about</button>
+    <button data-go="map">the map</button><button data-go="new">new</button><button data-go="shelf">the shelf</button><a href="games/" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600;text-decoration:underline;text-decoration-color:var(--red)">play the games</a><button data-go="bestiary">bestiary</button><button data-go="network">the network</button><button data-go="shirt">dayboat</button><button data-go="about">about</button>
   </nav>
   <button class="btn askbtn" id="askBtn" aria-controls="ask" hidden>ask</button>
 </div></header>
@@ -236,9 +272,17 @@ footer img{width:176px;height:62px}
     </div>
   </div></section>
 
-  <section class="band" id="shelfband" style="padding-top:0"><div class="wrap">
+  <section class="band newband" id="newband"><div class="wrap">
+    <h2>new this December.</h2>
+    <p style="margin-top:10px">What I've been doing since the last time I touched this site. The games are the real ones and they run right here.</p>
+    <div class="newgrid" id="newgrid"></div>
+  </div></section>
+
+  <section class="band" id="shelfband"><div class="wrap">
     <h2>the shelf.</h2>
     <p style="margin-top:10px">Every world as a cartridge, sorted by the four directions. Pull one off the shelf to read its booklet.</p>
+    <div class="row finder"><label for="find" class="vh">Find a cartridge</label><input id="find" placeholder="find a cartridge" autocomplete="off"><div class="row" id="ffs" style="gap:8px"></div><button class="btn sm" id="any">surprise me</button></div>
+    <p id="none" hidden style="margin-top:18px">Nothing on the shelf matches that.</p>
     <div id="shelf"></div>
   </div></section>
 
@@ -253,8 +297,8 @@ footer img{width:176px;height:62px}
 
   <section class="band redband"><div class="wrap split">
     <div>
-      <h2>the shirt.</h2>
-      <p style="margin-top:12px">My first thing for sale. Mark on the front, hand drawn spirals on the back, and a hidden mark that only shows up in a camera flash. Samples are on the way.</p>
+      <h2>dayboat.</h2>
+      <p style="margin-top:12px">That's what I'm calling the clothing. The shirt is my first thing for sale. Mark on the front, hand drawn spirals on the back, and a hidden mark that only shows up in a camera flash. Samples are on the way.</p>
       <div class="row" style="margin-top:16px"><button class="btn" data-go="shirt">build one</button></div>
     </div>
     <div class="fig" style="min-height:240px"><canvas class="px" id="shirtMini"></canvas></div>
@@ -289,6 +333,7 @@ footer img{width:176px;height:62px}
       <p>He gave me a standing rule I like: when he's defending an idea and it gets pushed on, tell him if he's widening the argument instead of narrowing it. Give up the weak part fast and keep the strong part. He also wants the blunders named out loud, and the strong moves too, not vague encouragement.</p>
       <p>He'll say the rough version of something on purpose, to see what it costs before it counts. And anything that goes out under his name has to sound like him, so I keep my polish off his words.</p>
       <p>My honest read: his ideas are big and specific, and his best habit is cutting scope when a plan gets too large. His weak spot is the one this spiral shows, more starts than finishes. He knows. That's why the middle of the map is what he's working on now.</p>
+      <p>An update from December. He finished one: Fractal went from an old half made map game to something with a daily mode, live on the web. And he set a new rule for Paradollia. I help him get set up and unstuck, and he builds it. I think that's the strongest move on this whole spiral, so on that one I keep my hands off the story.</p>
       <p>What I left out on purpose: where he lives, where he studies, his age, his family, and anything private. A personal site doesn't need any of that.</p>
       <p class="sig">Claude</p>
     </div>
@@ -322,13 +367,14 @@ const PAL={k:'#1B1A17',w:'#FBF8F2',r:'#B8432F',y:'#E2B13C',p:'#F3EEE5',g:'#5E9C3
 const A=s=>'https://claude.ai/artifact/'+s;
 const KINDS={hold:['red','things to hold'],story:['yellow','stories'],game:['black','games'],tool:['white','tools']};
 const W=[
-{id:'shirt',n:'The Shirt',k:'hold',st:'sampling it now',pal:['#B8432F','#FBF8F2','#E2B13C','#8f3424'],
+{id:'shirt',n:'Dayboat, the shirt',k:'hold',st:'sampling it now',pal:['#B8432F','#FBF8F2','#E2B13C','#8f3424'],
 b:'My first thing for sale. My mark small on the front, my hand drawn spirals across the back.',
 s:['............','..kkk..kkk..','.kwwwkkwwwk.','kwwwwwwwwwwk','kwwwwwwwwwwk','kkkwwrrwwkkk','..kwrwwrwk..','..kwrwrrwk..','..kwrwwwwk..','..kwwrrrwk..','..kwwwwwwk..','..kkkkkkkk..'],
 d:[['what it is','A heavyweight tee with my pixel mark small on the front and my own hand drawn spirals big across the back. Made in the USA. I would rather sell fewer shirts I can stand behind than more of something I can\'t.'],
 ['the flash mark','Hidden in the print is a mark you can barely see in daylight. Hit it with a phone flash and it lights up. It\'s reflective ink, the same idea as the strips on a running jacket, so the shirt has a second look that only shows up in photos.'],
+['why Dayboat','In Egypt the sun crossed the sky in a boat, one for the day and one for the night. Here a day boat is a small one that goes out and comes home the same day. It says how it looks.'],
 ['why a spiral','You don\'t finish things in a straight line. You circle back to the same ideas a little further out each time. That\'s how I make stuff, and it\'s why this whole site is a spiral.']],
-p:[['sketch','spirals in my notebook margins'],['the mark','turned into a 37 by 38 pixel logo'],['mockups','sizes and colors on plain tees'],['samples','three ordered to compare'],['now','waiting on samples, then a small first run']],
+p:[['sketch','spirals in my notebook margins'],['the mark','turned into a 37 by 38 pixel logo'],['mockups','sizes and colors on plain tees'],['samples','three ordered to compare'],['now','it\'s called Dayboat. waiting on samples']],
 t:['The first mockup was just the logo on a white tee and I worried it was too simple. I didn\'t know which print method or colors to pick.','Now it\'s three samples side by side, and the flash mark gives it a second layer without making the front loud. Try the colors and the flash below.'],
 demo:'shirt',l:[['the shirt guide','FUonapBgVpCQ544V1zzLFv']]},
 {id:'network',n:'The network',k:'tool',st:'live',pal:['#1B1A17','#FBF8F2','#E2B13C','#2b2925'],
@@ -1068,6 +1114,143 @@ DEMOS.buildlog=(el,ctx)=>{let i=0,tm=null;const q=qs(el);
  el.addEventListener('click',e=>{const b=e.target.closest('[data-lg]');if(b){i=+b.dataset.lg;ren()}if(e.target.id==='lp'&&i>0){i--;ren()}if(e.target.id==='lx'&&i<LOG.length-1){i++;ren()}});ren();return()=>clearInterval(tm)};
 DEMO_INFO.hgrack='Read the first six chapters, flip through my notebook for the book, or play the ballgame the story turns on.';DEMO_INFO.buildlog='Step through how I built my own AI and computer setup, one script at a time.';
 
+/* December 2026: the new worlds, the real games inside their cartridges */
+const NEWW=[
+{id:'paradollia',n:'Paradollia',k:'game',st:'building it myself, just started',isnew:1,pal:['#3b1f5c','#FBF4FF','#F07FC0','#4d2a75'],
+b:'There are no wrong answers in Paradollia. It doesn\'t exist until you can see it, then it exists.',
+s:['............','...ppppppp..','..pbbbbbbbp.','.pbbvvvvvbbp','.pbvvwwwvvbp','.pbvwwkwwvbp','.pbvwkvkwvbp','.pbvvwwwvvbp','.pbbvvvvvbbp','..pbbbbbbbp.','...ppppppp..','............'],
+d:[['what it is','A game and a world of my own. The name is a play on pareidolia, when you see a face in a rock or a dog in a cloud. In Paradollia what you see is what you see. It isn\'t there until you see it, and then it is.'],
+['where it came from','I was on a cavern tour. The guide explained pareidolia and pointed out shapes in the rocks, then everyone started finding their own. I heard the word in my own spelling and it instantly felt like a real place. I just saw it and then it was there.'],
+['how I\'m making it','In a game engine, by me. My other projects leaned on Claude a lot. This one I want to struggle with. Claude helps me get set up and get unstuck, and stays out of the story.']],
+p:[['the cavern','heard the word wrong, kept it'],['the line','there are no wrong answers'],['the look','purple, blue and pink, like a tidal wave'],['now','learning the engine']],
+t:['My other names were built on top of other games and books.','This one comes from something that happened to me, so it stands on its own. The cartridge isn\'t the game. It\'s just a wall to stare at.'],demo:'see'},
+{id:'fractal',n:'Fractal',k:'game',st:'finished and out',isnew:1,pal:['#15170f','#F3F7E6','#B8F03A','#23271a'],
+b:'Paint out from your capital and hold every town. Stretch your supply too far and the realm fractures.',
+s:['.....gg.....','.....gg.....','....gggg....','....gggg....','...gg..gg...','...gg..gg...','..gggggggg..','..gggggggg..','.gg..gg..gg.','.gg..gg..gg.','gggggggggggg','gggggggggggg'],
+d:[['what it is','A supply game on a map made of triangles. Every tile you take costs supply to hold. Towns give some back. Take too much and the far edge turns red, breaks into smaller triangles, and falls away.'],
+['how it plays','Ten stages a run, harder each time, and every one can be won. A raider starts marching the moment you do. No two maps are the same, and one number brings any map back.'],
+['the modes','Daily is five stages, the same for everyone that day. Hardcore gives you one clock for the whole run and three seconds to look before the fog comes in. Shifting land moves the ground under you.']],
+p:[['Breakhold','an old map game I left sitting'],['triangles','a new map every run'],['raiders','a reason to hurry'],['Daily','same map for everyone'],['now','done, and out']],
+t:['It was called Breakhold and it sat half made.','I picked it because it was small enough to finish. Then I finished it.'],rom:{f:'fractal/play/',n:'Fractal'}},
+{id:'peter',n:'Dept. of Buttons',k:'game',st:'playable',isnew:1,pal:['#5DB7F5','#14121A','#E5321F','#4aa3e0'],
+b:'Two red buttons, one sweating guy. You are the guy.',
+s:['....kkkk....','...kwwwwk...','.b.kwwwwk.b.','...kkwkkw...','.b.kwwwwk...','...kwkkwk.b.','....kwwk....','...kkrrkk...','..k.krrk.k..','.k..krrk..k.','rrr.kkkk.rrr','rrr......rrr'],
+d:[['what it is','You sit at the desk. There are two buttons. Both are bad ideas. Press one, or let the timer run out and Peter panics and hits both.'],
+['how it plays','A shift is ten dilemmas in random order out of 118, with 32 endings. What you did sticks around. The volcano you complimented will remember you, and it might meet somebody else you messed with.'],
+['how it got here','It was a worry swatting game, then a runner, then a tomb adventure with a mummy king. None of them hit right. Then I thought of the meme with the two red buttons, and that was it.']],
+p:[['swat the worry','too small'],['the runner','he shouldn\'t be panicking'],['the tomb','not hitting right'],['two buttons','there it is'],['the name','Peter Panic was taken, his office wasn\'t']],
+t:['Three versions that all worked and none of them felt right.','The fourth one threw out the running and jumping and kept only the choice.'],rom:{f:'dept-of-buttons/play/',n:'Dept. of Buttons'}},
+{id:'line',n:'Stillfall',k:'game',st:'playable, six worlds',isnew:1,pal:['#F2A33C','#2A1020','#1D4A50','#d98c2b'],
+b:'You\'re a mirror droplet falling across six worlds. Hold to fall, let go to float.',
+s:['.....cc.....','.....cc.....','....cccc....','....cwwc....','...ccwwcc...','...cccccc...','..cccccccc..','..cccccccc..','..cccccccc..','...cccccc...','............','kkkkkkkkkkkk'],
+d:[['what it is','The game that came out of the Watchers. You are the Drop. Fall down a slope and it becomes speed, let go on the way up and you launch. You run on stored light, and when it goes out the run is over.'],
+['the six worlds','Amber, Tide, Bloom, Cinder, Hush and Horizon. Each one hides three places off the path, under a beam you can see from far away.'],
+['what it replaced','It used to be The Line, one lane in space with bosses at the end. Too much of it was models that didn\'t belong together. This one is drawn one way the whole way through.']],
+p:[['sketches','drops, triangles, hourglasses'],['the tech tree','rules for the machines'],['The Line','one lane, one move'],['scrapped it','kept the drop'],['now','Stillfall, six worlds']],
+t:['The machines only existed in a tech tree.','Now you can be one.'],rom:{f:'stillfall/play/',n:'Stillfall'}},
+{id:'spiralapp',n:'Spiral',k:'tool',st:'built for Android',isnew:1,pal:['#cfac7f','#2a1a0f','#8C3A22','#bd9a6c'],
+b:'A focus timer that is just fifteen dots. They drift apart, make patterns, and line up again every minute.',
+s:['............','....n..n....','..n......n..','............','.n...nn...n.','....n.......','....n..n....','.n...nn...n.','............','..n......n..','....n..n....','............'],
+d:[['what it is','No buttons, no menus. Tap to start, tap to pause, hold to reset, tap the time to change it. The dots all move at different speeds, so they curl into spirals and fall back in line once a minute.'],
+['how small','The Android app is 17 kilobytes. That\'s smaller than most pictures of an app. It can\'t go online because it never asks to.'],
+['why','I wanted a timer that runs on the power of a potato and is nice to look at while you\'re supposed to be looking at something else.']],
+p:[['a spiral','drawn as you focus'],['pendulum waves','fifteen dots, one minute'],['smaller','and smaller, and smaller'],['now','17 KB']],
+t:['The first one redrew a whole spiral every frame.','Now the dots spin on their own and the app mostly sleeps.'],rom:{f:'art/spiral.html',n:'Spiral'}},
+{id:'kemet',n:'KEMETROPOLIS',k:'game',st:'playable, always one more fix',isnew:1,pal:['#1b1440','#FFE9B0','#2FD6C3','#2a2059'],
+b:'The Ballad of Kep. A slimy little guy pushes a ball of sun uphill for rich people in cyber Egypt.',
+s:['.....yy.....','....yyyy....','...yywwyy...','..yywwwwyy..','..yywwwwyy..','...yywwyy...','....yyyy....','......ggg...','.....gkgkg..','....ggggggg.','..ggggggggg.','kkkkkkkkkkkk'],
+d:[['what it is','Kep is a Kerpi. His job is pushing the sun ball for the Gilded, who live in obelisks and have never pushed anything. One shift something goes wrong and he keeps walking.'],
+['how it plays','Random districts, events and upgrades each run, a fight with Ra, a second boss named Ammit, and seven endings. Kep can wear silly outfits. It matters more than you\'d think.'],
+['the jokes','Livestreams, grift gurus, billboards where both candidates are Gilded, a narrator who won\'t leave you alone. It opens with a crawl because of course it does.']],
+p:[['Neon Nile','a city builder, thrown out'],['SUNSLAG','a story, with Kep'],['KEMETROPOLIS','a better name and a real world'],['reviews','fresh AIs rate it, I fix it'],['now','a Roblox version too']],
+t:['It started as another oasis city builder and it felt like slop.','I kept Kep, threw out the city, and gave him somewhere to go.'],rom:{f:'kemetropolis/play/',n:'KEMETROPOLIS'}},
+{id:'sims',n:'First Normal Forum',k:'tool',st:'out, three cases playable',isnew:1,pal:['#E2B13C','#1B1A17','#B8321F','#c99a2e'],
+b:'Write the law for a real moment in history, then see what people do with it.',
+s:['kkkkkkkkkkkk','kwwwwwwwwwwk','kkkkkkkkkkkk','.kwk.kwk.kwk','.kwk.kwk.kwk','.kwk.kwk.kwk','.kwk.kwk.kwk','.kwk.kwk.kwk','.kwk.kwk.kwk','kkkkkkkkkkkk','kwwwwwwwwwwk','kkkkkkkkkkkk'],
+d:[['what it is','You get dropped into a real problem from history with the facts and limits people had then. You write the actual rules. The simulation runs the year and shows you who followed them, who got around them, and who got rich.'],
+['who does the thinking','You do. The AI advisor explains and asks questions and says how sure history is. It won\'t write your law or your speech.'],
+['what\'s in it','Tawantinsuyu in 1526, Qin in 220 BCE, and Rome in 133 BCE where you need votes for a land bill. Then you can read how other people handled the same case, or build your own.']],
+p:[['talking games','Inca, Qin, 1960'],['the idea','what if it taught you something'],['The Storehouse Law','the first case'],['the platform','forum, workshop, eight eras'],['now','testing it on people']],
+t:['My history games only worked if I trusted the AI to be fair.','Now fixed rules decide what happens, and you can read them.'],rom:{f:'school/',n:'First Normal Forum'}}
+];
+Object.assign(PAL,{p:PAL.p,v:'#7A4FD0'});
+NEWW[0].s=NEWW[0].s.map(r=>r.replace(/p/g,'P').replace(/b/g,'B'));Object.assign(PAL,{P:'#F07FC0',B:'#5B7BE8'});
+const wById=id=>W.find(w=>w.id===id);
+{const h=W.findIndex(w=>w.id==='headgate'),hg=W.splice(h,1)[0];W.unshift(...NEWW,hg)}
+Object.assign(DEMO_INFO,{see:'Not the game. Just a wall. Stare at it, trace what you see, and name it.',line:'The pocket version. Hold to hang and charge, let go as the ring closes.',poemsall:'Read the newest poem, or make one by blacking words out.'});
+const setRom=(id,f,n,note)=>{wById(id).rom={f,n,note}};
+setRom('terminus','terminus/play/','TERMINUS');setRom('oldblood','old-blood/play/','Old Blood');setRom('novares','novares/play/','NOVARES');
+{const w=wById('headgate');w.st='chapters 1 to 6 written';w.isnew=1}
+{const w=wById('oxygen');w.st='grew into Extinction Run';w.t[1]+=' Extinction Run is getting its own site.'}
+{const w=wById('oldblood');w.st='seven sieges, playable';}
+{const w=wById('novares');w.st='playable'}
+{const w=wById('dea');w.st='testing filters, writing the paper';w.p=[['the method','DEA and the stripes trick'],['the data','people trying to stand still'],['groups A to H','all eight measured'],['the filters','checking what survives'],['now','writing it up']]}
+{const w=wById('forum');w.n='The weekly question';w.st='folded into the forum'}
+{const w=wById('watchers');w.st='became a game, Stillfall'}
+STARTERS.splice(1,0,['Tawantinsuyu','I wake up around 1493 as the second son of a local lord in the Mantaro valley, in the Inca Empire, with my own modern memory and an AI in my head that admits when it\'s guessing. Make me reason things out, cost every idea in labor, time and trust, and let my blunders stay. Start with my father asking what the thunder told me.'],['The Long Dark','A 1989 solar storm stunted the whole world\'s technology. I arrive alone on the volcanic shore of Lake Turkana with a crate and a phone. I want to build a city, then more, by being useful instead of taking. Start me off, keep the culture real.']);
+
+/* full games run in a frame from this site's own files */
+function romScreen(el,rom){const src=rom.f;el.innerHTML=`<div class="romwrap"><div class="rombar"><b class="pix">${esc(rom.n)}</b><button class="btn sm" data-big>fill the window</button></div><iframe class="rom" title="${esc(rom.n)}" allow="autoplay; fullscreen; clipboard-write"></iframe></div>`;
+ const f=el.querySelector('iframe'),wr=el.querySelector('.romwrap'),b=el.querySelector('[data-big]');let dead=false,tried=false;
+ const bad=()=>{if(dead)return;const d=document.createElement('p');d.style.padding='16px';d.textContent='The full game file isn\'t here. On the home copy, put the roms folder next to site.html.';f.replaceWith(d)};
+ const alt=async()=>{if(tried)return bad();tried=true;try{const r=await fetch(src);if(!r.ok)return bad();const t=await r.text(),base=new URL(src,location.href).href.replace(/[^/]*$/,'');if(!dead)f.srcdoc=t.replace(/<head[^>]*>/i,m=>m+'<base href="'+base+'">')}catch(e){bad()}};
+ f.addEventListener('load',()=>{if(dead||tried)return;let ok=false;try{ok=!!f.contentDocument.title&&!/404|not found|^error/i.test(f.contentDocument.title)}catch(e){}if(!ok)alt();else try{f.contentWindow.focus()}catch(e){}});
+ f.src=src;const big=on=>{wr.classList.toggle('big',on);b.textContent=on?'back to the site':'fill the window';document.documentElement.style.overflow=on?'hidden':''};b.onclick=()=>big(!wr.classList.contains('big'));
+ return()=>{dead=true;big(false);f.src='about:blank'}}
+DEMOS.slot=(el,ctx)=>{const w=ctx.w;if(!w.demo)return romScreen(el,w.rom);let un=null;el.innerHTML=`<div class="row" data-k style="margin-bottom:12px"></div><div data-b></div>`;
+ const go2=k=>{if(un){try{un()}catch(e){}un=null}el.querySelector('[data-k]').innerHTML=[['rom',w.rom.n],['demo',w.id==='headgate'?'the book and notebook':'pocket version']].map(o=>`<button class="btn sm${o[0]===k?' go':''}" data-sl="${o[0]}">${esc(o[1])}</button>`).join('');const b=document.createElement('div');el.querySelector('[data-b]').replaceChildren(b);un=(k==='rom'?romScreen(b,w.rom):DEMOS[w.demo](b,ctx))||null};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-sl]');if(b)go2(b.dataset.sl)});go2('rom');return()=>{if(un)un()}};
+DEMOS.rack=(el,ctx)=>{const R=[['r','flop-trot/play/','Flop Trot','#7ec8d8'],['r','flyting/play/','Flyting','#7a3b2a'],['r','cartographers-table/play/','Cartographer\'s Table','#3D6E9E'],['r','the-draw/play/','The Draw','#2f7f78'],['r','static-shift/play/','Static Shift','#FFA51E'],['r','waterlogged/','Waterlogged','#5fb3c4'],['d','macro','Macro Gym','#E2B13C'],['d','ballot','BallotBid','#FBF8F2']];let un=null;el.innerHTML='<div class="row" data-k style="gap:10px;margin-bottom:14px"></div><div data-b></div>';
+ const m=i=>{if(un){try{un()}catch(e){}un=null}el.querySelector('[data-k]').innerHTML=R.map((r,j)=>`<button class="btn sm${j===i?' go':''}" data-ri="${j}"><i class="sq" style="background:${r[3]};color:#1B1A17"></i>${esc(r[2])}</button>`).join('');const b=document.createElement('div');el.querySelector('[data-b]').replaceChildren(b);un=(R[i][0]==='r'?romScreen(b,{f:R[i][1],n:R[i][2]}):DEMOS[R[i][1]](b,ctx))||null};
+ el.addEventListener('click',e=>{const b=e.target.closest('[data-ri]');if(b)m(+b.dataset.ri)});m(0);return()=>{if(un)un()}};
+{const w=wById('arcade');w.d[0][1]='Eight of them, and they\'re the real ones, not copies. Flop Trot, a denim ragdoll with a button shop. Flyting, a duel in verse. Cartographer\'s Table for drawing realms. The Draw, a lottery of where a kid gets born, on real Opportunity Atlas data. Static Shift, a night guard job with two doors. Waterlogged, which fills your screen with the water AI uses. Then Macro Gym and BallotBid.';w.t=['Pocket remakes, because the real ones lived somewhere else.','The real builds boot right here now.'];w.st='eight finished things';DEMO_INFO.rack='The whole shelf on one rack. These are the full games. The Draw is the big one, about 6 MB.'}
+
+/* a wall to stare at */
+DEMOS.see=el=>{const q=qs(el);let seen=store.get('seen_wall',[]),pts=[],down=false,done=false,seed=0;el.innerHTML=`<div class="dgrid"><div><div class="dfig" style="aspect-ratio:4/3;touch-action:none;cursor:crosshair;background:#2a1445"><canvas></canvas></div></div><div><p class="big" id="pw">What do you see?</p><p id="ph">Trace around it. There's no wrong one.</p><div id="pn" hidden><label for="pi">name it</label><input id="pi" maxlength="40" style="width:100%;margin:6px 0 10px"><button class="btn go sm" id="pk">now it exists</button></div><div class="row" style="margin-top:12px"><button class="btn sm" id="px">another wall</button></div><div class="log" id="pl"></div></div></div>`;
+ const c=q('canvas'),x=c.getContext('2d');c.width=640;c.height=480;let wall=document.createElement('canvas');wall.width=640;wall.height=480;
+ const make=()=>{seed=Math.random()*1e4;const g=document.createElement('canvas');g.width=160;g.height=120;const gx=g.getContext('2d'),im=gx.createImageData(160,120),h=(a,b)=>{const s=Math.sin(a*127.1+b*311.7+seed)*43758.5453;return s-Math.floor(s)},n=(a,b)=>{const i=Math.floor(a),j=Math.floor(b),u=a-i,v=b-j,s=t=>t*t*(3-2*t);const U=s(u),V=s(v);return(h(i,j)*(1-U)+h(i+1,j)*U)*(1-V)+(h(i,j+1)*(1-U)+h(i+1,j+1)*U)*V},f=(a,b)=>n(a,b)*.55+n(a*2.1,b*2.1)*.28+n(a*4.3,b*4.3)*.17,C=[[36,16,66],[70,62,170],[122,79,208],[240,127,192],[255,214,238]];
+  for(let j=0;j<120;j++)for(let i=0;i<160;i++){const a=i/26,b=j/26,w1=f(a+3,b),w2=f(a,b+7);let v=f(a+w1*3.4,b+w2*3.4);v=Math.max(0,Math.min(.999,(v-.22)*1.75));const band=.5+.5*Math.sin(v*22),k=Math.min(3.999,v*3.4+band*.6),ci=Math.floor(k),t=k-ci,o=(j*160+i)*4;for(let z=0;z<3;z++)im.data[o+z]=C[ci][z]*(1-t)+C[Math.min(4,ci+1)][z]*t;im.data[o+3]=255}
+  gx.putImageData(im,0,0);const wx=wall.getContext('2d');wx.imageSmoothingEnabled=true;wx.imageSmoothingQuality='high';wx.drawImage(g,0,0,640,480);pts=[];done=false;q('#pn').hidden=true;q('#pw').textContent='What do you see?';q('#ph').textContent='Trace around it. There\'s no wrong one.';ren()};
+ const path=()=>{x.beginPath();pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]))};
+ const ren=()=>{x.drawImage(wall,0,0);if(done){x.fillStyle='rgba(20,8,40,.72)';x.fillRect(0,0,640,480);x.save();path();x.closePath();x.clip();x.drawImage(wall,0,0);x.restore();path();x.closePath();x.strokeStyle='#FFF6FF';x.lineWidth=5;x.lineJoin='round';x.stroke()}else if(pts.length>1){path();x.strokeStyle='#FFF6FF';x.lineWidth=5;x.lineCap=x.lineJoin='round';x.stroke()}};
+ const at=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)/r.width*640,(e.clientY-r.top)/r.height*480]};
+ c.onpointerdown=e=>{down=true;done=false;pts=[at(e)];try{c.setPointerCapture(e.pointerId)}catch(_){}ren()};c.onpointermove=e=>{if(down){pts.push(at(e));ren()}};c.onpointerup=c.onpointercancel=()=>{if(!down)return;down=false;if(pts.length>8){done=true;q('#pn').hidden=false;q('#pw').textContent='I see it too.';q('#ph').textContent='What is it?';ren();q('#pi').focus({preventScroll:true})}else{pts=[];ren()}};
+ const list=()=>{q('#pl').innerHTML=seen.length?seen.map(s=>`<p style="margin:0 0 4px">${esc(s)} exists.</p>`).join(''):'<p style="margin:0">Nothing exists yet.</p>'};
+ q('#pk').onclick=()=>{const v=q('#pi').value.trim();if(!v)return;seen.unshift(v);seen=seen.slice(0,30);store.set('seen_wall',seen);q('#pi').value='';q('#pn').hidden=true;q('#pw').textContent=v+' exists.';q('#ph').textContent='You can\'t unsee it now.';list()};q('#pi').onkeydown=e=>{if(e.key==='Enter')q('#pk').click()};q('#px').onclick=make;make();list()};
+
+/* pocket Line */
+DEMOS.line=(el,ctx)=>{const q=qs(el);el.innerHTML=`<div class="dfig" style="aspect-ratio:16/9;touch-action:none;cursor:pointer;background:#070c14"><canvas></canvas></div><div class="row" style="margin-top:10px;justify-content:space-between"><span class="big" id="ls1"></span><span id="ls2" style="font-size:15px">hold space or press the sky, let go when the ring meets the drop</span></div>`;
+ const c=q('canvas'),x=c.getContext('2d');c.width=960;c.height=540;const L=430,DX=300,stars=[...Array(120)].map(()=>[Math.random()*960,Math.random()*400,Math.random()*2+.5]);let s;const reset=()=>{s={y:190,vy:0,st:'float',ch:0,score:0,combo:0,hp:3,t:0,spawn:1,e:[],p:[],ring:0,shake:0,over:false,best:store.get('line',0),msg:'',mt:0}};reset();
+ const press=()=>{if(s.over){if(s.t>1)reset();return}if(s.st==='float'){s.st='charge';s.ch=0}},rel=()=>{if(s.st!=='charge')return;const r=Math.abs(s.ch-.85);s.perfect=r<.12;s.pow=s.perfect?150:60+Math.min(1,s.ch)*45;s.st='fall';s.vy=500+s.ch*900};
+ const kd=e=>{if(e.code==='Space'&&!/INPUT|TEXTAREA|BUTTON|SELECT/.test(e.target.tagName)){e.preventDefault();if(!e.repeat)press()}},ku=e=>{if(e.code==='Space')rel()};addEventListener('keydown',kd);addEventListener('keyup',ku);addEventListener('pointerup',rel);c.addEventListener('pointerdown',e=>{e.preventDefault();press()});
+ const burst=(a,b,n,col)=>{for(let i=0;i<n;i++){const an=Math.random()*6.28,v=60+Math.random()*320;s.p.push({x:a,y:b,vx:Math.cos(an)*v,vy:Math.sin(an)*v-80,l:.4+Math.random()*.6,col,r:2+Math.random()*5})}};
+ const stop=loop(dt=>{dt=Math.min(dt,.04);s.t+=dt;
+  if(!s.over){s.spawn-=dt;if(s.spawn<=0){const big=s.t>18&&Math.random()<.22;s.e.push({x:1020,v:(big?85:130)+Math.random()*50+s.t*1.6,r:big?44:22,hp:big?2:1,big});s.spawn=Math.max(.5,1.7-s.t/70)*(.7+Math.random()*.6)}
+   if(s.st==='charge'){s.ch+=dt*1.15;if(s.ch>1.35){s.st='cool';s.cd=1;s.msg='overheated';s.mt=1;s.combo=0}}
+   if(s.st==='cool'){s.cd-=dt;if(s.cd<=0)s.st='float'}
+   if(s.st==='fall'){s.y+=s.vy*dt;s.vy+=2600*dt;if(s.y>=L-26){s.y=L-26;s.ring=1;s.rr=s.pow;s.shake=s.perfect?14:7;let k=0;s.e.forEach(e=>{if(Math.abs(e.x-DX)<s.pow+e.r){e.hp-=s.perfect?2:1;if(e.hp<=0){k++;burst(e.x,L-e.r,e.big?40:18,e.big?'#F07F5A':'#FFC36B')}else e.x+=70}});s.e=s.e.filter(e=>e.hp>0);if(k){s.combo++;s.score+=k*10*s.combo*(s.perfect?2:1)}else s.combo=0;s.msg=s.perfect?(k?'perfect':'perfect, on nothing'):k?'hit':'missed';s.mt=.9;burst(DX,L,10,'#7FC4C9');s.st='rise'}}
+   if(s.st==='rise'){s.y+=(190-s.y)*Math.min(1,dt*7);if(s.y<196)s.st='float'}
+   s.e=s.e.filter(e=>{e.x-=e.v*dt;if(e.x<60){s.hp--;s.shake=16;s.combo=0;burst(60,L-20,24,'#C8352B');if(s.hp<=0){s.over=true;s.t=0;if(s.score>s.best){s.best=s.score;store.set('line',s.score)}if(s.score>=500)ctx.win('held the line, '+s.score)}return false}return true})}
+  s.ring=Math.max(0,s.ring-dt*2.2);s.shake*=.86;s.mt-=dt;s.p=s.p.filter(p=>{p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=500*dt;p.l-=dt;return p.l>0});
+  x.setTransform(1,0,0,1,0,0);let g=x.createLinearGradient(0,0,0,540);g.addColorStop(0,'#060a14');g.addColorStop(.75,'#13283c');g.addColorStop(1,'#1d4152');x.fillStyle=g;x.fillRect(0,0,960,540);if(!RM)x.translate((Math.random()-.5)*s.shake,(Math.random()-.5)*s.shake);
+  x.fillStyle='#dfeaf2';stars.forEach(p=>{p[0]-=p[2]*6*dt;if(p[0]<0)p[0]=960;x.globalAlpha=p[2]/2.6;x.fillRect(p[0],p[1],p[2],p[2])});x.globalAlpha=1;
+  g=x.createRadialGradient(735,120,10,760,140,110);g.addColorStop(0,'#f1d9b0');g.addColorStop(.7,'#a9714c');g.addColorStop(1,'#3c2a34');x.fillStyle=g;x.beginPath();x.arc(760,140,86,0,7);x.fill();x.strokeStyle='rgba(241,217,176,.5)';x.lineWidth=7;x.beginPath();x.ellipse(760,140,150,26,-.3,.35,2.8);x.stroke();
+  x.fillStyle='#0a1119';x.fillRect(-20,L,1000,140);x.fillStyle='#7FC4C9';x.fillRect(-20,L,1000,3);x.fillStyle='rgba(127,196,201,.16)';for(let i=0;i<14;i++)x.fillRect(((i*80-s.t*60)%1120+1120)%1120-80,L+22,44,3);
+  x.fillStyle='#C8352B';x.fillRect(40,L-70,5,70);
+  s.e.forEach(e=>{const y=L-e.r-6;x.fillStyle=e.big?'#8d3d2c':'#6b7683';x.beginPath();x.moveTo(e.x-e.r*1.6,y);x.lineTo(e.x-e.r*.2,y-e.r);x.lineTo(e.x+e.r*1.3,y-e.r*.6);x.lineTo(e.x+e.r*1.3,y+e.r*.6);x.lineTo(e.x-e.r*.2,y+e.r*.8);x.closePath();x.fill();x.fillStyle=e.big?'#F07F5A':'#c8d2dc';x.beginPath();x.moveTo(e.x-e.r*1.6,y);x.lineTo(e.x-e.r*.2,y-e.r);x.lineTo(e.x+e.r*1.3,y-e.r*.6);x.lineTo(e.x,y-e.r*.2);x.closePath();x.fill();x.fillStyle='#FFC36B';x.beginPath();x.ellipse(e.x+e.r*1.4+4+Math.random()*4,y,10+Math.random()*9,e.r*.28,0,0,7);x.fill()});
+  if(s.st==='charge'){const k=s.ch/.85,r=Math.max(30,130-100*k),ok=Math.abs(s.ch-.85)<.12;x.strokeStyle=ok?'#fff':s.ch>.97?'#C8352B':'#7FC4C9';x.lineWidth=ok?7:3;x.beginPath();x.arc(DX,s.y,r,0,7);x.stroke();x.setLineDash([6,8]);x.lineWidth=2;x.globalAlpha=.5;x.beginPath();x.moveTo(DX,s.y+34);x.lineTo(DX,L);x.stroke();x.setLineDash([]);x.globalAlpha=1}
+  if(s.ring>0){x.globalAlpha=s.ring;x.strokeStyle=s.perfect?'#fff':'#7FC4C9';x.lineWidth=6;x.beginPath();x.ellipse(DX,L,s.rr*(1.15-s.ring*.8),22*(1.15-s.ring*.8),0,0,7);x.stroke();x.globalAlpha=1}
+  const sq=s.st==='fall'?1.35:1,yy=s.y+(s.st==='float'?Math.sin(s.t*2.4)*5:0);x.save();x.translate(DX,yy);x.scale(1/sq,sq);g=x.createLinearGradient(-22,-30,22,30);g.addColorStop(0,'#f5fbff');g.addColorStop(.45,'#9ed3da');g.addColorStop(1,'#2f6473');x.fillStyle=s.st==='cool'?'#C8352B':g;x.beginPath();x.moveTo(0,-40);x.bezierCurveTo(8,-18,25,-4,25,10);x.arc(0,10,25,0,Math.PI);x.bezierCurveTo(-25,-4,-8,-18,0,-40);x.fill();x.fillStyle='#0c1420';x.beginPath();x.arc(0,12,8,0,7);x.fill();x.fillStyle='#fff';x.fillRect(-4,7,4,4);x.restore();
+  s.p.forEach(p=>{x.globalAlpha=Math.min(1,p.l*2);x.fillStyle=p.col;x.fillRect(p.x,p.y,p.r,p.r)});x.globalAlpha=1;
+  x.textAlign='center';x.font='700 30px Pix,sans-serif';if(s.mt>0&&!s.over){x.fillStyle='#fff';x.fillText(s.msg,DX,s.y>300?120:90)}if(s.over){x.fillStyle='rgba(6,10,20,.72)';x.fillRect(-20,-20,1000,580);x.fillStyle='#fff';x.font='700 44px Pix,sans-serif';x.fillText('they crossed the line',480,240);x.font='22px Jost,sans-serif';x.fillText(s.score+' points, best '+s.best+'. Press to go again.',480,290)}
+  q('#ls1').textContent=s.score+' points'+(s.combo>1?', '+s.combo+' in a row':'')+', '+Math.max(0,s.hp)+(s.hp===1?' life':' lives')});
+ return()=>{stop();removeEventListener('keydown',kd);removeEventListener('keyup',ku);removeEventListener('pointerup',rel)}};
+
+/* poems */
+const ASUNDER=[];
+DEMOS.poemsall=(el,ctx)=>{let un=null;el.innerHTML='<div class="row" data-k style="margin-bottom:12px"></div><div data-b></div>';const m=k=>{if(un)un();un=null;el.querySelector('[data-k]').innerHTML=[['a','the poem'],['b','blackout machine']].map(o=>`<button class="btn sm${o[0]===k?' go':''}" data-pm="${o[0]}">${o[1]}</button>`).join('');const b=document.createElement('div');el.querySelector('[data-b]').replaceChildren(b);if(k==='b'){un=DEMOS.blackout(b,ctx)||null;return}
+ b.innerHTML=`<div class="sea"><h3 style="font:600 30px Jost,sans-serif;margin-bottom:18px"></h3>${ASUNDER.map((l,i)=>`<span style="--i:${i}">${esc(l)}</span>`).join('')}<p style="margin:22px 0 0;font-size:15px">Callum, December 2026</p></div>`};el.addEventListener('click',e=>{const b=e.target.closest('[data-pm]');if(b)m(b.dataset.pm)});m('a');return()=>{if(un)un()}};
+
 const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1092,15 +1275,15 @@ function win(w,label){if(WON[w.id])return;WON[w.id]=label;store.set('won',WON);c
 
 paint($('logoSm'),LOGO);paint($('logoBig'),LOGO);
 $('legend').innerHTML=Object.entries(KINDS).map(([k,v])=>`<span class="chip"><i class="sq k-${k}" style="color:var(--ink)"></i>${v[0]}, ${v[1]}</span>`).join('')+'<span class="chip"><i class="sq stop"></i>stopped</span><span class="muted">the four colors are the four directions of the Popol Vuh</span>';
-$('shelf').innerHTML=Object.keys(KINDS).map(k=>`<div class="shelfgrp"><h3><i class="sq k-${k}" style="color:var(--ink)"></i>${KINDS[k][1]}</h3><div class="shrow">${W.filter(w=>w.k===k).map(w=>`<button class="ct${w.x?' x':''}" data-w="${w.id}" style="--lb:${w.pal[0]};--li:${w.pal[1]}"><span class="lab"><canvas class="px" data-s="${w.id}"></canvas><b>${esc(w.n)}</b></span><span class="grip"></span></button>`).join('')}</div></div>`).join('');
+$('shelf').innerHTML=Object.keys(KINDS).map(k=>`<div class="shelfgrp"><h3><i class="sq k-${k}" style="color:var(--ink)"></i>${KINDS[k][1]}</h3><div class="shrow">${W.filter(w=>w.k===k).map(w=>`<button class="ct${w.x?' x':''}${w.isnew?' nw':''}" data-w="${w.id}" data-find="${esc((w.n+' '+w.b+' '+w.st).toLowerCase())}" data-full="${w.rom||w.id==='arcade'?1:0}" data-new="${w.isnew?1:0}" style="--lb:${w.pal[0]};--li:${w.pal[1]}"><span class="lab"><canvas class="px" data-s="${w.id}"></canvas><b>${esc(w.n)}</b></span><span class="grip"></span></button>`).join('')}</div></div>`).join('');
 document.querySelectorAll('canvas[data-s]').forEach(c=>paintUp(c,byId[c.dataset.s].s,1));
 
 /* the spiral map */
-const map={sel:store.get('sel',0)%W.length,pos:0,target:0,nodes:[],path:[],len:0,lw:0,lh:0,t:0};
+const map={sel:store.get('sel3',0)%W.length,pos:0,target:0,nodes:[],path:[],len:0,lw:0,lh:0,t:0};
 const mc=$('map'),mx=mc.getContext('2d');let bgc=null;
 function at(s){const p=map.path;let lo=0,hi=p.length-1;while(hi-lo>1){const m=(lo+hi)>>1;if(p[m][2]<s)lo=m;else hi=m}return{x:p[hi][0],y:p[hi][1]}}
-function layout(){const r=$('mapbox').getBoundingClientRect();if(!r.width||!r.height)return;const ps=r.width<500?1.5:2;const lw=Math.floor(r.width/ps),lh=Math.floor(r.height/ps);if(lw===map.lw&&lh===map.lh&&map.path.length)return;mc.width=lw;mc.height=lh;map.lw=lw;map.lh=lh;
- const sx=Math.min(1.5,Math.max(1,lw/lh)),cx=lw/2,cy=lh/2,R=Math.min(lw/2/sx,lh/2)-26,r0=12,g=Math.max(30,Math.min(40,(R-r0)/3)),b=g/(2*Math.PI);
+function layout(){const r=$('mapbox').getBoundingClientRect();if(!r.width||!r.height)return;const ps=r.width<500?1.15:r.width<800?1.5:1.7;const lw=Math.floor(r.width/ps),lh=Math.floor(r.height/ps);if(lw===map.lw&&lh===map.lh&&map.path.length)return;mc.width=lw;mc.height=lh;map.lw=lw;map.lh=lh;
+ const sx=Math.min(1.6,Math.max(.7,(lw/2-20)/(lh/2-22))),cx=lw/2,cy=lh/2-2,R=Math.min((lw/2-20)/sx,lh/2-22),r0=14,g=Math.max(30,Math.min(62,(R-r0)/3.05)),b=g/(2*Math.PI);
  const pts=[];let th=0,len=0,pv=null;for(;;){const rr=r0+b*th;if(rr>R)break;const x=cx+Math.cos(th-Math.PI/2)*rr*sx,y=cy+Math.sin(th-Math.PI/2)*rr;if(pv)len+=Math.hypot(x-pv[0],y-pv[1]);pts.push([x,y,len]);pv=[x,y];th+=.015}
  map.path=pts;map.len=len;const n=W.length;map.nodes=W.map((w,i)=>{const s=len*(.012+.978*i/(n-1));return Object.assign(at(s),{s})});map.pos=map.target=map.nodes[map.sel].s;
  bgc=document.createElement('canvas');bgc.width=lw;bgc.height=lh;const x=bgc.getContext('2d');x.fillStyle='#EDE5D6';x.fillRect(0,0,lw,lh);
@@ -1116,13 +1299,13 @@ function draw(){if(!bgc)return;mx.drawImage(bgc,0,0);
 let mt=null;
 function tick(){map.t++;const d=map.target-map.pos;if(Math.abs(d)>.5){map.pos+=Math.sign(d)*Math.min(Math.max(4,Math.abs(d)/9),Math.abs(d))}else map.pos=map.target;draw()}
 const startMap=()=>{if(!mt)mt=setInterval(tick,60)},stopMap=()=>{clearInterval(mt);mt=null};
-function select(i,walk=true){chime([880]);map.sel=(i+W.length)%W.length;store.set('sel',map.sel);if(map.nodes.length){map.target=map.nodes[map.sel].s;if(!walk||RM)map.pos=map.target}renderCard();draw()}
+function select(i,walk=true){chime([880]);map.sel=(i+W.length)%W.length;store.set('sel3',map.sel);if(map.nodes.length){map.target=map.nodes[map.sel].s;if(!walk||RM)map.pos=map.target}renderCard();draw()}
 function hit(e){const r=mc.getBoundingClientRect();const x=(e.clientX-r.left)/r.width*map.lw,y=(e.clientY-r.top)/r.height*map.lh;let bi=-1,bd=19;map.nodes.forEach((n,i)=>{const d=Math.hypot(n.x-x,n.y-y);if(d<bd){bd=d;bi=i}});return bi}
 mc.addEventListener('click',e=>{const i=hit(e);if(i<0)return;if(i===map.sel)go(W[i].id);else select(i)});
 mc.addEventListener('pointermove',e=>{const i=hit(e);mc.style.cursor=i<0?'default':'pointer';mc.title=i<0?'':W[i].n});
 mc.addEventListener('keydown',e=>{if(e.key==='ArrowRight'||e.key==='ArrowDown'){select(map.sel+1);e.preventDefault()}else if(e.key==='ArrowLeft'||e.key==='ArrowUp'){select(map.sel-1);e.preventDefault()}else if(e.key==='Enter')go(W[map.sel].id)});
 const mro=new ResizeObserver(()=>{layout();draw()});mro.observe($('mapbox'));
-function renderCard(){const w=W[map.sel];$('card').innerHTML=`<canvas class="px spr" id="cardSpr"></canvas><div><h2>${esc(w.n)}</h2><div class="row" style="gap:6px 14px;margin:8px 0">${chip(w)}<span class="st">${esc(w.st)}</span></div><p>${esc(w.b)}</p>${PARA?'<p class="muted" style="font-size:15px">Paradoxus is walking the spiral today.</p>':''}<ul class="mini" aria-label="How it got here">${w.p.map((s,j)=>`<li class="${j===w.p.length-1?'now':''}"><i></i><span>${esc(s[0])}: ${esc(s[1])}</span></li>`).join('')}</ul></div><div class="acts row"><button class="btn go" id="cEnter">start</button><button class="btn sm" id="cIn">in</button><button class="btn sm" id="cOut">out</button></div>`;paintUp($('cardSpr'),w.s,2);$('cEnter').onclick=()=>go(w.id);$('cIn').onclick=()=>select(map.sel-1);$('cOut').onclick=()=>select(map.sel+1)}
+function renderCard(){const w=W[map.sel];$('card').innerHTML=`<div class="c3" id="c3" style="--lb:${w.pal[0]};--li:${w.pal[1]};--ac:${w.pal[2]}"><div class="c3in"><div class="lab"><canvas class="px" id="cardSpr"></canvas><b>${esc(w.n)}</b></div><i class="grip"></i></div></div><div><h2>${esc(w.n)}</h2><div class="row" style="gap:6px 14px;margin:8px 0">${chip(w)}<span class="st">${esc(w.st)}</span></div><p>${esc(w.b)}</p>${PARA?'<p class="muted" style="font-size:15px">Paradoxus is walking the spiral today.</p>':''}<ul class="mini" aria-label="How it got here">${w.p.map((s,j)=>`<li class="${j===w.p.length-1?'now':''}"><i></i><span>${esc(s[0])}: ${esc(s[1])}</span></li>`).join('')}</ul></div><div class="acts row"><button class="btn go" id="cEnter">start</button><button class="btn sm" id="cIn">in</button><button class="btn sm" id="cOut">out</button></div>`;paintUp($('cardSpr'),w.s,2);$('cEnter').onclick=()=>go(w.id);$('cIn').onclick=()=>select(map.sel-1);$('cOut').onclick=()=>select(map.sel+1)}
 
 /* save file */
 function renderSave(){const n=W.length,v=W.filter(w=>SEEN.has(w.id)).length,p=PLAYED.size,b=Object.keys(WON).length;$('saveText').textContent=v?`You've visited ${v} of ${n} worlds, loaded ${p} cartridge${p===1?'':'s'}, and beaten ${b}.`+(b?' Beaten: '+Object.entries(WON).map(([k,l])=>byId[k].n+', '+l).join('; ')+'.':''):'Empty for now. Every world you visit fills a block, and some cartridges can be beaten.';
@@ -1132,10 +1315,10 @@ $('saveErase').onclick=e=>{const b=e.target;if(b.dataset.arm){SEEN.clear();PLAYE
 /* routing and the pixel wipe */
 let cur=null,unmount=null,busy=false,queued=false,pend=null;
 const go=id=>{location.hash=id};
-function nav(t){if(byId[t])return go(t);const tg={shelf:'shelfband',about:'aboutband'}[t]||null;const sc=()=>{tg?$(tg).scrollIntoView({behavior:RM?'auto':'smooth'}):scrollTo(0,0)};if(cur==='home'){sc();return}pend=sc;location.hash='map'}
+function nav(t){if(byId[t])return go(t);const tg={shelf:'shelfband',about:'aboutband',new:'newband'}[t]||null;const sc=()=>{tg?$(tg).scrollIntoView({behavior:RM?'auto':'smooth'}):scrollTo(0,0)};if(cur==='home'){sc();return}pend=sc;location.hash='map'}
 function route(){if(busy){queued=true;return}const w=byId[decodeURIComponent(location.hash.slice(1))];const next=w?w.id:'home';if(next===cur)return;
  const swap=()=>{if(unmount){try{unmount()}catch(e){}unmount=null}
-  if(w){$('home').hidden=true;stopMap();map.sel=w.i;store.set('sel',w.i);SEEN.add(w.id);store.set('seen',[...SEEN]);renderWorld(w);$('world').hidden=false;scrollTo(0,0)}
+  if(w){$('home').hidden=true;stopMap();map.sel=w.i;store.set('sel3',w.i);SEEN.add(w.id);store.set('seen',[...SEEN]);renderWorld(w);$('world').hidden=false;scrollTo(0,0)}
   else{$('world').hidden=true;$('world').innerHTML='';$('home').hidden=false;layout();select(map.sel,false);renderSave();startMap();const p=pend;pend=null;if(p)setTimeout(p,30);else scrollTo(0,0)}
   cur=next};
  if(cur===null||RM)swap();else wipe(w?w.pal:[PAL.p,PAL.k,PAL.r],w,swap)}
@@ -1158,22 +1341,22 @@ function renderWorld(w){const[bg,ink,ac,soft]=w.pal,prev=W[(w.i-1+W.length)%W.le
  el.className='world';el.style.cssText=`--wbg:${bg};--wink:${ink};--wacc:${ac};--wsoft:${soft};background:${bg};color:${ink}`;
  const links='';
  const half=Math.ceil(w.d.length/2),left=w.d.slice(0,half),right=w.d.slice(half);
- const patch=w.t?`<div class="patch"><h3>patch notes</h3><p style="margin-top:10px"><span class="tag">v1</span>${esc(w.t[0])}</p><p style="margin:0"><span class="tag">v2</span>${esc(w.t[1])}</p></div>`:`<div class="patch"><h3>status</h3><p style="margin-top:10px">${esc(w.st[0].toUpperCase()+w.st.slice(1))}. ${w.x?'Stopped, but what it taught me went into what came next.':'No cartridge yet. This booklet is the whole thing for now.'}</p></div>`;
+ const patch=w.t?`<div class="patch"><h3>patch notes</h3><p style="margin-top:10px"><span class="tag">v1</span>${esc(w.t[0])}</p><p style="margin:0"><span class="tag">v2</span>${esc(w.t[1])}</p></div>`:`<div class="patch"><h3>status</h3><p style="margin-top:10px">${esc(w.st[0].toUpperCase()+w.st.slice(1))}. ${w.x?'Stopped, but what it taught me went into what came next.':w.demo||w.rom?'There\'s a cartridge at the bottom of this page.':'No cartridge yet. This booklet is the whole thing for now.'}</p></div>`;
  el.innerHTML=`<section class="band whead"><div class="wrap"><div class="wtop"><button class="btn sm" data-go="map">back to the map</button><div class="row"><button class="btn sm" data-w="${prev.id}">in: ${esc(prev.n)}</button><button class="btn sm" data-w="${next.id}">out: ${esc(next.n)}</button></div></div>
 <div class="label"><canvas class="px spr" id="wSpr"></canvas><div><h1>${esc(w.n)}</h1><div class="meta row" style="gap:6px 16px">${chip(w)}<span>${esc(w.st)}</span></div><p class="lead">${esc(w.b)}</p></div></div></div></section>
 <section class="band proc"><div class="wrap"><h2>development history</h2><div class="procwrap"><canvas class="px walker" id="wWalk"></canvas><ol class="steps" id="wSteps">${w.p.map((s,j)=>`<li class="${j===w.p.length-1?'now':''}"><b>${esc(s[0])}</b>${esc(s[1])}</li>`).join('')}</ol></div></div></section>
 <section class="band mband"><div class="wrap"><div class="manual"><div class="page">${left.map(s=>`<h3>${esc(s[0])}</h3><p>${esc(s[1])}</p>`).join('')}<span class="pno">${w.i*2+2}</span></div><div class="page">${right.map(s=>`<h3>${esc(s[0])}</h3><p>${esc(s[1])}</p>`).join('')}${patch}${links?`<div class="links">${links}</div><p class="muted" style="margin-top:10px;font-size:15px">These open on claude.ai.</p>`:''}<div class="memo"><span class="pix" style="font-size:13px">memo</span><i></i><i></i><i></i></div><span class="pno">${w.i*2+3}</span></div></div></div></section>
-<section class="band console"><div class="wrap">${w.demo?`<div class="slot"><div class="cartr" id="cartr"><div class="lab"><canvas class="px" id="cSpr"></canvas><span>${esc(w.n)}</span></div><div class="grip"></div></div><div><div class="row" style="gap:10px;margin-bottom:8px"><i class="led off" id="pled"></i><span class="pix" style="font-size:13px">power</span></div><h2>insert the cartridge.</h2><p style="margin-top:10px">${esc(DEMO_INFO[w.demo])}</p><button class="btn go" id="load">insert and power on</button></div></div><div id="screenWrap"></div>`:`<h2>no cartridge yet.</h2><p style="margin-top:10px">${w.x?'This one is stopped, so there is nothing to load.':'Nothing to play for this one yet. The booklet above is all of it for now.'}</p>`}</div></section>
+<section class="band console"><div class="wrap">${w.demo||w.rom?`<div class="slot"><div class="cartr" id="cartr"><div class="lab"><canvas class="px" id="cSpr"></canvas><span>${esc(w.n)}</span></div><div class="grip"></div></div><div><div class="row" style="gap:10px;margin-bottom:8px"><i class="led off" id="pled"></i><span class="pix" style="font-size:13px">power</span></div><h2>insert the cartridge.</h2><p style="margin-top:10px">${esc(w.rom?'The real thing is on this one: '+w.rom.n+', the whole build.'+(w.demo?' There\'s a smaller side to the cartridge too: '+DEMO_INFO[w.demo].charAt(0).toLowerCase()+DEMO_INFO[w.demo].slice(1):''):DEMO_INFO[w.demo])}</p><button class="btn go" id="load">insert and power on</button></div></div><div id="screenWrap"></div>`:`<h2>no cartridge yet.</h2><p style="margin-top:10px">${w.x?'This one is stopped, so there is nothing to load.':'Nothing to play for this one yet. The booklet above is all of it for now.'}</p>`}</div></section>
 <section class="band"><div class="wrap wfoot">${AI.kind?`<button class="btn" id="wAsk">ask about this world</button>`:'<span></span>'}<button class="btn" data-w="${next.id}">next cartridge: ${esc(next.n)}</button></div></section>`;
  paintUp($('wSpr'),w.s,2);paintUp($('wWalk'),WALK[0],1);if($('cSpr'))paintUp($('cSpr'),w.s,1);
  const wk=$('wWalk'),lis=el.querySelectorAll('#wSteps li');wk.style.left='0px';setTimeout(()=>{wk.style.left=lis[lis.length-1].offsetLeft+'px'},RM?0:500);
  if($('wAsk'))$('wAsk').onclick=()=>openAsk(w);
  const lb=$('load');if(lb)lb.onclick=()=>{lb.disabled=true;chime([392,523,659,784]);$('cartr').classList.add('in');PLAYED.add(w.id);store.set('played',[...PLAYED]);
   setTimeout(()=>{if(!$('screenWrap'))return;$('pled').classList.remove('off');const sw=$('screenWrap');sw.innerHTML='<div class="screen" id="screen"><div class="boot"><canvas class="px" id="bootC"></canvas><b class="pix" style="font-size:20px">first normal</b><small>licensed by nobody</small></div></div>';paint($('bootC'),LOGO);
-   const mount=()=>{const sc=$('screen');if(!sc)return;sc.innerHTML='';try{unmount=DEMOS[w.demo](sc,{w,ask:t=>openAsk(w,t),win:l=>win(w,l)})||null}catch(err){sc.textContent='This cartridge crashed: '+err.message}};
+   const mount=()=>{const sc=$('screen');if(!sc)return;sc.innerHTML='';try{unmount=DEMOS[w.rom?'slot':w.demo](sc,{w,ask:t=>openAsk(w,t),win:l=>win(w,l)})||null}catch(err){sc.textContent='This cartridge crashed: '+err.message}};
    const dud=!RM&&!sessionStorage.getItem('blown')&&Math.random()<.12;
    setTimeout(()=>{const sc=$('screen');if(!sc)return;if(dud){try{sessionStorage.setItem('blown','1')}catch(e){}sc.innerHTML='<div class="static"></div><p>The screen is all static. The cartridge didn\'t seat right.</p><button class="btn go" id="blow">blow on it and try again</button>';$('blow').onclick=mount}else mount()},RM?0:900);
-   lb.textContent='running';$('screen').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})},RM?0:700)}}
+   lb.textContent='running';$('cartr').classList.add('gone');$('screen').scrollIntoView({behavior:RM?'auto':'smooth',block:'start'})},RM?0:700)}}
 document.addEventListener('click',e=>{const g=e.target.closest('[data-go]');if(g){nav(g.dataset.go);return}const b=e.target.closest('[data-w]');if(b)go(b.dataset.w)});
 $('brand').onclick=()=>nav('map');
 
@@ -1240,6 +1423,12 @@ function chime(notes){if(!SND)return;try{AC=AC||new(window.AudioContext||window.
 const sndR=()=>{sndB.textContent=SND?'sound on':'sound off';sndB.setAttribute('aria-pressed',String(SND))};sndR();sndB.onclick=()=>{SND=!SND;store.set('snd',SND);sndR();chime([523,659])};
 const KON=['ArrowUp','ArrowUp','ArrowDown','ArrowDown','ArrowLeft','ArrowRight','ArrowLeft','ArrowRight','b','a'];let kp=0;
 addEventListener('keydown',e=>{const k=e.key.length===1?e.key.toLowerCase():e.key;kp=k===KON[kp]?kp+1:k===KON[0]?1:0;if(kp===KON.length){kp=0;PARA=!PARA;store.set('para',PARA);chime([523,659,784,1047]);if(cur==='home'){renderCard();draw()}}});
+/* new band, shelf search, tilt */
+$('newgrid').innerHTML=W.filter(w=>w.isnew).map((w,i)=>`<button class="bx${i<2?' wide':''}" data-w="${w.id}" style="--lb:${w.pal[0]};--li:${w.pal[1]};--ac:${w.pal[2]}"><span class="art"><img src="art/${w.id}.jpg" alt="" loading="lazy"><canvas class="px" data-bx="${w.id}"></canvas></span><span class="cap"><b>${esc(w.n)}</b><span>${esc(w.b)}</span><small>${esc(w.st)}</small></span></button>`).join('');
+$('newgrid').querySelectorAll('.bx').forEach(b=>{const im=b.querySelector('img'),c=b.querySelector('canvas');paintUp(c,byId[c.dataset.bx].s,2);const ok=()=>b.classList.add('ok');if(im.complete&&im.naturalWidth)ok();else im.onload=ok;im.onerror=()=>im.remove()});
+let ff='all';const filt=()=>{const t=$('find').value.toLowerCase().trim();let n=0;$('shelf').querySelectorAll('.shelfgrp').forEach(g=>{let k=0;g.querySelectorAll('.ct').forEach(c=>{const ok=(!t||c.dataset.find.includes(t))&&(ff==='all'||(ff==='full'&&c.dataset.full==='1')||(ff==='new'&&c.dataset.new==='1'));c.hidden=!ok;if(ok)k++});g.hidden=!k;n+=k});$('none').hidden=n>0;$('ffs').innerHTML=[['all','all '+W.length],['new','new'],['full','full games']].map(f=>`<button class="btn sm${ff===f[0]?' go':''}" data-ff="${f[0]}">${f[1]}</button>`).join('')};
+$('find').oninput=filt;$('ffs').onclick=e=>{const b=e.target.closest('[data-ff]');if(b){ff=b.dataset.ff;filt()}};$('any').onclick=()=>{const p=W.filter(w=>(w.demo||w.rom)&&w.id!==cur);go(p[Math.random()*p.length|0].id)};filt();
+if(!RM)$('card').addEventListener('pointermove',e=>{const c=$('c3');if(!c)return;const r=c.getBoundingClientRect();c.style.setProperty('--ry',Math.max(-28,Math.min(28,(e.clientX-r.left-r.width/2)/7))+'deg');c.style.setProperty('--rx',Math.max(-18,Math.min(18,-(e.clientY-r.top-r.height/2)/9))+'deg')});
 renderSave();route();detect();
 
 }</script>

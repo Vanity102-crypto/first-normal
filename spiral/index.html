@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Spiral, a focus timer in 17 KB</title>
 <meta name="description" content="Fifteen dots drift apart, make patterns, and fall back in line every minute. Free for Android."><link rel="canonical" href="https://vanity102-crypto.github.io/first-normal/spiral/"><meta property="og:type" content="website"><meta property="og:title" content="Spiral, a focus timer in 17 KB"><meta property="og:description" content="Fifteen dots drift apart, make patterns, and fall back in line every minute. Free for Android."><meta property="og:url" content="https://vanity102-crypto.github.io/first-normal/spiral/"><meta property="og:image" content="https://vanity102-crypto.github.io/first-normal/spiral/img/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#cfac7f">
-<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB2aWV3Qm94PSIxOCAxOCA3MiA3MiIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIiBhcmlhLWhpZGRlbj0idHJ1ZSI+PHJlY3QgeD0iMTgiIHk9IjE4IiB3aWR0aD0iNzIiIGhlaWdodD0iNzIiIHJ4PSIxNiIgZmlsbD0iI2Q2Yjc4YyIvPjxjaXJjbGUgY3g9IjU1LjIiIGN5PSI1Mi4wIiByPSIxLjUiIGZpbGw9IiMyYTFhMGYiLz48Y2lyY2xlIGN4PSI1OC4xIiBjeT0iNTEuNyIgcj0iMS43IiBmaWxsPSIjMzMxZDEwIi8+PGNpcmNsZSBjeD0iNjEuMCIgY3k9IjU0LjEiIHI9IjEuOSIgZmlsbD0iIzNjMjAxMiIvPjxjaXJjbGUgY3g9IjYyLjEiIGN5PSI1OC44IiByPSIyLjEiIGZpbGw9IiM0NTIzMTMiLz48Y2lyY2xlIGN4PSI1OS43IiBjeT0iNjQuMyIgcj0iMi4zIiBmaWxsPSIjNGUyNjE0Ii8+PGNpcmNsZSBjeD0iNTMuNiIgY3k9IjY4LjEiIHI9IjIuNSIgZmlsbD0iIzU3MjkxNiIvPjxjaXJjbGUgY3g9IjQ1LjQiIGN5PSI2OC4wIiByPSIyLjciIGZpbGw9IiM2MTJiMTciLz48Y2lyY2xlIGN4PSIzNy40IiBjeT0iNjIuOCIgcj0iMi45IiBmaWxsPSIjNmEyZTE5Ii8+PGNpcmNsZSBjeD0iMzIuOSIgY3k9IjUzLjIiIHI9IjMuMSIgZmlsbD0iIzczMzExYSIvPjxjaXJjbGUgY3g9IjM0LjIiIGN5PSI0MS40IiByPSIzLjMiIGZpbGw9IiM3YzM0MWIiLz48Y2lyY2xlIGN4PSI0Mi4xIiBjeT0iMzEuMCIgcj0iMy41IiBmaWxsPSIjODUzNzFkIi8+PGNpcmNsZSBjeD0iNTUuNCIgY3k9IjI1LjgiIHI9IjMuNyIgZmlsbD0iIzhlM2ExZSIvPjwvc3ZnPg==">
+<link rel="icon" href="img/icon.png"><link rel="apple-touch-icon" href="img/icon.png">
 <style>@font-face{font-family:"Karla";src:url(fonts/karla-400.woff2);font-weight:400;font-display:swap}@font-face{font-family:"Karla";src:url(fonts/karla-600.woff2);font-weight:600;font-display:swap}@font-face{font-family:"Karla";src:url(fonts/karla-800.woff2);font-weight:800;font-display:swap}</style>
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#cfac7f,#1d1510);--ink:light-dark(#2a1a0f,#ecdcc0);--disc:light-dark(#dabd95,#2b2019);--acc:light-dark(#8e3a1e,#e2804f)}
@@ -23,10 +23,10 @@ h2{font-size:clamp(28px,4vw,40px);line-height:1.05;letter-spacing:-.02em;font-we
 .hero{display:grid;gap:28px;align-items:center;padding-block:clamp(24px,5vh,64px)}
 .dial{position:relative;width:min(100%,58vh,540px);aspect-ratio:1;border-radius:50%;background:var(--disc);margin:auto}
 .dial i{position:absolute;left:48.65%;width:2.7%;aspect-ratio:1;border-radius:50%}
-.name{display:flex;align-items:center;gap:16px}.name svg{width:68px;flex:none}
+@media(prefers-color-scheme:dark){h1 img{filter:brightness(0) invert(.88) sepia(.25)}}
 h1{font-size:clamp(44px,8vw,52px);line-height:1;letter-spacing:-.03em;font-weight:800}
 .lead{font-size:20px;line-height:1.4;margin:18px 0 24px;max-width:30ch}
-#get{display:inline-flex;align-items:center;text-decoration:none;font:800 20px Karla,system-ui,sans-serif;color:var(--bg);background:var(--ink);border:0;border-radius:16px;min-height:60px;padding:0 30px;cursor:pointer}
+#get{display:inline-flex;align-items:center;text-decoration:none;font:800 20px Karla,system-ui,sans-serif;color:var(--bg);background:var(--ink);border:0;min-height:60px;padding:0 30px;cursor:pointer}
 #get:hover{background:var(--acc)}
 #msg{margin-top:12px;min-height:3em;max-width:38ch}
 @media(min-width:700px){.hero{grid-template-columns:minmax(0,1fr) minmax(0,1.25fr);min-height:min(100vh,760px)}.dial{order:2}}
@@ -35,7 +35,7 @@ h1{font-size:clamp(44px,8vw,52px);line-height:1;letter-spacing:-.03em;font-weigh
 <section class="w hero">
 <div class="dial" id="dial" aria-hidden="true"></div>
 <div>
-<div class="name"><svg viewBox="18 18 72 72" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><rect x="18" y="18" width="72" height="72" rx="16" fill="#d6b78c"/><circle cx="55.2" cy="52.0" r="1.5" fill="#2a1a0f"/><circle cx="58.1" cy="51.7" r="1.7" fill="#331d10"/><circle cx="61.0" cy="54.1" r="1.9" fill="#3c2012"/><circle cx="62.1" cy="58.8" r="2.1" fill="#452313"/><circle cx="59.7" cy="64.3" r="2.3" fill="#4e2614"/><circle cx="53.6" cy="68.1" r="2.5" fill="#572916"/><circle cx="45.4" cy="68.0" r="2.7" fill="#612b17"/><circle cx="37.4" cy="62.8" r="2.9" fill="#6a2e19"/><circle cx="32.9" cy="53.2" r="3.1" fill="#73311a"/><circle cx="34.2" cy="41.4" r="3.3" fill="#7c341b"/><circle cx="42.1" cy="31.0" r="3.5" fill="#85371d"/><circle cx="55.4" cy="25.8" r="3.7" fill="#8e3a1e"/></svg><h1>Spiral</h1></div>
+<h1 style="line-height:0"><img src="img/logo.svg" width="560" height="242" alt="Spiral" style="width:min(100%,340px);height:auto;margin-left:-4px"></h1>
 <p class="lead">A focus timer in 17 KB. Fifteen dots drift apart, make patterns, and fall back in line every minute.</p>
 <a id="get" href="Spiral-4.apk" download>Download for Android</a>
 <p id="msg" role="status">Version 4.0, for Android 8 and newer</p>
@@ -80,7 +80,7 @@ ol{padding-left:1.3em;margin-top:20px;display:grid;gap:14px}ol::marker,li::marke
 const $=id=>document.getElementById(id),still=matchMedia('(prefers-reduced-motion:reduce)').matches;
 for(let i=0;i<15;i++){
   const e=document.createElement('i'),r=(i+1)/15.5*50;
-  e.style.cssText=`top:${50-r-1.35}%;transform-origin:50% ${(r/2.7+.5)*100}%;background:color-mix(in srgb,var(--acc) ${Math.round(i/14*100)}%,var(--ink))`;
+  e.style.cssText=`top:${50-r-1.35}%;transform-origin:50% ${(r/2.7+.5)*100}%;background:${i===14?'var(--acc)':'var(--ink)'}`;
   $('dial').append(e);
   const a=e.animate([{transform:'rotate(0)'},{transform:`rotate(${360*(i+1)}deg)`}],{duration:6e4,iterations:1/0});
   a.currentTime=4600;if(still)a.pause();

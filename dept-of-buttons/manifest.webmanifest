@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Dept. of Buttons", "short_name": "Buttons", "description": "Two red buttons, one sweating guy. You are the guy.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#5db7f5", "theme_color": "#5db7f5", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

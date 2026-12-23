@@ -834,6 +834,15 @@ function sceneCard(a,b,next,sub){
   draw(){uiBG(T,'#ffd34d');bigtxt(a,160,58,12,'#ffd34d');bigtxt(b,160,80,12,'#cfe9f2');if(sub)txt(sub,160,112,'#8fa6b8','center');if(t>1)marquee('chat: '+cc.m,12,150,296,'#ff9ae0')}};
 }
 
+const TOWERS=[[[99,102,108,120,124,110,103],30],[[127,96,96,126,96,96,127],24],[[99,119,127,107,107,99,99],35],[[127,96,96,126,96,96,127],27],[[63,12,12,12,12,12,12],38],[[126,99,99,103,124,110,103],26],[[62,99,99,99,99,99,62],22],[[126,99,99,99,126,96,96],30],[[62,99,99,99,99,99,62],0],[[48,48,48,48,48,48,63],28],[[63,12,12,12,12,12,63],24],[[62,99,96,62,3,99,62],32]];
+/* the name as a skyline: each letter is a tower with its lights on, and the sun is stuck in it */
+function towers(cx,base){const x0=Math.round(cx-89.5);TOWERS.forEach(([b,h],i)=>{const x=x0+i*15;
+ if(!h){circ(x+7,base-7,7,'#f2992e');ctx.save();ctx.beginPath();ctx.rect(x,base-15,16,10);ctx.clip();circ(x+7,base-7,7,'#ffd34d');ctx.restore();ctx.fillStyle='#fff3c4';ctx.fillRect(x+3,base-11,3,2);return}
+ let k=1;for(let r=1;r<6;r++){const n=v=>v.toString(2).split('1').length-1;if(n(b[r])<n(b[k])||n(b[r])===n(b[k])&&Math.abs(r-4)<Math.abs(k-4))k=r}
+ const rows=[];b.forEach((v,r)=>{rows.push(v,v);if(r===k)for(let j=14;j<h;j++)rows.push(v)});
+ for(const o of[1,0])rows.forEach((v,r)=>{ctx.fillStyle=o?'#000':'#ffe9b0';for(let c=0;c<7;c++)if(v>>(6-c)&1)ctx.fillRect(x+c*2+o,base-h+r+o,2,1)});
+ ctx.fillStyle='#2fd6c3';for(let y=base-h+2*k+3+(i%2)*2;y<base-7;y+=6)for(let c=0;c<7;c++)if(b[k]>>(6-c)&1){if((y*7+i*3)%5)ctx.fillRect(x+c*2+(c%2),y,1,1);break}
+})}
 function sceneTitle(){
  mood='calm';
  return{name:'title',
@@ -842,8 +851,8 @@ function sceneTitle(){
    city(1000,T,128,1);cityGround(1500,128,1,2100);
    [60,150,250].forEach((x,i)=>palm(x,132,26,i%2?'#ff2fb3':'#19f0ff',T));
    kep(44,150,1,T,1.2,true);circ(68,142,9,'#2a2a3a');circ(68,142,6,'#3a4a5a');ctx.fillStyle='#19f0ff';ctx.fillRect(64,140,8,2);
-   ctx.fillStyle='rgba(8,6,20,.55)';ctx.fillRect(56,10,208,48);bigtxt('KEMETROPOLIS',160,14,16,'#ffe08a');
-   txt('THE BALLAD OF KEP',160,40,'#fff','center');
+   ctx.fillStyle='rgba(8,6,20,.55)';ctx.fillRect(56,3,208,58);towers(160,45);
+   txt('THE BALLAD OF KEP',160,50,'#fff','center');
    if(btn(60,100,200,16,'NEW RUN  (SPACE)','#ffd34d')){newRun();to(sceneLore)}
    if(btn(60,120,80,14,'CODEX','#19f0ff')){to(()=>sceneCodex(()=>sceneTitle()))}
    if(btn(144,120,116,14,'REPLAY INTRO','#8fa6b8')){to(()=>sceneIntro())}
@@ -2607,14 +2616,15 @@ function sceneIntro(after){
  const stars=Array.from({length:60},(_,i)=>({x:(i*97)%320,y:(i*53)%180,b:i%3}));
  function starfield(a){stars.forEach(s=>{ctx.fillStyle='rgba(255,255,255,'+(a*(.35+.25*s.b))+')';ctx.fillRect(s.x,s.y,1,1)})}
  function finish(){if(skipped)return;skipped=true;introMark();to(after||sceneTitle)}
- function globe(cx,cy,r){
-  circ(cx,cy,r+1,'#0d1630');circ(cx,cy,r,'#1c4a9a');
-  ctx.save();ctx.beginPath();ctx.arc(cx,cy,r,0,PI2);ctx.clip();
-  ctx.fillStyle='#e8c35a';for(let k=0;k<5;k++){const gx=cx-r+((k*23+t*14)%(r*2+20))-10;ctx.fillRect(Math.round(gx),cy-r/2+((k*7)%r),9+k%3*3,5)}
-  ctx.strokeStyle='rgba(160,220,255,.5)';for(let k=-2;k<=2;k++){ctx.beginPath();ctx.ellipse(cx,cy,Math.abs(Math.cos(k*.5+t*.9))*r,r,0,0,PI2);ctx.stroke()}
-  ctx.fillStyle='rgba(0,0,20,.35)';ctx.fillRect(cx+r*.2,cy-r,r,r*2);
-  ctx.restore();
-  ctx.strokeStyle='#ffd34d';ctx.beginPath();ctx.ellipse(cx,cy,r+8,5,-.35,0,PI2);ctx.stroke();
+ /* studio logo: an obelisk with its own private weather. It only rains on one side. */
+ function obelisk(cx,by){
+  ctx.fillStyle='#8a6d10';ctx.fillRect(cx-19,by-4,38,4);ctx.fillStyle='#e8c35a';ctx.fillRect(cx-16,by-8,32,4);
+  for(let y=0;y<54;y++){const w=5+Math.round(y/54*4);ctx.fillStyle='#e8c35a';ctx.fillRect(cx-w,by-62+y,w,1);ctx.fillStyle='#b98f26';ctx.fillRect(cx,by-62+y,w,1)}
+  for(let y=0;y<8;y++){const w=Math.round(y*.7);ctx.fillStyle='#fff3c4';ctx.fillRect(cx-w,by-70+y,w+1,1);ctx.fillStyle='#ffd34d';ctx.fillRect(cx+1,by-70+y,w,1)}
+  ctx.fillStyle='#2fd6c3';for(let k=0;k<5;k++)ctx.fillRect(cx-3+(k%2)*4,by-52+k*8,2,3);
+  const d=Math.round(Math.sin(t*1.4)*2);ctx.fillStyle='#8fa6c8';ctx.fillRect(cx+20+d,by-62,34,7);ctx.fillRect(cx+26+d,by-68,18,7);ctx.fillStyle='#cfe6ff';ctx.fillRect(cx+28+d,by-68,10,2);
+  ctx.fillStyle='#4fb8ff';for(let k=0;k<9;k++)ctx.fillRect(cx+22+k*4+d,by-53+((k*17+t*60)%48|0),1,4);
+  ctx.fillStyle='#8fbf2c';ctx.fillRect(cx+32,by-6,8,6);ctx.fillStyle='#fff';ctx.fillRect(cx+33,by-8,3,3);ctx.fillRect(cx+37,by-7,3,3);ctx.fillStyle='#000';ctx.fillRect(cx+34,by-7,1,1);ctx.fillRect(cx+38,by-6,1,1);
  }
  return{name:'intro',
   update(dt){
@@ -2630,8 +2640,8 @@ function sceneIntro(after){
    if(t>=T0&&t<T1){
     const u=t-T0,a=Math.min(1,u/.6)*(t>T1-.5?Math.max(0,(T1-t)/.5):1);ctx.globalAlpha=a;
     const g=ctx.createLinearGradient(0,0,0,VH);g.addColorStop(0,'#040a1e');g.addColorStop(1,'#10285a');ctx.fillStyle=g;ctx.fillRect(0,0,VW,VH);starfield(.8);
-    globe(160,58,26);
-    bigtxt('UNIVERSA',160,96,16,'#cfe6ff');bigtxt('STUDIOS',160,114,10,'#8fc4ff');
+    obelisk(160,88);
+    bigtxt('OBELISK',160,96,16,'#ffe9b0');bigtxt('PICTURES',160,115,8,'#e8c35a');
     txt('A DIVISION OF GILDED HOLDINGS',160,134,'#6f8fb8','center',false);txt('"WE OWN THE WEATHER"',160,146,'#6f8fb8','center',false);
     ctx.globalAlpha=1;note('f1',392,.5,'triangle',.06);note('f2',523,.6,'triangle',.06);
    }
@@ -2639,7 +2649,7 @@ function sceneIntro(after){
    if(t>=T1&&t<T3){
     const u=t-T1,a=Math.min(1,u/.5)*(t>T3-.5?Math.max(0,(T3-t)/.5):1);ctx.globalAlpha=a;
     ctx.fillStyle='#02030a';ctx.fillRect(0,0,VW,VH);starfield(1);
-    if(u<5){const s=Math.max(.05,1.25-u*.24);ctx.save();ctx.translate(160,84);ctx.scale(s,s);ctx.globalAlpha=a*Math.min(1,(5-u)/1.2);bigtxt('KEMETROPOLIS',0,-8,20,'#ffd34d');ctx.restore();ctx.globalAlpha=a}
+    if(u<5){const s=Math.max(.05,1.25-u*.24);ctx.save();ctx.translate(160,84);ctx.scale(s,s);ctx.globalAlpha=a*Math.min(1,(5-u)/1.2);towers(0,14);ctx.restore();ctx.globalAlpha=a}
     if(u>2.6){const p=(u-2.6)*26;ctx.save();ctx.beginPath();ctx.rect(0,0,VW,VH);ctx.clip();
      CRAWL.forEach((ln,i)=>{if(!ln)return;const z=p-i*14-40;const k=1/(1+z/95),sy=22+148*k,s=k;if(sy>176)return;if(s<.14)return;ctx.save();ctx.globalAlpha=a*Math.min(1,(s-.14)*3);ctx.translate(160,sy);ctx.scale(s,s);const hd=i<2;txt(ln,0,0,hd?'#ffd34d':'#e7d27a','center',false);ctx.restore()});ctx.restore()}
     ctx.globalAlpha=1;
