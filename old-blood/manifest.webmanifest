@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Old Blood", "short_name": "Old Blood", "description": "Three beasts nobody wanted, marching to a siege.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#a54a26", "theme_color": "#a54a26", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

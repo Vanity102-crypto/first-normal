@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Flop Trot", "short_name": "Flop Trot", "description": "A stitched doll goes for a walk. You ruin it.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#2e7d68", "theme_color": "#2e7d68", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

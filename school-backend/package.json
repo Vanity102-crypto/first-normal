@@ -1,0 +1,1 @@
+{"name":"school-backend","private":true,"type":"module","scripts":{"test":"node test.mjs"},"dependencies":{"postgres":"3.4.7"}}

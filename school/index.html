@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en" class="web">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>First Normal, a school of history simulations</title>
+<meta name="description" content="Take a job in a real moment of history. Write the rules, win over the room, then watch what people do with them.">
+<link rel="canonical" href="https://vanity102-crypto.github.io/first-normal/school/"><meta property="og:type" content="website"><meta property="og:title" content="Write a law. Watch people get around it."><meta property="og:description" content="Take a job in a real moment of history. Write the rules, win over the room, then watch what people do with them."><meta property="og:url" content="https://vanity102-crypto.github.io/first-normal/school/"><meta property="og:image" content="https://vanity102-crypto.github.io/first-normal/school/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="icon.png"><link rel="apple-touch-icon" href="icon.png">
+<link rel="stylesheet" href="views.css">
+</head>
+<body>
+<a class="skip" href="#app">Skip to content</a>
+<header class="top">
+  <div class="wrap topin">
+    <a class="brand" href="#home" aria-label="First Normal, home"><canvas class="logo px" id="logo" width="37" height="37" aria-hidden="true"></canvas><span>first normal</span></a>
+    <nav class="nav" aria-label="Main">
+      <a href="#play" data-r="play">Play</a>
+      <a href="#forum" data-r="forum">Forum</a>
+      <a href="#workshop" data-r="workshop">Workshop</a>
+      <a href="#learn" data-r="learn">Learn</a>
+    </nav>
+    <div class="tools">
+      
+      <button class="btn ghost advbtn" id="advopen" aria-expanded="false" aria-controls="adv">Advisor</button>
+      <a class="btn acct" id="acct" href="#join">Join</a>
+    </div>
+  </div>
+</header>
+
+<main id="app" tabindex="-1"><section class="hero"><div class="wrap"><h1>Write a law. Watch people get around it.</h1></div></section></main>
+
+<aside class="adv" id="adv" hidden aria-labelledby="adv-h">
+  <header><h2 id="adv-h">Your advisor</h2><button class="btn ghost sm" id="advclose">Close</button></header>
+  <p class="small">It explains, asks, and says how sure history is. It will not write your law or your speech.</p>
+  <label for="lens"><b>Teaches like</b></label>
+  <select id="lens"></select>
+  <p class="small" id="lens-bias"></p>
+  <div class="chat" id="chat" aria-live="polite"></div>
+  <div class="sugg" id="sugg"></div>
+  <form class="askf" id="askf" hidden>
+    <label for="ask" class="sr">Ask the advisor</label>
+    <textarea id="ask" rows="2" placeholder="Ask about this era or your law"></textarea>
+    <button class="btn" id="ask-btn">Ask</button>
+  </form>
+  <p class="small" id="adv-wait">Connecting to Claude...</p>
+  <p class="small" id="adv-off" hidden></p>
+</aside>
+
+<footer class="foot">
+  <div class="wrap">
+    <div class="footb">
+      <canvas class="px" id="logo2" width="37" height="37" aria-hidden="true"></canvas>
+      <p>Named for first normal form, the rule that every fact lives in one clean place, and for the École normale of 1795, where lectures were printed and then argued over in the open.</p>
+    </div>
+    <div>
+      <h3>How results are decided</h3>
+      <p>A fixed set of rules plays out every year, and the rules are <a href="#build">open to read</a>. Numbers in cases are invented to teach how things work. Facts are marked known, debated, unknown or invented.</p>
+    </div>
+    <div>
+      <h3>Our own bias</h3>
+      <p>We lean on written sources, archaeology and economics, and we treat incentives as a main reason people do things. Where we place a tradition on the map is our judgment. Dispute it. You can <a href="#you">state your own bias</a> too.</p>
+    </div>
+    <nav aria-label="More">
+      <h3>More</h3>
+      <a href="#teach">Run it with a class</a><a href="#build">How a case is built</a><a href="#lab">Feasibility lab</a><a href="#speech">Speech studio</a><a href="#settings">Settings</a><a href="privacy/">Privacy and rules</a><a href="../games/">Our games</a>
+    </nav>
+    <p class="lic">Scenario text is shared under CC BY-SA 4.0. Copy it into any class or any AI, with credit. Set in Jost and Pixelify Sans, both under the SIL Open Font License.</p>
+  </div>
+</footer>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script src="config.js"></script>
+<script src="cloud.js"></script>
+<script src="records.js"></script>
+<script src="engine.js"></script>
+<script src="cases.js"></script>
+<script src="data.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

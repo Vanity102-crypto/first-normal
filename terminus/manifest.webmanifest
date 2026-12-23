@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "TERMINUS", "short_name": "TERMINUS", "description": "You fell asleep on the last train. You woke up somewhere with owls running the post.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#f3ecdd", "theme_color": "#f3ecdd", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

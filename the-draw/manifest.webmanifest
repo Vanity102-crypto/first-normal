@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "The Draw", "short_name": "The Draw", "description": "Nobody picks where they grow up.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#0e6a66", "theme_color": "#0e6a66", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

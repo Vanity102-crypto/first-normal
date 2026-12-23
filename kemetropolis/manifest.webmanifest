@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "KEMETROPOLIS", "short_name": "KEMETROPOLIS", "description": "The Ballad of Kep. He pushes the sun uphill for rich people.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#1b1033", "theme_color": "#1b1033", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Novares", "short_name": "Novares", "description": "Get better as a long road, with company.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#e5d6b4", "theme_color": "#e5d6b4", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

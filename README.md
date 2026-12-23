@@ -2,6 +2,14 @@
 
 Everything I make, on one spiral. Each world is a cartridge you can load.
 
-The whole site is one file, `index.html`. No trackers, no ads, no cookies, and nothing loads from anywhere else.
+The home page is one file, `index.html`. No trackers, no ads, no cookies, and nothing loads from anywhere else.
 
 Fonts inside: Pixelify Sans and Jost, both under the SIL Open Font License 1.1.
+
+## Games
+
+`games/` is the shelf. Each game has its own folder with a site page, `play/` (the game), `download/` (an offline zip) and `img/`.
+`fractal/` and `school/` have accounts and use Supabase, see their `-backend` folders.
+
+To update a game, replace its `play/index.html`, rebuild the zip, and raise the number at the top of its `sw.js`.
+To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.

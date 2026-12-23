@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Flyting", "short_name": "Flyting", "description": "A duel where the weapon is a rhyme.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#4b2f8f", "theme_color": "#4b2f8f", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

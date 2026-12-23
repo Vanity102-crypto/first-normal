@@ -1,0 +1,25 @@
+// Runs the API against any Postgres. It empties the school tables, so never point it at the live database.
+import postgres from 'postgres'; import fs from 'fs'; import http from 'http'; import { makeApi } from './functions/school/api.js';
+const sql = postgres(process.env.DATABASE_URL, { onnotice() {} }); await sql.unsafe(fs.readFileSync(new URL('./schema.sql', import.meta.url), 'utf8')); await sql`truncate school.users,school.docs,school.featured,school.hits cascade`;
+const api = makeApi(sql); let ok = 0, bad = 0; const t = (n, c) => { c ? ok++ : (bad++, console.log('FAIL', n)); };
+const call = async (m, p, b, key, ip = '1') => { const r = await api(new Request('http://x/functions/v1/school' + p, { method: m, headers: { 'x-forwarded-for': ip, ...(key ? { 'x-school-key': key } : {}) }, body: m === 'GET' ? undefined : JSON.stringify(b || {}) })); return { s: r.status, ...(await r.json()) }; };
+const a = await call('POST', '/join', { handle: 'Ada_L' }), b = await call('POST', '/join', { handle: 'Ben_K' }); t('join', a.key && b.key && a.id !== b.id);
+t('taken', (await call('POST', '/join', { handle: 'ada_l' })).s === 409); t('bad name', (await call('POST', '/join', { handle: 'sh1tpost' })).s === 400); t('short', (await call('POST', '/join', { handle: 'a' })).s === 400);
+const row = (await sql`select * from school.users where handle='Ada_L'`)[0]; t('key not stored', !JSON.stringify(row).includes(a.key));
+t('no key', (await call('PUT', '/doc', { coll: 'runs', data: {} })).s === 401); t('wrong key', (await call('GET', '/me', null, 'NORM-XXXXX')).s === 401);
+t('post', (await call('PUT', '/doc', { coll: 'runs', data: { inca: { brief: 'I paid the feast.' } } }, a.key)).ok); t('profile', (await call('PUT', '/doc', { coll: 'profiles', data: { handle: 'Ada_L' } }, a.key)).ok);
+t('link blocked', (await call('PUT', '/doc', { coll: 'comments', data: { items: [{ x: 'see http://a.b' }] } }, a.key)).s === 400); t('source link ok', (await call('PUT', '/doc', { coll: 'workshop', data: { items: [{ src: 'https://a.b' }] } }, a.key)).ok);
+t('slur', (await call('PUT', '/doc', { coll: 'comments', data: { items: [{ x: 'you niggers' }] } }, a.key)).s === 400); t('normal word', (await call('PUT', '/doc', { coll: 'comments', data: { items: [{ x: 'the grape harvest and China' }] } }, a.key)).ok);
+t('unknown coll', (await call('PUT', '/doc', { coll: 'users', data: {} }, a.key)).s === 400); t('too long', (await call('PUT', '/doc', { coll: 'votes', data: { era: 'x'.repeat(500) } }, a.key)).s === 413);
+t('steal handle', (await call('PUT', '/doc', { coll: 'profiles', data: { handle: 'ADA_L' } }, b.key)).s === 409); t('rename', (await call('PUT', '/doc', { coll: 'profiles', data: { handle: 'Ben_X' } }, b.key)).ok);
+t('feature refused', (await call('PUT', '/doc', { coll: 'featured', data: { weekly: 'inca' } }, b.key)).s === 403);
+let all = await call('GET', '/all'); t('public read', all.runs.length === 1 && all.profiles.length === 2 && !JSON.stringify(all).includes('key_hash')); t('private hidden', !('private' in all));
+await call('PUT', '/me', { json: '{"runs":[1]}' }, a.key); t('save', (await call('GET', '/me', null, a.key)).private.json === '{"runs":[1]}');
+const K = `b:${a.id}:inca`; for (const [i, h] of ['r_one', 'r_two', 'r_three'].entries()) { const u = await call('POST', '/join', { handle: h }); await call('PUT', '/doc', { coll: 'reports', data: { items: [K, K] } }, u.key); all = await call('GET', '/all'); t('auto hide ' + i, all.featured[0].data.hidden.includes(K) === (i === 2)); }
+t('reports private', all.reports.length === 0); await sql`update school.users set admin=true where id=${b.id}`; all = await call('GET', '/all', null, b.key); t('editor sees reports', all.reports.length === 3);
+await call('PUT', '/doc', { coll: 'featured', data: { weekly: 'qin', hidden: [] }, shown: [K] }, b.key); all = await call('GET', '/all'); t('editor clears', !all.featured[0].data.hidden.length && all.featured[0].data.weekly === 'qin');
+await sql`update school.users set banned=true where id=${a.id}`; t('banned', (await call('PUT', '/doc', { coll: 'votes', data: { era: 'x' } }, a.key)).s === 403); t('banned hidden', (await call('GET', '/all')).runs.length === 0);
+t('delete me', (await call('DELETE', '/me', {}, a.key)).ok); t('gone', (await sql`select count(*)::int as n from school.docs where user_id=${a.id}`)[0].n === 0);
+let lim = 0; for (let i = 0; i < 45; i++) if ((await call('POST', '/join', { handle: 'bot_' + i }, null, '9')).s === 429) lim++; t('join limit '+lim, lim === 5);
+console.log(ok + ' pass, ' + bad + ' fail');
+if (process.argv[2] === 'serve') { await sql`truncate school.users,school.docs,school.featured,school.hits cascade`; http.createServer(async (q, r) => { const c = []; for await (const x of q) c.push(x); const R = await api(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: ['GET', 'OPTIONS'].includes(q.method) ? undefined : Buffer.concat(c) })); r.writeHead(R.status, Object.fromEntries(R.headers)); r.end(await R.text()); }).listen(8788, () => console.log('serving')); } else await sql.end();

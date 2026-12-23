@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Cartographer's Table", "short_name": "Cartographer", "description": "Paint a world one pixel at a time, then let it go wrong.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#ece0c2", "theme_color": "#ece0c2", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
