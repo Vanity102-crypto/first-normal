@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "From Zero", "short_name": "From Zero", "description": "One pencil, one answer sheet. Do not break the point.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#eef3e6", "theme_color": "#eef3e6", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
