@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Blot", "short_name": "Blot", "description": "Two of the same make one that is neither.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#f3b7a6", "theme_color": "#f3b7a6", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
