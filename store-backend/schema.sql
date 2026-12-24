@@ -31,3 +31,32 @@ begin
 end $$;
 revoke all on function public.shop_counts() from public; revoke all on function public.shop_tap(text,text) from public;
 grant execute on function public.shop_counts() to anon, authenticated; grant execute on function public.shop_tap(text,text) to anon, authenticated;
+
+-- ratings: a score from 1 to 5 and up to three stamps. Totals only. No text, no names.
+create table if not exists shop.score(k text not null references shop.items(k) on delete cascade, s smallint not null check(s between 1 and 5), n bigint not null default 0, primary key(k,s));
+create table if not exists shop.stamp(k text not null references shop.items(k) on delete cascade, t text not null check(t in('funny','pretty','weird','hard','calm','confusing','one-more','made-me-think')), n bigint not null default 0, primary key(k,t));
+alter table shop.score enable row level security; alter table shop.stamp enable row level security;
+revoke all on shop.score, shop.stamp from public, anon, authenticated;
+create or replace function public.shop_ratings() returns jsonb language sql stable security definer set search_path='' as $$
+  select coalesce(jsonb_object_agg(i.k, jsonb_build_object('s',(select jsonb_object_agg(s,n) from shop.score x where x.k=i.k),'t',(select jsonb_object_agg(t,n) from shop.stamp y where y.k=i.k))),'{}'::jsonb) from shop.items i where exists(select 1 from shop.score z where z.k=i.k) $$;
+create or replace function public.shop_rate(p_k text, p_s int, p_t text[]) returns jsonb language plpgsql volatile security definer set search_path='' as $$
+declare h json; w text; fresh int; x text;
+begin
+  if p_s is null or p_s not between 1 and 5 or not exists(select 1 from shop.items where k=p_k) then return null; end if;
+  h := nullif(current_setting('request.headers',true),'')::json;
+  w := encode(sha256(convert_to(coalesce(split_part(h->>'x-forwarded-for',',',1),'none')||current_date::text||(select salt from shop.secret where id=1),'UTF8')),'hex');
+  delete from shop.seen where at < now()-interval '1 day';
+  if (select count(*) from shop.seen where who=w) < 120 then
+    insert into shop.seen(who,k,kind) values(w,p_k,'rate') on conflict do nothing;
+    get diagnostics fresh = row_count;
+    if fresh>0 then
+      insert into shop.score as t values(p_k,p_s,1) on conflict(k,s) do update set n=t.n+1;
+      for x in select distinct u from unnest(coalesce(p_t,'{}')) u where u in('funny','pretty','weird','hard','calm','confusing','one-more','made-me-think') limit 3 loop
+        insert into shop.stamp as t values(p_k,x,1) on conflict(k,t) do update set n=t.n+1;
+      end loop;
+    end if;
+  end if;
+  return public.shop_ratings()->p_k;
+end $$;
+revoke all on function public.shop_ratings() from public; revoke all on function public.shop_rate(text,int,text[]) from public;
+grant execute on function public.shop_ratings() to anon, authenticated; grant execute on function public.shop_rate(text,int,text[]) to anon, authenticated;

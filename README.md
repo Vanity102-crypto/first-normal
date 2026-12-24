@@ -27,3 +27,12 @@ To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.
 - `extinction-run/` is the solo game. `flyting/` is the November 2026 redesign with the online rooms left out until they open.
 - The posters are drawn by scripts, one technique each. `games/vt.js` makes the poster you press become the poster you land on. `games/edge.js` has one quiet edge per page now.
 - `terminus/` is Mind the Owls, a new game since December 23, 2026. The old metro tycoon is in the git history.
+
+## Player, slips and ratings (December 2026)
+
+- `player/?g=<game>` frames `<game>/play/` and plays the studio intro (`games/intro.js`). Opened on its own, each game carries the same intro inside its file. Recently played games and the days in a row live in the browser only.
+- The mark sits 20 across and 12 down on every page. Keep it there.
+- `slips/` and the "Where it slipped" part of each page say what was being copied and what came out.
+- Ratings are `shop_rate` and `shop_ratings` in `store-backend/schema.sql`. Totals only, no text, and nothing shows until three people have rated.
+- `games/wide/` is the full screen art, `posters/wide/` the same thing as wallpapers.
+- `copy-it-wrong/` is a new game since December 23, 2026.

@@ -10,7 +10,9 @@ const PRINTS={};
 const call=async(f,b)=>{if(!API)return null;try{const r=await fetch(API+'/rest/v1/rpc/'+f,{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(b||{})});return r.ok?await r.json():null}catch(e){return null}};
 const nice=n=>n>=1e4?(n/1e3).toFixed(0)+'k':n.toLocaleString('en-US'),mine=()=>{try{return JSON.parse(localStorage.getItem('firstnormal.want')||'[]')}catch(e){return[]}};
 const line=c=>[c?.play?nice(c.play)+(c.play===1?' play':' plays'):'',c?.get?nice(c.get)+(c.get===1?' download':' downloads'):''].filter(Boolean).join(', ');
-window.Shop={on:!!API,support:SUPPORT,prints:PRINTS,tap:(k,kind)=>call('shop_tap',{p_k:k,p_kind:kind}),counts:()=>call('shop_counts'),line,
+const Shop=window.Shop={on:!!API,support:SUPPORT,prints:PRINTS,tap:(k,kind)=>call('shop_tap',{p_k:k,p_kind:kind}),counts:()=>call('shop_counts'),line,
+ /* ratings are real or they are not there. nothing shows until three people have been */
+ ratings:()=>call('shop_ratings'),rate:(k,s,t)=>call('shop_rate',{p_k:k,p_s:s,p_t:t}),avg:r=>{let n=0,t=0;for(const k in r?.s||{}){n+=r.s[k];t+=k*r.s[k]}return[n,n?t/n:0]},stars:r=>{const[n,a]=Shop.avg(r);return n<3?'':a.toFixed(1)+' out of 5'},
  share:async(title,url,b)=>{try{if(navigator.share){await navigator.share({title,url});return}await navigator.clipboard.writeText(url);const t=b.textContent;b.textContent='Link copied';setTimeout(()=>{b.textContent=t},1800)}catch(e){}}};
 /* data-tap="id:kind" counts a click. data-count="id" shows the total. data-want="id" is an "I'd want this" button. */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tap]');if(t){const[k,n]=t.dataset.tap.split(':');Shop.tap(k,n)}
