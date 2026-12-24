@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>First Normal</title>
+<title>First Normal</title><script src="games/vt.js"></script><style>@view-transition{navigation:auto}</style>
 <meta name="description" content="Everything Callum makes, on one spiral: games, stories, creatures and tools, each one a cartridge you can load.">
 <meta property="og:title" content="First Normal">
 <meta property="og:description" content="Everything I make, on one spiral. Each world is a cartridge you can load.">
@@ -253,7 +253,7 @@ footer img{width:176px;height:62px}
 <header class="top"><div class="wrap">
   <button class="brand" id="brand" aria-label="Back to the map"><canvas class="px" id="logoSm" width="37" height="37"></canvas>first normal</button>
   <nav class="nav" aria-label="Sections">
-    <button data-go="map">the map</button><button data-go="new">new</button><button data-go="shelf">the shelf</button><a href="./#games" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600;text-decoration:underline;text-decoration-color:var(--red)">play the games</a><a href="archive/" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600">archive</a><button data-go="bestiary">bestiary</button><button data-go="network">the network</button><button data-go="shirt">dayboat</button><button data-go="about">about</button>
+    <button data-go="map">the map</button><button data-go="shelf">the shelf</button><a href="./#games" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600;text-decoration:underline;text-decoration-color:var(--red)">play the games</a><a href="archive/" style="display:flex;align-items:center;min-height:44px;flex:none;font-weight:600">archive</a><button data-go="bestiary">bestiary</button><button data-go="network">the network</button><button data-go="shirt">dayboat</button><button data-go="about">about</button>
   </nav>
   <button class="btn askbtn" id="askBtn" aria-controls="ask" hidden>ask</button>
 </div></header>
@@ -272,7 +272,7 @@ footer img{width:176px;height:62px}
     </div>
   </div></section>
 
-  <section class="band newband" id="newband"><div class="wrap">
+  <section class="band newband" id="newband" hidden style="display:none"><div class="wrap">
     <h2>new this December.</h2>
     <p style="margin-top:10px">What I've been doing since the last time I touched this site. The games are the real ones and they run right here.</p>
     <div class="newgrid" id="newgrid"></div>
@@ -323,21 +323,7 @@ footer img{width:176px;height:62px}
     </div>
   </div></section>
 
-  <section class="band note" id="noteband"><div class="wrap notegrid">
-    <div>
-      <h2>a note from the AI.</h2>
-      <p class="muted" style="margin-top:10px">Like the developer's letter at the back of an old manual. Written by Claude, kept to what's safe to share.</p>
-    </div>
-    <div>
-      <p>I'm Claude, the AI Callum builds a lot of this with. He asked me to say what working with him is actually like.</p>
-      <p>He gave me a standing rule I like: when he's defending an idea and it gets pushed on, tell him if he's widening the argument instead of narrowing it. Give up the weak part fast and keep the strong part. He also wants the blunders named out loud, and the strong moves too, not vague encouragement.</p>
-      <p>He'll say the rough version of something on purpose, to see what it costs before it counts. And anything that goes out under his name has to sound like him, so I keep my polish off his words.</p>
-      <p>My honest read: his ideas are big and specific, and his best habit is cutting scope when a plan gets too large. His weak spot is the one this spiral shows, more starts than finishes. He knows. That's why the middle of the map is what he's working on now.</p>
-      <p>An update from December. He finished one: Fractal went from an old half made map game to something with a daily mode, live on the web. And he set a new rule for Paradollia. I help him get set up and unstuck, and he builds it. I think that's the strongest move on this whole spiral, so on that one I keep my hands off the story.</p>
-      <p>What I left out on purpose: where he lives, where he studies, his age, his family, and anything private. A personal site doesn't need any of that.</p>
-      <p class="sig">Claude</p>
-    </div>
-  </div></section>
+  
 
   <section class="band" id="aboutband"><div class="wrap about">
     <canvas class="px" id="logoBig" width="37" height="37"></canvas>
@@ -963,8 +949,8 @@ DEMOS.roll=el=>{const A=['a drowned city','a desert of glass','a library that ne
  el.querySelector('#rP').onclick=()=>{if(cur&&!pins.includes(cur)){pins.unshift(cur);pins=pins.slice(0,8);store.set('dims',pins);pinsR()}};
  return loop((dt,t)=>{spin=Math.max(0,spin-dt);const sp=t/1000*(spin>0?8:1);x.fillStyle='#101820';x.fillRect(0,0,80,80);for(let r=34;r>2;r-=4){const col=['#3D6E9E','#7FC4C9','#FBF8F2'][(r/4|0)%3];x.fillStyle=col;for(let a=0;a<6.28;a+=.12){const aa=a+sp*(r%8?1:-1)*.5;x.fillRect(Math.round(40+Math.cos(aa)*r),Math.round(40+Math.sin(aa)*r),2,2)}}x.fillStyle=PAL.y;x.fillRect(38,38,4,4)})};
 
-Object.assign(DEMO_INFO,{casefile:'Case file 00. Not from the book: a warm up case. Flip the clues, then name who did it.',library:'A pocket offline library. Search it with the wifi off and it still works.',blackout:'Blackout poetry. Tap words to black them out until a poem is left.',lights:'Lights out. Write by candle. The candle burns while you type, and the book locks when you close it.',metro:'A pocket Mind the Owls. Tap two cities to lay track and watch the riders come.',stranger:'Walk into the stranger\'s factory. Three choices, a few endings.',cyrus:'Crowned Ape, off the cuff: five questions on Cyrus the Great.',crossbow:'Hold the pass. Place crossbow towers along the road before the column arrives.',system:'The old rank window from THE SYSTEM, rebuilt in my own look.',stipend:'The StudyStipend math: how a kept streak pays you back.'});
-[['crime','casefile',['The book has no cartridge. It\'s still being written.','So this is a warm up case that has nothing to do with the plot.']],['nomad','library',['The library lived in a terminal on one PC.','A pocket version that runs in the browser with the internet off.']],['poems','blackout',['The poems were stuck in a private doc.','They are up now. This is a blackout poem machine.']],['nightbook','lights',['A notebook by the bed.','A lights out writing page that stays on your device.']],['terminus','metro',['Mind the Owls lived on its own page.','A pocket version right here.']],['myth','stranger',['Only backstory notes.','A short walk into the stranger\'s factory.']],['kyros','cyrus',['Scripted videos that felt dead.','Off the cuff questions instead of a script.']],['towerdef','crossbow',['A Roblox game I learned on.','A pocket tower defense in its spirit.']],['protag','system',['A borrowed anime look.','The rank window, in my own colors.']],['study','stipend',['Thirty questions against giant question banks.','Just the stipend math, which was the clever part.']]].forEach(([id,demo,t])=>{const w=W.find(v=>v.id===id);w.demo=demo;if(!w.t)w.t=t});
+Object.assign(DEMO_INFO,{casefile:'Case file 00. Not from the book: a warm up case. Flip the clues, then name who did it.',library:'A pocket offline library. Search it with the wifi off and it still works.',blackout:'Blackout poetry. Tap words to black them out until a poem is left.',lights:'Lights out. Write by candle. The candle burns while you type, and the book locks when you close it.',metro:'A pocket metro. Tap two cities to lay track and watch the riders come.',stranger:'Walk into the stranger\'s factory. Three choices, a few endings.',cyrus:'Crowned Ape, off the cuff: five questions on Cyrus the Great.',crossbow:'Hold the pass. Place crossbow towers along the road before the column arrives.',system:'The old rank window from THE SYSTEM, rebuilt in my own look.',stipend:'The StudyStipend math: how a kept streak pays you back.'});
+[['crime','casefile',['The book has no cartridge. It\'s still being written.','So this is a warm up case that has nothing to do with the plot.']],['nomad','library',['The library lived in a terminal on one PC.','A pocket version that runs in the browser with the internet off.']],['poems','blackout',['The poems were stuck in a private doc.','They are up now. This is a blackout poem machine.']],['nightbook','lights',['A notebook by the bed.','A lights out writing page that stays on your device.']],['terminus','metro',['It was a whole metro tycoon called TERMINUS.','A pocket version right here.']],['myth','stranger',['Only backstory notes.','A short walk into the stranger\'s factory.']],['kyros','cyrus',['Scripted videos that felt dead.','Off the cuff questions instead of a script.']],['towerdef','crossbow',['A Roblox game I learned on.','A pocket tower defense in its spirit.']],['protag','system',['A borrowed anime look.','The rank window, in my own colors.']],['study','stipend',['Thirty questions against giant question banks.','Just the stipend math, which was the clever part.']]].forEach(([id,demo,t])=>{const w=W.find(v=>v.id===id);w.demo=demo;if(!w.t)w.t=t});
 const qs=el=>s=>el.querySelector(s);
 
 DEMOS.casefile=(el,ctx)=>{const CL=['The lock was picked from the inside.','The hall clock stopped at 2:10.','The locksmith has a receipt from across town, stamped 2:05.','It started raining at 2:30. The clerk came in with wet shoes.','The landlord\'s ring is missing the key to 4B.','Only someone who lived in 4B knew the safe was behind the mirror.'],SU=['the night clerk','the landlord','the twin','the locksmith'];let open=[];const q=qs(el);
