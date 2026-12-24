@@ -244,23 +244,34 @@ Art.palm = function (cv$17, x$18, baseY$19, t, seed) {
   cv$17.rect(cv$17, (x$18 - 1), (baseY$19 - 32), 5, 4, C.OUT);
   cv$17.rect(cv$17, x$18, (baseY$19 - 31), 3, 2, C.GREEN);
 };
-Art.kep = function (cv$26, x$27, y, t$28, face, moving, pal) {
-  let $t25100, $t25101, $t25102, $t25103, $t25104, $t25105;
-  x$27 = Math.floor(x$27);
-  y = Math.floor(y);
-  let bob = ((moving !== undefined && moving !== false) ? Math.floor((Math.sin((t$28 * 14)) * 1)) : 0);
-  y = (y + bob);
-  cv$26.circle(cv$26, x$27, (y - 7), 8, C.OUT);
-  cv$26.circle(cv$26, x$27, (y - 7), 7, ($T($t25100 = ($T($t25101 = pal) ? pal[1] : $t25101)) ? $t25100 : C.GREEN));
-  cv$26.rect(cv$26, (x$27 - 4), (y - 5), 8, 4, ($T($t25102 = ($T($t25103 = pal) ? pal[2] : $t25103)) ? $t25102 : C.GREEN2));
-  let ex = ((face > 0) ? 2 : (-2));
-  cv$26.rect(cv$26, ((x$27 + ex) - 3), (y - 12), 4, 5, C.WHITE);
-  cv$26.rect(cv$26, ((x$27 + ex) + 2), (y - 12), 4, 5, C.WHITE);
-  cv$26.rect(cv$26, (((x$27 + ex) - 1) + (((face > 0) ? 1 : (-1)))), (y - 10), 2, 2, C.OUT);
-  cv$26.rect(cv$26, (((x$27 + ex) + 4) + (((face > 0) ? 1 : (-1)))), (y - 10), 2, 2, C.OUT);
-  let leg = Math.floor((Math.sin((t$28 * 14)) * 1.5));
-  cv$26.rect(cv$26, (x$27 - 5), (y + 1), 3, (2 + (($T($t25104 = ($T($t25105 = moving) ? leg : $t25105)) ? $t25104 : 0))), C.OUT);
-  cv$26.rect(cv$26, (x$27 + 3), (y + 1), 3, (2 + (((moving !== undefined && moving !== false) ? (-leg) : 0))), C.OUT);
+Art.kep = function (cv, x, y, t, face, moving, pal) {
+  // he breathes, blinks, looks around, gets bored, and grits his teeth when he pushes
+  x = Math.floor(x); y = Math.floor(y); moving = moving !== undefined && moving !== false; const f = face > 0 ? 1 : -1, q = t + (pal ? x * 0.37 : 0), skin = (pal && pal[1]) || C.GREEN, dark = (pal && pal[2]) || C.GREEN2;
+  const step = Math.sin(q * 14), cyc = q % 9, bored = !moving && cyc > 6.2 && cyc < 7.6, hop = !moving && cyc > 8.2 && cyc < 8.6 ? Math.round(Math.sin((cyc - 8.2) / 0.4 * Math.PI) * 4) : 0, breath = !moving && Math.sin(q * 2.6) > 0.35 ? 1 : 0;
+  const foot = y; y = y + (moving ? Math.floor(step) : 0) - hop; const lean = moving ? f : 0;
+  // feet stay on the floor
+  const leg = moving ? Math.round(step) : 0, tap = bored && Math.sin(q * 20) > 0 ? -1 : 0;
+  cv.rect(cv, x - 5, foot + 1 - hop, 3, 2 + leg, C.OUT); cv.rect(cv, x + 3, foot + 1 - hop, 3, 2 - leg + tap, C.OUT);
+  // back arm
+  if (!moving) cv.rect(cv, x - f * 9 - (f > 0 ? 0 : 1), y - 6 + breath, 2, 5, C.OUT);
+  cv.circle(cv, x + lean, y - 7 - breath, 8, C.OUT); if (breath) cv.circle(cv, x, y - 7, 8, C.OUT);
+  cv.circle(cv, x + lean, y - 7 - breath, 7, skin); if (breath) cv.circle(cv, x, y - 7, 7, skin);
+  cv.rect(cv, x + lean - 4, y - 4, 8, 3, dark);
+  // two little hairs
+  cv.rect(cv, x + lean - 2 - (moving ? f * 2 : 0), y - 18 - breath, 1, 3, C.OUT); cv.rect(cv, x + lean + 2 - (moving ? f * 2 : 0), y - 17 - breath, 1, 2, C.OUT);
+  const ex = x + lean + f * 2, ey = y - 12 - breath, blink = q % 3.7 > 3.57 || (q % 7.9 > 0.3 && q % 7.9 < 0.4);
+  if (blink) { cv.rect(cv, ex - 3, ey + 2, 4, 1, C.OUT); cv.rect(cv, ex + 2, ey + 2, 4, 1, C.OUT); }
+  else {
+    const h = moving ? 4 : 5, look = moving ? f : bored ? 0 : Math.round(Math.sin(q * 0.8)) || f, up = bored ? -2 : 0;
+    cv.rect(cv, ex - 3, ey + 5 - h, 4, h, C.WHITE); cv.rect(cv, ex + 2, ey + 5 - h, 4, h, C.WHITE);
+    cv.rect(cv, ex - 1 + (look > 0 ? 0 : -1), ey + 2 + up, 2, 2, C.OUT); cv.rect(cv, ex + 4 + (look > 0 ? 0 : -1), ey + 2 + up, 2, 2, C.OUT);
+    if (moving) { cv.rect(cv, ex - 3, ey, 3, 1, C.OUT); cv.rect(cv, ex + 3, ey, 3, 1, C.OUT); }
+  }
+  if (moving) { const mx = x + lean - (f > 0 ? 3 : 4); cv.rect(cv, mx, y - 5, 7, 3, C.OUT); cv.rect(cv, mx + 1, y - 4, 2, 1, C.WHITE); cv.rect(cv, mx + 4, y - 4, 2, 1, C.WHITE);
+    cv.rect(cv, x + (f > 0 ? 8 : -12), y - 6 + (step > 0 ? 1 : 0), 5, 2, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -11), y - 2, 4, 2, C.OUT);
+    const w = (q * 1.3) % 1; if (w < 0.6) cv.rect(cv, x - f * (8 + Math.floor(w * 9)), y - 15 - Math.floor(Math.sin(w * 5) * 3), 1, 2, C.CYAN); }
+  else if (bored) { cv.rect(cv, ex, y - 4 - breath, 3, 1, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -9), y - 9, 2, 6, C.OUT); }
+  else { cv.rect(cv, ex, y - 5 - breath, 3, 1, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -9), y - 6 + breath, 2, 5, C.OUT); }
 };
 Art.sunBall = function (cv$29, x$30, y$31, r, t$32) {
   cv$29.circle(cv$29, x$30, y$31, (r + 1), C.OUT);
@@ -5986,9 +5997,11 @@ S.draw = function (self$3, cv) {
     let pulse = Math.floor($mod(((t$4 * 3)), 2));
     cv.circle(cv, 160, 74, 22, C.OUT);
     cv.circle(cv, 160, 74, 20, C.GOLD);
-    cv.rect(cv, 140, 72, 40, 2, C.OUT);
-    cv.rect(cv, 160, 54, 1, 40, C.OUT);
-    cv.label(cv, "UNIVERSA STUDIOS", 160, 104, C.GOLD, "center");
+    // the sun is a ball and somebody has to push it
+    for (let r = 0; r < 12; r++) { const a = r * Math.PI / 6 + t$4 * 0.25, q = r % 2 ? 27 : 31; cv.rect(cv, Math.round(160 + Math.cos(a) * q) - 1, Math.round(74 + Math.sin(a) * q) - 1, r % 2 ? 2 : 3, r % 2 ? 2 : 3, C.GOLD); }
+    cv.rect(cv, 150, 68, 5, 2, C.OUT); cv.rect(cv, 165, 68, 5, 2, C.OUT); cv.rect(cv, 152, 71, 3, 3, C.OUT); cv.rect(cv, 165, 71, 3, 3, C.OUT); cv.rect(cv, 155, 82, 10, 2, C.OUT);
+    cv.rect(cv, 60, 96, 200, 1, C.GOLD); Art.kep(cv, 126 + Math.round(Math.sin(t$4 * 3)), 94, t$4, 1, true);
+    cv.label(cv, "GILDED SUN PICTURES", 160, 104, C.GOLD, "center");
     cv.text(cv, "WE OWN THE WEATHER", 160, 118, C.WHITE, "center");
     if ((pulse === 0)) {
       cv.rect(cv, 160, 74, 1, 1, C.WHITE);

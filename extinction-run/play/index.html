@@ -79,11 +79,11 @@ img{max-width:100%}
 .scribble-u{background:linear-gradient(transparent 62%,var(--u,#ffd23f) 62% 88%,transparent 88%);padding:0 2px}
 /* title / cover */
 .cover{position:relative;text-align:center;padding:18px 0 8px}
-.cover canvas{display:block;width:100%;max-width:760px;aspect-ratio:16/9;margin:0 auto}
+.cover canvas{/*cv40*/display:block;width:100%;max-width:min(760px,70vh);aspect-ratio:16/9;margin:0 auto}
 .bigtitle{font-family:var(--display);font-size:clamp(3rem,13vw,6.2rem);line-height:.95;margin-top:-6px;letter-spacing:.02em}
 .bigtitle span{display:inline-block;animation:bob 2.6s ease-in-out infinite;animation-delay:calc(var(--i)*-.21s)}
 @keyframes bob{0%,100%{transform:translateY(0) rotate(var(--r,0deg))}50%{transform:translateY(-6px) rotate(calc(var(--r,0deg)*-1))}}
-.subtitle{font-family:var(--pen);font-size:1.5rem;color:var(--red);margin-top:6px}
+.gap{display:none}@media(min-width:860px){.bigtitle br{display:none}.gap{display:inline-block;width:.34em}.plan{min-height:min(36vh,310px);padding:26px 24px}.plan h3{font-size:2.3rem}.plan p{font-size:1.15rem}}.subtitle{font-family:var(--pen);font-size:1.5rem;color:var(--red);margin-top:6px}
 /* layout */
 .grid{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;align-items:start}
 .main{min-width:0;display:flex;flex-direction:column;gap:16px}
@@ -2775,7 +2775,7 @@ function mainHtml(){
 
 /* ---------- title + setup ---------- */
 function titleHtml(){
-  const letters = 'EXTINCTION RUN'.split('').map((c, i) => c === ' ' ? '<br>' : '<span style="--i:' + i + ';--r:' + ((i % 3) - 1) * 3 + 'deg;color:' + ['#e23a33', '#ff8a1c', '#e8b400', '#2fa84a', '#139c9f', '#2fa4e7', '#8e5bd9', '#f06fa8'][i % 8] + '">' + c + '</span>').join('');
+  const letters = 'EXTINCTION RUN'.split('').map((c, i) => c === ' ' ? '<i class="gap"></i><br>' : '<span style="--i:' + i + ';--r:' + ((i % 3) - 1) * 3 + 'deg;color:' + ['#e23a33', '#ff8a1c', '#e8b400', '#2fa84a', '#139c9f', '#2fa4e7', '#8e5bd9', '#f06fa8'][i % 8] + '">' + c + '</span>').join('');
   return '<section class="cover"><canvas id="coverCv" aria-hidden="true"></canvas><h1 class="bigtitle" aria-label="Extinction Run">' + letters + '</h1><p class="subtitle">Ms. Strata’s class · Unit 1: How to survive the end of the world</p></section>' +
     '<section class="sticky" style="max-width:620px;margin:8px auto 0"><p class="teacher">Assignment: draw a creature that can survive every disaster in Earth’s history. Add to your drawing as you learn. Your classmates are drawing too. Last drawing standing gets the A+!</p></section>' +
     (S ? '<section class="sheet stack" style="max-width:620px;margin:18px auto 0"><span class="tape"></span><p class="label">Unfinished assignment</p><p style="font-size:1.15rem">' + esc(S.name) + ', in ' + esc(ERAS[S.era].k) + ' with ' + Math.round(S.pop) + ' population.</p><div class="row"><button type="button" class="btn go" data-act="resume">Keep drawing</button><button type="button" class="btn ghost" data-act="abandon">' + (U.armAbandon ? 'Tap again to throw it away' : 'Throw it away') + '</button></div></section>' : '') +
