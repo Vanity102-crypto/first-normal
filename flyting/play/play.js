@@ -10,7 +10,10 @@ function list(){
     return el('li',null,el('button',{class:'rival',disabled:!on,on:{click:()=>start(r)}},el('span','pic',drawn(Faces.RIVAL[r.id])),el('span','tx',el('h3',null,on?r.name:'Someone is waiting'),on?el('i',null,r.epithet):el('i',null,'Beat '+RIVALS[i-1].name+' first'),el('br'),on?r.tradition:''),el('span','st',g?el('b',null,g):null,g?'Beaten':on?'Fight':'')))}))}
 $('#optTimer').onchange=e=>{P.timer=e.target.checked;save()};$('#optOpen').onchange=e=>{P.openAll=e.target.checked;save();list()};
 const rule=()=>S.r.phases[S.ph].rule,ctx=()=>S&&S.line&&!S.over?{rule:rule(),line:S.line,usedWords:S.words,usedEnds:S.ends,momentum:S.mom,names:S.r.names}:null;
-const mood=(w,m)=>{$(w==='r'?'#pr':'#py').replaceChildren(drawn(w==='r'?Faces.RIVAL[S.r.id]:myFace(),m))};
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,tk={},bk={};
+const mood=(w,m,len=26)=>{const box=$(w==='r'?'#pr':'#py'),code=w==='r'?Faces.RIVAL[S.r.id]:myFace(),a=drawn(code,m);clearInterval(tk[w]);clearTimeout(bk[w]);box.replaceChildren(a);if(calm)return;
+  if(m==='shout'){const b=drawn(code,'shut');b.style.display='none';box.append(b);let n=0;const N=Math.max(6,Math.round(len/3.2)),f=x=>{a.style.display=x?'none':'';b.style.display=x?'':'none'};tk[w]=setInterval(()=>{n++;f(n%2||Math.random()<.18);if(n>=N){clearInterval(tk[w]);if(w==='r')mood('r','shut')}},105)}
+  else if(m==='shut'){const s=String(code),c=s.slice(0,3)+'2'+s.slice(4),lid=()=>{const b=drawn(c,'shut');b.style.display='none';box.append(b);a.style.display='none';b.style.display='';setTimeout(()=>{b.remove();a.style.display='';bk[w]=setTimeout(lid,1700+Math.random()*3600)},120)};if(!'23'.includes(s[3]))bk[w]=setTimeout(lid,900+Math.random()*2600)}};
 const flinch=w=>{const n=$(w==='r'?'#pr':'#py').firstChild;n.classList.add('hitme')};
 function start(r){
   stop();S={r,ph:0,idx:{},hp:r.hp,you:60,mom:0,words:new Set(),ends:new Set(),turns:0,best:0,log:[],line:null,over:false};show('duel');
@@ -26,11 +29,11 @@ function next(){
   if(np!==S.ph){S.ph=np;S.mom=0;rules();bars();if(S.r.phases[np].banner)add(el('p','news',S.r.phases[np].banner))}
   const L=S.r.phases[S.ph].lines,i=S.idx[S.ph]??Math.floor(Math.random()*L.length);S.idx[S.ph]=i+1;const raw=L[i%L.length];
   S.line=typeof raw==='string'?V.lineFrom(raw):V.lineFrom(raw.t,{stave:raw.stave||null,season:raw.season||null});S.ends.add(S.line.end);S.log.push(['r',S.line.text]);
-  mood('r','shout');mood('y','shut');add(el('div','turn in',ribbon(S.line.text,{who:S.r.name,line:S.line,rule:rule()})));comp.lock(false);comp.focus();clock()}
+  mood('r','shout',S.line.text.length);mood('y','shut');add(el('div','turn in',ribbon(S.line.text,{who:S.r.name,line:S.line,rule:rule()})));comp.lock(false);comp.focus();clock()}
 async function strike(text){
   stop();const s=S,a=V.analyze(text,ctx()),k=a.parry.kind;s.turns++;s.log.push(['y',text]);comp.lock(true);s.line=null;
   s.hp-=a.dmg;s.best=Math.max(s.best,a.dmg);const inc=s.hp>0?Math.round(s.r.dmg*(1-a.parry.block)):0;s.you-=inc;s.mom=a.newMom;V.words(text).filter(w=>!V.STOP.has(w)).forEach(w=>s.words.add(V.stem(w)));s.ends.add(a.end);
-  mood('y','shout');mood('r',a.dmg>=14||s.hp<=0?'hurt':'shut');flinch('r');if(inc)flinch('y');
+  mood('y','shout',text.length);mood('r',a.dmg>=14||s.hp<=0?'hurt':'shut');flinch('r');if(inc)flinch('y');
   add(el('div','turn you in',ribbon(text,{who:'You',blue:true}),el('p','tally',el('b',null,'Hits for '+a.dmg),el('span',k==='perfect'?'ok':k==='slant'?'':'no',a.parry.label+'. '),s.hp<=0?`${s.r.name} has no answer. `:inc?el('span','no',`You take ${inc}. `):'Fully blocked. ',sum(a))));bars();
   setTimeout(()=>{if(S!==s)return;s.hp<=0?finish(true):s.you<=0?finish(false):next()},s.hp<=0||s.you<=0?1500:1100)}
 let tick;const stop=()=>{clearInterval(tick);$('#timer').hidden=true};

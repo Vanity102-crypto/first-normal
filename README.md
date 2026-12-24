@@ -32,7 +32,7 @@ To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.
 
 - `player/?g=<game>` frames `<game>/play/` and plays the studio intro (`games/intro.js`). Opened on its own, each game carries the same intro inside its file. Recently played games and the days in a row live in the browser only.
 - The mark sits 20 across and 12 down on every page. Keep it there.
-- `slips/` and the "Where it slipped" part of each page say what was being copied and what came out.
+- The "Where it slipped" part of each page says what was being copied and what came out. The rest of them are at the bottom of `copy-it-wrong/`.
 - Ratings are `shop_rate` and `shop_ratings` in `store-backend/schema.sql`. Totals only, no text, and nothing shows until three people have rated.
 - `games/wide/` is the full screen art, `posters/wide/` the same thing as wallpapers.
 - `copy-it-wrong/` is a new game since December 23, 2026.

@@ -1,18 +1,20 @@
 /* Headworks: rules, player, hunches, panels. */
 const Game = (() => {
-  const T = THREE, W = World, $ = id => document.getElementById(id), PER = 72, PH = PER / 4, PI = Math.PI, KEY = 'headworks-1';
+  const T = THREE, W = World, $ = id => document.getElementById(id), PER = LV.per, PH = PER / 4, PI = Math.PI, KEY = 'headworks-1' + ['', '-messy', '-hoard'][LV.l], KN = 5, num = n => n.toLocaleString('en-US');
   const PHASE = ['caught {n}\'s eye', 'keeps coming back', 'goes looking for more', 'is part of {n} now'];
   const AGES = [4, 7, 10, 14, 18, 24, 31, 40];
   const UP = {
-    pockets: { name: 'Bigger armful', what: 'Carry more at once', vals: [6, 10, 16, 24, 34, 48], cost: [14, 50, 130, 270, 460], say: v => v + ' things' },
+    pockets: { name: 'Bigger armful', what: 'Carry more at once', vals: [6, 10, 16, 24, 34, 48, 66], cost: [14, 50, 130, 270, 460, 700], say: v => v + ' things' },
     arms: { name: 'Longer arms', what: 'Reach farther, work faster', vals: [2.6, 3.4, 4.4, 5.6], cost: [24, 110, 300], say: v => v + ' m reach' },
     feet: { name: 'Quicker feet', what: 'Cross the floor sooner', vals: [5.2, 6.6, 8.2, 10], cost: [28, 110, 280], say: v => v + ' m a second' },
     patience: { name: 'Patience', what: 'Open questions grow bigger before they stall', vals: [12, 24, 45], cost: [50, 190], say: v => 'up to ' + v },
     nose: { name: 'Nose for questions', what: 'See where wrapped questions are hiding', vals: [0, 1], cost: [35], say: v => v ? 'marked' : 'hidden' },
-    hunches: { name: 'Hire a hunch', what: 'A small helper that fetches anything loose', vals: [0, 1, 2, 3, 4, 5], cost: [45, 110, 210, 340, 500], say: v => v + ' hired' },
-    legs: { name: 'Stronger hunches', what: 'Every hunch carries more and walks faster', vals: [1, 2, 4], cost: [95, 320], say: v => v + ' each' }
+    hunches: { name: 'Hire a hunch', what: 'A small helper that fetches anything loose', vals: [0, 1, 2, 3, 4, 5, 6, 7, 8], cost: [45, 110, 210, 340, 500, 680, 880, 1100], say: v => v + ' hired' },
+    legs: { name: 'Stronger hunches', what: 'Every hunch carries more and walks faster', vals: [1, 2, 4, 7], cost: [95, 320, 760], say: v => v + ' each' },
+    broom: { name: 'A broom', what: 'Picking one up brings its neighbors along', vals: [1, 3, 6, 10], cost: [120, 380, 820], say: v => v + ' at once' }
   };
-  const fresh = () => ({ name: 'Dell', cur: 0, up: { pockets: 0, arms: 0, feet: 0, patience: 0, nose: 0, hunches: 0, legs: 0 }, open: [0, 1], done: [], shelf: SECTIONS.map(() => ''), t: 0, end: 0, asked: 0 });
+  Object.values(UP).forEach(u => u.cost = u.cost.map(c => Math.round(c * LV.pay / 2) * 2));
+  const fresh = () => ({ name: 'Dell', cur: 0, up: { pockets: 0, arms: 0, feet: 0, patience: 0, nose: 0, hunches: 0, legs: 0, broom: 0 }, open: [0, 1], done: [], shelf: SECTIONS.map(() => ''), t: 0, end: 0, asked: 0 });
   let S = fresh(), items = [], hunches = [], mode = 'title', time = 0, muted = false;
   const val = k => UP[k].vals[S.up[k]], fill = (s, o = {}) => s.replace(/\{n\}/g, o.n || S.name);
   const me = { p: new T.Vector3(0, 0, -15), yaw: PI, pitch: .12, bob: 0, v: new T.Vector3() };
@@ -23,7 +25,9 @@ const Game = (() => {
   const kinds = [], M = new T.Matrix4(), Q = new T.Quaternion(), E = new T.Euler(), V = new T.Vector3(), V2 = new T.Vector3(), SC = new T.Vector3();
   const inst = (g, m, n) => { const o = new T.InstancedMesh(g, m, n); o.frustumCulled = false; o.instanceMatrix.setUsage(T.DynamicDrawUsage); W.scene.add(o); return o; };
   const ghostMat = W.mat({ grey: 0, tint: '#3d2a20', mix: .93 });
-  SECTIONS.forEach((s, si) => s.kinds.forEach((k, ki) => { kinds.push({ mesh: inst(Kit.get(k), W.COL, PER / 3), n: 0 }); const g = inst(Kit.get(k), ghostMat, PER / 3); kinds.at(-1).ghost = g; kinds.at(-1).si = si; let n = 0; for (let i = 0; i < PER; i++) if (W.kindOf(i) === ki) { V.copy(W.stations[si].slot(i)); E.set(0, W.stations[si].rot, 0); g.setMatrixAt(n++, M.compose(V, Q.setFromEuler(E), SC.set(1, 1, .25))); } }));
+  const KC = Array(KN).fill(0); for (let i = 0; i < PER; i++) KC[W.kindOf(i)]++;
+  const peg = LV.l > 1 ? new T.BoxGeometry(.34, .03, .2) : null;
+  SECTIONS.forEach((s, si) => s.kinds.forEach((k, ki) => { kinds.push({ mesh: inst(Kit.get(k), W.COL, KC[ki]), n: 0 }); const g = inst(peg || Kit.get(k), ghostMat, KC[ki]); kinds.at(-1).ghost = g; kinds.at(-1).si = si; let n = 0; for (let i = 0; i < PER; i++) if (W.kindOf(i) === ki) { V.copy(W.stations[si].slot(i)); { const o = W.stations[si].g.position, l = Math.hypot(o.x, o.z); V.x += o.x / l * .06; V.z += o.z / l * .06; } E.set(0, W.stations[si].rot, 0); (kinds.at(-1).gm ||= {})[i] = [n, M.compose(V, Q.setFromEuler(E), SC.set(LV.s * .96, LV.s * .96, LV.s * .2)).clone()]; g.setMatrixAt(n++, M); } }));
   const parcels = inst(Kit.get('parcel'), W.COL, 22), blobs = inst(new T.CircleGeometry(.36, 9).rotateX(-PI / 2), W.mat({ plain: 1, grey: 1, tint: '#5e4028' , mix: 1 }), SECTIONS.length * PER + 14);
   const flecks = inst(new T.BoxGeometry(.09, .09, .02), W.mat({ plain: 1, grey: 0, tint: '#f3c65a', glow: 1 }), 70), fl = [...Array(70)].map(() => ({ t: 9, p: new T.Vector3(), v: new T.Vector3() })); let fi = 0;
   const burst = (p, n) => { for (let i = 0; i < n; i++) { const f = fl[fi++ % 70]; f.t = 0; f.p.copy(p); f.v.set((Math.random() - .5) * 4, 1 + Math.random() * 3, (Math.random() - .5) * 4); } };
@@ -31,7 +35,7 @@ const Game = (() => {
 
   function build() { // make every item for the current save
     items = []; kinds.forEach(k => k.n = 0); let pq = 0;
-    SECTIONS.forEach((s, si) => { const st = W.stations[si]; for (let i = 0; i < PER; i++) { const ki = W.kindOf(i), q = [11, 40, 61].indexOf(i), on = S.shelf[si][i] === '1'; items.push({ si, slot: i, kd: kinds[si * 3 + ki], ix: kinds[si * 3 + ki].n++, q, px: q >= 0 ? pq++ : -1, st: on ? 'shelf' : 'off', wrapped: q >= 0 && !on, p: on ? st.slot(i) : new T.Vector3(), ry: st.rot, rx: 0, s: 1, from: new T.Vector3(), to: new T.Vector3(), t: 0, dur: 1, arc: 1, delay: 0, hot: 0 }); } });
+    SECTIONS.forEach((s, si) => { const st = W.stations[si]; for (let i = 0; i < PER; i++) { const ki = W.kindOf(i), q = [11, 40, 61].map(v => Math.floor(v * PER / 72)).indexOf(i), on = S.shelf[si][i] === '1'; items.push({ si, slot: i, kd: kinds[si * KN + ki], ix: kinds[si * KN + ki].n++, shy: LV.shy && q < 0 && (i * 7 + si * 3) % LV.shy === 0, run: 0, rst: 0, z: 0, q, px: q >= 0 ? pq++ : -1, st: on ? 'shelf' : 'off', wrapped: q >= 0 && !on, p: on ? st.slot(i) : new T.Vector3(), ry: st.rot, rx: 0, s: 1, from: new T.Vector3(), to: new T.Vector3(), t: 0, dur: 1, arc: 1, delay: 0, hot: 0 }); } });
     S.open.forEach(si => spill(si, true));
   }
   const loose = si => items.filter(i => i.si === si && i.st !== 'shelf');
@@ -39,12 +43,12 @@ const Game = (() => {
   function rest(x, z, self) { let y = 0; for (const o of items) { if (o === self || !(o.st === 'loose' || (o.st === 'fly' && o.then === 'loose'))) continue; const q = o.st === 'fly' ? o.to : o.p, d = (q.x - x) ** 2 + (q.z - z) ** 2; if (d < .13 && q.y + .3 > y && q.y < 1.5) y = q.y + .3; } return y; }
   function spot() { for (let k = 0; k < 40; k++) { const th = Math.random() * 2 * PI, r = 5 + Math.random() * (W.R(th) - 12); V.copy(W.at(th, r)); if (Math.hypot(V.x, V.z) > 5) return [V.x, V.z]; } return [0, 10]; }
   function spill(si, quick) {
-    const heaps = [...Array(5)].map(spot), side = SECTIONS[si].at < 0 ? -1 : 1; let d = 0;
-    for (const it of loose(si)) { if (it.st !== 'off') continue; let x, z, tries = 0; do { const h = heaps[Math.floor(Math.random() * 5)], a = Math.random() * 6.28, r = Math.random() < .25 ? 2 + Math.random() * 4 : Math.random() * 1.5; x = h[0] + Math.cos(a) * r; z = h[1] + Math.sin(a) * r; } while ((Math.hypot(x, z) < 4.8 || Math.hypot(x, z) > W.R(Math.atan2(x, -z)) - 5.6) && tries++ < 30);
+    const HN = 5 + LV.l * 4, heaps = [...Array(HN)].map(spot), side = SECTIONS[si].at < 0 ? -1 : 1; let d = 0;
+    for (const it of loose(si)) { if (it.st !== 'off') continue; let x, z, tries = 0; do { const h = heaps[Math.floor(Math.random() * HN)], a = Math.random() * 6.28, r = Math.random() < .25 ? 2 + Math.random() * 4 : Math.random() * 1.5; x = h[0] + Math.cos(a) * r; z = h[1] + Math.sin(a) * r; } while ((Math.hypot(x, z) < 4.8 || Math.hypot(x, z) > W.R(Math.atan2(x, -z)) - 5.6) && tries++ < 30);
       if (tries >= 30) [x, z] = spot(); it.to.set(x, rest(x, z, it), z); it.then = 'loose';
-      if (quick) { it.p.copy(it.to); it.st = 'loose'; it.ry = Math.random() * 6; it.rx = 0; } else { it.from.set(side * 18.6, 8.9, (Math.random() - .5) * 1.4); it.p.copy(it.from); it.st = 'fly'; it.t = 0; it.delay = d += .05; it.dur = .9 + Math.random() * .5; it.arc = 1.5; it.ry = Math.random() * 6; } }
+      if (quick) { it.p.copy(it.to); it.st = 'loose'; it.ry = Math.random() * 6; it.rx = 0; } else { it.from.set(side * 18.6, 8.9, (Math.random() - .5) * 1.4); it.p.copy(it.from); it.st = 'fly'; it.t = 0; it.delay = d += 3.6 / PER; it.dur = .9 + Math.random() * .5; it.arc = 1.5; it.ry = Math.random() * 6; } }
   }
-  const fly = (it, to, dur, arc, then) => { it.from.copy(it.p); it.to.copy(to); it.t = 0; it.delay = 0; it.dur = dur; it.arc = arc; it.st = 'fly'; it.then = then; };
+  const fly = (it, to, dur, arc, then) => { it.z = 0; it.from.copy(it.p); it.to.copy(to); it.t = 0; it.delay = 0; it.dur = dur; it.arc = arc; it.st = 'fly'; it.then = then; };
   function settle(p) { for (const o of items) if (o.st === 'loose' && o.p.y > .05 && (o.p.x - p.x) ** 2 + (o.p.z - p.z) ** 2 < .3) { const y = rest(o.p.x, o.p.z, o); if (y < o.p.y - .05) { V2.set(o.p.x, y, o.p.z); fly(o, V2, .25, 0, 'loose'); } } }
 
   /* ---- hunches: they go and get things ---- */
@@ -87,7 +91,7 @@ const Game = (() => {
       if (ask && ask.si === near) { const it = ask, pay = pot, s = SECTIONS[near]; ask = null; it.wrapped = false; it.p.copy(tray.getWorldPosition(V)); shelve(it, true); S.cur += pay; S.asked++; pot = 0; Sound.buy(); toast(pay ? '+' + pay + ' for finding out' : 'Now you know', s.qa[it.q][0], s.qa[it.q][1], 7); burst(it.to, 16); return; }
       const k = carry.findLastIndex(i => i.si === near), it = carry.splice(k, 1)[0]; shelve(it, true); return;
     }
-    if (focus) { if (grabT > 0) return; grabT = pace; const it = focus; it.claim = null; if (it.wrapped) { ask = it; it.st = 'ask'; pot = 0; Sound.grab(); questionCard(); } else { it.st = 'carry'; it.lag = 0; it.from.copy(it.p); carry.push(it); Sound.grab(); } settle(it.p); focus = null; aim(); return; }
+    if (focus) { if (grabT > 0) return; grabT = pace; const it = focus; it.claim = null; if (it.wrapped) { ask = it; it.st = 'ask'; pot = 0; Sound.grab(); questionCard(); } else { const take = o => { o.st = 'carry'; o.claim = null; o.lag = 0; o.from.copy(o.p); carry.push(o); settle(o.p); }, at = it.p.clone(); take(it); Sound.grab(); const more = Math.min(val('broom') - 1, val('pockets') - carry.length); if (more > 0) items.filter(o => o.st === 'loose' && !o.wrapped && o.si === it.si && o.p.distanceToSquared(at) < 5).sort((a, b) => a.p.distanceToSquared(at) - b.p.distanceToSquared(at)).slice(0, more).forEach(take); } settle(it.p); focus = null; aim(); return; }
     if (near >= 0 && (ask || carry.length) && noT <= 0) { noT = 1.6; Sound.no(); hint(ask && !carry.length ? 'That question is not about ' + SECTIONS[near].name.toLowerCase() + '.' : 'Nothing you are holding goes here.'); }
     else if (carry.length >= val('pockets') && noT <= 0) { noT = 2; Sound.no(); hint('Arms full. The arrows at bottom left point to the shelves.'); }
   }
@@ -101,6 +105,24 @@ const Game = (() => {
     } else if (!it.paid) { S.cur += 1; it.paid = true; }
   }
   const calmDown = () => { heat.wild = false; };
+  /* it sneezes. the shelf you are standing at stays up */
+  let sn = 70, warn = 0, shake = 0;
+  function sneezeStep(dt) {
+    shake = Math.max(0, shake - dt * 1.6); if (!LV.drop) return;
+    if (warn > 0) { shake = Math.max(shake, .25 * (1 - warn / 4.5)); if ((warn -= dt) <= 0) sneeze(); return; }
+    if ((sn -= dt) > 0) return; const up = items.reduce((n, i) => n + (i.st === 'shelf' && !S.done.includes(i.si)), 0); if (up < 30) { sn = 20; return; }
+    warn = 4.5; toast('Ah. Ahh.', 'It is about to sneeze.', 'Stand at a shelf and that one stays up.', 4.4); Sound.no();
+  }
+  function sneeze() {
+    sn = 80 + Math.random() * 45 - LV.l * 12; shake = 1.5; Sound.big(); let n = 0;
+    for (const si of S.open) { if (S.done.includes(si) || si === near) continue; const c = items.filter(i => i.st === 'shelf' && i.si === si), k = Math.min(10 + LV.l * 8, Math.round(c.length * LV.drop)); for (let j = 0; j < k; j++) { const o = c.splice(Math.floor(Math.random() * c.length), 1)[0], f = W.stations[si].front; o.paid = true; V2.set(f.x + (Math.random() - .5) * 8, 0, f.z + (Math.random() - .5) * 8).multiplyScalar(.6 + Math.random() * .34); if (V2.length() < 5) V2.setLength(5.4); V2.y = rest(V2.x, V2.z, o); fly(o, V2, .8 + Math.random() * .6, 2.4, 'loose'); n++; } }
+    hint(n ? 'Achoo. ' + n + ' things came down.' : 'Achoo. Nothing fell. Good.', 4); save();
+  }
+  function shyStep(dt) {
+    if (!LV.shy) return; for (const i of items) { if (!i.shy || i.st !== 'loose') continue; i.rst -= dt; const dx = i.p.x - me.p.x, dz = i.p.z - me.p.z, d = Math.hypot(dx, dz);
+      if (i.run <= 0) { if (i.rst <= 0 && d < 2.9 && d > .4 && !(focus === i && inp.act)) { i.run = .9 + Math.random() * .5; i.rst = 4.5; i.dir = Math.atan2(dx, dz) + (Math.random() - .5); settle(i.p); if (!S.shy) { S.shy = 1; hint('That one does not want to go. It gets tired.', 4); } } else continue; }
+      i.run -= dt; i.z = 0; const r = Math.hypot(i.p.x, i.p.z); if (r < 5.4 || r > W.R(Math.atan2(i.p.x, -i.p.z)) - 5.6) i.dir += dt * 9; i.p.x += Math.sin(i.dir) * 4.4 * dt; i.p.z += Math.cos(i.dir) * 4.4 * dt; i.p.y = i.run > 0 ? Math.abs(Math.sin(i.run * 16)) * .28 : 0; i.ry = i.dir; i.rx = i.run > 0 ? Math.sin(i.run * 32) * .25 : 0; }
+  }
   function landed(it) {
     const si = it.si, n = count(si), st = W.stations[si]; Sound.place(n); burst(it.p, it.mine ? 4 : 1); st.g.position.y = -.03;
     if (S.done.includes(si)) return; const ph = n / PH;
@@ -133,7 +155,7 @@ const Game = (() => {
   function finale() {
     last.st = 'given'; S.end = 1; save(); mode = 'end'; joy(); document.exitPointerLock?.(); Sound.big(); cut = { t: 0, end: 1 };
     const o = S.done, f = i => SECTIONS[o[i]], mins = Math.max(1, Math.round(S.t / 60));
-    cut.go = () => card('<h2>' + esc(S.name) + ', 40</h2><p class="big">' + esc(S.name) + ' ' + esc(f(0).work) + ', ' + esc(f(1).eve) + ', and ' + esc(f(6).late) + '.</p><p>' + f(0).name + ' came first, so it went the deepest. A different order makes a different person.</p><p>504 things put away in ' + mins + ' minutes. ' + S.asked + ' of 21 questions answered. One still open.</p><div class="pick"><button data-stay style="--c:#5a3524"><b>Stay a while</b><span>Walk around the finished place.</span></button><button data-new style="--c:#a5402f"><b>Someone new</b><span>Start again with an empty head.</span></button></div>');
+    cut.go = () => card('<h2>' + esc(S.name) + ', 40</h2><p class="big">' + esc(S.name) + ' ' + esc(f(0).work) + ', ' + esc(f(1).eve) + ', and ' + esc(f(6).late) + '.</p><p>' + f(0).name + ' came first, so it went the deepest. A different order makes a different person.</p><p>' + num(PER * 7) + ' things put away in ' + mins + ' minutes. ' + S.asked + ' of 21 questions answered. One still open.</p><div class="pick"><button data-stay style="--c:#5a3524"><b>Stay a while</b><span>Walk around the finished place.</span></button><button data-new style="--c:#a5402f"><b>Someone new</b><span>Start again with an empty head.</span></button></div>');
   }
 
   /* ---- panels ---- */
@@ -170,20 +192,25 @@ const Game = (() => {
   function place(dt) {
     let bi = 0; const zero = SC.set(0, 0, 0), layers = Math.ceil(carry.length / 3), lh = Math.min(.17, .62 / Math.max(1, layers)); W.cam.updateMatrixWorld();
     carry.forEach((it, i) => { it.lag = Math.min(1, it.lag + dt * 5); const L = Math.floor(i / 3), w = Math.sin(time * 5 + L * .5) * .004 * L; V2.set((i % 3 - 1) * .17 + w, .03 + L * lh, (L % 2) * .1 - .05).applyMatrix4(tray.matrixWorld); it.p.lerpVectors(it.from, V2, it.lag * it.lag * (3 - 2 * it.lag)); });
-    const tag = new T.Quaternion();
+    const tag = new T.Quaternion(), NONE = new T.Matrix4().makeScale(0, 0, 0);
     for (const it of items) {
       if (it.st === 'fly') { if (it.delay > 0) it.delay -= dt; else { it.t += dt / it.dur; const t = Math.min(1, it.t); it.p.lerpVectors(it.from, it.to, t); it.p.y = it.from.y + (it.to.y - it.from.y) * (it.arc > 1.2 ? t * t : t) + Math.sin(t * PI) * it.arc; it.rx = it.then === 'loose' && it.arc ? (1 - t) * 9 : 0; if (t >= 1) { it.st = it.then; it.p.copy(it.to); it.rx = 0; it.s = 1.35; if (it.st === 'shelf') landed(it); } } }
-      it.s = W.ease(it.s, it === focus ? 1.3 : 1, 9, dt); let s = it.s, q = Q;
+      const still = it.st === 'shelf' || it.st === 'loose', sh = it.st === 'shelf' ? LV.s : it.st === 'fly' && it.then === 'shelf' ? 1 + (LV.s - 1) * Math.min(1, it.t) : it.st === 'fly' && it.then === 'loose' && it.paid ? LV.s + (1 - LV.s) * Math.min(1, it.t) : 1;
+      if (it === focus) it.z = 0; else if (still && Math.abs(it.s - 1) < .004) it.z = Math.min(9, it.z + 1); else it.z = 0;
+      if (it.z > 3) { if (it.st === 'loose' && it.p.y < .1) blobs.setMatrixAt(bi++, M.compose(V.set(it.p.x - .05, .012 + bi % 5 * .002, it.p.z + .06), Q.identity(), SC.set(1, 1, .85))); continue; }
+      it.s = W.ease(it.s, it === focus ? 1.3 : 1, 9, dt); let s = it.s * sh, q = Q;
       if (it.st === 'off' || it.st === 'fly' && it.delay > 0) s = 0;
       if (it.st === 'carry') { q.setFromRotationMatrix(W.cam.matrixWorld).multiply(tag.setFromEuler(E.set(0, .6 + it.slot, 0))); s = .3 + .7 * (1 - it.lag); }
       else if (it.st === 'ask') { V2.set(.0, -.02, .02).applyMatrix4(tray.matrixWorld); W.cam.getWorldQuaternion(q); it.p.copy(V2.set(-1.05 * Math.min(1, W.cam.aspect), .12, 0).applyMatrix4(tray.matrixWorld)); s = .42 + Math.sin(time * 4) * .02 + pot / 45 * .2; }
       else q.setFromEuler(E.set(it.rx, it.ry, 0));
-      M.compose(it.p, q, SC.set(s, s, s)); const hid = M.clone().scale(zero.set(0, 0, 0));
+      M.compose(it.p, q, SC.set(s, s, s)); const hid = it.px >= 0 ? M.clone().scale(zero.set(0, 0, 0)) : null;
+      if (it.st === 'loose' && (it.rx || it.run > 0) && it.run <= 0) it.rx = 0;
+      { const gm = it.kd.gm[it.slot]; it.kd.ghost.setMatrixAt(gm[0], it.st === 'shelf' ? NONE : gm[1]); }
       if (it.wrapped) { parcels.setMatrixAt(it.px, M); it.kd.mesh.setMatrixAt(it.ix, hid); } else { it.kd.mesh.setMatrixAt(it.ix, M); if (it.px >= 0) parcels.setMatrixAt(it.px, hid); }
       if (it.st === 'loose' && it.p.y < .1 || it.st === 'fly' && it.then === 'loose' && it.delay <= 0) { const k = it.st === 'fly' ? .4 + it.t * .6 : 1; blobs.setMatrixAt(bi++, M.compose(V.set(it.p.x - .05, .012 + bi % 5 * .002, it.p.z + .06), Q.identity(), SC.set(k, 1, k * .85))); }
     }
     hunches.forEach(h => { h.got.forEach((it, i) => { it.p.set(h.p.x, h.p.y + 1.02 + i * .34, h.p.z); it.ry = h.g.rotation.y; }); blobs.setMatrixAt(bi++, M.compose(V.set(h.p.x, .025, h.p.z), Q.identity(), SC.set(1, 1, .8))); });
-    blobs.count = bi; blobs.instanceMatrix.needsUpdate = parcels.instanceMatrix.needsUpdate = true; kinds.forEach(k => { k.mesh.instanceMatrix.needsUpdate = true; k.mesh.visible = S.open.includes(k.si); k.ghost.visible = k.mesh.visible && !S.done.includes(k.si); });
+    blobs.count = bi; blobs.instanceMatrix.needsUpdate = parcels.instanceMatrix.needsUpdate = true; kinds.forEach(k => { k.mesh.instanceMatrix.needsUpdate = true; k.ghost.instanceMatrix.needsUpdate = true; k.mesh.visible = S.open.includes(k.si); k.ghost.visible = k.mesh.visible && !S.done.includes(k.si); });
     fl.forEach((f, i) => { f.t += dt; f.v.y -= 9 * dt; f.p.addScaledVector(f.v, dt); const s = Math.max(0, 1 - f.t * 1.7); flecks.setMatrixAt(i, M.compose(f.p, Q.setFromEuler(E.set(f.t * 9, i, 0)), SC.set(s, s, s))); }); flecks.instanceMatrix.needsUpdate = true;
   }
 
@@ -196,7 +223,7 @@ const Game = (() => {
     const put = near >= 0 && holding(near), lab = last && last.st === 'carry' ? 'Give it' : put ? 'Put away' : 'Pick up'; if ($('act').textContent !== lab) $('act').textContent = lab;
     document.querySelectorAll('#tags [data-s]').forEach(e => { const st = W.stations[e.dataset.s].g.position, a = Math.atan2(-(st.x - me.p.x), -(st.z - me.p.z)) - me.yaw; e.firstChild.style.transform = 'rotate(' + -a + 'rad)'; });
     if ((hudT -= dt) > 0) return; hudT = .12; let left = 0; for (const i of items) if (i.st !== 'shelf' && !(i.st === 'fly' && i.then === 'shelf')) left++;
-    $('left').textContent = left; $('cur').textContent = S.cur; const can = Object.entries(UP).some(([k, u]) => u.cost[S.up[k]] <= S.cur); $('tools').classList.toggle('can', can); if (can && !S.told) { S.told = 1; hint(touch ? 'You can afford a tool. Tap Tools.' : 'You can afford a tool. Press Tab.', 5); }
+    $('left').textContent = num(left); $('cur').textContent = S.cur; const can = Object.entries(UP).some(([k, u]) => u.cost[S.up[k]] <= S.cur); $('tools').classList.toggle('can', can); if (can && !S.told) { S.told = 1; hint(touch ? 'You can afford a tool. Tap Tools.' : 'You can afford a tool. Press Tab.', 5); }
     $('arm').textContent = carry.length + ' of ' + val('pockets'); $('pot').textContent = ask ? '?  +' + pot : ''; $('pot').hidden = !ask; $('pot').className = ask && pot >= val('patience') ? 'full' : '';
     const c = {}; carry.forEach(i => c[i.si] = (c[i.si] || 0) + 1); const k = JSON.stringify(c); if (k !== was) { was = k; $('tags').innerHTML = Object.entries(c).map(([s, n]) => '<span data-s="' + s + '" style="--c:' + SECTIONS[s].col + '"><svg viewBox="0 0 20 20" width="18" height="18"><path d="M10 2l6 14-6-4-6 4z" fill="currentColor"/></svg>' + SECTIONS[s].name + ' ' + n + '</span>').join(''); }
     // markers over hidden questions
@@ -243,10 +270,10 @@ const Game = (() => {
         let r = Math.hypot(me.p.x, me.p.z); const th = Math.atan2(me.p.x, -me.p.z), mx = W.R(th) - 5.2; if (r > mx) me.p.multiplyScalar(mx / r); if (r < 4.3) me.p.multiplyScalar(4.3 / Math.max(r, .01));
         const v = me.v.length(), b0 = Math.floor(me.bob / PI); me.bob += v * dt * 1.5; if (v > 1 && Math.floor(me.bob / PI) !== b0) Sound.step();
         heat.v = Math.max(0, heat.v - dt * (heat.wild ? .045 : .012)); if (heat.wild && heat.v < .55) calmDown();
-        hunches.forEach(h => hunchStep(h, dt));
+        hunches.forEach(h => hunchStep(h, dt)); sneezeStep(dt); shyStep(dt);
         if (last) { if (last.p.y > 0 && last.st === 'loose') { last.v += 7 * dt; last.p.y = Math.max(0, last.p.y - last.v * dt); if (last.p.y === 0 && last.v > 1.5) { last.v = 0; burst(last.p, 30); Sound.big(); } } if (last.st === 'loose') last.m.rotation.y += dt * .8; }
       }
-      c.position.set(me.p.x, 1.65 + (W.calm ? 0 : Math.sin(me.bob * 2) * .035), me.p.z); c.rotation.set(me.pitch, me.yaw, 0, 'YXZ');
+      c.position.set(me.p.x, 1.65 + (W.calm ? 0 : Math.sin(me.bob * 2) * .035), me.p.z); const q = W.calm ? 0 : shake * .05; c.rotation.set(me.pitch + Math.sin(time * 43) * q, me.yaw + Math.sin(time * 37) * q, Math.sin(time * 31) * q, 'YXZ');
     }
     const small = c.aspect < 1; tray.visible = mode === 'play' || mode === 'shop'; tray.position.set(small ? .02 : .62, small ? -.93 : -.72 + Math.sin(me.bob) * .008, small ? -1.3 : -1.25); tray.rotation.set(.12, -.1, 0); tray.scale.setScalar(small ? .72 : .82);
     if (mode === 'play') { c.updateMatrixWorld(); aim(); act(dt); }
@@ -264,9 +291,10 @@ const Game = (() => {
   $('ups').onclick = e => { const b = e.target.closest('[data-up]'); if (b && buy(b.dataset.up)) { const k = b.dataset.up; drawShop(); $('ups').querySelector('[data-up=' + k + ']').focus({ preventScroll: true }); } };
   $('restart').onclick = () => { const b = $('restart'); if (b.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to erase everything'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start over'; }, 3500); } };
   $('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.open) { const i = +b.dataset.open; const more = [i]; S.open.push(i); while (S.open.length < Math.min(7, S.done.length + 2)) { const j = SECTIONS.findIndex((_, k) => !S.open.includes(k)); S.open.push(j); more.push(j); } more.forEach(j => { W.stations[j].wantOpen = 1; spill(j); }); resume(); hint(SECTIONS[i].name + ' is pouring in.', 4); save(); } else if ('go' in b.dataset) resume(); else if ('stay' in b.dataset) { hideCard(); last.m.position.set(0, 4, -2); mode = 'play'; } else { try { localStorage.removeItem(KEY); } catch (x) { } location.reload(); } };
+  { const N = [['Tidy', 'Nothing fights back.'], ['Messy', 'It sneezes. Some of them run.'], ['Hoarder', 'Bring lunch.']], box = $('lvs'); box.innerHTML = N.map((n, i) => '<button type="button" role="radio" aria-checked="' + (i === LV.l) + '" data-l="' + i + '"><b>' + n[0] + '</b><i>' + num([504, 1008, 2016][i]) + '</i><span>' + n[1] + '</span></button>').join(''); $('howmany').textContent = num(PER * 7); box.onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.l === LV.l) return; try { localStorage['headworks-lv'] = b.dataset.l; } catch (x) { return; } location.reload(); }; }
   const old = read(); if (old) { $('cont').hidden = false; $('cont').textContent = 'Go back in to ' + old.name; $('start').textContent = 'Start someone new'; $('start').className = 'second'; }
   S = fresh(); build(); items.forEach(i => { if (i.st === 'loose') i.st = 'loose'; }); W.outside.visible = true;
   document.fonts.load('40px "Londrina Solid"').then(() => W.redrawText()).catch(() => { });
   $('load')?.remove(); requestAnimationFrame(t => { prev = t; loop(t); });
-  return { step, buy, UP, me, inp, val, get S() { return S; }, get items() { return items; }, get carry() { return carry; }, get ask() { return ask; }, get mode() { return mode; }, get near() { return near; }, get last() { return last; }, get hunches() { return hunches; }, stop() { run = false; } };
+  return { step, buy, UP, sneeze, LV, me, inp, val, get S() { return S; }, get items() { return items; }, get carry() { return carry; }, get ask() { return ask; }, get mode() { return mode; }, get near() { return near; }, get last() { return last; }, get hunches() { return hunches; }, stop() { run = false; } };
 })();

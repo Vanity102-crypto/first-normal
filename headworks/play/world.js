@@ -120,20 +120,20 @@ const World = (() => {
   }
 
   /* ---- stations ---- */
-  const COLS = 12, ROWS = 6, CW = .66, RH = .68;
-  const slotLocal = i => new T.Vector3((i % COLS - (COLS - 1) / 2) * CW, .42 + Math.floor(i / COLS) * RH, .12);
-  const kindOf = i => (Math.floor(i % COLS / 2) + Math.floor(i / COLS)) % 3;
+  const COLS = LV.cols, ROWS = LV.rows, CW = .66 * 12 / LV.cols, RH = .68 * 6 / LV.rows;
+  const slotLocal = i => new T.Vector3((i % COLS - (COLS - 1) / 2) * CW, .425 + Math.floor(i / COLS) * RH, .12);
+  const kindOf = i => (Math.floor(i % COLS / 2) + Math.floor(i / COLS)) % 5;
   const stations = SECTIONS.map((s, si) => {
     const th = s.at * PI / 180, r = R(th) - 2.9, g = new T.Group(); g.position.copy(at(th, r)); g.rotation.y = -th; scene.add(g);
     U.sec.value[si].x = g.position.x; U.sec.value[si].y = g.position.z;
     const W = COLS * CW + .3, H = ROWS * RH + .42, wood = '#8f6a42', dk = '#94714f', p = [[box(W, H, .12), dk, [0, H / 2, -.36]], [box(.18, H + .35, .95), wood, [-W / 2, H / 2 + .1, 0], [0, 0, .015]], [box(.18, H + .35, .95), wood, [W / 2, H / 2 + .1, 0], [0, 0, -.012]], [box(W + .7, .2, 1.15), wood, [0, H + .1, 0], [0, 0, .006]], [box(W + .2, .36, 1.05), '#6d4c31', [0, .18, 0]]];
-    for (let i = 1; i < ROWS; i++) p.push([box(W, .07, .85), wood, [0, .385 + i * RH, .02], [0, 0, (i % 2 - .5) * .008]]);
+    for (let i = 1; i < ROWS; i++) p.push([box(W, .07, .85), wood, [0, .39 + i * RH, .02], [0, 0, (i % 2 - .5) * .008 / LV.rows * 6]]);
     for (const x of [-1, 1]) p.push([cyl(.16, .16, 3.6, 8), '#6b6660', [x * (W / 2 - .5), H + 1.8, -.2]], [cyl(.26, .26, .2, 8), '#c99b3f', [x * (W / 2 - .5), H + .9, -.2]]);
     p.push([cyl(.2, .2, 2, 8), '#6b6660', [0, H + 4.6, -.2]]);
     add(Kit.merge(p, .02), ENV, g);
     const sign = add(new T.PlaneGeometry(6.6, 1.65), mat({ plain: 1, grey: 0, map: paint(1024, 256, (x, w, h) => { x.clearRect(0, 0, w, h); x.fillStyle = s.col; x.beginPath(); x.moveTo(14, 26); x.lineTo(1006, 10); x.lineTo(1014, 236); x.lineTo(22, 248); x.fill(); x.strokeStyle = '#efe3cd'; x.lineWidth = 7; x.strokeRect(36, 38, 950, 184); x.fillStyle = '#f4ead6'; x.font = '138px Londrina Solid, Impact, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(s.name, 512, 136, 900); }) }), g); sign.position.set(0, H + 1.15, .55); sign.rotation.set(-.08, 0, (si % 3 - 1) * .012);
     const lamps = [0, 1, 2, 3].map(i => { const o = add(Kit.merge([[ball(.24, 9, 7), '#fff']], 0), mat({ grey: 0, tint: '#4b423d' }), g); o.position.set((i - 1.5) * .72, H + 2.35, .1); return o; });
-    const giants = s.kinds.map((k, i) => { const o = add(Kit.get(k), COL, g); o.position.set([-2.4, 2.4, 0][i], H + [2.6, 2.6, 3.2][i], -.1); o.scale.setScalar(.001); o.userData.s = [3.4, 3.4, 4.4][i]; return o; });
+    const giants = s.kinds.slice(0, 3).map((k, i) => { const o = add(Kit.get(k), COL, g); o.position.set([-2.4, 2.4, 0][i], H + [2.6, 2.6, 3.2][i], -.1); o.scale.setScalar(.001); o.userData.s = [3.4, 3.4, 4.4][i]; return o; });
     const slats = []; for (let i = 0; i < 9; i++) slats.push([box(W + .4, .43, .14), i % 2 ? '#8a7f72' : '#978b7d', [0, .22 + i * .44, .62]]); slats.push([box(1.2, .16, .2), '#4b423d', [0, .7, .72]]);
     const shutter = add(Kit.merge(slats, .02), ENV, g);
     // the pipe that feeds the person in the middle
@@ -192,7 +192,7 @@ const World = (() => {
       vec4 a=texture2D(c,q-e),b=texture2D(c,q+e),f=texture2D(c,q+vec2(e.x,-e.y)),g=texture2D(c,q+vec2(-e.x,e.y));
       float ec=length(a.rgb-b.rgb)+length(f.rgb-g.rgb),ea=abs(a.a-b.a)+abs(f.a-g.a);
       float ink=max(smoothstep(.02,.07,ed),max(smoothstep(.2,.42,ec)*mix(.85,.12,smoothstep(7.,20.,z)),smoothstep(.2,.4,ea)*.7));
-      ink*=mix(1.,.45,smoothstep(14.,70.,z))*(.72+.5*n(s*.35));
+      ink*=mix(1.,.42,smoothstep(5.,34.,z))*(.72+.5*n(s*.35));
       vec4 k=texture2D(c,u+vec2(1.5,-1.1)*w*px);                      // colour sits a hair off the line
       float l=k.a+(n(s*.5)-.5)*.09;vec3 col=k.rgb;
       float st=sin((s.x+s.y)*1.15+n(s*.12)*2.5);

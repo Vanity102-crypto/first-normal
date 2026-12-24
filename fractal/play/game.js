@@ -781,4 +781,6 @@ $('how').open=!prefs.get('seen',false);prefs.set('seen',true);
   showMenuState();
 }
 if(document.documentElement.dataset.site&&'serviceWorker'in navigator&&isSecureContext)navigator.serviceWorker.register('../sw.js',{scope:'../'}).catch(()=>{});
+/* a glint of light goes over the ground now and then, triangle by triangle */
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches)setInterval(()=>{if(!map||document.hidden||menuOpen||previewing)return;const T=map.T,a=T[Math.random()*T.length|0];if(!a||a.out)return;let L=[a],seen=new Set([a]);for(let q=0;q<7;q++){const l=L[L.length-1],n=l.nb.map(i=>T[i]).filter(t=>t&&!t.out&&!seen.has(t));if(!n.length)break;const t=n[Math.random()*n.length|0];seen.add(t);L.push(t)}L.forEach((t,i)=>{const p=document.createElementNS('http://www.w3.org/2000/svg','path');p.setAttribute('d',t.path);p.setAttribute('fill','#fff');p.style.cssText='pointer-events:none;opacity:0';svg.append(p);p.animate([{opacity:0},{opacity:.3},{opacity:0}],{duration:620,delay:i*85,easing:'ease-out'}).onfinish=()=>p.remove()})},900);
 }

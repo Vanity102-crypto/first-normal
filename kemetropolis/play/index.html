@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no"><meta name="theme-color" content="#0a0618">
-<title>KEMETROPOLIS: The Ballad of Kep</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../img/icon.png"><link rel="apple-touch-icon" href="../img/icon.png"><meta name="robots" content="noindex">
+<title>KEMETROPOLIS: The Ballad of Kep</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../img/icon.png?v=7f7050"><link rel="apple-touch-icon" href="../img/icon.png?v=7f7050"><meta name="robots" content="noindex">
 <meta name="claude:search" content="KEMETROPOLIS: The Ballad of Kep, a pixel-art action adventure game. Play Kep, a small round green bug who pushes a sun ball through a sci-fi Egypt, down the Nile, through the underworld and up the Andes. About 40 scenes: arena fights, bosses, parkour, a 3D stage, rhythm, poker, building a territory, 8 endings. Keyboard, mouse, gamepad or touch.">
 <style>
 html,body{margin:0;height:100%;background:#0a0618;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
@@ -245,33 +245,34 @@ Art.palm = function (cv$17, x$18, baseY$19, t, seed) {
   cv$17.rect(cv$17, x$18, (baseY$19 - 31), 3, 2, C.GREEN);
 };
 Art.kep = function (cv, x, y, t, face, moving, pal) {
-  // he breathes, blinks, looks around, gets bored, and grits his teeth when he pushes
+  // a round blob with two big eyes. he squishes when he steps, and his eyes do all the talking
   x = Math.floor(x); y = Math.floor(y); moving = moving !== undefined && moving !== false; const f = face > 0 ? 1 : -1, q = t + (pal ? x * 0.37 : 0), skin = (pal && pal[1]) || C.GREEN, dark = (pal && pal[2]) || C.GREEN2;
-  const step = Math.sin(q * 14), cyc = q % 9, bored = !moving && cyc > 6.2 && cyc < 7.6, hop = !moving && cyc > 8.2 && cyc < 8.6 ? Math.round(Math.sin((cyc - 8.2) / 0.4 * Math.PI) * 4) : 0, breath = !moving && Math.sin(q * 2.6) > 0.35 ? 1 : 0;
-  const foot = y; y = y + (moving ? Math.floor(step) : 0) - hop; const lean = moving ? f : 0;
-  // feet stay on the floor
-  const leg = moving ? Math.round(step) : 0, tap = bored && Math.sin(q * 20) > 0 ? -1 : 0;
-  cv.rect(cv, x - 5, foot + 1 - hop, 3, 2 + leg, C.OUT); cv.rect(cv, x + 3, foot + 1 - hop, 3, 2 - leg + tap, C.OUT);
-  // back arm
-  if (!moving) cv.rect(cv, x - f * 9 - (f > 0 ? 0 : 1), y - 6 + breath, 2, 5, C.OUT);
-  cv.circle(cv, x + lean, y - 7 - breath, 8, C.OUT); if (breath) cv.circle(cv, x, y - 7, 8, C.OUT);
-  cv.circle(cv, x + lean, y - 7 - breath, 7, skin); if (breath) cv.circle(cv, x, y - 7, 7, skin);
-  cv.rect(cv, x + lean - 4, y - 4, 8, 3, dark);
-  // two little hairs
-  cv.rect(cv, x + lean - 2 - (moving ? f * 2 : 0), y - 18 - breath, 1, 3, C.OUT); cv.rect(cv, x + lean + 2 - (moving ? f * 2 : 0), y - 17 - breath, 1, 2, C.OUT);
-  const ex = x + lean + f * 2, ey = y - 12 - breath, blink = q % 3.7 > 3.57 || (q % 7.9 > 0.3 && q % 7.9 < 0.4);
-  if (blink) { cv.rect(cv, ex - 3, ey + 2, 4, 1, C.OUT); cv.rect(cv, ex + 2, ey + 2, 4, 1, C.OUT); }
-  else {
-    const h = moving ? 4 : 5, look = moving ? f : bored ? 0 : Math.round(Math.sin(q * 0.8)) || f, up = bored ? -2 : 0;
-    cv.rect(cv, ex - 3, ey + 5 - h, 4, h, C.WHITE); cv.rect(cv, ex + 2, ey + 5 - h, 4, h, C.WHITE);
-    cv.rect(cv, ex - 1 + (look > 0 ? 0 : -1), ey + 2 + up, 2, 2, C.OUT); cv.rect(cv, ex + 4 + (look > 0 ? 0 : -1), ey + 2 + up, 2, 2, C.OUT);
-    if (moving) { cv.rect(cv, ex - 3, ey, 3, 1, C.OUT); cv.rect(cv, ex + 3, ey, 3, 1, C.OUT); }
+  const cyc = q % 11, mood = moving ? 'push' : cyc < 5 ? 'look' : cyc < 6.4 ? 'bored' : cyc < 7 ? 'hop' : cyc < 9 ? 'look' : cyc < 9.8 ? 'up' : 'look', st = Math.sin(q * 14);
+  let sq = moving ? st * 1.3 : Math.sin(q * 2.6) * 0.45, up = 0; // sq is wide and short, minus is tall and thin
+  if (mood === 'hop') { const k = (cyc - 6.4) / 0.6; up = k > 0.25 && k < 0.8 ? Math.round(Math.sin((k - 0.25) / 0.55 * Math.PI) * 7) : 0; sq = k < 0.25 ? 2.4 : k < 0.8 ? -1.4 : 2.2 * (1 - (k - 0.8) / 0.2); }
+  if (mood === 'bored') sq += 1;
+  const foot = y, ry = 8 - sq, rx = 8 + sq * 0.8, by = y + 1 - ry - up, lean = moving ? f * 2 : 0;
+  const leg = moving ? Math.round(st * 1.5) : 0, tap = mood === 'bored' && Math.sin(q * 18) > 0 ? -1 : 0;
+  cv.rect(cv, x - 5, foot + 1 - up, 3, 2 + leg, C.OUT); cv.rect(cv, x + 3, foot + 1 - up, 3, 2 - leg + tap, C.OUT);
+  const W = r => { const k = r / (ry + 0.45); return Math.abs(k) > 1 ? -1 : Math.round(rx * Math.sqrt(1 - k * k)); }, S = r => Math.round(-lean * r / 8);
+  for (let r = -10; r <= 10; r++) { const w = W(r); if (w >= 0) cv.rect(cv, x + S(r) - w, Math.round(by) + r, w * 2 + 1, 1, C.OUT); }
+  for (let r = -10; r <= 10; r++) { const w = Math.min(W(r) - 1, W(r + (r < 0 ? -1 : 1))); if (w >= 1) cv.rect(cv, x + S(r) - w, Math.round(by) + r, w * 2 + 1, 1, r > ry * 0.45 ? dark : skin); }
+  // two hairs, a beat behind the rest of him
+  const top = Math.round(by) - Math.floor(ry), sway = moving ? -f * 2 : Math.round(Math.sin(q * 2.6 - 1) * 1);
+  cv.rect(cv, x + S(-ry) - 2 + sway, top - 3, 1, 3, C.OUT); cv.rect(cv, x + S(-ry) + 1 + sway, top - 2, 1, 2, C.OUT);
+  // eyes
+  const ex = x + S(-3) + f * 2 - (f > 0 ? 3 : 1) , ey = Math.round(by) - 5 + (mood === 'up' ? -1 : 0), blink = q % 3.7 > 3.58 || (q % 7.9 > 0.3 && q % 7.9 < 0.4), eh = mood === 'hop' ? 6 : 5;
+  const lx = moving ? f : mood === 'look' ? Math.round(Math.sin(q * 0.9) * 1.4) : mood === 'bored' ? -f : 0, ly = moving ? 0 : mood === 'up' ? -1 : mood === 'bored' ? 1 : 0;
+  for (let s = 0; s < 2; s++) { const X = ex + s * 5 - (f > 0 ? 0 : 2);
+    if (blink) { cv.rect(cv, X, ey + 3, 4, 1, C.OUT); continue; }
+    cv.rect(cv, X, ey, 4, eh, C.WHITE);
+    const px = Math.max(0, Math.min(2, 1 + lx)); cv.rect(cv, X + px, ey + Math.max(0, Math.min(eh - 2, 2 + ly * 2)), 2, 2, C.OUT);
+    if (mood === 'bored') { cv.rect(cv, X, ey, 4, 2, skin); cv.rect(cv, X, ey + 1, 4, 1, C.OUT); }
   }
-  if (moving) { const mx = x + lean - (f > 0 ? 3 : 4); cv.rect(cv, mx, y - 5, 7, 3, C.OUT); cv.rect(cv, mx + 1, y - 4, 2, 1, C.WHITE); cv.rect(cv, mx + 4, y - 4, 2, 1, C.WHITE);
-    cv.rect(cv, x + (f > 0 ? 8 : -12), y - 6 + (step > 0 ? 1 : 0), 5, 2, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -11), y - 2, 4, 2, C.OUT);
+  // little arms
+  if (moving) { cv.rect(cv, x + (f > 0 ? 8 : -12), y - 7 + (st > 0 ? 1 : 0), 5, 2, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -11), y - 3, 4, 2, C.OUT);
     const w = (q * 1.3) % 1; if (w < 0.6) cv.rect(cv, x - f * (8 + Math.floor(w * 9)), y - 15 - Math.floor(Math.sin(w * 5) * 3), 1, 2, C.CYAN); }
-  else if (bored) { cv.rect(cv, ex, y - 4 - breath, 3, 1, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -9), y - 9, 2, 6, C.OUT); }
-  else { cv.rect(cv, ex, y - 5 - breath, 3, 1, C.OUT); cv.rect(cv, x + (f > 0 ? 8 : -9), y - 6 + breath, 2, 5, C.OUT); }
+  else { const a = mood === 'hop' && up ? -5 : 0, w = Math.round(rx); cv.rect(cv, x - w - 1, Math.round(by) + 1 + a, 2, 4, C.OUT); cv.rect(cv, x + w, Math.round(by) + 1 + a, 2, 4, C.OUT); }
 };
 Art.sunBall = function (cv$29, x$30, y$31, r, t$32) {
   cv$29.circle(cv$29, x$30, y$31, (r + 1), C.OUT);
