@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Headworks", "short_name": "Headworks", "description": "504 loose thoughts on the floor of somebody\u2019s head. Tidy up.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#dba65a", "theme_color": "#dba65a", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

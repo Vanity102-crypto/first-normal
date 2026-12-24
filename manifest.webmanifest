@@ -1,0 +1,84 @@
+{
+ "id": "/first-normal/",
+ "name": "first normal",
+ "short_name": "first normal",
+ "description": "Games by Callum, all of them in one place.",
+ "start_url": "./?app",
+ "scope": "./",
+ "display": "standalone",
+ "orientation": "any",
+ "background_color": "#0b0b0c",
+ "theme_color": "#0b0b0c",
+ "categories": [
+  "games",
+  "entertainment"
+ ],
+ "icons": [
+  {
+   "src": "games/app-192.png",
+   "sizes": "192x192",
+   "type": "image/png"
+  },
+  {
+   "src": "games/app-512.png",
+   "sizes": "512x512",
+   "type": "image/png"
+  },
+  {
+   "src": "games/app-mask-512.png",
+   "sizes": "512x512",
+   "type": "image/png",
+   "purpose": "maskable"
+  }
+ ],
+ "shortcuts": [
+  {
+   "name": "Visiting Hours",
+   "url": "./player/?g=visiting-hours",
+   "icons": [
+    {
+     "src": "visiting-hours/img/icon.png",
+     "sizes": "512x512"
+    }
+   ]
+  },
+  {
+   "name": "Mind the Owls",
+   "url": "./player/?g=terminus",
+   "icons": [
+    {
+     "src": "terminus/img/icon.png",
+     "sizes": "512x512"
+    }
+   ]
+  },
+  {
+   "name": "Fractal",
+   "url": "./player/?g=fractal",
+   "icons": [
+    {
+     "src": "fractal/icons/icon-512.png",
+     "sizes": "512x512"
+    }
+   ]
+  },
+  {
+   "name": "Copy It Wrong",
+   "url": "./player/?g=copy-it-wrong",
+   "icons": [
+    {
+     "src": "copy-it-wrong/img/icon.png",
+     "sizes": "512x512"
+    }
+   ]
+  }
+ ],
+ "screenshots": [
+  {
+   "src": "games/share.jpg",
+   "sizes": "1200x630",
+   "type": "image/jpeg",
+   "form_factor": "wide"
+  }
+ ]
+}
