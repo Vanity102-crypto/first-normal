@@ -1,0 +1,18 @@
+BEGIN:VCALENDAR
+VERSION:2.0
+PRODID:-//first normal//Novares//EN
+BEGIN:VEVENT
+UID:novares-daily@first-normal
+DTSTAMP:20261224T000000Z
+DTSTART:20261226T080000
+DURATION:PT10M
+RRULE:FREQ=DAILY
+SUMMARY:Novares\, today's work
+DESCRIPTION:Pere says go on\, he'll wait. https://vanity102-crypto.github.io/first-normal/novares/play/
+BEGIN:VALARM
+ACTION:DISPLAY
+DESCRIPTION:Novares
+TRIGGER:PT0M
+END:VALARM
+END:VEVENT
+END:VCALENDAR

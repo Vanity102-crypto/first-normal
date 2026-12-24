@@ -5,10 +5,12 @@ const HERE=/^(localhost|127)/.test(location.hostname)||location.protocol==='file
 const API=HERE?'':'https://kzkprcvyyooaignmhujs.supabase.co',KEY='sb_publishable_338jj_G0sseUJ05O5-z6yA_IPOG1cz_';
 /* put a tip or shop link here (itch.io, Ko-fi, Stripe) and a "Support this" link shows up in the store footer */
 const SUPPORT='';
+/* paper posters: put a shop link next to a poster's name and its page gets a Buy button. Names are the folder names, like kemetropolis:'https://...' */
+const PRINTS={};
 const call=async(f,b)=>{if(!API)return null;try{const r=await fetch(API+'/rest/v1/rpc/'+f,{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(b||{})});return r.ok?await r.json():null}catch(e){return null}};
 const nice=n=>n>=1e4?(n/1e3).toFixed(0)+'k':n.toLocaleString('en-US'),mine=()=>{try{return JSON.parse(localStorage.getItem('firstnormal.want')||'[]')}catch(e){return[]}};
 const line=c=>[c?.play?nice(c.play)+(c.play===1?' play':' plays'):'',c?.get?nice(c.get)+(c.get===1?' download':' downloads'):''].filter(Boolean).join(', ');
-window.Shop={on:!!API,tap:(k,kind)=>call('shop_tap',{p_k:k,p_kind:kind}),counts:()=>call('shop_counts'),line,
+window.Shop={on:!!API,support:SUPPORT,prints:PRINTS,tap:(k,kind)=>call('shop_tap',{p_k:k,p_kind:kind}),counts:()=>call('shop_counts'),line,
  share:async(title,url,b)=>{try{if(navigator.share){await navigator.share({title,url});return}await navigator.clipboard.writeText(url);const t=b.textContent;b.textContent='Link copied';setTimeout(()=>{b.textContent=t},1800)}catch(e){}}};
 /* data-tap="id:kind" counts a click. data-count="id" shows the total. data-want="id" is an "I'd want this" button. */
 document.addEventListener('click',e=>{const t=e.target.closest('[data-tap]');if(t){const[k,n]=t.dataset.tap.split(':');Shop.tap(k,n)}

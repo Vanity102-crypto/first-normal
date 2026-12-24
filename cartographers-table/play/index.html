@@ -393,6 +393,8 @@ body{font-family:Dot,monospace;font-size:16px}.app *{border-radius:0!important;f
       <button class="icon-btn" id="undoBtn" title="Undo (Ctrl+Z)" aria-label="Undo">&#8634;</button>
       <button class="icon-btn" id="redoBtn" title="Redo (Ctrl+Shift+Z)" aria-label="Redo">&#8635;</button>
       <button class="text-btn primary" id="simulateBtn" title="Run one round of AI expansion and conflict, then advance the era">Simulate Era</button>
+      <button class="text-btn" id="picBtn" title="Save your map as a picture">Save picture</button>
+      <button class="text-btn" id="lapBtn" title="Watch every era you have simulated" hidden>Play it back</button>
       <button class="text-btn" id="dataBtn" title="Copy or load your map data">Map data</button>
       <button class="text-btn" id="newMapBtn" title="Clear everything and start over">New Map</button>
       <span class="save-status" id="saveStatus">saved</span>
@@ -2129,4 +2131,10 @@ new ResizeObserver(()=>{}).observe(wrap);
 <script>if("serviceWorker" in navigator&&top===self)navigator.serviceWorker.register("../sw.js").catch(()=>{})</script></body>
 </html>
 
-<script>if("serviceWorker" in navigator&&top===self)navigator.serviceWorker.register("../sw.js").catch(()=>{})</script></body></html>
+<script>if("serviceWorker" in navigator&&top===self)navigator.serviceWorker.register("../sw.js").catch(()=>{})</script><div id="lap" hidden style="position:fixed;inset:0;z-index:99;background:#0d2226;display:grid;place-items:center"><canvas id="lapC" style="max-width:96vw;max-height:86vh;image-rendering:pixelated"></canvas><button class="text-btn" id="lapX" style="position:absolute;right:20px;top:20px;min-height:44px">Close</button></div>
+<script>{
+const $=i=>document.getElementById(i),snap=(k=1)=>{const m=$('mapCanvas'),o=$('overlay'),c=document.createElement('canvas');c.width=m.width*k;c.height=m.height*k;const x=c.getContext('2d');x.imageSmoothingEnabled=false;x.fillStyle=getComputedStyle($('world')).backgroundColor||'#4f97a3';if(/, 0\)/.test(x.fillStyle)||x.fillStyle==='rgba(0, 0, 0, 0)')x.fillStyle='#4f97a3';x.fillRect(0,0,c.width,c.height);x.drawImage(m,0,0,c.width,c.height);if(o&&o.getContext)x.drawImage(o,0,0,c.width,c.height);return c};
+let F=[],t=0;$('picBtn').onclick=()=>{const m=$('mapCanvas'),c=snap(Math.max(1,Math.round(1800/m.width)));c.toBlob(b=>{const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download="My map, Cartographer's Table.png";a.click();setTimeout(()=>URL.revokeObjectURL(a.href),4000)})};
+$('simulateBtn').addEventListener('click',()=>{if(!F.length)F.push(snap());setTimeout(()=>{F.push(snap());if(F.length>80)F.splice(1,1);$('lapBtn').hidden=F.length<2},350)});
+const stop=()=>{clearInterval(t);$('lap').hidden=true;$('lap').style.display='none'};$('lap').style.display='none';$('lapBtn').onclick=()=>{$('lap').hidden=false;$('lap').style.display='grid';const c=$('lapC'),x=c.getContext('2d');c.width=F[0].width;c.height=F[0].height;let i=0;const d=()=>{x.drawImage(F[i%F.length],0,0);i++};d();clearInterval(t);t=setInterval(d,480);$('lapX').focus()};$('lapX').onclick=stop;$('lap').onclick=e=>{if(e.target===$('lap'))stop()};addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('lap').hidden)stop()});
+}</script></body></html>

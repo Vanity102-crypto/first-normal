@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Proper Conduct", "short_name": "Conduct", "description": "Your first week at a tech company. A paper puppet teaches you manners.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#c8321f", "theme_color": "#c8321f", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}

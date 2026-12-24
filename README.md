@@ -2,7 +2,7 @@
 
 Everything I make, on one spiral. Each world is a cartridge you can load.
 
-The home page is one file, `index.html`. No ads, no cookies, and nothing loads from anywhere else.
+The home page is one file, `index.html`. No trackers, no ads, no cookies, and nothing loads from anywhere else.
 
 Fonts inside: Pixelify Sans and Jost, both under the SIL Open Font License 1.1.
 
@@ -22,4 +22,6 @@ To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.
 - `one-line-world/` holds the art. The print files are not in here on purpose.
 - `games/edge.js` draws one moving edge per game, between sections and as the cover when a link has `data-go="<game>" data-c="<colour>"`. Add a painter to `E` to give a new game its own.
 - `archive/index.html` holds the older projects. Its text and objects come from the worlds on the home page.
+- `proper-conduct/` replaced Static Shift. `static-shift/` only forwards there.
+- `posters/`, `jars/` and `poems/` are plain pages. Money links go in two lines at the top of `games/shop.js`: SUPPORT for tips and PRINTS for paper posters. Until then nobody is asked for money.
 - `extinction-run/` is the solo game. `flyting/` is the November 2026 redesign with the online rooms left out until they open.

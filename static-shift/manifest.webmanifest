@@ -1,1 +1,0 @@
-{"id": "./play/", "name": "Static Shift", "short_name": "Static Shift", "description": "Twelve to six. Two doors. One thing that isn't clocked in.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#0b0906", "theme_color": "#0b0906", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
