@@ -17,7 +17,9 @@ To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.
 
 ## Games shelf, archive and edges (December 2026)
 
-- `games/index.html` is the storefront: a daily pick, a random picker, search, filters, sorting, recently opened and coming up. Recently opened stays in the visitor's own browser.
+- `index.html` is the storefront: a row of app icons that changes the whole window, a daily pick, a random picker, search, filters, sorting, recently opened, art and coming up. The spiral lives at `world.html`, and old links to it still work.
+- `store-backend/schema.sql` is the tally of plays and downloads. It stays off until it is applied and the address is filled in at the top of `games/shop.js`.
+- `one-line-world/` holds the art. The print files are not in here on purpose.
 - `games/edge.js` draws one moving edge per game, between sections and as the cover when a link has `data-go="<game>" data-c="<colour>"`. Add a painter to `E` to give a new game its own.
 - `archive/index.html` holds the older projects. Its text and objects come from the worlds on the home page.
 - `extinction-run/` is the solo game. `flyting/` is the November 2026 redesign with the online rooms left out until they open.
