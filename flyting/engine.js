@@ -259,6 +259,8 @@ function analyze(text, ctx){
     meterLabel = d===0 ? "True meter" : d===1 ? "Near meter" : d===2 ? "Loose meter" : "Off meter";
   }
   res.mults.push({label:meterLabel, v:meterM});
+  /* in the hall a line that ignores the rule barely lands. the daily and the duels are scored the way they always were */
+  if(ctx.hall && (p.kind==="none"||p.kind==="echo") && rule.parry!=="open") res.mults.push({label: p.kind==="echo"?"Heard it already":"It glances off", v:p.kind==="echo"?.55:.35});
   const mom = p.kind==="perfect" ? Math.min(3,(ctx.momentum||0)+1) : p.kind==="slant" ? (ctx.momentum||0) : 0;
   res.newMom = mom;
   if(mom>0) res.mults.push({label:`Momentum ${mom}`, v:+(1+0.1*mom).toFixed(2)});

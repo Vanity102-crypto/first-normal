@@ -140,6 +140,9 @@ const World = (() => {
     const a = at(th, r - .2, H + 5.4), path = new T.CatmullRomCurve3([a, at(th, r - 1.2, 12.2), at(th, r * .6, 13.2), at(th, 3.4, 12.6), at(th, 1.7, 11.6)]);
     const pg = new T.TubeGeometry(path, 60, .24, 7, false), pipe = add(pg, mat({ plain: 1, grey: 0, tint: s.col, fill: 0 }));
     const fg = new T.Group(); g.updateMatrixWorld();
+    /* adverts. everybody has a few stuck in there */
+    const af = ['blot', null, 'flop-trot', null, 'dept-of-buttons-2', null, 'stillfall'][si];
+    if (af) { const im = new Image(); im.onload = () => { const p = add(new T.PlaneGeometry(1.9, 2.85), mat({ plain: 1, map: paint(320, 480, x => { x.fillStyle = '#efe3cd'; x.fillRect(0, 0, 320, 480); x.drawImage(im, 10, 10, 300, 460); }) }), g); p.position.set(4.75, 2.1, .35); p.rotation.set(-.05, -.22, .035); }; im.src = '../../games/ads/' + af + '.webp'; }
     return { g, th, r, sign, lamps, giants, shutter, pipe, H, open: 0, wantOpen: 0, front: at(th, r - 2.2), slot: i => slotLocal(i).applyMatrix4(g.matrixWorld), rot: -th };
   });
 

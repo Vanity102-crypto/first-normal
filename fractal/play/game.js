@@ -141,6 +141,7 @@ function gen(seed,{anim=false,st=stage,md=mode,from=null,bank=0}={}){
   cur=seed;stage=st;mode=md;cleared=broken=false;strain=0;lost=0;log=[];t0=null;
   $('clear').hidden=true;$('clear').classList.remove('broke');
   rules=F.stageRules(mode,stage);
+  /* the first few times it lets you make a mistake */if(mode==='run'&&stage<4&&!prefs.get('ok3',0))rules={...rules,breakTime:rules.breakTime*2.2,raiderStep:rules.raiderStep*1.35};
   if(shifting)rules.spacing=rules.spacing.map(v=>v*CONFIG.shift.scale);
   map=F.stageMap(mode,seed,stage,hard,rules);
   map.home=map.biome;if(force)map.biome=BIOMES.find(b=>b.id===force);
@@ -256,7 +257,7 @@ function refresh(){
   return s;
 }
 function win(){
-  cleared=true;const secs=Math.max(0,Math.round(elapsed()))/1000,n=stageCount(),last=stage>=n;
+  cleared=true;try{const A=window.FNA;if(A){A.hit('one');stage>4&&A.hit('five');stage>9&&A.hit('ten');!lost&&A.hit('clean');mode==='daily'&&stage>=stageCount()&&A.hit('daily')}if(stage>2)prefs.set('ok3',1)}catch(e){}const secs=Math.max(0,Math.round(elapsed()))/1000,n=stageCount(),last=stage>=n;
   times[stage-1]=secs;losses[stage-1]=lost;logs[stage-1]=log;
   const full=played(n),total=times.slice(0,stage).reduce((s,v)=>s+(v||0),0);
   $('clock').textContent=clockText(secs);$('clock').classList.remove('run');
@@ -376,7 +377,7 @@ setInterval(()=>{
   showStrain();
 },100);
 function breakRealm(reason){
-  cleared=true;broken=true;$('clock').classList.remove('run');
+  window.FNA&&FNA.hit('snap');cleared=true;broken=true;$('clock').classList.remove('run');
   const secs=Math.max(0,elapsed())/1000,{T}=map;
   // every tile you held shatters outward from the capital
   const c=T[map.capital];let k=0;

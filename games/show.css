@@ -21,3 +21,5 @@
 @media(prefers-reduced-motion:reduce){#tp *{transition:none!important}}
 
 #tp .bar{height:55px;display:flex;align-items:center;gap:0 22px;padding:0 16px 0 20px;font:500 18px/1 Jost,system-ui,sans-serif;z-index:20}#tp .bar a{min-height:44px;display:flex;align-items:center;text-decoration:none;white-space:nowrap;color:inherit}#tp .bar a:hover{text-decoration:underline;text-underline-offset:5px}#tp .bar .hm{font:700 21px/1 Pix,Jost;font-variant-ligatures:none;gap:14px;margin-right:auto}#tp .bar svg{display:block;flex:none}@media(max-width:520px){#tp .bar{gap:0 16px;font-size:17px}#tp .bar .hm span{display:none}}
+
+/* hatching eats words, so this one gets a card to write on */@media(min-width:701px){#tp.plate #tx{align-self:end;justify-self:start;background:var(--s);padding:18px 34px 26px 30px;margin:0 0 14px max(20px,5vw);width:fit-content;outline:1.5px solid color-mix(in srgb,var(--i) 40%,transparent);outline-offset:-8px}#tp.full.plate.pic:before{background:linear-gradient(180deg,color-mix(in srgb,var(--s) 92%,transparent) 30px,transparent 96px)}#tp.full.plate .mk{height:auto}#tp.full.plate.pic .mk{scale:1;font-size:44px}}
