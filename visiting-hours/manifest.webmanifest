@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Visiting Hours", "short_name": "Visiting Hours", "description": "Every patient has a boss in them. Get out of the way, then hit it.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#17171e", "theme_color": "#17171e", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
