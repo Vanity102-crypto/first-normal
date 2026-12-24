@@ -37,7 +37,7 @@ return function(box,k,o={}){const g=G[k]||G.house,[bg,ink,co,mv,sh]=g,fast=o.fas
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Cartographer's Table</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../img/icon.png?v=7f7050"><link rel="apple-touch-icon" href="../img/icon.png?v=7f7050"><meta name="robots" content="noindex">
+<title>Cartographer's Table</title><link rel="manifest" href="../manifest.webmanifest"><link rel="icon" href="../img/icon.png?v=511a56"><link rel="apple-touch-icon" href="../img/icon.png?v=511a56"><meta name="robots" content="noindex">
 <meta name="claude:search" content="A pixel-art map editor for worldbuilding and alternate history. Paint territories, mountains, water, forests and rivers onto a grid of square pixels, drop battle markers, step through eras on a timeline, and let AI kingdoms expand, fight and collapse. The map grows when you paint past its edge. Also known as a pixel map maker, strategy-game map painter or campaign map tool.">
 <style>
 
@@ -2169,6 +2169,29 @@ document.getElementById('mkW').onclick=e=>{e.stopPropagation();makeWorld();showT
 updateCursorStyle(); updateBanner();
 renderAll(); fitView(); updateHistBtns();
 new ResizeObserver(()=>{}).observe(wrap);
+
+/* the sea keeps moving, and a few boats are always out on it */
+if(!matchMedia('(prefers-reduced-motion:reduce)').matches){
+  const sea=document.createElement('canvas'),x=sea.getContext('2d');sea.id='sea';sea.style.cssText='position:absolute;left:0;top:0;pointer-events:none;image-rendering:pixelated';canvas.after(sea);
+  let n=0,boats=[],wet=[],mark='';
+  setInterval(()=>{
+    if(document.hidden)return;
+    const W=S.cols*T,H=S.rows*T;if(sea.width!==W||sea.height!==H){sea.width=W;sea.height=H}
+    if(n%8===0||!wet.length){wet=[];for(const k in S.terrain)if(S.terrain[k]===2)wet.push([k>>10,k&1023])}
+    x.clearRect(0,0,W,H);n++;if(wet.length<40){boats=[];return}
+    const w=(r,c)=>S.terrain[K(r,c)]===2;
+    x.fillStyle='rgba(214,240,238,.62)';
+    for(const[r,c]of wet){const h=(r*73856093^c*19349663)>>>0,p=(h%47+n)%47;if(p>3||!w(r,c))continue;const X=c*T+(h>>8)%3,Y=r*T+2+(h>>12)%3+(p>1?1:0),l=p===1||p===2?3:2;x.fillRect(X,Y+1,1,1);x.fillRect(X+1,Y,l,1);x.fillRect(X+1+l,Y+1,1,1)}
+    while(boats.length<Math.min(5,Math.floor(wet.length/260)+1)){const[r,c]=wet[Math.floor(Math.random()*wet.length)];boats.push({r,c,d:Math.random()<.5?1:-1,a:0})}
+    for(const b of boats){if(!w(b.r,b.c)){b.a=99}
+      if(n%2===0){const o=[[0,b.d],[-1,b.d],[1,b.d],[0,-b.d]].filter(([p,q])=>w(b.r+p,b.c+q)&&w(b.r+p,b.c+q*2));if(o.length){const q=o[Math.random()<.8?0:Math.floor(Math.random()*o.length)];b.r+=q[0];b.c+=q[1];if(q[1])b.d=q[1]}}
+      x.setTransform(2,0,0,2,b.c*T-4,b.r*T-7-(n%4<2?2:0));const X=0,Y=0;x.fillStyle='#3a2618';x.fillRect(X+1,Y+6,7,1);x.fillRect(X+2,Y+7,5,1);x.fillRect(X+4,Y+1,1,5);x.fillStyle='#fff6dc';for(let i=0;i<4;i++)x.fillRect(b.d>0?X+5:X+3-Math.min(3,i),Y+1+i,Math.min(3,i)+1,1);x.fillStyle='rgba(214,240,238,.7)';x.fillRect(b.d>0?X-2:X+9,Y+7,2,1);x.fillRect(b.d>0?X-5:X+12,Y+7,2,1);x.setTransform(1,0,0,1,0,0)}
+    boats=boats.filter(b=>b.a<9);
+  },260);
+}
+/* and the table under the map drifts */
+wrap.animate([{backgroundPosition:'0 0'},{backgroundPosition:'96px 0'}],{duration:16000,iterations:Infinity,easing:'steps(16)'});
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)wrap.getAnimations().forEach(a=>a.cancel());
 
 })();
 </script>
