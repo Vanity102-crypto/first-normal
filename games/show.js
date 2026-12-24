@@ -1,0 +1,15 @@
+/* shuffle through one game. arrows, a swipe, a tap, or a controller */
+(()=>{const $=i=>document.getElementById(i),P=$('tp');if(!P)return;const W=$('tw'),T=[...document.querySelectorAll('#tr button')],Y=$('ty'),say=Y.textContent,RM=matchMedia('(prefers-reduced-motion:reduce)').matches;let at=0,vid=null,wait=null,seen=1;
+const V=window.FNV,ok=V&&!RM&&!navigator.connection?.saveData&&P.dataset.film;
+const show=n=>{[...W.children].forEach(c=>c.classList.toggle('on',c===n))};
+const film=()=>{if(!ok||vid||wait)return;wait=V.make(V.pick('img/',W),v=>{wait=null;v.className='';W.append(v);vid=v;if(at)return;v.play().then(()=>{if(!at)show(v);V.watch(v)},()=>{V.kill(v);vid=null})})};
+const slide=t=>{if(t._e)return t._e;let n;if(t.dataset.posters){n=document.createElement('div');n.className='pw';n.innerHTML=t.dataset.posters.split(' ').map(p=>`<a href="../posters/#${p}"><img src="../posters/img/${p}.webp" width="640" height="960" alt="${t.getAttribute('aria-label')}"></a>`).join('')}else{n=new Image(1600,1000);n.src=t.dataset.src;n.alt=t.getAttribute('aria-label')}W.append(n);return t._e=n};
+const pick=(i,o={})=>{i=(i+T.length)%T.length;if(i===at)return;at=i;const t=T[i];T.forEach((b,j)=>{b.setAttribute('aria-selected',j===i);b.tabIndex=j===i?0:-1});if(o.focus)t.focus({preventScroll:true});P.classList.toggle('pic',i>0);Y.textContent=i?t.getAttribute('aria-label'):say;
+ if(!i){if(vid){show(vid);vid.play().catch(()=>{})}else{show(W.firstElementChild);film()}}else{const n=slide(t),go=()=>{if(at===i){show(n);vid?.pause()}};n.decode?n.decode().then(go,go):go();const x=T[i+1];if(x)slide(x);if(i+1>seen)seen=i+1;if(seen===T.length)window.FNA?.hit('look')}
+ const r=$('tr');setTimeout(()=>r.scrollTo({left:t.offsetLeft-r.clientWidth/2+t.offsetWidth/2,behavior:RM?'auto':'smooth'}),60)};
+T.forEach((t,i)=>t.onclick=()=>i===at?pick(i+1):pick(i,{focus:1}));
+$('tr').addEventListener('keydown',e=>{const d={ArrowRight:1,ArrowLeft:-1}[e.key];if(d){pick(at+d,{focus:1});e.preventDefault()}});
+addEventListener('keydown',e=>{if(document.activeElement===document.body&&scrollY<200&&/^Arrow(Left|Right)$/.test(e.key))pick(at+(e.key==='ArrowRight'?1:-1),{focus:1})});
+$('tf').onclick=()=>pick(at+1);let s=null;P.addEventListener('touchstart',e=>{if(e.target.closest('#tr'))return;s=[e.touches[0].clientX,e.touches[0].clientY]},{passive:true});P.addEventListener('touchend',e=>{if(!s)return;const x=e.changedTouches[0].clientX-s[0],y=e.changedTouches[0].clientY-s[1];s=null;if(Math.abs(x)>44&&Math.abs(x)>Math.abs(y)*1.6)pick(at+(x<0?1:-1))},{passive:true});
+let pad=0;const poll=()=>{const p=[...navigator.getGamepads?.()||[]].find(Boolean);if(p){const l=p.buttons[14]?.pressed||p.axes[0]<-.6,r=p.buttons[15]?.pressed||p.axes[0]>.6,a=p.buttons[0]?.pressed,q=l?1:r?2:a?3:0;if(q&&q!==pad){q===3?P.querySelector('.tb').click():pick(at+(q===2?1:-1))}pad=q}requestAnimationFrame(poll)};addEventListener('gamepadconnected',()=>requestAnimationFrame(poll),{once:true});
+new IntersectionObserver(E=>E.forEach(e=>{if(vid)e.isIntersecting&&!at?vid.play().catch(()=>{}):vid.pause()}),{threshold:.12}).observe(P);setTimeout(film,350)})();

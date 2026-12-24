@@ -62,7 +62,7 @@ input[type=range]{width:100%;accent-color:var(--ink);height:44px}
 .top{position:sticky;top:0;z-index:20;background:var(--bg);border-bottom:2px solid var(--ink)}
 .topin{display:flex;align-items:center;gap:6px 26px;min-height:66px}
 .brand{display:flex;align-items:center;gap:11px;text-decoration:none;flex:none;font:700 24px/1 Pix,Jost,sans-serif}
-.logo{width:37px;height:37px;flex:none}
+.logo{width:37px;height:37px;flex:none;object-fit:contain}
 .nav{display:flex;gap:4px 24px;flex:1 1 auto}
 .nav a{display:flex;align-items:center;min-height:46px;text-decoration:none;border-block:4px solid transparent}
 .nav a:hover{border-bottom-color:var(--line)}.nav a[aria-current=page]{border-bottom-color:var(--yel);font-weight:600}
