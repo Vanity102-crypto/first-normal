@@ -1,7 +1,8 @@
 /* first normal store: plays, downloads and "I'd want this".
-   Counts stay off until API is filled in. The server side is store-backend/schema.sql. It keeps totals only, never names. */
+   The server side is store-backend/schema.sql. It keeps totals only, never names. */
 (()=>{'use strict';
-const API='',KEY='';
+const HERE=/^(localhost|127)/.test(location.hostname)||location.protocol==='file:';
+const API=HERE?'':'https://kzkprcvyyooaignmhujs.supabase.co',KEY='sb_publishable_338jj_G0sseUJ05O5-z6yA_IPOG1cz_';
 /* put a tip or shop link here (itch.io, Ko-fi, Stripe) and a "Support this" link shows up in the store footer */
 const SUPPORT='';
 const call=async(f,b)=>{if(!API)return null;try{const r=await fetch(API+'/rest/v1/rpc/'+f,{method:'POST',keepalive:true,headers:{'content-type':'application/json',apikey:KEY},body:JSON.stringify(b||{})});return r.ok?await r.json():null}catch(e){return null}};

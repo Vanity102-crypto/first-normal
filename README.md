@@ -2,7 +2,7 @@
 
 Everything I make, on one spiral. Each world is a cartridge you can load.
 
-The home page is one file, `index.html`. No trackers, no ads, no cookies, and nothing loads from anywhere else.
+The home page is one file, `index.html`. No ads, no cookies, and nothing loads from anywhere else.
 
 Fonts inside: Pixelify Sans and Jost, both under the SIL Open Font License 1.1.
 
@@ -18,7 +18,7 @@ To add one to the shelf, copy one `<a class="g">` block in `games/index.html`.
 ## Games shelf, archive and edges (December 2026)
 
 - `index.html` is the storefront: a row of app icons that changes the whole window, a daily pick, a random picker, search, filters, sorting, recently opened, art and coming up. The spiral lives at `world.html`, and old links to it still work.
-- `store-backend/schema.sql` is the tally of plays and downloads. It stays off until it is applied and the address is filled in at the top of `games/shop.js`.
+- `store-backend/schema.sql` is the tally of plays and downloads. It keeps totals only. `store-backend/model-citizen.sql` holds recordings for Model Citizen and is not applied yet.
 - `one-line-world/` holds the art. The print files are not in here on purpose.
 - `games/edge.js` draws one moving edge per game, between sections and as the cover when a link has `data-go="<game>" data-c="<colour>"`. Add a painter to `E` to give a new game its own.
 - `archive/index.html` holds the older projects. Its text and objects come from the worlds on the home page.
