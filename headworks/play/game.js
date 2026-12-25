@@ -2,7 +2,14 @@
 const Game = (() => {
   const T = THREE, W = World, $ = id => document.getElementById(id), PER = LV.per, PH = PER / 4, PI = Math.PI, KEY = 'headworks-1' + ['', '-messy', '-hoard'][LV.l], KN = 5, num = n => n.toLocaleString('en-US');
   const PHASE = ['caught {n}\'s eye', 'keeps coming back', 'goes looking for more', 'is part of {n} now'];
-  const AGES = [4, 7, 10, 14, 18, 24, 31, 40];
+  /* everybody's head is a mess in their own way */
+  const HEAD = {
+    '': { n: 'Dell', t: 'Nobody special yet. A good place to start.', ages: [4, 7, 10, 14, 18, 24, 31, 40] },
+    kid: { n: 'Milo', t: 'He is six. It sneezes twice as much and you run everywhere.', ages: [1, 2, 3, 4, 5, 6, 6, 6], feet: 1.4, sn: .5, drop: .1 },
+    gran: { n: 'Odette', t: 'She keeps taking things back off the shelves to look at them.', ages: [58, 62, 66, 70, 74, 77, 79, 81], back: 13 },
+    night: { n: 'Ines', t: 'She works nights. The lamps are off.', ages: [19, 22, 26, 31, 36, 41, 46, 52], dark: 1 },
+    dog: { n: 'Baxter', t: 'He is a dog. Everything runs. He sends two helpers.', ages: [0, 1, 2, 3, 4, 5, 6, 7], shy: 4, crew: 2 }
+  }, HK = Object.keys(HEAD), hd = () => HEAD[S.who || ''] || HEAD[''], seen = () => { try { return JSON.parse(localStorage['headworks-heads'] || '[]'); } catch (e) { return []; } };
   const UP = {
     pockets: { name: 'Bigger armful', what: 'Carry more at once', vals: [6, 10, 16, 24, 34, 48, 66], cost: [14, 50, 130, 270, 460, 700], say: v => v + ' things' },
     arms: { name: 'Longer arms', what: 'Reach farther, work faster', vals: [2.6, 3.4, 4.4, 5.6], cost: [24, 110, 300], say: v => v + ' m reach' },
@@ -14,7 +21,7 @@ const Game = (() => {
     broom: { name: 'A broom', what: 'Picking one up brings its neighbors along', vals: [1, 3, 6, 10], cost: [120, 380, 820], say: v => v + ' at once' }
   };
   Object.values(UP).forEach(u => u.cost = u.cost.map(c => Math.round(c * LV.pay / 2) * 2));
-  const fresh = () => ({ name: 'Dell', cur: 0, up: { pockets: 0, arms: 0, feet: 0, patience: 0, nose: 0, hunches: 0, legs: 0, broom: 0 }, open: [0, 1], done: [], shelf: SECTIONS.map(() => ''), t: 0, end: 0, asked: 0 });
+  const fresh = () => ({ name: 'Dell', who: '', cur: 0, up: { pockets: 0, arms: 0, feet: 0, patience: 0, nose: 0, hunches: 0, legs: 0, broom: 0 }, open: [0, 1], done: [], shelf: SECTIONS.map(() => ''), t: 0, end: 0, asked: 0 });
   let S = fresh(), items = [], hunches = [], mode = 'title', time = 0, muted = false;
   const val = k => UP[k].vals[S.up[k]], fill = (s, o = {}) => s.replace(/\{n\}/g, o.n || S.name);
   const me = { p: new T.Vector3(0, 0, -15), yaw: PI, pitch: .12, bob: 0, v: new T.Vector3() };
@@ -35,7 +42,7 @@ const Game = (() => {
 
   function build() { // make every item for the current save
     items = []; kinds.forEach(k => k.n = 0); let pq = 0;
-    SECTIONS.forEach((s, si) => { const st = W.stations[si]; for (let i = 0; i < PER; i++) { const ki = W.kindOf(i), q = [11, 40, 61].map(v => Math.floor(v * PER / 72)).indexOf(i), on = S.shelf[si][i] === '1'; items.push({ si, slot: i, kd: kinds[si * KN + ki], ix: kinds[si * KN + ki].n++, shy: LV.shy && q < 0 && (i * 7 + si * 3) % LV.shy === 0, run: 0, rst: 0, z: 0, q, px: q >= 0 ? pq++ : -1, st: on ? 'shelf' : 'off', wrapped: q >= 0 && !on, p: on ? st.slot(i) : new T.Vector3(), ry: st.rot, rx: 0, s: 1, from: new T.Vector3(), to: new T.Vector3(), t: 0, dur: 1, arc: 1, delay: 0, hot: 0 }); } });
+    SECTIONS.forEach((s, si) => { const st = W.stations[si]; for (let i = 0; i < PER; i++) { const ki = W.kindOf(i), q = [11, 40, 61].map(v => Math.floor(v * PER / 72)).indexOf(i), on = S.shelf[si][i] === '1'; items.push({ si, slot: i, kd: kinds[si * KN + ki], ix: kinds[si * KN + ki].n++, shy: (hd().shy || LV.shy) && q < 0 && (i * 7 + si * 3) % (hd().shy || LV.shy) === 0, run: 0, rst: 0, z: 0, q, px: q >= 0 ? pq++ : -1, st: on ? 'shelf' : 'off', wrapped: q >= 0 && !on, p: on ? st.slot(i) : new T.Vector3(), ry: st.rot, rx: 0, s: 1, from: new T.Vector3(), to: new T.Vector3(), t: 0, dur: 1, arc: 1, delay: 0, hot: 0 }); } });
     S.open.forEach(si => spill(si, true));
   }
   const loose = si => items.filter(i => i.si === si && i.st !== 'shelf');
@@ -108,18 +115,26 @@ const Game = (() => {
   /* it sneezes. the shelf you are standing at stays up */
   let sn = 70, warn = 0, shake = 0;
   function sneezeStep(dt) {
-    shake = Math.max(0, shake - dt * 1.6); if (!LV.drop) return;
+    shake = Math.max(0, shake - dt * 1.6); if (!LV.drop && !hd().drop) return;
     if (warn > 0) { shake = Math.max(shake, .25 * (1 - warn / 4.5)); if ((warn -= dt) <= 0) sneeze(); return; }
     if ((sn -= dt) > 0) return; const up = items.reduce((n, i) => n + (i.st === 'shelf' && !S.done.includes(i.si)), 0); if (up < 30) { sn = 20; return; }
     warn = 4.5; toast('Ah. Ahh.', 'It is about to sneeze.', 'Stand at a shelf and that one stays up.', 4.4); Sound.no();
   }
   function sneeze() {
-    sn = 80 + Math.random() * 45 - LV.l * 12; shake = 1.5; Sound.big(); let n = 0;
-    for (const si of S.open) { if (S.done.includes(si) || si === near) continue; const c = items.filter(i => i.st === 'shelf' && i.si === si), k = Math.min(10 + LV.l * 8, Math.round(c.length * LV.drop)); for (let j = 0; j < k; j++) { const o = c.splice(Math.floor(Math.random() * c.length), 1)[0], f = W.stations[si].front; o.paid = true; V2.set(f.x + (Math.random() - .5) * 8, 0, f.z + (Math.random() - .5) * 8).multiplyScalar(.6 + Math.random() * .34); if (V2.length() < 5) V2.setLength(5.4); V2.y = rest(V2.x, V2.z, o); fly(o, V2, .8 + Math.random() * .6, 2.4, 'loose'); n++; } }
+    sn = (80 + Math.random() * 45 - LV.l * 12) * (hd().sn || 1); shake = 1.5; Sound.big(); let n = 0;
+    for (const si of S.open) { if (S.done.includes(si) || si === near) continue; const c = items.filter(i => i.st === 'shelf' && i.si === si), k = Math.min(10 + LV.l * 8, Math.round(c.length * (LV.drop || hd().drop))); for (let j = 0; j < k; j++) { const o = c.splice(Math.floor(Math.random() * c.length), 1)[0], f = W.stations[si].front; o.paid = true; V2.set(f.x + (Math.random() - .5) * 8, 0, f.z + (Math.random() - .5) * 8).multiplyScalar(.6 + Math.random() * .34); if (V2.length() < 5) V2.setLength(5.4); V2.y = rest(V2.x, V2.z, o); fly(o, V2, .8 + Math.random() * .6, 2.4, 'loose'); n++; } }
     hint(n ? 'Achoo. ' + n + ' things came down.' : 'Achoo. Nothing fell. Good.', 4); save();
   }
+  /* she only wants to look at it for a minute */
+  let bk = 20;
+  function backStep(dt) {
+    const h = hd().back; if (!h || (bk -= dt) > 0) return; bk = h * (.7 + Math.random() * .7);
+    const c = items.filter(i => i.st === 'shelf' && !S.done.includes(i.si) && i.si !== near); if (c.length < 8) return;
+    const o = c[Math.floor(Math.random() * c.length)], f = W.stations[o.si].front; o.paid = true; V2.set(f.x * .72 + (Math.random() - .5) * 4, 0, f.z * .72 + (Math.random() - .5) * 4); if (V2.length() < 5) V2.setLength(5.4); V2.y = rest(V2.x, V2.z, o); fly(o, V2, 1.1, 1.6, 'loose');
+    if (!S.bk) { S.bk = 1; hint(S.name + ' took one back down to look at it.', 4); }
+  }
   function shyStep(dt) {
-    if (!LV.shy) return; for (const i of items) { if (!i.shy || i.st !== 'loose') continue; i.rst -= dt; const dx = i.p.x - me.p.x, dz = i.p.z - me.p.z, d = Math.hypot(dx, dz);
+    if (!LV.shy && !hd().shy) return; for (const i of items) { if (!i.shy || i.st !== 'loose') continue; i.rst -= dt; const dx = i.p.x - me.p.x, dz = i.p.z - me.p.z, d = Math.hypot(dx, dz);
       if (i.run <= 0) { if (i.rst <= 0 && d < 2.9 && d > .4 && !(focus === i && inp.act)) { i.run = .9 + Math.random() * .5; i.rst = 4.5; i.dir = Math.atan2(dx, dz) + (Math.random() - .5); settle(i.p); if (!S.shy) { S.shy = 1; hint('That one does not want to go. It gets tired.', 4); } } else continue; }
       i.run -= dt; i.z = 0; const r = Math.hypot(i.p.x, i.p.z); if (r < 5.4 || r > W.R(Math.atan2(i.p.x, -i.p.z)) - 5.6) i.dir += dt * 9; i.p.x += Math.sin(i.dir) * 4.4 * dt; i.p.z += Math.cos(i.dir) * 4.4 * dt; i.p.y = i.run > 0 ? Math.abs(Math.sin(i.run * 16)) * .28 : 0; i.ry = i.dir; i.rx = i.run > 0 ? Math.sin(i.run * 32) * .25 : 0; }
   }
@@ -143,7 +158,7 @@ const Game = (() => {
   function grown() {
     const si = S.done.at(-1), n = S.done.length, tier = n < 3 ? 0 : n < 5 ? 1 : 2, closed = SECTIONS.map((_, i) => i).filter(i => !S.open.includes(i));
     const pick = closed.sort((a, b) => ((a * 5 + n * 3) % 7) - ((b * 5 + n * 3) % 7)).slice(0, 2);
-    let h = '<h2>' + esc(S.name) + ', ' + AGES[n] + '</h2><p class="big">' + esc(fill(SECTIONS[si].life[tier])) + '</p>';
+    let h = '<h2>' + esc(S.name) + ', ' + hd().ages[n] + '</h2><p class="big">' + esc(fill(SECTIONS[si].life[tier])) + '</p>';
     if (pick.length) h += '<p>' + (pick.length > 1 ? 'Two things catch ' + esc(S.name) + '\'s eye. Which one first?' : 'One more thing catches ' + esc(S.name) + '\'s eye.') + '</p><div class="pick">' + pick.map(i => '<button data-open="' + i + '" style="--c:' + SECTIONS[i].col + '"><b>' + SECTIONS[i].name + '</b><span>' + SECTIONS[i].hook + '</span></button>').join('') + '</div>';
     else h += '<div class="pick one"><button data-go style="--c:#5a3524"><b>Back to work</b><span>' + (n < 7 ? (7 - n) + ' to go.' : 'The floor is clear. Almost.') + '</span></button></div>';
     card(h); mode = 'card';
@@ -153,9 +168,9 @@ const Game = (() => {
   /* ---- the last one ---- */
   function dropLast() { const m = W.add(Kit.get('parcel'), W.COL); m.scale.setScalar(1.5); last = { m, st: 'loose', p: new T.Vector3(0, 13, -9), v: 0 }; hint('The floor is clear. Then something falls from the ceiling.', 6); }
   function finale() {
-    last.st = 'given'; S.end = 1; save(); mode = 'end'; joy(); document.exitPointerLock?.(); Sound.big(); cut = { t: 0, end: 1 };
+    last.st = 'given'; S.end = 1; save(); try { const z = seen(); if (!z.includes(S.who || '')) { z.push(S.who || ''); localStorage['headworks-heads'] = JSON.stringify(z); } } catch (e) { } mode = 'end'; joy(); document.exitPointerLock?.(); Sound.big(); cut = { t: 0, end: 1 };
     const o = S.done, f = i => SECTIONS[o[i]], mins = Math.max(1, Math.round(S.t / 60));
-    cut.go = () => card('<h2>' + esc(S.name) + ', 40</h2><p class="big">' + esc(S.name) + ' ' + esc(f(0).work) + ', ' + esc(f(1).eve) + ', and ' + esc(f(6).late) + '.</p><p>' + f(0).name + ' came first, so it went the deepest. A different order makes a different person.</p><p>' + num(PER * 7) + ' things put away in ' + mins + ' minutes. ' + S.asked + ' of 21 questions answered. One still open.</p><div class="pick"><button data-stay style="--c:#5a3524"><b>Stay a while</b><span>Walk around the finished place.</span></button><button data-new style="--c:#a5402f"><b>Someone new</b><span>Start again with an empty head.</span></button></div>');
+    cut.go = () => card('<h2>' + esc(S.name) + ', ' + hd().ages[7] + '</h2><p class="big">' + esc(S.name) + ' ' + esc(f(0).work) + ', ' + esc(f(1).eve) + ', and ' + esc(f(6).late) + '.</p><p>' + f(0).name + ' came first, so it went the deepest. A different order makes a different person.</p><p>' + num(PER * 7) + ' things put away in ' + mins + ' minutes. ' + S.asked + ' of 21 questions answered. One still open.</p><div class="pick"><button data-stay style="--c:#5a3524"><b>Stay a while</b><span>Walk around the finished place.</span></button><button data-new style="--c:#a5402f"><b>Someone new</b><span>Start again with an empty head.</span></button></div>');
   }
 
   /* ---- panels ---- */
@@ -185,7 +200,7 @@ const Game = (() => {
     SECTIONS.forEach((_, i) => { S['ph' + i] = Math.floor(count(i) / PH); if (count(i) === PER && !S.done.includes(i)) S.done.push(i); });
     // a save made between finishing one section and choosing the next
     const need = Math.min(7, S.done.length + 2); for (let i = 0; S.open.length < need && i < 7; i++) if (!S.open.includes(i)) { S.open.push(i); spill(i, true); }
-    crew(); W.stations.forEach((t, i) => t.wantOpen = S.open.includes(i) ? 1 : 0); W.P.set(S.done, true); me.p.set(0, 0, -15); me.yaw = PI; me.pitch = .12;
+    if (hd().crew && !S.up.hunches) S.up.hunches = hd().crew; crew(); document.body.classList.toggle('dark', !!hd().dark); bk = 20; W.stations.forEach((t, i) => t.wantOpen = S.open.includes(i) ? 1 : 0); W.P.set(S.done, true); me.p.set(0, 0, -15); me.yaw = PI; me.pitch = .12;
   }
 
   /* ---- drawing the things ---- */
@@ -266,11 +281,11 @@ const Game = (() => {
     else {
       if (mode === 'play') {
         S.t += dt; const f = (keys.KeyW || keys.ArrowUp ? 1 : 0) - (keys.KeyS || keys.ArrowDown ? 1 : 0) + inp.f, s = (keys.KeyD ? 1 : 0) - (keys.KeyA ? 1 : 0) + inp.s; if (keys.ArrowLeft) me.yaw += dt * 2.2; if (keys.ArrowRight) me.yaw -= dt * 2.2;
-        const l = Math.max(1, Math.hypot(f, s)), sp = val('feet') / l; V.set((-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * sp, 0, (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * sp); me.v.lerp(V, 1 - Math.exp(-12 * dt)); me.p.addScaledVector(me.v, dt);
+        const l = Math.max(1, Math.hypot(f, s)), sp = val('feet') * (hd().feet || 1) / l; V.set((-Math.sin(me.yaw) * f + Math.cos(me.yaw) * s) * sp, 0, (-Math.cos(me.yaw) * f - Math.sin(me.yaw) * s) * sp); me.v.lerp(V, 1 - Math.exp(-12 * dt)); me.p.addScaledVector(me.v, dt);
         let r = Math.hypot(me.p.x, me.p.z); const th = Math.atan2(me.p.x, -me.p.z), mx = W.R(th) - 5.2; if (r > mx) me.p.multiplyScalar(mx / r); if (r < 4.3) me.p.multiplyScalar(4.3 / Math.max(r, .01));
         const v = me.v.length(), b0 = Math.floor(me.bob / PI); me.bob += v * dt * 1.5; if (v > 1 && Math.floor(me.bob / PI) !== b0) Sound.step();
         heat.v = Math.max(0, heat.v - dt * (heat.wild ? .045 : .012)); if (heat.wild && heat.v < .55) calmDown();
-        hunches.forEach(h => hunchStep(h, dt)); sneezeStep(dt); shyStep(dt);
+        hunches.forEach(h => hunchStep(h, dt)); sneezeStep(dt); shyStep(dt); backStep(dt);
         if (last) { if (last.p.y > 0 && last.st === 'loose') { last.v += 7 * dt; last.p.y = Math.max(0, last.p.y - last.v * dt); if (last.p.y === 0 && last.v > 1.5) { last.v = 0; burst(last.p, 30); Sound.big(); } } if (last.st === 'loose') last.m.rotation.y += dt * .8; }
       }
       c.position.set(me.p.x, 1.65 + (W.calm ? 0 : Math.sin(me.bob * 2) * .035), me.p.z); const q = W.calm ? 0 : shake * .05; c.rotation.set(me.pitch + Math.sin(time * 43) * q, me.yaw + Math.sin(time * 37) * q, Math.sin(time * 31) * q, 'YXZ');
@@ -285,12 +300,13 @@ const Game = (() => {
 
   /* ---- buttons ---- */
   function enter() { Sound.start(); $('title').hidden = true; document.body.classList.add('playing'); mode = 'enter'; cut = { t: 0, from: W.cam.position.clone() }; }
-  $('start').onclick = () => { const n = $('who').value.trim().slice(0, 14) || 'Dell'; begin({ name: n }); save(); enter(); };
+  $('start').onclick = () => { const n = $('who').value.trim().slice(0, 14) || HEAD[pickH].n; begin({ name: n, who: pickH }); save(); enter(); };
   $('cont').onclick = () => { const s = read(); if (!s) return; begin(s); enter(); if (S.done.length === 7 && !S.end) setTimeout(dropLast, 4000); };
   $('tools').onclick = shop; $('shut').onclick = closeShop; $('sound').onclick = () => { $('sound').textContent = Sound.toggle() ? 'Sound on' : 'Sound off'; };
   $('ups').onclick = e => { const b = e.target.closest('[data-up]'); if (b && buy(b.dataset.up)) { const k = b.dataset.up; drawShop(); $('ups').querySelector('[data-up=' + k + ']').focus({ preventScroll: true }); } };
   $('restart').onclick = () => { const b = $('restart'); if (b.dataset.sure) { try { localStorage.removeItem(KEY); } catch (e) { } location.reload(); } else { b.dataset.sure = 1; b.textContent = 'Tap again to erase everything'; setTimeout(() => { delete b.dataset.sure; b.textContent = 'Start over'; }, 3500); } };
   $('card').onclick = e => { const b = e.target.closest('button'); if (!b) return; if (b.dataset.open) { const i = +b.dataset.open; const more = [i]; S.open.push(i); while (S.open.length < Math.min(7, S.done.length + 2)) { const j = SECTIONS.findIndex((_, k) => !S.open.includes(k)); S.open.push(j); more.push(j); } more.forEach(j => { W.stations[j].wantOpen = 1; spill(j); }); resume(); hint(SECTIONS[i].name + ' is pouring in.', 4); save(); } else if ('go' in b.dataset) resume(); else if ('stay' in b.dataset) { hideCard(); last.m.position.set(0, 4, -2); mode = 'play'; } else { try { localStorage.removeItem(KEY); } catch (x) { } location.reload(); } };
+  let pickH = ''; { const box = $('hds'), z = seen(), dr = () => { box.innerHTML = HK.map(k => '<button type="button" role="radio" aria-checked="' + (k === pickH) + '" data-h="' + k + '"><b>' + HEAD[k].n + '</b>' + (z.includes(k) ? '<i>finished</i>' : '') + '</button>').join(''); $('hdt').textContent = HEAD[pickH].t; $('who').placeholder = HEAD[pickH].n; }; dr(); box.onclick = e => { const b = e.target.closest('button'); if (!b) return; pickH = b.dataset.h; dr(); box.querySelector('[aria-checked=true]').focus({ preventScroll: true }); }; }
   { const N = [['Tidy', 'Nothing fights back.'], ['Messy', 'It sneezes. Some of them run.'], ['Hoarder', 'Bring lunch.']], box = $('lvs'); box.innerHTML = N.map((n, i) => '<button type="button" role="radio" aria-checked="' + (i === LV.l) + '" data-l="' + i + '"><b>' + n[0] + '</b><i>' + num([504, 1008, 2016][i]) + '</i><span>' + n[1] + '</span></button>').join(''); $('howmany').textContent = num(PER * 7); box.onclick = e => { const b = e.target.closest('button'); if (!b || +b.dataset.l === LV.l) return; try { localStorage['headworks-lv'] = b.dataset.l; } catch (x) { return; } location.reload(); }; }
   const old = read(); if (old) { $('cont').hidden = false; $('cont').textContent = 'Go back in to ' + old.name; $('start').textContent = 'Start someone new'; $('start').className = 'second'; }
   S = fresh(); build(); items.forEach(i => { if (i.st === 'loose') i.st = 'loose'; }); W.outside.visible = true;

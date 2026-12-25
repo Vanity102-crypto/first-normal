@@ -53,6 +53,7 @@ function render(){
   <g id="fx" pointer-events="none"></g>
   <g id="cap" class="late" pointer-events="none"></g>
   <g id="towns" pointer-events="none"></g>
+  <g id="trbl" pointer-events="none"></g>
   <g id="raid" pointer-events="none"></g>
   <g id="fog" pointer-events="none"></g>
   <path id="kb" pointer-events="none"/>`;
@@ -113,7 +114,7 @@ function openMenu(){
 }
 function closeMenu(){
   if(!menuOpen)return;menuOpen=false;
-  if(pauseAt){const d=performance.now()-pauseAt;if(t0!=null)t0+=d;if(raid&&raid.next)raid.next+=d;shiftT+=d}
+  if(pauseAt){const d=performance.now()-pauseAt;if(trT)trT+=d;if(t0!=null)t0+=d;if(raid&&raid.next)raid.next+=d;shiftT+=d}
   pauseAt=0;$('menu').hidden=true;document.body.classList.remove('menued');syncTurn();fit();
   if(pendingPreview){pendingPreview=false;if(hard&&map&&!cleared)startPreview()}
   if(t0!=null&&!cleared)tickClock();
@@ -147,7 +148,7 @@ function gen(seed,{anim=false,st=stage,md=mode,from=null,bank=0}={}){
   map.home=map.biome;if(force)map.biome=BIOMES.find(b=>b.id===force);
   if(wantTall())F.turn(map);
   F.paint(map);
-  owned=new Set(from?from.owned:[map.capital]);raidReset();
+  owned=new Set(from?from.owned:[map.capital]);raidReset();trReset();
   hardBank=bank||(stage===1?0:hardLeft)+rules.hardLimit;
   if(from){lost=from.lost;log=from.log;strain=from.strain;Object.assign(raid,from.raid);t0=(menuOpen?(pauseAt=performance.now()):performance.now())-from.el}
   explored=new Set(from?from.explored:[]);
@@ -168,7 +169,7 @@ function gen(seed,{anim=false,st=stage,md=mode,from=null,bank=0}={}){
 // draw the current map again: new colors, or turned for a tall or wide screen. The game carries on untouched.
 function redraw(){
   render();buildHits();fogEls=null;wasOver=false;kbAt=-1;
-  $('wrap').style.background=map.biome.c[0];
+  $('wrap').style.background=map.biome.c[0];setTimeout(drawTr,0);
   $('paint').innerHTML=cleared&&broken?'':[...owned].map(i=>`<path data-i="${i}" d="${map.T[i].path}"/>`).join('');
   if(!broken){drawEdges();refresh()}
   fit();
@@ -183,7 +184,7 @@ let painting=false,combo=0;
 // over open ground you don't hold, toward the nearest town you haven't taken. If it reaches that town first,
 // the town is occupied: you can only take it after every other town is yours.
 const raidReset=()=>{raid={at:map.raider,occupied:-1,next:0,path:[],gone:map.raider<0,wave:1}};
-const raidWalk=i=>{const t=map.T[i];return !t.out&&TER[t.type].walk&&!owned.has(i)};
+const raidWalk=i=>{const t=map.T[i];return !shut.has(i)&&!t.out&&TER[t.type].walk&&!owned.has(i)};
 function raidPath(){
   const{T,towns}=map,goal=new Set(towns.filter(i=>!owned.has(i)&&i!==raid.occupied));if(!goal.size)return[];
   const prev=new Map([[raid.at,-1]]),q=[raid.at];
@@ -223,7 +224,37 @@ setInterval(()=>{
   if(now>=raid.next){raid.next=now+stepMs();raidStep()}
 },100);
 const occupiedLock=i=>raid&&raid.occupied===i&&map.towns.some(k=>k!==i&&!owned.has(k));
-const claimable=i=>{const t=map.T[i];return !occupiedLock(i)&&!owned.has(i)&&!t.out&&TER[t.type].walk&&map.steps[i]>=0&&t.nb.some(k=>owned.has(k))};
+/* ----- trouble -----
+   from stage three on, every kind of land has its own bad day. it closes some ground for a while.
+   you can not claim it and the raider can not cross it, so you can hide behind it. it never touches land you hold. */
+const TRB={arid:['Dust','#d9b06a','A wall of dust. Wait, or go around it.'],temperate:['Flood','#4f8a93','The rivers are up. Low ground by the water is closed.'],boreal:['A herd','#e3d6b0','A herd is crossing. It does not move for you.'],tundra:['Whiteout','#ffffff','Whiteout. You can not take ground you can not see.'],volcanic:['Ash','#ff6a35','Ash is coming down in patches.'],mesa:['Rockfall','#e6c7aa','Rocks are coming off the mountains.'],amethyst:['Crystals','#ece0ff','Something is growing in a line.'],fungal:['Spores','#9be7d1','Spores. They spread, and then they do not.']};
+let shut=new Set(),soon=new Set(),trT=0,trN=0,trPh=0,trSee={},herd=null;
+const trReset=()=>{shut=new Set();soon=new Set();trPh=0;herd=null;trT=0;trN=0;const g=$('trbl');if(g)g.innerHTML=''};
+const trOk=i=>{const t=map.T[i];return!t.out&&TER[t.type].walk&&!owned.has(i)&&i!==map.capital&&!map.towns.includes(i)};
+const blobAt=(c,n)=>{const q=[c],s=new Set(q);for(let h=0;h<q.length&&s.size<n;h++)for(const k of map.T[q[h]].nb)if(!s.has(k)&&!map.T[k].out&&s.size<n){s.add(k);q.push(k)}return[...s]};
+function trPick(){
+  const{T}=map,id=map.biome.id,all=T.map((t,i)=>i).filter(trOk);if(all.length<8)return[];const any=()=>all[Math.floor(Math.random()*all.length)],n=Math.max(5,Math.round(T.length*(.05+stage*.006)));
+  /* it happens close to where you are working */const edge=all.filter(i=>T[i].nb.some(k=>owned.has(k))),near=()=>edge.length&&Math.random()<.75?edge[Math.floor(Math.random()*edge.length)]:any();
+  if(id==='temperate')return all.filter(i=>T[i].type==='low'&&T[i].nb.some(k=>/deep|shoal|lake/.test(T[k].type))).sort(()=>Math.random()-.5).slice(0,n*2);
+  if(id==='mesa')return all.filter(i=>T[i].nb.some(k=>/mount|peak/.test(T[k].type)));
+  if(id==='arid'){const a=T[near()],an=Math.random()*3.14,c=Math.cos(an),d=Math.sin(an);return all.filter(i=>Math.abs((T[i].cx-a.cx)*c+(T[i].cy-a.cy)*d)<34)}
+  if(id==='volcanic')return[1,2,3].flatMap(()=>blobAt(any(),Math.ceil(n*.4))).concat(blobAt(near(),Math.ceil(n*.4)));
+  if(id==='amethyst'){let c=near(),o=[c];for(let i=0;i<n*4&&o.length<n*1.3;i++){let N=T[c].nb.filter(k=>trOk(k)&&!o.includes(k));if(!N.length){c=o[Math.floor(Math.random()*o.length)];continue}c=N[Math.floor(Math.random()*N.length)];o.push(c)}return o}
+  if(id==='boreal'){herd=near();return blobAt(herd,Math.ceil(n*.5))}
+  return blobAt(near(),n)}
+function drawTr(){const g=$('trbl');if(!g||!map)return;const c=(TRB[map.biome.id]||TRB.arid)[1],{T}=map;let o='';
+  for(const i of soon)o+=`<path d="${T[i].path}" fill="${c}" fill-opacity=".2" stroke="${c}" stroke-opacity=".9" stroke-width="1.6" stroke-dasharray="4 4"/>`;
+  for(const i of shut){const t=T[i],x=t.cx,y=t.cy;o+=`<path d="${t.path}" fill="${c}" fill-opacity=".72" stroke="#0f0d0a" stroke-opacity=".5" stroke-width="1.2"/><path d="M${(x-7).toFixed(1)} ${(y+5).toFixed(1)}L${(x+7).toFixed(1)} ${(y+5).toFixed(1)}L${x.toFixed(1)} ${(y-7).toFixed(1)}Z" fill="#0f0d0a" fill-opacity=".55"/>`}
+  g.innerHTML=o}
+setInterval(()=>{
+  if(!map||cleared||menuOpen||previewing||document.hidden||t0==null)return;const lvl=mode==='daily'?CONFIG.daily.stages[stage-1]:stage;if(lvl<3)return;const now=performance.now();if(!trT){trT=now+6000;return}
+  if(trPh===2&&herd!=null&&now>trN){trN=now+650;const N=map.T[herd].nb.filter(trOk);if(N.length){herd=N[Math.floor(Math.random()*N.length)];shut=new Set(blobAt(herd,Math.max(4,Math.round(map.T.length*.03))).filter(trOk));drawTr()}}
+  if(now<trT)return;
+  if(trPh===0){soon=new Set(trPick().filter(trOk));if(!soon.size){trT=now+5000;return}trPh=1;trT=now+1500;const q=TRB[map.biome.id]||TRB.arid;if(!trSee[map.biome.id]){trSee[map.biome.id]=1;stats(q[2])}if(soundOn)tone(210,150,.3)}
+  else if(trPh===1){shut=new Set([...soon].filter(trOk));soon=new Set();trPh=2;trT=now+(herd!=null?8500:5200+lvl*220);if(soundOn)tone(90,60,.35)}
+  else{shut=new Set();herd=null;trPh=0;trT=now+Math.max(5200,12500-lvl*650)+Math.random()*4000}
+  drawTr();if(raid&&!raid.gone){raid.path=raidPath();drawRaid()}},120);
+const claimable=i=>{const t=map.T[i];return !shut.has(i)&&!occupiedLock(i)&&!owned.has(i)&&!t.out&&TER[t.type].walk&&map.steps[i]>=0&&t.nb.some(k=>owned.has(k))};
 const upkeep=()=>[...owned].reduce((s,i)=>s+(i===map.capital?0:TER[map.T[i].type].cost||0),0);
 const capacity=()=>rules.base+rules.perTown*map.towns.filter(i=>owned.has(i)).length;
 
@@ -249,7 +280,7 @@ function refresh(){
   $('supTxt').textContent=`Supply ${s.load} / ${s.cap}`;
   $('supBar').style.width=Math.min(100,s.load/s.cap*100)+'%';
   $('hud').classList.toggle('over',over);
-  $('supMsg').textContent=s.cut.length?`${s.cut.length} tiles cut off from the capital`:s.strained.length?`Overstretched. ${s.strained.length} tiles losing supply`:`Hold a town for +${rules.perTown} supply`;
+  $('supMsg').textContent=s.cut.length?`${s.cut.length} tile${s.cut.length>1?'s':''} cut off from the capital`:s.strained.length?`Overstretched. ${s.strained.length} tile${s.strained.length>1?'s':''} losing supply`:`Hold a town for +${rules.perTown} supply`;
   if(over&&!wasOver)tone(180,120,.35);
   wasOver=over;
   const held=map.towns.filter(i=>owned.has(i)).length;

@@ -41,6 +41,11 @@ const NN = 640, NS = 512, FN = 512, FS_ = 4096, PST = 16; // map sizes in texels
 export const FINISHES = [
   { name: 'Mirror', need: 0, tint: '#f4f8ff', core: ['#8fe8ff', 1] }, { name: 'Gold', need: 3, tint: '#ffc25e', core: ['#fff0c0', 1] }, { name: 'Rose', need: 7, tint: '#ff9fae', core: ['#ffd0e8', 1] },
   { name: 'Obsidian', need: 12, tint: '#3c4152', core: ['#ff7a40', 1.3] }, { name: 'Verdigris', need: 18, tint: '#6fe8c0', core: ['#d8fff0', 1.2] },
+  { name: 'Ink', tint: '#4a4f6a', core: ['#8fa0ff', 1.1], need: 0, day: 1 },
+  { name: 'Peach', tint: '#ffb08a', core: ['#ff8a5a', 1.6], need: 0, day: 3 },
+  { name: 'Moss', tint: '#a9d36b', core: ['#7bd84a', 1.5], need: 0, day: 5 },
+  { name: 'Cinder', tint: '#ff5a3a', core: ['#ff3a1a', 2.0], need: 0, day: 9 },
+  { name: 'First normal', tint: '#ffffff', core: ['#ffe9a8', 2.4], need: 0, day: 15 }
 ];
 export class View {
   constructor(canvas) {
