@@ -1,4 +1,4 @@
-const C="fn-app-3b940df0",CORE=["./", "player/", "achievements/", "app/", "404.html", "games/ach.js", "games/show.js", "games/show.css", "games/shop.js", "games/intro.js", "games/vt.js", "games/app-192.png", "games/f/pix-700.woff2", "games/f/jost-400.woff2", "games/f/jost-600.woff2"];
+const C="fn-app-13ca92bf",CORE=["./", "player/", "achievements/", "app/", "404.html", "games/ach.js", "games/show.js", "games/show.css", "games/shop.js", "games/intro.js", "games/vt.js", "games/app-192.png", "games/f/pix-700.woff2", "games/f/jost-400.woff2", "games/f/jost-600.woff2"];
 self.addEventListener("install",e=>e.waitUntil(caches.open(C).then(c=>Promise.all(CORE.map(u=>c.add(u).catch(()=>{})))).then(()=>self.skipWaiting())));
 self.addEventListener("activate",e=>e.waitUntil(caches.keys().then(k=>Promise.all(k.filter(x=>x.startsWith("fn-app-")&&x!==C).map(x=>caches.delete(x)))).then(()=>self.clients.claim())));
 self.addEventListener("fetch",e=>{const r=e.request,u=new URL(r.url);if(r.method!=="GET"||u.origin!==location.origin||u.pathname.includes("/download/")||r.headers.has("range"))return;

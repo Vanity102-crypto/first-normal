@@ -186,9 +186,42 @@ function camera(dt, q) {
   cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
 }
 // ---------- the frame
-let last = performance.now(), ft = 16, ftN = 0, downAt = 0, goodAt = 0, slowN = 0;
+let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 3) return; adapt(Math.min(raw * 1000, 500), now); frame(Math.min(raw, 0.05)); }
-function adapt(ms, now) { if (document.hidden) return; ft += (ms - ft) * 0.05; ftN++; slowN = ms > 55 ? slowN + 1 : 0; if (slowN > 7) { slowN = 0; downAt = now; ft = 16; if (V.q > 0) { V.q--; V.scale = 0.85; V.setQuality(V.q); } else if (V.scale > 0.3) { V.scale *= 0.7; V.resize(); } return; } if (ftN < 70) return; if (ft > 20.5 && now - downAt > 1600) { const wasFt = ft; downAt = now; ft = 16; if (V.scale > 0.62) V.scale = Math.max(0.6, V.scale * clamp(Math.sqrt(17.5 / wasFt), 0.6, 0.9)); else if (V.q > 0) { V.q--; V.setQuality(V.q); V.scale = 0.8; } else if (V.scale > 0.4) V.scale *= 0.88; else return; V.resize(); } else if (ft < 17.4 && V.scale < 1 && now - downAt > 25000 && now - goodAt > 9000) { goodAt = now; V.scale = Math.min(1, V.scale * 1.08); V.resize(); } }
+/* picture quality. cut it only when cutting makes the game faster, put it back when it did not */
+let win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
+const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
+function picReset(now) { win = []; trial = null; hold = 0; wait = 120000; goodAt = 0; rise = 9000; sure = false; settle = now + 1500; }
+/* nothing helped. look at the full picture once before settling, in case an earlier cut was only luck */
+function giveUp(q, s, t, now) {
+  hold = now + wait; wait = Math.min(wait * 2, 960000); trial = null;
+  if (!sure && (s < 1 || q < save.set.q)) { trial = { q, s, t, step: 3 }; q = save.set.q; s = 1; }
+  setPic(q, s, now);
+}
+function adapt(ms, now) {
+  big = ms > 400 ? big + 1 : 0;
+  if (document.hidden || (big && big < 4)) { win = []; settle = now + 1000; return; }
+  if (now < settle) return;
+  win.push(ms); if (trial?.step === 3 && win.length === 6 && win.reduce((a, b) => a + b, 0) / 6 > trial.t * 1.6) { const o = trial; trial = null; sure = true; return setPic(o.q, o.s, now); }
+  if (win.length < 12 || win.reduce((a, b) => a + b, 0) < 1500) return;
+  win.sort((a, b) => a - b); const n = Math.ceil(win.length * 0.9), t = win.slice(0, n).reduce((a, b) => a + b, 0) / n; win = [];
+  if (trial) {
+    const o = trial;
+    if (o.step === 3) { trial = null; if (t > o.t * 1.12) { sure = true; setPic(o.q, o.s, now); } return; }
+    if (t < o.t * o.need) trial = null;
+    else if (o.step === 0) { trial = { ...o, step: 1, need: 0.85 }; return setPic(o.q, Math.max(0.36, o.s * 0.6), now); }
+    else if (o.step === 1 && o.q > 0) { trial = { ...o, step: 2, need: 0.94 }; return setPic(o.q - 1, o.s, now); }
+    else return giveUp(o.q, o.s, o.t, now);
+  }
+  if (t > 20.5) {
+    goodAt = 0; if (now < hold) return; if (now - raised < 12000) rise = Math.min(rise * 2, 240000);
+    const q = V.q, s = V.scale; let s2 = s, q2 = q;
+    if (s > 0.62) s2 = Math.max(0.6, s * clamp(Math.sqrt(17.5 / t), 0.6, 0.8)); else if (q > 0) q2 = q - 1; else if (s > (t > 33 ? 0.37 : 0.5)) s2 = Math.max(0.36, s * 0.85); else return sure ? undefined : giveUp(q, s, t, now);
+    trial = { q, s, t, step: q2 < q ? 2 : 0, need: q2 < q ? 0.94 : Math.min(0.96, 1 - (1 - (s2 / s) ** 2) * 0.25) }; setPic(q2, s2, now);
+  } else if (t < 17.4) {
+    if (!goodAt) goodAt = now; else if (now - goodAt > rise && (V.scale < 1 || V.q < save.set.q)) { goodAt = raised = now; if (V.scale < 1) setPic(V.q, Math.min(1, V.scale * 1.1), now); else setPic(V.q + 1, 0.8, now); }
+  } else goodAt = 0;
+}
 export function frame(dt) {
   fade += clamp(fadeTo - fade, -dt * 1.5, dt * 3.4); if (fadeCb && fade >= 0.999) { const f = fadeCb; fadeCb = null; f(); fadeTo = 0; }
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on'); if (loreT > 0 && (loreT -= dt) <= 0) $('lore').classList.remove('on'); if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on');
@@ -266,7 +299,7 @@ const seg = (id, i) => [...$(id).children].forEach((b, k) => b.setAttribute('ari
 function openSet() { prev = screen; $('sMus').value = save.set.music; $('sFx').value = save.set.fx; seg('sQ', save.set.q); seg('sM', save.set.sway); seg('sC', save.set.cine ? 1 : 0); seg('sH', save.set.chill ? 1 : 0); show('set'); }
 [...$('sC').children].forEach((b, i) => { b.onclick = () => setCine(i); }); [...$('sH').children].forEach((b, i) => { b.onclick = () => { save.set.chill = i; store(); seg('sH', i); }; });
 $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music', save.set.music); store(); }; $('sFx').oninput = (e) => { save.set.fx = +e.target.value; snd.setVol('fx', save.set.fx); snd.ev('ui', 3); store(); };
-[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.setQuality(i); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
+[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => begin(sel)); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
