@@ -1,0 +1,8 @@
+import {chromium} from 'playwright-core';import {mkdirSync,readFileSync} from 'fs';import http from 'http';
+const root=new URL('../',import.meta.url),srv=http.createServer((q,r)=>{try{const p=q.url==='/'?'index.html':q.url.slice(1).split('?')[0];r.setHeader('content-type',p.endsWith('html')?'text/html':p.endsWith('js')?'text/javascript':'font/woff2');r.end(readFileSync(new URL(p,root)))}catch{r.statusCode=404;r.end()}}).listen(0,'127.0.0.1');await new Promise(r=>srv.on('listening',r));const URL0=`http://127.0.0.1:${srv.address().port}/`;
+const [,,out='shots',size='1280x720',nights='01234567']=process.argv,[w,h]=size.split('x').map(Number);mkdirSync(out,{recursive:true});
+const b=await chromium.launch({channel:'chrome',args:['--mute-audio']});
+await Promise.all([['t'],...[...nights].map(n=>[+n]),[-1]].map(async([n])=>{const pg=await b.newPage({viewport:{width:w,height:h},hasTouch:w<h,isMobile:w<h});pg.on('pageerror',e=>console.log(n,'ERR',e.message));pg.on('console',m=>m.type()==='error'&&console.log(n,m.text()));
+ await pg.goto(URL0);await pg.waitForTimeout(500);const snap=async k=>{await pg.evaluate(()=>__oh.draw());await pg.screenshot({path:`${out}/${size}_${n}_${k}.jpg`,type:'jpeg',quality:86})};
+ if(n==='t'){await pg.evaluate(()=>{__oh.stop();for(let i=0;i<200;i++)__oh.step(1/60)});return snap(0)}
+ await pg.addScriptTag({path:new URL('bot.js',import.meta.url).pathname.slice(1)});await pg.evaluate(n=>{window.R=makeBot(n)},n);let s,k=0;for(;k<100;k++){s=await pg.evaluate(()=>R(240));if([1,5,9].includes(k)&&s.mode==='play')await snap(k);if(s.mode!=='play')break}await snap('end');console.log(n,JSON.stringify(s))}));await b.close();srv.close();

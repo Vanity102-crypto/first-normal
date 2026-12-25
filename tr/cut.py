@@ -3,7 +3,7 @@ sys.path.insert(0,'/fnw/con');from data import NAME,ART,mark
 from playwright.sync_api import sync_playwright
 W,H,FPS=1600,1000,60;U=W/960;CD='/fnw/tr/c60/';WD='/fnw/po/wide/';OD='/fnw/po/out/';O2='/fnw/po/out2/'
 FN=''.join(f"@font-face{{font-family:'{n}';src:url(games/f/{f}.woff2)}}" for n,f in [('Pix','pix-700'),('Rb','hand'),('Vh','visiting-hours')]+[(k,k) for k in NAME if os.path.exists(f'/fnw/fn/games/f/{k}.woff2')])
-_DF={'blot':'games/f/blot','flyting':'flyting/fonts/gotisch-900','fractal':'fractal/fonts/unbounded-900','spiral':'spiral/fonts/karla-800','waterlogged':'waterlogged/fonts/hull','extinction-run':'games/f/extinction-run','headworks':'games/f/headworks','slightly-off':'games/f/slightly-off','stillfall':'games/f/jost-600','from-zero':'games/f/from-zero'}
+_DF={'over-here':'games/f/over-here','blot':'games/f/blot','flyting':'flyting/fonts/gotisch-900','fractal':'fractal/fonts/unbounded-900','spiral':'spiral/fonts/karla-800','waterlogged':'waterlogged/fonts/hull','extinction-run':'games/f/extinction-run','headworks':'games/f/headworks','slightly-off':'games/f/slightly-off','stillfall':'games/f/jost-600','from-zero':'games/f/from-zero'}
 FN+=''.join(f"@font-face{{font-family:'T{k}';src:url({_DF.get(k,k+'/fonts/display')}.woff2)}}" for k in NAME)+"@font-face{font-family:Jo;src:url(games/f/jost-600.woff2)}"
 LOOP=bool(os.environ.get('LOOP'));LMAX=12
 # the loop sits behind a title, so cut out the bits of screen that are only words

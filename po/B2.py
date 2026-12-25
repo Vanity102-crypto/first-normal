@@ -1,5 +1,5 @@
 from P import KIDJS,KFONT
-B2={};MC={'blot':'#1d1830','terminus':'#f1ead8','proper-conduct':'#f4ead6','kemetropolis':'#ffe9b0','model-citizen':'#2a1630','flop-trot':'#33201c','extinction-run':'#2b2624','dept-of-buttons':'#14121a','fractal':'#c6ff3d','visiting-hours':'#ffd98a','stillfall':'#ffffff','headworks':'#ffffff'}
+B2={};MC={'over-here':'#17323a','blot':'#1d1830','terminus':'#f1ead8','proper-conduct':'#f4ead6','kemetropolis':'#ffe9b0','model-citizen':'#2a1630','flop-trot':'#33201c','extinction-run':'#2b2624','dept-of-buttons':'#14121a','fractal':'#c6ff3d','visiting-hours':'#ffd98a','stillfall':'#ffffff','headworks':'#ffffff'}
 T=lambda x,y,w,css,t:f'<div style="position:absolute;left:{x}px;top:{y}px;width:{w}px;{css}">{t}</div>'
 B2['terminus']=('#0d1016',jw("""Scr.seed(9);g.fillStyle=Scr.INK;g.fillRect(0,0,W,H);for(let i=0;i<420;i++)Scr.sc(g,Scr.R()*W,Scr.R()*1200,.5,3+Scr.R()*6,1.8,Scr.R()<.3?Scr.BONE:'#42566a');
 /* the moon has been looking at you */const mx=600,my=590,R=330;for(let q=0;q<4;q++)for(let i=0;i<360;i++){const a=i/360*2*PI+q*.01;Scr.sc(g,mx+cos(a)*(R+40+q*52),my+sin(a)*(R+40+q*52),a,54,6-q*1.1,q%2?Scr.RUST:Scr.BONE)}g.fillStyle=Scr.GOLD;g.beginPath();g.arc(mx,my,R,0,7);g.fill();for(let i=0;i<420;i++){const a=i/420*2*PI;Scr.sc(g,mx+cos(a)*R*.66,my+sin(a)*R*.66,a,R*.27,5,i%2?'#e0633a':'#ffe27a')}g.fillStyle=Scr.INK;g.beginPath();g.arc(mx,my+30,R*.55,0,7);g.fill();g.fillStyle='#fff';g.beginPath();g.arc(mx+90,my-80,34,0,7);g.fill();
@@ -61,3 +61,5 @@ B2['headworks']=('#2a1a1c','<style>@font-face{font-family:hwk;src:url(file:///fn
 B2['blot']=('#1d1830','<img src="file:///fnw/in/blot-p2.png" style="position:absolute;inset:0;width:1200px;height:1800px">')
 
 B2['visiting-hours']=('#17171e','<img src="file:///fnw/vh/art/doc.png" style="position:absolute;left:0;top:420px;width:1200px;height:1380px"><div style="position:absolute;left:0;right:0;top:78px;text-align:center;font:400 60px/1.07 vhb;color:#f4efe2">You woke up in<br>somebody else\u2019s mask.</div><div style="position:absolute;left:0;right:0;top:222px;text-align:center;font:400 158px/1 vh;font-variant:small-caps;color:#ffd98a;letter-spacing:-.01em">Visiting Hours</div>')
+
+B2['over-here']=('#ffe3a0','<img src="file:///fnw/oh/art/p2.png" style="position:absolute;inset:0;width:1200px;height:1800px">')

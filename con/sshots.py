@@ -18,6 +18,7 @@ S={
 'stillfall':[('open',.8,'Amber'),('x1',1.0,'Tide'),('x2',1.0,'Bloom'),('x3',1.0,'Cinder'),('x4',1.0,'Hush'),('hor',1.5,'Horizon')],
 'headworks':[('ext',.8,'Somebody\u2019s head.'),('bot',4.2,'A thousand loose thoughts.'),('bot',3.2,'Carry as much as you can.'),('sneeze',1.4,'It sneezes.'),('orbit',2.6,'Tidy up and the color comes back.')],
 'slightly-off':[('walk',1.2,'Him.'),('turn',1.4,'You.'),('shadow',1.6,'He walks, you follow.'),('run',1.4,'Then you let go.'),('ride',2.0,'Chapter two. You borrow somebody bigger.'),('crowd',1.0,'Chapter three. Everybody has a shadow but him.'),('sun',2.0,'Chapter four. The sun got up.')],
+'over-here':[('first',2.2,'Put the light on somebody.'),('fish',2.0,'That is not a boat.'),('ferry',3.0,'Six people and a lot of moths.'),('fog',2.4,'You can still find them.'),('moon',3.0,'You were too bright.'),('dawn',1.7,'Then it is morning.')],
 'blot':[('start',3.0,'Early on.'),('chain',2.2,'Two the same have a kid.'),('mid',4.0,'It takes after both of them.'),('full',2.4,'It gets crowded.')],
 'from-zero':[('title',1.2,'One pencil.'),('run',2.0,'Every right one in a row is worth more.'),('run',5.4,'Nobody gets to nine.'),('miss',2.4,'It breaks if you guess.')],
 'fractal':[('arid',2.4,'Hold every town at once.'),('fungal',2.6,'A new map every run.'),('volcanic',2.4,'Reach too far and it breaks.'),('trouble',3.0,'The land has bad days too.'),('amethyst',2.4,'Ten stages.'),('tundra',2.2,'Everything costs supply.'),('mesa',2.4,'Do not get greedy.')],

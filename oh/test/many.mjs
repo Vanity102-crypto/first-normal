@@ -1,0 +1,7 @@
+// win rates. node many.mjs [phone]
+import {chromium} from 'playwright-core';import {readFileSync} from 'fs';import http from 'http';
+const root=new URL('../',import.meta.url),srv=http.createServer((q,r)=>{try{const p=q.url==='/'?'index.html':q.url.slice(1);r.setHeader('content-type',p.endsWith('html')?'text/html':p.endsWith('js')?'text/javascript':'font/woff2');r.end(readFileSync(new URL(p,root)))}catch{r.statusCode=404;r.end()}}).listen(0,'127.0.0.1');await new Promise(r=>srv.on('listening',r));
+const ph=process.argv[2]==='phone',b=await chromium.launch({channel:'chrome'}),P={careful:{},ordinary:{slow:2.2,hand:900,wob:60},clumsy:{slow:4,hand:600,wob:120}},out={};
+await Promise.all([0,1,2,3,4,5,6,7,-1].map(async n=>{const pg=await b.newPage({viewport:ph?{width:390,height:844}:{width:1280,height:720}});pg.on('pageerror',e=>console.log(n,'ERR',e.message));await pg.goto(`http://127.0.0.1:${srv.address().port}/`);await pg.addScriptTag({path:new URL('bot.js',import.meta.url).pathname.slice(1)});
+ out[n]=(await pg.evaluate(([n,P])=>Object.entries(P).map(([k,o])=>{const N=n<0?4:8;let w=0,h=0,tt=0,all=0;for(let i=0;i<N;i++){const R=makeBot(n,o);let s;do s=R(3000);while(s.mode==='play'&&s.t<400);w+=s.won?1:0;h+=s.home;tt+=s.t;all+=s.home===s.total}return n<0?`${k} ${h/N|0} home ${tt/N|0}s`:`${k} ${w}/${N} (all ${all}) ${tt/N|0}s`}),[n,P])).join('   ')}));
+for(const n of [0,1,2,3,4,5,6,7,-1])console.log(n<0?'tonight':'night '+(n+1),out[n]);await b.close();srv.close();

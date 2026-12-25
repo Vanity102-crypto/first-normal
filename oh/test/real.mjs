@@ -1,0 +1,11 @@
+// the real game with a real mouse, keyboard and finger, plus frame times
+import {chromium} from 'playwright-core';
+const b=await chromium.launch({channel:'chrome',args:['--enable-gpu','--use-angle=d3d11','--ignore-gpu-blocklist','--mute-audio']}),u='http://127.0.0.1:8141/';
+{const pg=await b.newPage({viewport:{width:1920,height:1080}});pg.on('pageerror',e=>console.log('ERR',e.message));await pg.goto(u);await pg.click('#go');await pg.mouse.move(1000,400);await pg.waitForTimeout(600);console.log('mouse aims',await pg.evaluate(()=>__oh.lamp().map(Math.round)));
+ await pg.mouse.down();await pg.waitForTimeout(100);await pg.mouse.up();await pg.keyboard.down('ArrowRight');await pg.waitForTimeout(400);await pg.keyboard.up('ArrowRight');console.log('arrows aim',await pg.evaluate(()=>__oh.lamp().map(Math.round)));
+ await pg.evaluate(()=>__oh.begin(6));const f=await pg.evaluate(()=>new Promise(r=>{const a=[];let l=performance.now();const t0=l,q=t=>{a.push(t-l);l=t;t-t0<4000?requestAnimationFrame(q):(a.sort((x,y)=>x-y),r({frames:a.length,mid:a[a.length>>1].toFixed(1),slow1pc:a[a.length*.99|0].toFixed(1)}))};requestAnimationFrame(q)}));console.log('1080p frame ms',f);
+ await pg.keyboard.press('Escape');console.log('escape',await pg.evaluate(()=>__oh.mode));await pg.keyboard.press('Enter');console.log('enter resumes',await pg.evaluate(()=>__oh.mode));await pg.close()}
+{const c=await b.newContext({viewport:{width:390,height:844},hasTouch:true,isMobile:true,deviceScaleFactor:3}),pg=await c.newPage();pg.on('pageerror',e=>console.log('ERR',e.message));await pg.goto(u);await pg.tap('#go');const s=await c.newCDPSession(pg),t=(type,p)=>s.send('Input.dispatchTouchEvent',{type,touchPoints:p});
+ await t('touchStart',[{x:200,y:500,id:1}]);await t('touchMove',[{x:120,y:400,id:1}]);await pg.waitForTimeout(500);console.log('finger aims',await pg.evaluate(()=>__oh.lamp().map(Math.round)));
+ const q=await pg.locator('#sq').boundingBox();await t('touchStart',[{x:120,y:400,id:1},{x:q.x+40,y:q.y+40,id:2}]);await pg.waitForTimeout(300);await pg.screenshot({path:'shots/touch.jpg',type:'jpeg'});console.log('sideways',await pg.evaluate(()=>document.documentElement.scrollWidth),'of 390');await c.close()}
+await b.close();

@@ -15,6 +15,7 @@ Read `OBJECTIVES.md` before deciding anything, and `NEXT.md` for what to do. Bot
 |---|---|---|
 | Slightly Off | `so/base.html`, `so/more.js` | `so/build.py` |
 | Blot | `bl/` | `bl/build.py` |
+| Over Here | `oh/index.html`, `oh/game.js` | `oh/build.py`, art from `node oh/test/art.mjs` |
 | From Zero | `fz/game.html`, `fz/q.json`, `fz/more.py` | `fz/build.py` |
 | Visiting Hours | `vh/eng.js`, `boss.js`, `game.js`, `art.py` | `vh/build.py` |
 | Mind the Owls (folder `terminus`) | `owl/` | `owl/build.py` |

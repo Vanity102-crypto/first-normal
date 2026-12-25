@@ -1,5 +1,5 @@
 import io;from playwright.sync_api import sync_playwright as S;from PIL import Image
-K='visiting-hours stillfall fractal copy-it-wrong proper-conduct terminus dept-of-buttons model-citizen flop-trot extinction-run from-zero novares the-draw cartographers-table slightly-off flyting headworks kemetropolis old-blood blot spiral waterlogged'.split()
+K='over-here visiting-hours stillfall fractal copy-it-wrong proper-conduct terminus dept-of-buttons model-citizen flop-trot extinction-run from-zero novares the-draw cartographers-table slightly-off flyting headworks kemetropolis old-blood blot spiral waterlogged'.split()
 with S() as p:
     b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader']);o=Image.new('RGB',(6*320,4*204),'#777')
     for i,k in enumerate(K):

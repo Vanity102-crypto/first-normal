@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Over Here</title>
+<meta name="description" content="You are a lighthouse. Everything comes to the light, even the things you did not want.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23123c40'/%3E%3Cpath d='M9 22 32 4v24z' fill='%23ffe3a0'/%3E%3Cpath d='M4 30 7 14h6l3 16z' fill='%23e8492f'/%3E%3Crect x='6' y='9' width='8' height='6' fill='%23ffe3a0'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:Cut;src:url(fonts/cut-900.woff2) format('woff2');font-weight:900}
+@font-face{font-family:Cut;src:url(fonts/cut-400.woff2) format('woff2');font-weight:400}
+:root{--ink:#0a2528;--sea:#123c40;--day:#ffe3a0;--red:#e8492f;--cream:#fff6dd}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--sea);color:var(--cream);font:400 21px/1.3 Cut,"Arial Narrow",sans-serif;user-select:none;-webkit-user-select:none;overscroll-behavior:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none;cursor:none}
+[hidden]{display:none!important}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+h2{font:900 clamp(44px,8vw,84px)/.9 Cut,sans-serif;margin:0}
+p{margin:0}
+button{font:400 22px/1 Cut,sans-serif;color:var(--ink);background:var(--day);border:0;min-height:52px;padding:10px 22px;cursor:pointer;clip-path:polygon(1% 6%,99% 0,100% 92%,2% 100%)}
+button:hover{background:var(--cream)}button:active{transform:translateY(2px)}
+button.main{background:var(--red);color:var(--cream);font-weight:900;font-size:30px;min-height:64px;padding:12px 32px}button.main:hover{background:#ff5d41}
+button:focus-visible{background:var(--cream);color:var(--ink);text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:5px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#title{position:fixed;left:max(5vw,20px);right:20px;bottom:max(5vh,20px);display:grid;gap:14px;pointer-events:none;justify-items:start}
+#title button{pointer-events:auto}
+#title p{max-width:24em;background:var(--sea);padding:4px 10px 5px;margin-left:-10px}
+#nights button{min-width:52px;padding:8px 12px;background:#2b6a66;color:var(--cream)}#nights button:hover,#nights button:focus-visible{background:var(--day);color:var(--ink)}
+#hud{position:fixed;left:18px;right:18px;top:max(12px,env(safe-area-inset-top));display:flex;gap:18px;align-items:center;pointer-events:none}
+#hud span{background:var(--ink);padding:5px 12px 6px;clip-path:polygon(2% 0,100% 5%,98% 100%,0 94%)}
+#hud button{margin-left:auto;pointer-events:auto;min-height:44px;padding:6px 16px;font-size:19px}
+#say{position:fixed;left:16px;right:16px;bottom:max(4vh,18px);text-align:center;pointer-events:none;opacity:0;transition:opacity .3s}
+#say span{display:inline-block;background:var(--cream);color:var(--ink);padding:9px 20px 10px;max-width:32em;clip-path:polygon(0 5%,99% 0,100% 95%,1% 100%)}
+.sheet{position:fixed;inset:0;display:grid;place-content:center;justify-items:start;gap:16px;padding:24px max(8vw,22px);pointer-events:none}
+.sheet>div{background:var(--ink);padding:28px 32px 32px;display:grid;gap:16px;max-width:36em;pointer-events:auto;clip-path:polygon(0 2%,99% 0,100% 98%,1.5% 100%)}
+#sq{display:none;position:fixed;right:18px;bottom:max(20px,env(safe-area-inset-bottom));width:112px;height:92px;touch-action:none;background:var(--red);color:var(--cream);font-weight:900}
+body.touch.play #sq{display:block}body.touch #say{bottom:max(20px,env(safe-area-inset-bottom));right:142px;text-align:left}body.touch #say span{font-size:18px;line-height:1.2;padding:9px 14px 10px}
+body:not(.play) :is(#hud,#say){display:none}
+@media(max-height:480px){#title{gap:8px;bottom:12px}#title p{font-size:18px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<h1>Over Here</h1>
+<canvas id="c" tabindex="0" aria-label="The sea at night. Point the light with the mouse, a finger or the arrow keys."></canvas>
+<div id="hud"><span id="home"></span><span id="lost"></span><button id="pauseB">Pause</button></div>
+<div id="say" role="status"><span></span></div>
+<button id="sq">Squeeze</button>
+<div id="title"><p>You are a lighthouse. Everything comes to the light.</p>
+<div class="row"><button class="main" id="go">Light it</button><button id="daily">Tonight</button><button id="snd">Sound on</button></div>
+<div class="row" id="nights" role="group" aria-label="Nights"></div></div>
+<div class="sheet" id="sheet" hidden><div><h2 id="sT"></h2><p id="sP"></p><div class="row"><button class="main" id="sA"></button><button id="sB"></button><button id="sC">Title</button></div></div></div>
+<script src="game.js"></script>
+</body>
+</html>

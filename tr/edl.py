@@ -86,6 +86,10 @@ def copy_it_wrong():
     T=Trailer('copy-it-wrong',font='400 130px/.86 Rb,cursive',wipe='page',ls='0')
     T.clip('r0',.5,2.0);T.card('Look|for three seconds.',1.0);T.clip('r0',3.4,6.9,sp=1.25);T.card('Now draw it.',.8);T.clip('r1',3.3,7.4,sp=1.6);T.clip('r3',3.2,6.9,sp=1.4);T.card('Keep what you got|wrong.',1.1,ink='#c8321f');T.clip('end',.0,2.6);T.art(WD+'copy-it-wrong.png',2.0,(.6,.15,.45),(.78,.75,.4));T.end(PL,sz=92).save(24)
 @job
+def over_here():
+    T=Trailer('over-here',font="900 120px/.84 'Tover-here'",wipe='iris',ls='0')
+    T.card('You are|a lighthouse.',1.0).clip('first',.2,3.2).card('Everything comes|to the light.',1.1).clip('ferry',.4,3.4).card('Everything.',.8,ink='#e8492f').clip('fish',.3,3.6).clip('fog',.4,2.6).clip('moon',.5,3.6).art(O2+'over-here.png',1.7,(.5,.5,.9),(.5,.45,1)).clip('dawn',.0,2.4).end(PL,sz=150).save(26)
+@job
 def blot():
     T=Trailer('blot',size=104,wipe='dots',ls='0',lh=.98)
     J=(.5,.56,.5);T.art(OD+'blot.png',1.3,(.5,.4,.62),(.5,.42,.95)).card('Somebody|spilled.',.8).clip('start',.9,3.9,(.5,.5,.9),(.5,.6,.55)).card('Two the same|have a kid.',1.0).clip('chain',.2,3.3,(.5,.62,.46),(.5,.72,.36)).card('It takes after|both of them.',1.0).clip('mid',.3,3.2,(.5,.6,.56),(.5,.62,.48)).card('Badly.',.8,ink='#c42a45').clip('full',.2,3.0,(.5,.55,.62),(.5,.5,.52)).art(O2+'blot.png',2.6,(.5,.9,1),(.5,.24,.8)).end(PL,sz=150).save(26)

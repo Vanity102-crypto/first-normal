@@ -102,3 +102,5 @@ D['headworks']=('#dba65a','<img src="file:///fnw/ka/hw-w.jpg" style="position:ab
 import P as _P
 _P.D['kemetropolis']=('#150f38',jw(KEMJS.replace('const u=5','const u=6')+KEPJS+SUNJS+CITY+"""sky(['#150f38','#2c1a5c','#5a2470','#a03468','#e0583f','#ffa03a'],0,262);/*<!--KEM-->*/for(let i=0;i<120;i++)px(rn()*w|0,rn()*130|0,rn()<.6?'#ffe9b0':'#8f6bd8');
 city(0,w,272,20,84);const top=x=>258-floor(x/9)*5;aten(130,120,56,{turn:.25});steps(top,0);kepPush(56,196,30,[101,160,14],.55)""",1200,1800)+'<img src="file:///fnw/in/kemlogo.png" style="position:absolute;left:60px;top:66px;width:1080px;image-rendering:pixelated">'+_P.mark(1092,1706,48,'#ffe9b0'))
+
+D['over-here']=('#123c40','<img src="file:///fnw/oh/art/wide.png" style="position:absolute;inset:0;width:1920px;height:1080px">')

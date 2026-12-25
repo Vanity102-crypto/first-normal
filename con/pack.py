@@ -22,7 +22,7 @@ if not os.path.exists(R+'from-zero/sw.js'):
     os.makedirs(R+'from-zero/download',exist_ok=True);s=open(R+'terminus/sw.js').read();open(R+'from-zero/sw.js','w').write(s.replace('terminus','from-zero'));m=json.load(open(R+'terminus/manifest.webmanifest'));m.update(name='From Zero',short_name='From Zero',description=D['from-zero'][1],background_color='#eef3e6',theme_color='#eef3e6');json.dump(m,open(R+'from-zero/manifest.webmanifest','w'))
 if not os.path.exists(R+'blot/sw.js'):
     os.makedirs(R+'blot/download',exist_ok=True);s=open(R+'terminus/sw.js').read();open(R+'blot/sw.js','w').write(s.replace('terminus','blot'));m=json.load(open(R+'terminus/manifest.webmanifest'));m.update(name='Blot',short_name='Blot',description=D['blot'][1],background_color='#f3b7a6',theme_color='#f3b7a6');json.dump(m,open(R+'blot/manifest.webmanifest','w'))
-P=[('blot','Blot',D['blot'][1],'#f3b7a6',1),('from-zero','From Zero',D['from-zero'][1],'#eef3e6',1),('terminus','Mind the Owls',D['terminus'][1],'#0d1016',6),('proper-conduct','Proper Conduct',D['proper-conduct'][1],'#f4ead6',6),('copy-it-wrong','Copy It Wrong',D['copy-it-wrong'][1],'#f6f2e9',2)]
+P=[('over-here','Over Here',D['over-here'][1],'#123c40',1),('blot','Blot',D['blot'][1],'#f3b7a6',1),('from-zero','From Zero',D['from-zero'][1],'#eef3e6',1),('terminus','Mind the Owls',D['terminus'][1],'#0d1016',6),('proper-conduct','Proper Conduct',D['proper-conduct'][1],'#f4ead6',6),('copy-it-wrong','Copy It Wrong',D['copy-it-wrong'][1],'#f6f2e9',2)]
 if not os.path.exists(R+'headworks/sw.js'):
     s=open(R+'terminus/sw.js').read();open(R+'headworks/sw.js','w').write(s.replace('terminus','headworks'));m=json.load(open(R+'terminus/manifest.webmanifest'));m.update(name='Headworks',short_name='Headworks',description=D['headworks'][1],background_color='#dba65a',theme_color='#dba65a');json.dump(m,open(R+'headworks/manifest.webmanifest','w'))
 if not os.path.exists(R+'slightly-off/sw.js'):
@@ -48,7 +48,7 @@ for _k in ('fractal',):
     _p=R+_k+'/index.html';_h=open(_p).read()
     if "media-src" not in _h and "img-src 'self' data:;" in _h: _h=_h.replace("img-src 'self' data:;","img-src 'self' data:; media-src 'self';",1);open(_p,'w').write(_h)
 t=open(R+'sitemap.xml').read().replace(f'<url><loc>{U}slips/</loc><lastmod>2026-12-23</lastmod></url>','')
-for u in ['copy-it-wrong/']+(['visiting-hours/'] if len(P)>3 else [])+['slightly-off/','headworks/','poems/','from-zero/','blot/']:
+for u in ['copy-it-wrong/']+(['visiting-hours/'] if len(P)>3 else [])+['slightly-off/','headworks/','poems/','from-zero/','blot/','over-here/']:
     if u not in t: t=t.replace('</urlset>',f'<url><loc>{U}{u}</loc><lastmod>2026-12-23</lastmod></url></urlset>')
 open(R+'sitemap.xml','w').write(t)
 r=open(R+'README.md').read()
