@@ -18,8 +18,8 @@ const W = [
   { air: [['#fffef0', 0.95, 300, 0.085, 0, 1, 2.6, [-6, 0.5, -3]], ['#ffd860', 0.8, 120, 0.12, 0, 1, 3.2, [-5, 0.2, -3]]], roll: ['#f4ffd8', 0.07, 30, -9, -4], lens: [0, 0, 0], does: { spore: 3.2, butter: 3.4 }, with: ['bird', 9], gust: 0.9 },
   { air: [['#ffffff', 0.85, 1500, 0.05, 0.015, 0, 1.0, [-22, -3, -9]], ['#ffc8d8', 0.85, 130, 0.13, 0, 1, 2.6, [-14, -2, -6]]], roll: ['#fff0f4', 0.42, 36, -20, -6], lens: [0, 0.30, 0], does: { drift: 2.4, puffs: 7 }, with: ['bird', 9], gust: 1.2 },
   { air: [['#f0b890', 0.55, 1100, 0.035, 0.018, 0, 0.7, [-20, 0.5, 4]], ['#c89050', 0.8, 110, 0.13, 0, 1, 2.4, [-16, 0.5, 2]]], roll: ['#e09468', 0.30, 26, -18, 5], lens: [0, 0, 0.45], does: { devil: 8, weed: 2.8, rockfall: 5 }, with: ['bird', 7], gust: 1 },
-  { air: [['#d8ecf4', 0.75, 2600, 0.028, 0.026, 0, 0.3, [-20, -46, -14]]], roll: ['#c8dce0', 0.34, 34, -24, -12], lens: [0.9, 0, 0], does: { fish: 4, spout: 8 }, with: ['bird', 7], gust: 1.3 },
-  { air: [['#ffe0b8', 0.7, 220, 0.05, 0, 2, 1.8, [-3, 0.4, -2]], ['#f0ece0', 0.8, 34, 0.22, 0, 1, 3.0, [-7, 0.2, -3]]], roll: ['#c8b8c0', 0.07, 22, -5, -3], lens: [0, 0, 0], does: { steam: 1.0, puffs: 12 }, with: ['bird', 10], gust: 0.6, late: { air: [['#c8d8ff', 0.62, 2200, 0.024, 0.026, 0, 0.3, [-6, -44, -6]], ['#f0ece0', 0.8, 16, 0.22, 0, 1, 3.0, [-7, 0.2, -3]]], lens: [0.6, 0, 0] } },
+  { air: [['#d8ecf4', 0.75, 2600, 0.028, 0.026, 0, 0.3, [-20, -46, -14]]], roll: ['#c8dce0', 0.34, 34, -24, -12], lens: [0.9, 0, 0], does: { spout: 5 }, with: ['fish', 0], gust: 1.6 },
+  { air: [['#fff2c8', 1.2, 900, 0.05, 0.03, 0, 0.8, [-8, 4, -30]], ['#ffffff', 0.9, 160, 0.16, 0, 1, 3.0, [-5, 1.5, -8]]], roll: ['#fff6e0', 0.34, 44, -10, -14], lens: [0, 0, 0], does: { puffs: 5 }, with: ['fish', 0], gust: 1.1 },
 ];
 export class Alive {
   constructor(V, mat, put, pre) {
@@ -66,11 +66,10 @@ export class Alive {
     else if (k === 'rock') { j.fall = 1; j.y0 = y; j.x = x + sd * 170; j.y = y + 330; j.s = s + 160; j.d = r(1.5, 2.1); j.end = j.d + 0.05; j.tx = x; j.ts = s; }
     else if (k === 'spore') { j.end = 0.1; const c = this.now === 2 ? V.U.uEmis.value.clone().multiplyScalar(0.9) : v3('#fffff0', 0.75), n = this.now === 2 ? 46 : 30; for (let i = 0; i < n; i++) V.part(x + r(-9, 9), y + r(0.5, 3), s + r(-9, 9), r(-4, 4) - 3, r(5, 17), r(-4, 4), c, this.now === 2 ? 0 : 0.6, r(0.35, 0.9), r(2.2, 4.6), 1.2, 0); if (this.now === 2) V.pulse(x, s, 0.9, 46); }
     else if (k === 'drift') { const c = 0; for (let i = 0; i < 5; i++) this.puff(x + r(-20, 20) + 20, y + r(3, 10), s + r(-24, 24), r(10, 20), 0.75, r(2, 3.6), -26 - this.g * 16, r(1, 5), -6, 12, c); const w = V.sandCol(1.1); for (let i = 0; i < 40; i++) V.part(x + r(-26, 26), y + r(0.5, 5), s + r(-26, 26), r(-46, -20), r(2, 12), r(-10, 2), w, 0.6, r(0.3, 0.9), r(0.9, 2), 8, 1); return; }
-    else if (k === 'puffs') { j.end = 2.4; const w = V.sandCol(1.05); if (this.now === 10) { V.flock.s = p.s + r(230, 330); V.flock.x = pathX(V.flock.s) + sd * 14; V.flock.y = height(V.flock.x, V.flock.s) + 5; V.flock.up = 0; V.flock.v = 6; return; } j.c = w; }
+    else if (k === 'puffs') { j.end = 2.4; const w = V.sandCol(1.05); j.c = w; }
     else if (k === 'rise') { j.end = 0.1; const c = v3('#ffd8a0', 0.9), w = V.sandCol(0.7); V.pulse(x, s, 0.6, 40); for (let i = 0; i < 26; i++) V.part(x + r(-14, 14), y + r(0, 3), s + r(-14, 14), 0, r(6, 30), r(0, 8), i % 3 ? w : c, i % 3 ? 0.9 : 0, r(0.4, 1.7), r(2, 4), -22, 0); }
     else if (k === 'rockfall') { j.end = 2.2; j.c = V.sandCol(0.8); this.ev('rumble', j); }
     else if (k === 'butter') { for (let i = 0; i < 6; i++) this.jobs.push({ ...j, k, x: x * 0.4 + pathX(s) * 0.6 + r(-14, 14), s: s + r(-16, 16), z: r(0.45, 0.75), ph: r(0, 6), y: 0, end: 12, a: 0 }); return; }
-    else if (k === 'steam') { const b = Math.floor(s / 32) * 32 + 16, u = R() < 0.5 ? -8.2 : 8.2; j.s = b; j.x = pathX(b) + u; j.y = height(j.x, b); j.end = 7; }
     this.jobs.push(j);
   }
   run(j, dt, p) {
@@ -84,7 +83,6 @@ export class Alive {
     else if (k === 'puffs') { every(70, () => { const a = j.t / j.end; V.part(j.x + r(-14, 14) - 16 * a, j.y + 1, j.s + r(-14, 14), r(-26, -8), r(6, 22), r(-6, 6), j.c, 0.6, r(0.6, 2), r(0.8, 1.6), 9, 3); }); }
     else if (k === 'rockfall') { every(26, () => V.part(j.x + r(-12, 12), j.y + 20 * (1 - j.t / j.end) + 3, j.s + r(-12, 12), r(-9, 9) - j.sd * 12, r(-4, 10), r(-9, 9), j.c, 1, r(0.6, 2.2), 1.5, 34, 0)); if (R() < dt * 8) this.puff(j.x + r(-10, 10), j.y + 4, j.s + r(-10, 10), 7, 0.55, 2, -4, 4, 0, 7); }
     else if (k === 'butter') { j.a = Math.min(1, j.a + dt); const d = p.s - j.s, away = Math.max(0, 1 - Math.hypot(p.x - j.x, d) / 34); j.up = (j.up || 0) + away * dt * 26; j.x += (Math.sin(j.t * 1.9 + j.ph) * 5 + Math.sign(j.x - p.x) * away * 26) * dt; j.s += (Math.cos(j.t * 1.3 + j.ph * 2) * 4 + away * 40) * dt; const y = height(j.x, j.s) + 3.4 + Math.sin(j.t * 2.7 + j.ph) * 1.6 + j.up; this.out.push(['moth', j.x, y, j.s, Math.sin(j.t + j.ph) * 2, 0.2, j.z * j.a, 0, 0, 0, j.ph / 7]); }
-    else if (k === 'steam') { every(7, () => V.part(j.x + r(-0.4, 0.4), j.y + 0.4, j.s, r(-1.6, 0.4), r(4, 8), r(-1, 1), V.U.uAmb.value.clone().multiplyScalar(1.1), 0.30, 1.5, r(1.4, 2.6), -2, 3)); }
   }
   // company. They catch you up, fly beside you for a while, and go
   pal(st, dt, C) {

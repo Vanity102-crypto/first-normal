@@ -69,23 +69,26 @@ export const WORLDS = [
     reed: [0.1, 1.4], reedC: ['#6a7a44', '#e8d890', 0.1], stone: '#5c2c28', emis: ['#a8fff0', 1.8], air: ['#ffe0c0', 0.5, 0], music: 8, kit: ['ruin3', 'pillars', 'ruin2', 'steps'],
     late: { sun: [24, 8], sunC: ['#ff9460', 3.3], glow: 1.2, zen: '#2c2c6c', mid: '#9c5c8c', hor: '#ffac80', amb: ['#7c70b0', 0.60], cloud: 0.3, cloudC: '#8c5c80', star: 0.6, sand: '#c45440', sand2: '#8c3438' },
     grade: [1.01, 1.0, 0.98] },
-  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.42, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [0, 4, 0, 0, 0, 56, 0, 50, 44], herds: [['serpent', 1, 9], ['turtle', 3, 4], ['jelly', 5, 3]], rays: 3, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
+  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [5, 6, 46, 0, 0, 74, 0, 54], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
     sun: [-12, 20], sunC: ['#cfe4e8', 1.5], disc: 0, glow: 0.7, zen: '#141c28', mid: '#3c5058', hor: '#a4c0bc', amb: ['#5c80a0', 0.56],
     sand: '#2c4c50', sand2: '#16303c', wet: 1, spark: 0.1, veins: ['#7affc8', 0.0], cloud: 0.92, cloudC: '#3c4a54', star: 0.0, neb: ['#2a80a0', '#d080a0', 0], aur: 0,
     planet: [30, 24, 0.0], pl: ['#c0d0d8', '#8090a0', '#506070'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00058, mist: 0.9,
     reed: [0, 1], reedC: ['#203038', '#a0e0d0', 0], stone: '#1c262c', emis: ['#b4ffe0', 2.2], air: ['#d8ecf0', 0.8, 4], music: 9, kit: ['ribs', 'ruin3', 'lattice', 'shards'],
-    late: { sun: [-4, 9], sunC: ['#ffcf90', 2.6], disc: 1.6, glow: 1.3, zen: '#1c3044', mid: '#6c7c74', hor: '#ffd498', amb: ['#6c88a0', 0.58], cloud: 0.66, cloudC: '#5c5a60', veins: ['#7affc8', 0.35], fog: 0.00042, mist: 0.6 },
+    late: { sun: [-4, 14], sunC: ['#bcd4e4', 1.7], glow: 0.9, zen: '#0e1622', mid: '#2c3e4c', hor: '#8fb0b8', amb: ['#50749a', 0.54], cloud: 0.86, cloudC: '#2c3844', veins: ['#7affc8', 0.35], fog: 0.00050, mist: 0.75 },
     grade: [0.99, 1.0, 1.0] },
-  { name: 'Comb', city: 1, line: 'A normal city, mostly', calm: 1, giants: [['coo', 3], ['hexbig', 2], ['longneck', 1]], deck: [252, 60, 0.42, 0.85, '#c8a0b4', '#ff9a6a', 0.10], land: [7, 27, 0, 0, 0, 60, 0.3, 64], herds: [['hexa', 1, 150], ['pigeon', 4, 18], ['dog', 1, 34], ['cat', 1, 26]], roads: ['car', 'bus'], rays: 2, beast: ['#ffc46a', '#c2487e'], danger: 0, stones: 0, beams: 0, gates: 0.45,
-    sun: [-24, 13], sunC: ['#ffb27c', 3.0], disc: 1.6, glow: 1.1, zen: '#2f4f92', mid: '#d08a8e', hor: '#ffc898', amb: ['#8f94c8', 0.66],
-    sand: '#54565c', sand2: '#3f4147', wet: 0.10, spark: 0, veins: ['#ff6ab4', 0], cloud: 0.42, cloudC: '#b88a9c', star: 0.0, neb: ['#5a50d0', '#e05aa0', 0], aur: 0,
-    planet: [27, 27, 0.12], pl: ['#ffe8d0', '#e8b8a8', '#b08098'], ring: [0.4, 0.8, 0.4, 0], bh: 0, bhd: 30, fog: 0.00046, mist: 0.5,
-    reed: [0, 1], reedC: ['#3a3060', '#ffb0d8', 0.2], stone: '#4a4a52', emis: ['#ffd090', 1.8], air: ['#ffe0c0', 0.4, 0], music: 10, kit: ['bT', 'bD', 'bT', 'bO'],
-    late: { sun: [-10, 24], sunC: ['#9fb4ff', 0.95], disc: 2.0, glow: 0.35, zen: '#081028', mid: '#1c2450', hor: '#8a5a72', amb: ['#5a68b0', 0.46], cloud: 0.4, cloudC: '#3c3450', star: 0.8, wet: 0.35, emis: ['#ffc070', 2.4], sand: '#44464e', sand2: '#32343c' },
-    grade: [1.01, 1.0, 1.0] },
+  // The last one. Three times as long, everything goes up, and something on the side is watching. See boss.js
+  { name: 'Vigil', boss: 1, sky: 1, len: 15600, still: 1, chaos: 0, line: 'It has been watching the whole way', giants: [['skywhale', 5]], deck: [330, 120, 0.50, 0.9, '#ffffff', '#ffe0a0', 0.06], land: [9, 30, 0, 175, 0, 270, 0.5, 110], herds: [], rays: 3, beast: ['#fff0d0', '#b89a70'], danger: 0, stones: 0, beams: 0, gates: 0.9,
+    sun: [-16, 34], sunC: ['#ffeec8', 2.3], disc: 2.2, glow: 0.75, zen: '#2f66b4', mid: '#a9c4e4', hor: '#fff0cc', amb: ['#9fb0d8', 0.66],
+    sand: '#ece9e4', sand2: '#b4b6c0', wet: 0, spark: 1.2, veins: ['#ffd070', 0.12], cloud: 0.55, cloudC: '#d4d8e4', star: 0.0, neb: ['#c8b8a0', '#fff0c0', 0], aur: 0,
+    planet: [24, 34, 0.0], pl: ['#ffffff', '#f0e0c0', '#c0b0a0'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.5,
+    reed: [0, 1], reedC: ['#c0a868', '#fff0b0', 0.2], stone: '#a8a098', emis: ['#ffdf90', 2.0], air: ['#fff4d0', 0.8, 1], music: 10, kit: ['ruin1', 'pillars', 'rings', 'ruin0'],
+    late: { sun: [-6, 22], sunC: ['#ffd88c', 2.6], disc: 3.2, glow: 1.0, zen: '#3a5aa4', mid: '#c4bcd0', hor: '#ffe2a0', amb: ['#a4a4cc', 0.64], cloudC: '#d8c8c0', emis: ['#ffd070', 2.6] },
+    // what it turns into every time it gets you
+    red: { sunC: ['#ff3a1a', 1.7], disc: 5, glow: 1.1, zen: '#080104', mid: '#2a0408', hor: '#7c100a', amb: ['#4a1e2a', 0.38], cloudC: '#20070a', sand: '#3c1a18', sand2: '#1c0a0e', stone: '#1c0c0e', emis: ['#ff3a18', 2.8], veins: ['#ff2a10', 0.9], deck: [330, 120, 0.68, 1.2, '#2c0c10', '#ff2a10', 0.14], fog: 0.00040, mist: 0.9, air: ['#ff6a40', 1.0, 1], beast: ['#7a3a34', '#1c0a0e'] },
+    grade: [1.0, 1.0, 1.0] },
 ];
 // the way through. New worlds go on the end of the list above so nobody's save breaks, and in here wherever they belong
-export const ORDER = [0, 6, 1, 2, 7, 3, 8, 10, 4, 9, 5], LAST = 5;
+export const ORDER = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10], LAST = 10, FREE = ORDER.filter((i) => i !== LAST); // the last one is a fight, so it stays out of endless and today's fall
 
 // Places off the path. Change the words freely, the game only reads them.
 export const ECHOES = [
@@ -99,5 +102,5 @@ export const ECHOES = [
   [['The Toll', 'You paid by dropping a stone. They built the mountain out of it.'], ['The Ladder', 'It was here before the mountain. The mountain came up to look.'], ['The Lamp', 'Left on so somebody could find the way down.']],
   [['The Lift', 'It still goes up. Nobody has seen it come back.'], ['The Library', 'Every layer of the rock is a year. They wrote in the margins.'], ['The Well', 'You can hear the water. You can not hear it land.']],
   [['The Anchor', 'They did drop it. The sea moved instead.'], ['The Three Lights', 'Two of them are lighthouses.'], ['The Cage', 'It kept one wave, for study.']],
-  [['The Town Hall', 'The clock has been six minutes late since the day it opened. So is everybody.'], ['The Roundabout', 'It has six exits. Everybody misses theirs.'], ['The Statue', 'The first one with six sides to move here. The neighbours were lovely about it.']],
+  [['The Chair', 'Made for something that never sat down.'], ['The Long Stair', 'It goes up. Everything here goes up.'], ['The Other One', 'This one is still asleep. Best to leave it.']],
 ];
