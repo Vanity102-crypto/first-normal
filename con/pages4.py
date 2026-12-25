@@ -16,7 +16,7 @@ def data(k):
         F(1,'Pick two','Eight amplifiers, and you can only bring two. Faster, higher, a harder bounce, or an orb that turns purple in half the time.')
         F(0,'It is alive','You are not the biggest thing here. There is a worm in the desert, and it comes up a lot higher than you do.')
         F(2,'Chill mode','Turn on chill mode and there is no clock and no score. The storms are still huge, they just go easy on you.')
-        d['pics']=[(f'img/s{i+1}.webp',n) for i,n in enumerate(['Amber', 'Lull', 'Tide', 'Bloom', 'Crown', 'Cinder', 'Shelf', 'Comb', 'Hush', 'Squall', 'Horizon'])]
+        d['pics']=[(f'img/s{i+1}.webp',n) for i,n in enumerate(['Amber', 'Lull', 'Tide', 'Bloom', 'Crown', 'Cinder', 'Shelf', 'Hush', 'Squall', 'Horizon', 'Vigil'])]
     if k=='flop-trot': F(1,'Bedtime','Get him to bed before it is dark. Every night the bed is further away, and he is not tired.')
     if k=='dept-of-buttons': F(0,'157 dilemmas','Each run pulls ten and shuffles them, so you won\'t see the same shift twice.')
     if k=='model-citizen':
