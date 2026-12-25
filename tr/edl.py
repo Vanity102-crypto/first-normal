@@ -100,8 +100,8 @@ def from_zero():
 @job
 def stillfall():
     T=Trailer('stillfall',font='400 66px/1 Jo',wipe='flash',bg='#0a1020',cap='color:#fff;text-shadow:0 2px 26px #000a')
-    T.clip('open',.05,1.6,cap='Amber',w='cut')
-    for c,b,n in (('x0',2.2,None),('zoo',1.7,'Lull'),('w1',1.7,'Tide'),('w2',1.7,'Bloom'),('ram',1.6,'Crown'),('w7',1.4,None),('w3',1.7,'Cinder'),('jet',1.5,'Shelf'),('w4',1.7,'Hush'),('w9',1.7,'Squall')): T.clip(c,.1,b,cap=n)
+    T.clip('open',.05,1.5,cap='Amber',w='cut')
+    for c,b,n in (('worm',2.2,None),('zoo',1.7,'Lull'),('w1',1.6,'Tide'),('w2',1.6,'Bloom'),('cloud',1.8,'Crown'),('w3',1.7,'Cinder'),('jet',1.7,'Shelf'),('comb',1.8,'Comb'),('w4',1.5,'Hush'),('w9',1.7,'Squall')): T.clip(c,.05,b,cap=n)
     T.clip('hor',.05,1.62,cap='Horizon').card('One long drop.',1.0,bg='#000',ink='#fff',w='cut').end(PL,2.8,sh=.0).save(31)
 if __name__=='__main__':
     for k in sys.argv[1:] or J: J[k]()

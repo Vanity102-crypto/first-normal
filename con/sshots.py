@@ -15,7 +15,7 @@ S={
 'novares':[('day',.5,'Four plain things a day.'),('day',2.2,'Cross them off.'),('day',3.6,'It adds up.'),('open',3.2,'His name is Pere. He keeps the margins.')],
 'the-draw':[('draw',1.0,'You do not get to pick.'),('draw',4.8,'Same parents, same money, a different county.'),('pct',2.9,'Then move the money.')],
 'copy-it-wrong':[('r0',1.6,'Look for three seconds.'),('r0',5.0,'Now draw it.'),('r0',7.6,'That bit is new.'),('r3',4.8,'By the fourth one it is yours.'),('end',2.2,'Five copies later.')],
-'stillfall':[('st',0.0,'Amber'),('st',0.4,'Lull'),('st',0.9,'Tide'),('st',1.4,'Bloom'),('st',1.9,'Crown'),('st',2.4,'Cinder'),('st',2.9,'Shelf'),('st',3.4,'Hush'),('st',3.9,'Squall'),('st',4.4,'Horizon')],
+'stillfall':[('st',0.0,'Amber'),('st',0.4,'Lull'),('st',0.9,'Tide'),('st',1.4,'Bloom'),('st',1.9,'Crown'),('st',2.4,'Cinder'),('st',2.9,'Shelf'),('st',3.4,'Comb'),('st',3.9,'Hush'),('st',4.4,'Squall'),('st',4.9,'Horizon')],
 'headworks':[('ext',.8,'Somebody\u2019s head.'),('bot',4.2,'A thousand loose thoughts.'),('bot',3.2,'Carry as much as you can.'),('sneeze',1.4,'It sneezes.'),('orbit',2.6,'Tidy up and the color comes back.')],
 'slightly-off':[('walk',1.2,'Him.'),('turn',1.4,'You.'),('shadow',1.6,'He walks, you follow.'),('run',1.4,'Then you let go.'),('ride',2.0,'Chapter two. You borrow somebody bigger.'),('crowd',1.0,'Chapter three. Everybody has a shadow but him.'),('sun',2.0,'Chapter four. The sun got up.')],
 'over-here':[('first',2.2,'Put the light on somebody.'),('fish',2.0,'That is not a boat.'),('ferry',3.0,'Six people and a lot of moths.'),('fog',2.4,'You can still find them.'),('moon',3.0,'You were too bright.'),('dawn',1.7,'Then it is morning.')],

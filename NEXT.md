@@ -11,7 +11,7 @@ Ratings out of 10 are the last builder's opinion. Play it before you trust them.
 |---|---|---|---|
 | Over Here | 8 | 9 | Watch a person play it. Only bots have. Nights 5 to 7 are the ones to tune |
 | Visiting Hours | 8 | 9 | Tune by hand. The bots say the last rooms are fair, a person might not |
-| Stillfall | 9 | 9 | Ghosts of your best run. Ten worlds, a boost and things to bounce off are in |
+| Stillfall | 9 | 9 | Ghosts of your best run. Eleven worlds, amplifiers, a sand worm, clouds, a chill mode and a cinematic mode are in |
 | Kemetropolis | 7 | 8 | One more pass on the middle, and the Roblox version is its own project |
 | Dept. of Buttons | 8 | 8 | More dilemmas that remember older ones |
 | Blot | 8 | 9 | A goal for each jar, not only a score |

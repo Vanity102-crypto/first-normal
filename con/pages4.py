@@ -9,14 +9,14 @@ def data(k):
     def F(i,t,x):
         d['facts']=list(d['facts']);d['facts'][i]=(t,x)
     if k=='stillfall':
-        d['say']='You are a mirror droplet falling across ten worlds.'
-        d['lead']='Hold to fall, let go to float. Fall down a slope and it turns into speed, then let go on the way up and you launch. You never run out. Water fills an orb while you fly, and one click spends all of it on a boost.'
-        d['desc']='You are a mirror droplet falling across ten worlds. Hold to fall, let go to float, and turn every slope into speed. Free in your browser.'
-        d['how']=['Space, a click or a touch to fall','A and D, the arrows, the mouse or your finger to steer','Right click to boost, or tap the orb. It uses all of the water','Land on an animal and it throws you','Tap a direction twice to roll. A gamepad works too']
-        F(1,'30 places','Follow the beams on the horizon. Something is at the bottom of each one.')
-        F(0,'It is alive','Things walk around down there, and big slow things fly over it. Land on any of them and they throw you back up.')
-        F(2,'Endless','Pick the worlds you like and stay in them. Only plains, only mountains, or all ten shuffled.')
-        d['pics']=[(f'img/s{i+1}.webp',n) for i,n in enumerate(['Amber', 'Lull', 'Tide', 'Bloom', 'Crown', 'Cinder', 'Shelf', 'Hush', 'Squall', 'Horizon'])]
+        d['say']='You are a mirror droplet falling across eleven worlds.'
+        d['lead']='Hold to fall, let go to float. Fall down a slope and it turns into speed, then let go on the way up and you launch. Water fills an orb while you fly, and one click spends all of it on a boost. Wait until it turns purple and it is a huge one.'
+        d['desc']='You are a mirror droplet falling across eleven worlds. Hold to fall, let go to float, and turn every slope into speed. Free in your browser.'
+        d['how']=['Space, a click or a touch to fall','A and D, the arrows, the mouse or your finger to steer','Right click to boost, or tap the orb. It uses all of the water','Land on an animal and it throws you','Land gently on one of the big gliders and you hold on until you boost','C turns on cinematic','Tap a direction twice to roll. A gamepad works too']
+        F(1,'Pick two','Eight amplifiers, and you can only bring two. Faster, higher, a harder bounce, or an orb that turns purple in half the time.')
+        F(0,'It is alive','You are not the biggest thing here. There is a worm in the desert, and it comes up a lot higher than you do.')
+        F(2,'Chill mode','Turn on chill mode and there is no clock and no score. The storms are still huge, they just go easy on you.')
+        d['pics']=[(f'img/s{i+1}.webp',n) for i,n in enumerate(['Amber', 'Lull', 'Tide', 'Bloom', 'Crown', 'Cinder', 'Shelf', 'Comb', 'Hush', 'Squall', 'Horizon'])]
     if k=='flop-trot': F(1,'Bedtime','Get him to bed before it is dark. Every night the bed is further away, and he is not tired.')
     if k=='dept-of-buttons': F(0,'157 dilemmas','Each run pulls ten and shuffles them, so you won\'t see the same shift twice.')
     if k=='model-citizen':
