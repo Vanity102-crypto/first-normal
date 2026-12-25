@@ -6,6 +6,8 @@ W="$(cd "$(dirname "$0")" && pwd)"; cd "$W"; S=""; [ "$(id -u)" = 0 ] || S=sudo
 if [ "$(readlink /fnw 2>/dev/null)" != "$W" ]; then $S ln -sfn "$W" /fnw 2>/dev/null || { echo "Could not make /fnw. On a Mac, add a line that says 'fnw<TAB>${W#/}' to /etc/synthetic.conf and restart."; exit 1; }; fi
 # fn/ is the live site, on main
 git fetch -q --depth 1 origin +main:refs/remotes/origin/main; [ -e fn/index.html ] || git worktree add -B site fn origin/main
+# pages4.py reads some words out of an old commit
+[ "$(git rev-parse --is-shallow-repository)" = false ] || git fetch -q --unshallow --filter=blob:none origin main workshop
 npm i --no-audit --no-fund --silent; (cd eb && npm i --no-audit --no-fund --silent)
 for g in bl fz; do rm -rf $g/node_modules; ln -s ../node_modules $g/node_modules; done
 P="python3 -m pip install -q playwright pillow numpy scipy fonttools brotli cairocffi"; $P 2>/dev/null || $P --break-system-packages

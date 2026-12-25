@@ -88,7 +88,7 @@ def copy_it_wrong():
 @job
 def over_here():
     T=Trailer('over-here',font="900 120px/.84 'Tover-here'",wipe='iris',ls='0')
-    T.card('You are|a lighthouse.',1.0).clip('first',.2,3.2).card('Everything comes|to the light.',1.1).clip('ferry',.4,3.4).card('Everything.',.8,ink='#e8492f').clip('fish',.3,3.6).clip('fog',.4,2.6).clip('moon',.5,3.6).art(O2+'over-here.png',1.7,(.5,.5,.9),(.5,.45,1)).clip('dawn',.0,2.4).end(PL,sz=150).save(26)
+    T.card('You are|a lighthouse.',1.0).clip('first',.3,3.9,(.42,.42,.62),(.36,.4,.55)).card('Everything comes|to the light.',1.1).clip('ferry',.4,3.4).card('Everything.',.8,ink='#e8492f').clip('fish',.3,3.6).clip('fog',.4,2.6).clip('moon',.5,3.6).art(O2+'over-here.png',1.7,(.5,.5,.9),(.5,.45,1)).clip('dawn',.0,2.4).end(PL,sz=150).save(26)
 @job
 def blot():
     T=Trailer('blot',size=104,wipe='dots',ls='0',lh=.98)

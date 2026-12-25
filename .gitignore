@@ -12,3 +12,6 @@ __pycache__/
 /tr/*.mp4
 *.zip
 .DS_Store
+package-lock.json
+bl/node_modules
+fz/node_modules

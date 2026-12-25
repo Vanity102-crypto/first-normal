@@ -35,7 +35,7 @@ After a game's own build: `python3 con/one.py <game>`. It puts the intro, music,
 - `tr/` films: `tr/r_*.py` records clips at 60 a second into `tr/c60`, `tr/edl.py` is the edit, `bash tr/cutall.sh <game>` cuts it, `con/sshots.py <game>` takes the stills. The clips are too big for git, so record a game again before cutting it.
 
 ## Checking your work
-`check/` has bots and screenshot scripts. They write to `/tmp`. Useful ones: `check/all.py` opens every game, `check/crawl.py` finds dead links, `check/zz.py` opens every offline zip, `check/full.py path/,path/ [m]` takes full page pictures (m is phone), `check/blur.py` finds blurry pictures, `check/kb.py` drives the front page with arrow keys, `check/bs.py` fights Lihua, `check/so4d.py` plays Slightly Off chapter four, `vh/tune.sh 20` runs Visiting Hours balance.
+`check/` has bots and screenshot scripts. They write to `/tmp`. Useful ones: `check/all.py` opens every game, `check/pages.py` opens every page at three widths and fails if anything is wrong, `check/crawl.py` finds dead links, `check/zz.py` opens every offline zip, `check/full.py path/,path/ [m]` takes full page pictures (m is phone), `check/blur.py` finds blurry pictures, `check/kb.py` drives the front page with arrow keys, `check/bs.py` fights Lihua, `check/so4d.py` plays Slightly Off chapter four, `vh/tune.sh 20` runs Visiting Hours balance.
 Look at a screenshot before saying something is done. Phone (390 wide) and computer, both.
 
 ## Rules that do not move
