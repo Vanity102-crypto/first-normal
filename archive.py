@@ -1,0 +1,64 @@
+import json,html,os,base64,re,subprocess
+from playwright.sync_api import sync_playwright as P
+from pages import R,U
+e=lambda s:html.escape(s,quote=False);W={w['id']:w for w in json.load(open('/fnw/w.json'))}
+ROOMS=[('words','Written things',[('headgate','Read six chapters'),('crime',"See where it's at"),('poems','Make a blackout poem'),('myth','Walk into the factory'),('talking','See the starters')]),
+('games','Games before the games',[('museum','Survive a round'),('tape','Restore a tape'),('oxygen','Evolve something'),('factor','Read the letters'),('trevvin','Trade with the robots')]),
+('creatures','Creatures',[('bestiary','Open the binder'),('eyes','Open a blind box'),('watchers','Enter the grid')]),
+('machines','Machines and measurements',[('wedjat','Meet the eye'),('nomad',"See what's in it"),('dea','Run it on yourself')])]
+INTO={'watchers':('stillfall','Stillfall'),'oxygen':('extinction-run','Extinction Run')}
+ids=[i for _,_,x in ROOMS for i,_ in x]
+os.makedirs(R+'archive/o',exist_ok=True)
+src=open(R+'world.html',encoding='utf8').read();src=src.replace('new band, shelf search, tilt */','new band, shelf search, tilt */window.__W=W;window.__P=paintUp;',1)
+with P() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox']);g=b.new_page();g.route('http://localhost:8201/world.html',lambda r:r.fulfill(body=src,content_type='text/html'));g.goto('http://localhost:8201/world.html');g.wait_for_timeout(1200)
+    for i in ids:
+        d=g.evaluate("i=>{const c=document.createElement('canvas');__P(c,__W.find(w=>w.id===i).s,3);return c.toDataURL()}",i);open(R+f'archive/o/{i}.png','wb').write(base64.b64decode(d.split(',')[1]))
+from PIL import Image
+sz={i:Image.open(R+f'archive/o/{i}.png').size for i in ids};print(set(sz.values()))
+def mix(h,k,t):
+    a=[int(h[j:j+2],16) for j in(1,3,5)];b=[int(k[j:j+2],16) for j in(1,3,5)];return '#'+''.join(f'{round(x*(1-t)+y*t):02x}' for x,y in zip(a,b))
+def lum(h): return sum(int(h[j:j+2],16)*k for j,k in((1,.3),(3,.59),(5,.11)))
+def wall(w):
+    c=w['pal'][0]
+    return mix(c,'#ffffff',.2) if lum(c)<52 else c
+SHORT={'talking':'Talking games','tape':'Proper Conduct with Lǐhuā','headgate':'Headgate'}
+def niche(i,act):
+    w=W[i];c=wall(w)
+    return f'<li data-w="{html.escape((w["n"]+" "+w["b"]+" "+w["st"]).lower())}"><button type="button" data-i="{i}" style="--c:{c};--d:{mix(c,"#000000",.24)}"><span class="ni"><img src="o/{i}.png" width="{sz[i][0]}" height="{sz[i][1]}" alt=""></span><b>{e(SHORT.get(i,w["n"]))}</b><span class="ln">{e(w["b"])}</span></button></li>'
+rooms=''.join(f'<section class="room" id="{r}"><h2>{e(n)}</h2><ul>{"".join(niche(*x) for x in xs)}</ul></section>' for r,n,xs in ROOMS)
+fix=lambda s:s.replace('Extinction Run is getting its own site.','Extinction Run has its own page now.')
+data={i:dict(n=W[i]['n'],s=W[i]['st'],c=wall(W[i]),d=[[a,fix(b)] for a,b in W[i]['d']],a=a,j=INTO.get(i)) for _,_,x in ROOMS for i,a in x}
+desc="What the games came from. Books, creatures, machines and earlier games by first normal, most of them still playable."
+page=f'''<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>The archive, first normal</title><meta name="description" content="{desc}"><link rel="canonical" href="{U}archive/"><meta property="og:type" content="website"><meta property="og:title" content="The first normal archive"><meta property="og:description" content="{desc}"><meta property="og:url" content="{U}archive/"><meta property="og:image" content="{U}archive/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image"><meta name="theme-color" content="#dfe3da"><link rel="icon" href="../games/icon.png"><link rel="apple-touch-icon" href="../games/icon.png">
+<style>@font-face{{font-family:Jost;src:url(../games/f/jost-ext-400.woff2);font-weight:400;unicode-range:U+0100-0101,U+0112-0113,U+012A-012B,U+014C-014D,U+016A-016B}}@font-face{{font-family:Jost;src:url(../games/f/jost-ext-600.woff2);font-weight:600;unicode-range:U+0100-0101,U+0112-0113,U+012A-012B,U+014C-014D,U+016A-016B}}@font-face{{font-family:Jost;src:url(../games/f/pinyin.woff2);font-weight:400;unicode-range:U+01CD-01DC}}@font-face{{font-family:Jost;src:url(../games/f/pinyin.woff2);font-weight:600;unicode-range:U+01CD-01DC}}@font-face{{font-family:Jost;src:url(../games/f/jost-400.woff2);font-weight:400;font-display:swap}}@font-face{{font-family:Jost;src:url(../games/f/jost-600.woff2);font-weight:600;font-display:swap}}@font-face{{font-family:Pix;src:url(../games/f/pix-700.woff2);font-display:swap}}
+*{{box-sizing:border-box;min-width:0}}html{{scroll-behavior:smooth;scroll-padding-top:24px}}body{{margin:0;background:#dfe3da;color:#1b1a17;font:19px/1.5 Jost,system-ui,sans-serif;overflow-x:clip}}h1,h2,h3,p,ul{{margin:0;padding:0}}ul{{list-style:none}}a{{color:inherit;text-underline-offset:5px}}button,input{{font:inherit;color:inherit}}[hidden]{{display:none!important}}:focus-visible{{outline:3px solid #1b1a17;outline-offset:5px}}.vh{{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+.in{{max-width:1480px;margin-inline:auto;padding-inline:max(18px,5vw)}}
+.top{{display:flex;flex-wrap:wrap;align-items:center;gap:4px 28px;padding-block:18px}}.top a{{min-height:44px;display:flex;align-items:center;text-decoration:none}}.top a:hover{{text-decoration:underline}}.top .w{{font:700 25px/1 Pix,Jost;gap:12px;font-feature-settings:"liga" 0;margin-right:auto}}
+.head{{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:24px clamp(30px,6vw,120px);align-items:end;padding-block:clamp(40px,8vw,130px) clamp(30px,4vw,60px)}}h1{{font-weight:400;font-size:clamp(64px,11vw,176px);line-height:.86;letter-spacing:-.045em;margin-left:-.05em}}.head p{{font-size:clamp(20px,1.7vw,25px);line-height:1.42;max-width:36ch}}
+.tools{{display:flex;flex-wrap:wrap;gap:12px clamp(16px,2vw,32px);align-items:center;border-block:1px solid #1b1a17;padding-block:14px}}.tools a{{min-height:44px;display:flex;align-items:center}}.tools input{{margin-left:auto;width:min(100%,clamp(150px,14vw,240px));min-height:46px;border:0;border-bottom:1px solid #1b1a17;background:none;padding:4px 2px;border-radius:0}}.tools input::placeholder{{color:#555a4f}}.tools button{{min-height:46px;border:0;background:#1b1a17;color:#fbf8f2;padding:6px 22px;cursor:pointer}}.tools button:hover{{background:#3d3a32}}
+.room{{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,9fr);gap:30px clamp(24px,4vw,70px);padding-block:clamp(44px,6vw,100px);border-bottom:1px solid #1b1a17}}.room h2{{font-weight:400;font-size:clamp(32px,3.1vw,50px);line-height:1.02;letter-spacing:-.025em;position:sticky;top:26px;align-self:start;text-wrap:balance}}.room ul{{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:clamp(34px,4vw,64px) clamp(20px,2.4vw,40px)}}
+.room button{{all:unset;box-sizing:border-box;cursor:pointer;display:grid;width:100%}}.room button:focus-visible{{outline:3px solid #1b1a17;outline-offset:6px}}
+.ni{{position:relative;display:grid;place-items:end center;aspect-ratio:4/5;background:linear-gradient(#0000 82%,var(--d) 82%),var(--c);border-radius:50% 50% 0 0/40% 40% 0 0;overflow:hidden;padding-bottom:11%}}.ni img{{width:58%;height:auto;image-rendering:pixelated;position:relative;transition:translate .25s;filter:drop-shadow(0 0 0 #0000)}}.ni::before{{content:"";position:absolute;bottom:9%;left:24%;right:24%;height:4.500%;border-radius:50%;background:#0005;transition:scale .25s}}.room button:hover img{{translate:0 -10px}}.room button:hover .ni::before{{scale:.82 1}}
+.room b{{font-weight:600;font-size:23px;line-height:1.15;margin-top:16px}}.ln{{font-size:18px;line-height:1.4;margin-top:4px;max-width:32ch}}
+#none{{padding:50px 0}}
+dialog{{border:0;padding:0;width:min(980px,100vw - 28px);max-height:calc(100dvh - 28px);background:#f7f7f2;color:#1b1a17;overflow:auto}}dialog::backdrop{{background:#1b1a17d9}}.case{{display:grid;grid-template-columns:minmax(0,4fr) minmax(0,7fr)}}.case .l{{background:var(--c);display:grid;place-items:center;min-height:300px;padding:30px}}.case .l img{{width:min(100%,250px);height:auto;image-rendering:pixelated;position:sticky;top:60px}}.case .t{{padding:clamp(22px,3.4vw,46px)}}.case h2{{font-weight:400;font-size:clamp(34px,4vw,54px);line-height:1;letter-spacing:-.025em}}.case .st{{margin:10px 0 20px;color:#555a4f}}.case h3{{font-size:20px;font-weight:600;margin-top:18px}}.case h3::first-letter{{text-transform:uppercase}}.case p{{max-width:56ch}}.act{{display:flex;flex-wrap:wrap;gap:12px;margin-top:28px}}.act a,.act button{{min-height:54px;display:inline-flex;align-items:center;padding:8px 26px;font-size:20px;border:0;cursor:pointer;text-decoration:none;background:#1b1a17;color:#fbf8f2}}.act .o{{background:none;color:inherit;box-shadow:inset 0 0 0 1.500px #1b1a17}}
+.edge{{display:block;width:100%;height:clamp(84px,11vw,150px);margin-bottom:-1px}}.out{{background:#1b1a17;color:#fbf8f2}}.out .in{{display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;padding-block:20px 50px}}.out h2{{font-weight:400;font-size:clamp(32px,4vw,58px);line-height:1;letter-spacing:-.025em}}.out .act{{margin:0}}.out .act a{{background:#e2b13c;color:#1b1a17}}.out .act .o{{background:none;color:#fbf8f2;box-shadow:inset 0 0 0 1.500px #fbf8f2}}
+@media(max-width:860px){{.head,.room{{grid-template-columns:minmax(0,1fr)}}.room h2{{position:static}}.room ul{{grid-template-columns:repeat(2,minmax(0,1fr));gap:30px 16px}}.room b{{font-size:20px}}.ln{{font-size:17px;line-height:1.35}}.tools input{{margin-left:0;width:100%}}.case{{grid-template-columns:minmax(0,1fr)}}.case .l{{min-height:0;padding:20px}}.case .l img{{width:120px;position:static}}}}
+@media(prefers-reduced-motion:reduce){{*{{transition:none!important;scroll-behavior:auto!important}}}}</style></head><body>
+<header class="in top"><a class="w" href="../"><img src="../games/icon.png" width="40" height="40" alt="">first normal</a><a href="../" data-go="house" data-c="#1b1a17">Games</a><a href="../#soon">Coming up</a></header>
+<main class="in"><div class="head"><h1>The archive</h1><p>What the games came from. Some of it is finished, some of it I stopped on purpose, and most of it you can still pick up and play with.</p></div>
+<nav class="tools" aria-label="Rooms">{"".join(f'<a href="#{r}">{e(n)}</a>' for r,n,_ in ROOMS)}<label class="vh" for="s">Search the archive</label><input id="s" type="search" placeholder="Search the archive" autocomplete="off"><button type="button" id="any">Show me something</button></nav>
+{rooms}<p id="none" hidden>Nothing in the archive matches that.</p></main>
+<dialog id="dl" aria-labelledby="dh"></dialog>
+<div style="height:40px"></div><canvas class="edge" data-e="house" data-a="#dfe3da" data-b="#1b1a17"></canvas>
+<footer class="out"><div class="in"><h2>Go play the finished ones</h2><div class="act"><a href="../" data-go="house" data-c="#1b1a17">All the games</a><a class="o" href="../world.html">The whole spiral</a></div></div></footer>
+<script src="../games/edge.js"></script><script>
+const A={json.dumps(data,separators=(',',':'),ensure_ascii=False).replace('</','<\\/')},K=Object.keys(A),D=document.getElementById('dl'),E=(t,c,x)=>{{const n=document.createElement(t);if(c)n.className=c;if(x)n.textContent=x;return n}};let cur;
+function open(i){{cur=i;const a=A[i],c=E('div','case'),l=E('div','l'),t=E('div','t'),m=new Image(),h=E('h2','',a.n),act=E('div','act'),go=E('a','',a.a),nx=E('button','o','Next'),x=E('button','o','Close');c.style.setProperty('--c',a.c);m.src='o/'+i+'.png';m.alt='';l.append(m);h.id='dh';go.href='../world.html#'+i;t.append(h,E('p','st',a.s));a.d.forEach(([q,p])=>t.append(E('h3','',q),E('p','',p)));act.append(go);if(a.j){{const j=E('a','o','Play '+a.j[1]);j.href='../'+a.j[0]+'/';act.append(j)}}nx.onclick=()=>open(K[(K.indexOf(i)+1)%K.length]);x.onclick=()=>D.close();act.append(nx,x);t.append(act);c.append(l,t);D.replaceChildren(c);if(!D.open)D.showModal();D.scrollTop=0;go.focus({{preventScroll:true}})}}
+document.querySelectorAll('[data-i]').forEach(b=>b.onclick=()=>open(b.dataset.i));D.onclick=e=>{{if(e.target===D)D.close()}};
+let bag=[];document.getElementById('any').onclick=()=>{{if(!bag.length)bag=K.filter(k=>k!==cur).sort(()=>Math.random()-.5);open(bag.pop())}};
+document.getElementById('s').oninput=e=>{{const w=e.target.value.trim().toLowerCase().split(/\\s+/).filter(Boolean);let n=0;document.querySelectorAll('.room').forEach(r=>{{let k=0;r.querySelectorAll('li').forEach(l=>{{l.hidden=!w.every(t=>l.dataset.w.includes(t));k+=!l.hidden}});r.hidden=!k;n+=k}});document.getElementById('none').hidden=n>0}};
+</script></body></html>'''
+open(R+'archive/index.html','w',encoding='utf8').write(page)

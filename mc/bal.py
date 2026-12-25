@@ -1,0 +1,10 @@
+from playwright.sync_api import sync_playwright as P
+JS='''async(kind)=>{const out=[];for(let r=0;r<6;r++){start();await 0;for(let n=0;n<5;n++){let k=0,safe=0;while(!S.done&&!S.over){const b=S.me,t=S.t,p=b.J.look(S.rm,b,t);const danger=S.lights.some(L=>L.y>-200&&Math.hypot(L.x-b.x,L.y-b.y)<L.r+70);let a;let top=0;for(let i=1;i<9;i++)if(p[i]>p[top])top=i;
+ if(kind=='careful'&&danger)a=Math.random()<.85?top:(b.h[8]);else if(kind=='careful'||kind=='careless'||(kind=='sloppy')){if(kind=='sloppy'&&danger&&Math.random()<.45)a=top;else if(S.job&&!S.job.done){const j=S.job.k;if(j=='circle'){if(Math.random()<.6)k=(k+1)%8;a=k}else if(j=='pace')a=Math.floor(t/5)%2?0:4;else if(j=='zig')a=Math.floor(t/2)%2?1:7;else if(j=='corner'){a=dir(70-b.x,70-b.y);if(b.x<200&&b.y<190)a=8}else{const m=S.job.m||new Set();a=!m.has(1)?4:!m.has(3)?6:!m.has(2)?0:2}if(hit(S.rm,b.x+DX[a]*30,b.y+DY[a]*30)&&a<8)a=k=Math.random()*8|0}else a=worker(S.rm,b,t,b.mm||(b.mm={idle:0}))}else a=worker(S.rm,b,t,b.mm||(b.mm={idle:0}));
+ joy=a==8?{on:0}:{on:1,x:DX[a]*50,y:DY[a]*50};if(a==8)joy=null;mode='play';step()}
+ out.push([n,S.over?1:0,S.job&&S.job.done?1:0,S.B.filter(b=>b.src=='bot'&&b.gone).length,S.score]);if(S.over)S.guess.push(0);if(n<4){const L=lessons(S.rm,S.start,[...S.mv].map(Number),n+1);for(let e=0;e<14;e++)S.net.learn(L.concat(workers(2,270,0),S.bank.slice(0,900)),.004);S.bank=S.bank.concat(L);S.role='sim';begin(n+1)}}}return out}'''
+with P() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--mute-audio'])
+    for k in ['careful','sloppy','careless','worker']:
+        g=b.new_page();g.goto('http://localhost:8201/model-citizen/play/');g.wait_for_timeout(500);g.evaluate("window.setTimeout=()=>0;window.requestAnimationFrame=()=>0")
+        o=g.evaluate('('+JS+')("'+k+'")');print(k,'caught by shift',[round(sum(x[1] for x in o if x[0]==n)/6,2) for n in range(5)],'jobs',[round(sum(x[2] for x in o if x[0]==n)/6,2) for n in range(5)],'bots thrown/shift',round(sum(x[3] for x in o)/30,2),'score',[x[4] for x in o if x[0]==4])

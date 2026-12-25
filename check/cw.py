@@ -1,0 +1,7 @@
+import io;from playwright.sync_api import sync_playwright as S;from PIL import Image
+with S() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--disable-background-networking']);g=b.new_page(viewport={'width':1280,'height':800});g.on('pageerror',lambda e:print('ERR',str(e)[:300]));g.add_init_script("localStorage['fn.intro.copy-it-wrong']=1");g.goto('http://localhost:8201/copy-it-wrong/play/');g.wait_for_timeout(2500);A=Image.open(io.BytesIO(g.screenshot())).convert('RGB').resize((640,400))
+    d=g.evaluate("(()=>{const K=Object.keys(__ciw.T),c=document.createElement('canvas');c.width=1300;c.height=880;const x=c.getContext('2d');x.fillStyle='#fffdf7';x.fillRect(0,0,1300,880);x.strokeStyle='#23409b';x.lineWidth=1.1;x.lineCap='round';K.forEach((k,i)=>{x.save();x.translate(8+i%8*161,10+(i/8|0)*215);x.scale(1.5,1.5);for(const l of __ciw.samp(__ciw.T[k])){x.beginPath();l.forEach((p,j)=>j?x.lineTo(...p):x.moveTo(...p));x.stroke()}x.fillStyle='#c8321f';x.font='10px sans-serif';x.fillText(k,2,110);x.restore()});return c.toDataURL()})()")
+    import base64;B=Image.open(io.BytesIO(base64.b64decode(d.split(',')[1]))).convert('RGB')
+    g.evaluate("__ciw.set(.02)");g.click('#ot');
+    g.wait_for_timeout(300);o=Image.new('RGB',(1300,1290),'#888');o.paste(B,(0,0));o.paste(A,(0,885));o.save('/tmp/cw.png');print(g.evaluate("[__ciw.s.what,__ciw.s.mode]"))

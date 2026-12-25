@@ -1,0 +1,5 @@
+from playwright.sync_api import sync_playwright as S
+with S() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--disable-background-networking']);g=b.new_page(viewport={'width':1700,'height':1330});g.on('pageerror',lambda e:print('ERR',e))
+    g.goto('http://localhost:8201/privacy/');g.set_content('<body style="margin:0;background:#d8b98a;display:grid;grid-template-columns:repeat(9,1fr);gap:4px"></body>');g.add_script_tag(path='/fnw/fn/flyting/faces.js')
+    g.evaluate("""()=>{const L=[];for(const m of['shout','shut','hurt'])for(let h=0;h<9;h++)L.push([''+h+[1,0,3,2,4,1,0,3,2][h]+[0,1,2,3,4][(h+ (m==='shut'?2:m==='hurt'?4:0))%5]+(h%4)+(m==='shout'?h%4:m==='shut'?(h+1)%4:(h+2)%4)+(h%6)+((h*2+1)%6),m]);for(const[k,c]of Object.entries(Faces.RIVAL))L.push([c,'shout']);for(const[c,m]of[['6102000','shout'],['8131011','hurt']])L.push([c,m]);for(const[c,m]of L){const d=document.createElement('div');d.innerHTML=Faces.face(c,m);d.style.height='326px';d.firstChild.style.cssText='width:100%;height:100%';document.body.append(d)}}""");g.screenshot(path='/tmp/zz.png')

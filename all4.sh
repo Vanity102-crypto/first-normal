@@ -1,0 +1,3 @@
+set -e
+cd /fnw; python3 so/build.py; python3 bl/build.py; python3 fz/build.py; python3 vh/build.py; python3 owl/build.py; python3 pc2/build.py; python3 con/build.py; python3 con/assets.py; python3 con/share.py; python3 jars.py; python3 pm/build.py; python3 con/pages4.py; python3 con/player.py; python3 con/home.py; python3 con/slips.py; python3 con/strip.py; python3 con/pack.py; python3 con/pages4.py; python3 con/achp.py; python3 con/zips.py; python3 con/getapp.py; python3 con/dl.py
+python3 con/lost.py; python3 con/ver.py; python3 con/app.py; python3 launch.py; rm -f "first normal launch kit.zip"; (cd launch && zip -qr "../first normal launch kit.zip" .)

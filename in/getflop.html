@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Get Flop Trot</title>
+<meta name="claude:search" content="The download page for Flop Trot, a ragdoll sandbox game about a stitched cloth doll. Play it in the browser or save it as one file that opens on a computer. Shows scenes from the game, everything in the box and how to play. Bright toy packaging look in red, white and yellow.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&display=swap">
+<style>
+:root { color-scheme: light; --ink: #2a1f2d; --red: #d42f37; --red-2: #ab1f2a; --yellow: #ffd23c; --grey: #efecf0; }
+* { box-sizing: border-box; min-width: 0; margin: 0; }
+html { scroll-behavior: smooth; background: #2f7d66; }
+body { background: #fff; color: var(--ink); font: 500 17px/1.5 Archivo, Arial, sans-serif; overflow-x: clip; }
+img { display: block; width: 100%; height: auto; }
+a { color: inherit; }
+.in { max-width: 1240px; margin: 0 auto; padding: 0 24px; }
+h2 { font-size: clamp(30px, 4vw, 44px); line-height: 1.05; font-weight: 800; letter-spacing: -.01em; }
+h3 { font-size: 21px; line-height: 1.2; font-weight: 800; }
+h1 img { height: min(43.75vw, 74vh); min-height: 300px; object-fit: cover; object-position: 50% 60%; background: #2f7d66; }
+
+.top { background: var(--red); color: #fff; }
+.top .in { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 20px 48px; align-items: center; padding-top: 26px; padding-bottom: 26px; }
+.top p { font-size: clamp(20px, 2.3vw, 27px); line-height: 1.25; font-weight: 700; max-width: 30em; text-wrap: balance; }
+.go { display: flex; flex-wrap: wrap; gap: 12px; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 58px; padding: 10px 28px; border: 0; border-radius: 8px; font: 800 20px/1.1 Archivo, Arial, sans-serif; text-decoration: none; background: #fff; color: var(--ink); cursor: pointer; white-space: nowrap; }
+.btn:hover { background: var(--grey); }
+.btn:active { transform: translateY(2px); }
+.btn.tag { background: var(--yellow); clip-path: polygon(22px 0, 100% 0, 100% 100%, 22px 100%, 0 50%); border-radius: 0; padding-left: 46px; }
+.btn.tag:hover { background: #ffe07a; }
+.btn.red { background: var(--red); color: #fff; }
+.btn.red:hover { background: var(--red-2); }
+.btn[disabled] { opacity: .6; cursor: default; }
+:focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.top :focus-visible { outline-color: #fff; }
+
+.scenes { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 24px; padding-top: 56px; padding-bottom: 64px; }
+.scenes h3 { margin-top: 14px; }
+
+.box { background: var(--yellow); padding-top: 52px; }
+.box img { mix-blend-mode: normal; max-width: 1600px; margin: 12px auto 0; }
+.counts { display: flex; flex-wrap: wrap; gap: 8px 36px; list-style: none; padding: 0; margin-top: 18px; font-weight: 700; font-size: 19px; }
+.counts b { font-size: 34px; font-weight: 800; font-variant-numeric: tabular-nums; margin-right: 6px; }
+
+.get { padding-top: 64px; padding-bottom: 64px; }
+.ways { display: grid; grid-template-columns: 1.15fr 1fr 1fr; gap: 40px; margin-top: 28px; }
+ol { padding-left: 1.3em; margin-top: 12px; display: grid; gap: 8px; }
+ol li::marker { font-weight: 800; color: var(--red); }
+.ways .btn { margin-top: 20px; }
+.state { min-height: 1.5em; margin-top: 10px; font-weight: 700; }
+.note { max-width: 66ch; margin-top: 32px; }
+
+.keys { background: var(--grey); padding: 52px 0 56px; }
+.keys dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 40px; margin-top: 24px; }
+.keys dt { font-weight: 800; }
+.keys dd { margin: 0; }
+footer { background: var(--red); color: #fff; padding: 26px 0; font-size: 15px; }
+footer .in { display: flex; flex-wrap: wrap; gap: 8px 28px; }
+
+@media (max-width: 900px) { .top .in, .ways { grid-template-columns: minmax(0, 1fr); } .keys dl { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 600px) {
+  .in { padding-left: 16px; padding-right: 16px; }
+  h1 img { height: auto; min-height: 0; }
+  .go .btn { flex: 1 1 auto; padding-left: 20px; padding-right: 20px; } .go .btn.tag { padding-left: 38px; }
+  .scenes { grid-template-columns: minmax(0, 1fr); padding-top: 32px; padding-bottom: 44px; }
+  .keys dl { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header>
+  <h1><picture><source media="(max-width: 600px)" srcset="page/hero-tall.png" width="860" height="1120"><img src="page/hero.png" width="1600" height="700" alt="Flop Trot"></picture></h1>
+  <div class="top"><div class="in">
+    <p>A cloth doll is walking through a house that is far too big for him. What happens to him is up to you.</p>
+    <div class="go"><a class="btn tag" href="https://claude.ai/artifact/7kScv3wUXT76PAju3RTkP7">Play now</a><a class="btn" href="#get">Download</a></div>
+  </div></div>
+</header>
+<main>
+  <div class="in scenes">
+    <section><img src="page/stretch.png" width="1140" height="855" loading="lazy" alt="A white glove pulling the doll's arm out across the room"><h3>He stretches</h3><p>Grab an arm, a leg or his neck and pull. Let go and he snaps back.</p></section>
+    <section><img src="page/boom.png" width="1140" height="855" loading="lazy" alt="An explosion throwing the doll, a duck, a fridge and a piano into the air"><h3>Everything does something</h3><p>Tap a toy to use it. Burn it, freeze it, inflate it, or tie a rocket on. Then hit Replay and save the clip.</p></section>
+    <section><img src="page/ride.png" width="1140" height="855" loading="lazy" alt="The doll on a pogo stick, bouncing over the rooftops"><h3>He goes places</h3><p>Leave a pogo stick in his way and he climbs on. The house has a garden, a freezer, a garage and a roof.</p></section>
+    <section><img src="page/moon.png" width="1140" height="855" loading="lazy" alt="The doll standing beside a flag on the moon, with the Earth behind"><h3>Some of them are far away</h3><p>You can buy the moon in the shop. There is another way to get there, and nobody will tell you what it is.</p></section>
+  </div>
+
+  <section class="box" aria-labelledby="inbox">
+    <div class="in"><h2 id="inbox">In the box</h2>
+      <ul class="counts"><li><b>17</b>tools</li><li><b>12</b>toys</li><li><b>16</b>obstacles</li><li><b>6</b>set-ups</li><li><b>5</b>animals</li><li><b>4</b>rides</li><li><b>13</b>walks</li><li><b>8</b>places</li><li><b>8</b>dolls</li><li><b>28</b>dares</li></ul></div>
+    <picture><source media="(max-width: 600px)" srcset="page/box-tall.png" width="860" height="1720"><img src="page/box.png" width="1600" height="640" loading="lazy" alt="Every toy, obstacle, animal and ride in the game, laid out in rows"></picture>
+  </section>
+
+  <section class="in get" id="get" aria-labelledby="getit">
+    <h2 id="getit">Get the game</h2>
+    <div class="ways">
+      <section><h3>Computer</h3>
+        <ol><li>Download the game. It is one file, 830 KB.</li><li>Double-click it. It opens in your browser.</li><li>Press Play. Your buttons and toys are saved on that computer.</li></ol>
+        
+        <button class="btn red" id="save" type="button">Download for computer</button><p class="state" id="state" role="status"></p>
+      </section>
+      
+      
+      <section><h3>Phone or tablet</h3>
+        <ol><li>Open this page on the phone.</li><li>Tap <a href="https://claude.ai/artifact/7kScv3wUXT76PAju3RTkP7">Play now</a>.</li><li>Turn it sideways for more room.</li></ol></section>
+      <section><h3>Without downloading</h3>
+        <p style="margin-top:12px"><a href="https://claude.ai/artifact/7kScv3wUXT76PAju3RTkP7">Play now</a> runs the game right here with nothing to install. It keeps its own buttons and toys, apart from the downloaded file's.</p></section>
+      
+    </div>
+    <p class="note">The downloaded file works with no internet. It is free, with no adverts, accounts or real money. It is not in the app stores.</p>
+  </section>
+
+  <section class="keys" aria-labelledby="how"><div class="in">
+    <h2 id="how">How to play</h2>
+    <dl>
+      <div><dt>Drag</dt><dd>Pick him up, throw him, or pull a toy out of the tray.</dd></div>
+      <div><dt>Tap a toy</dt><dd>Use it: open the fridge, light the TNT, milk the cow.</dd></div>
+      <div><dt>Shake him fast</dt><dd>A carpet turns up.</dd></div>
+      <div><dt>1 to 9</dt><dd>Choose a tool.</dd></div>
+      <div><dt>Space</dt><dd>Hold for slow motion.</dd></div>
+      <div><dt>R</dt><dd>Replay the last 12 seconds.</dd></div>
+    </dl>
+  </div></section>
+</main>
+<footer><div class="in"><span>Physics by planck.js (MIT). Lettering in Archivo (OFL).</span></div></footer>
+
+<script>
+{
+  const b = document.getElementById('save'), say = (t) => { document.getElementById('state').textContent = t; };
+  let dl = null, file = null;
+  b.disabled = true; say('Getting the file ready');
+  const got = fetch('flop-trot.html').then((r) => { if (!r.ok) throw new Error(r.status); return r.text(); }).then((t) => { file = t; });
+  Promise.all([window.claude && window.claude.use ? window.claude.use('downloads') : null, got]).then(([d]) => { dl = d; if (d) { b.disabled = false; say(''); } else say('This viewer cannot save files. Play now still works.'); }, () => say('The file did not load. Reload the page to try again.'));
+  b.addEventListener('click', async () => {
+    b.disabled = true; say('Saving');
+    try { await dl.save({ filename: 'flop-trot.html', data: file }); say('Saved. Double-click flop-trot.html to play.'); }
+    catch (e) { say(e && e.code === 'declined' ? 'Not saved.' : e && e.code === 'rate_limited' ? 'Too many saves in a row. Wait a minute and try again.' : 'It would not save. Try again.'); }
+    b.disabled = false;
+  });
+}
+</script>
+
+</body>
+</html>

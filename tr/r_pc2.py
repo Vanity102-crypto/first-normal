@@ -1,0 +1,4 @@
+import sys;sys.path.insert(0,'/fnw/tr');from rec import R
+SV="localStorage.setItem('proper.nights','1');localStorage.setItem('proper.v2',JSON.stringify({day:4,name:'Sam',bad:['Left the front door open at night','Told my mom to stop calling','Put Priya in the fire'],late:['Your mom picked up the phone nine times yesterday and put it down again.','The desk next to you smells like smoke. Nobody will say whose it is.'],cuts:0,oops:0,mo:3}))"
+r=R('proper-conduct','proper-conduct/play/',w=960,h=600,init=SV);r.live(900);r.click('Back to your desk');r.live(500);r.open('morning');r.go(36);r.close()
+r.click('Leave all of it');r.live(400);r.click('Let her drive');r.live(9000);r.open('hands');r.go(60);r.js("document.querySelector('.side')&&document.querySelector('.side').click()");r.go(70);r.close();r.end()

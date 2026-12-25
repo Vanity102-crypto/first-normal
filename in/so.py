@@ -1,0 +1,6 @@
+import sys,time
+from playwright.sync_api import sync_playwright as S;from PIL import Image
+with S() as p:
+    b=p.chromium.launch(executable_path='/usr/bin/google-chrome',args=['--no-sandbox','--disable-background-networking','--use-angle=swiftshader','--enable-unsafe-swiftshader']);g=b.new_page(viewport={'width':960,'height':540});g.on('pageerror',lambda e:print('ERR',str(e)[:200]));g.goto('http://localhost:8201/slightly-off/play/#dev');t=time.time();g.wait_for_function("document.getElementById('start').textContent!=='Loading'",timeout=60000);print('load',time.time()-t);g.wait_for_timeout(1500);g.screenshot(path='/tmp/so0.png');print(g.evaluate("Object.keys(game).join()"));t=time.time();n=g.evaluate("new Promise(r=>{let n=0;const s=performance.now();const f=()=>{n++;performance.now()-s>4000?r(n):requestAnimationFrame(f)};f()})");print('fps',n/4)
+    g.click('#start');g.wait_for_timeout(5000);g.screenshot(path='/tmp/so1.png');print(g.inner_text('#hint'))
+    g.evaluate("game.becomeShadow()");g.wait_for_timeout(9000);g.screenshot(path='/tmp/so2.png');print(g.inner_text('#hint'),g.evaluate("[game.story.stage,game.you.x,game.you.z,JSON.stringify(game.COURSE).slice(0,300),JSON.stringify(game.CHECK).slice(0,300)]"))

@@ -1,0 +1,14 @@
+node_modules/
+__pycache__/
+*.pyc
+/fn/
+/launch/
+/po/out/
+/po/out2/
+/po/wide/
+/po/_*.html
+/tr/c/
+/tr/c60/
+/tr/*.mp4
+*.zip
+.DS_Store
