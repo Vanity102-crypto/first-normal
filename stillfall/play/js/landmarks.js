@@ -46,7 +46,7 @@ export function shapes() {
     gate: frame(20, 0.95, 1.6, 0.35), stone: [[rock(rng(5), 1), 0]], portal: frame(190, 13, 26, 0.10), array: frame(70, 5, 8, 0.22),
   }; const o = {}; for (const k in S) o[k] = merged(S[k]); return o;
 }
-// the eighteen places, in metres, one builder each so they load only when they come into view
+// the thirty places, in metres, one builder each so they load only when they come into view
 const T = (R, w, d) => frame(R, w, d);
 export const PLACES = [
   [() => { const d = move(dish(), 0, -4, 0, 62); return d.concat(Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU; return [cone(4, 1.4, 46, -6).rotateZ(-0.22).rotateY(a).translate(Math.cos(a) * 78, 0, -Math.sin(a) * 78), 0]; })); },
@@ -67,4 +67,20 @@ export const PLACES = [
   [() => { const p = []; for (let i = 0; i < 7; i++) p.push(...move(T(78 - i * 3, 4.5, 6), 0, 34 + i, -90 + i * 32, 1, 0, 0, i * 0.17)); return p; },
     () => { const p = [[new THREE.IcosahedronGeometry(9, 1).translate(0, 58, 0), 1.2], [cone(9, 1.5, 46, -6), 0]]; [22, 34, 46, 58, 70, 82].forEach((r, i) => { const t = (g) => g.rotateX(0.16 * i - 0.3).rotateZ(0.1 * i).translate(0, 58, 0); p.push([t(new THREE.TorusGeometry(r, 0.45, 4, 64).rotateX(Math.PI / 2)), i % 2 ? 0 : 1]); if (i !== 4) p.push([t(new THREE.SphereGeometry(3 + i * 0.7, 12, 8).translate(Math.cos(i * 2.1) * r, 0, Math.sin(i * 2.1) * r)), 0]); }); return p; },
     () => { const p = []; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p.push([cone(3.4, 0.6, 30 + (i % 3) * 16, -5).rotateZ(0.14).rotateY(-a).translate(Math.cos(a) * 56, 0, Math.sin(a) * 56), 0]); } p.push([flat(30, 0.5, 6), 1.4], [flat(40, 0.3, 4), 1]); return p; }],
+  // Lull
+  [() => { const p = []; for (const d of [-1, 1]) p.push([box(11, 92, 11, d * 44, 38, 0), 0], [box(1, 80, 1, d * 38, 38, -5.8), 1.2]); p.push([box(112, 10, 13, 0, 88, 0), 0], [box(74, 0.8, 1, 0, 81, -6.6), 1.4]); for (let i = 0; i < 9; i++) for (const d of [-1, 1]) p.push([box(1.4, 7, 1.4, d * 24, 0, i * 15 - 60), 0]); return p; },
+    () => { const p = [[cone(5, 2, 78, -6, 6), 0], [oct(5, 0, 74, -5), 1.5]]; for (let i = 0; i < 9; i++) p.push([box(5, 44, 0.8, 0, 25, 0).rotateY(0.5).rotateZ(i / 9 * TAU).translate(0, 74, -6), 0]); p.push([arc(0, TAU, 49, 0.7, 60).translate(0, 74, -6), 1]); return p; },
+    () => { const p = [[cone(24, 24, 4, 6, 24), 0], [flat(24.4, 0.5, 10.2), 1.2], [cone(5, 10, 12, -4, 8), 0]]; for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; p.push([box(8, 20, 7, 0, 6, 0).rotateY(-a).translate(Math.cos(a) * 44, 0, Math.sin(a) * 44), 0]); } return p; }],
+  // Crown
+  [() => { const R = rng(21), p = []; for (let i = 0; i < 150; i++) { const u = Math.pow(R(), 1.6), a = R() * TAU, d = (1 - u) * 46 * Math.sqrt(R()); p.push([rock(R, 3 + R() * 5).translate(Math.cos(a) * d, u * 74, Math.sin(a) * d), i % 19 ? 0 : 0.5]); } return p; },
+    () => { const p = []; for (const d of [-1, 1]) p.push([box(3, 190, 3, d * 13, 88, 0), 0]); for (let i = 0; i < 21; i++) p.push([box(26, 1.6, 2, 0, i * 9 - 4, 0), i % 5 ? 0 : 1.2]); return move(p, 0, 0, 0, 1, 0.3, 0.10, 0); },
+    () => { const p = [[cone(15, 6, 86, -10, 6), 0], [cone(12, 12, 3, 76, 6), 0], [oct(8, 0, 92, 0), 2.2], [cone(14, 1, 16, 104, 6), 0]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; p.push([cone(0.8, 0.8, 27, 78, 4).translate(Math.cos(a) * 10.5, 0, Math.sin(a) * 10.5), 0]); } p.push([flat(34, 0.4, 92), 1]); return p; }],
+  // Shelf
+  [() => { const p = [[box(34, 5, 34, 0, 58, 0), 0], [box(20, 0.6, 20, 0, 55, 0), 1.6]]; for (const [x, z] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) p.push([box(4, 170, 4, x * 22, 76, z * 22), 0], [box(0.6, 150, 0.6, x * 19.6, 76, z * 19.6), 0.9]); p.push([box(56, 6, 56, 0, 162, 0), 0]); return p; },
+    () => { const R = rng(31), p = []; for (let i = 0; i < 26; i++) p.push([box(58 + R() * 34, 3.4, 26 + R() * 12, (R() - 0.5) * 16, i * 4 - 4, (R() - 0.5) * 8), 0], ...(i % 3 ? [] : [[box(40, 0.5, 0.6, (R() - 0.5) * 20, i * 4 - 1.8, -19), 1.1]])); return p; },
+    () => { const p = [[new THREE.CylinderGeometry(34, 38, 26, 28, 1, true).translate(0, 5, 0), 0], [flat(35, 2, 18.6, 40), 0], [cone(29, 29, 0.4, 13, 28), 0.7]]; for (const d of [-1, 1]) p.push([box(4, 62, 4, d * 38, 26, 0), 0]); p.push([box(84, 4, 4, 0, 58, 0), 0], [box(0.6, 34, 0.6, 0, 40, 0), 0], [oct(4, 0, 22, 0), 1.8]); return p; }],
+  // Squall
+  [() => { const p = move([[arc(Math.PI * 1.05, Math.PI * 1.95, 52, 6, 26), 0], [box(9, 118, 9, 0, 0, 0), 0], [arc(0, TAU, 13, 3.4, 24).translate(0, 70, 0), 0], [box(58, 7, 7, 0, 44, 0), 0], [box(1, 96, 1, 0, 0, -5), 1.2]], 0, 48, 0, 1, 0.4, 0.2, 0.35); for (let i = 0; i < 11; i++) p.push([arc(0, TAU, 6, 1.5, 12).rotateY(i % 2 ? 1.5 : 0).translate(-32 - i * 9, 110 - i * 10.5, i * 3), 0]); return p; },
+    () => { const p = []; [[0, 0, 104], [-64, 26, 82], [58, 34, 68]].forEach(([x, z, h]) => p.push([cone(h * 0.10, h * 0.055, h, -6, 8).translate(x, 0, z), 0], [cone(h * 0.09, h * 0.09, 2, h - 6, 8).translate(x, 0, z), 0], [oct(h * 0.055, x, h + 2, z), 2.4], [cone(h * 0.085, 0.4, h * 0.09, h + 8, 8).translate(x, 0, z), 0])); return p; },
+    () => { const p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; p.push([cone(1.6, 1.2, 84, -8, 5).rotateZ(0.10).rotateY(-a).translate(Math.cos(a) * 40, 0, Math.sin(a) * 40), 0]); } [10, 42, 74].forEach((y) => p.push([flat(40 - y * 0.10, 1.1, y), 0])); p.push([new THREE.SphereGeometry(15, 18, 12).scale(1.2, 0.8, 1).translate(0, 26, 0), 0.8]); return p; }],
 ];

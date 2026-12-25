@@ -1,63 +1,80 @@
-// The dunes. One table of waves drives both the physics (CPU) and the picture (GLSL),
-// so the droplet always touches exactly the sand you see.
+// The land. One set of waves drives both the physics (CPU) and the picture (GLSL),
+// so the droplet always touches exactly the ground you see.
+// Every world has its own mix, see `land` in worlds.js: dunes, broad hills, long swells, mountains, mesas,
+// the ranges to either side, how much the canyons pinch, and how deep the great descents go.
 const T = Math.PI * 2;
-// amplitude (share of world amp), x freq, s freq, warp size, warp x freq, warp s freq, phases
-export const WAVES = [
-  [0.60, 0, T / 178, 0.95, T / 430, 0, 0.0, 0.4],
-  [0.24, T / 900, T / 287, 0.6, T / 350, 0, 1.3, 1.1],
-  [0.07, -T / 520, T / 101, 0.5, T / 210, 0, 2.1, 0.2],
-  [0.42, T / 820, T / 1900, 0.8, T / 1300, T / 2700, 0.7, 2.2],
-  [0.20, T / 330, T / 2300, 0.7, T / 900, T / 1700, 3.9, 0.9],
-];
-// great ranges that rise to either side of the path
-const RANGE = [T / 1450, T / 1010, 1.2, T / 620, T / 2100];
+// every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
+const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
+// group (0 dune, 1 broad, 2 swell), share, x freq, s freq, warp size, warp x freq, warp s freq, phases
+const WAVES = [
+  [0, 0.60, 0, T / 178, 0.95, T / 430, 0, 0.0, 0.4],
+  [0, 0.24, T / 900, T / 287, 0.6, T / 350, 0, 1.3, 1.1],
+  [0, 0.07, -T / 520, T / 101, 0.5, T / 210, 0, 2.1, 0.2],
+  [1, 0.42, T / 820, T / 1900, 0.8, T / 1300, T / 2700, 0.7, 2.2],
+  [1, 0.20, T / 330, T / 2300, 0.7, T / 900, T / 1700, 3.9, 0.9],
+  [2, 0.78, T / 1900, T / 430, 0.55, T / 820, T / 2900, 0.5, 1.7],
+  [2, 0.22, -T / 760, T / 263, 0.5, T / 540, T / 1900, 2.6, 0.3],
+].map((w) => [...w, reg(w[3], w[7]), reg(w[6], w[8])]);
 // fine crests: only ever carved downward, so they never clip the droplet
-export const CREST = [
+const CREST = [
   [2.5, T / 2 / 150, T / 2 / 74, 1.5, T / 260, T / 390, 0.3, 1.9],
   [0.9, -T / 2 / 96, T / 2 / 43, 1.2, T / 140, T / 200, 1.7, 0.6],
-];
+].map((w) => [...w, reg(w[2], w[6]), reg(w[5], w[7])]);
+// great ranges that rise to either side of the path
+const RANGE = [T / 1450, T / 1010, 1.2, T / 620, T / 2100], iR0 = reg(RANGE[1], RANGE[2]), iR1 = reg(RANGE[4], 0);
+// mountains: sharp ridge lines right across the path, with passes in them, and spurs running off
+const MT = { x: T / 2 / 1700, s: T / 2 / 640, w: 0.75, wx: T / 880, ws: T / 2500, px: T / 610, ps: T / 1850, qx: T / 2 / 370, qs: T / 2 / 1250 };
+const iM0 = reg(MT.s, 0.9), iM1 = reg(MT.ws, 2.0), iM2 = reg(MT.ps, 0.4), iM3 = reg(MT.qs, 1.1);
+// mesas: flat tops in two storeys, with an edge to fly off
+const ME = { x: T / 980, s: T / 690, w: 0.9, wx: T / 560, ws: T / 1600, qx: T / 430, qs: -T / 1240 };
+const iE0 = reg(ME.s, 2.2), iE1 = reg(ME.ws, 0.5), iE2 = reg(ME.qs, 1.6);
+const iW0 = reg(T / 1730, 1.1), iW1 = reg(T / 690, 0), iC = reg(T / 2350, 0.6), iD = REG.length;
 export const SIDE = 440;
-export const amp = { a: 17, b: 17, s0: 0, w: 900, ma: 90, mb: 90 };
+export const DUNE = 0, BROAD = 1, SWELL = 2, MOUNT = 3, MESA = 4, RNG = 5, CANYON = 6, FALLS = 7;
+export const amp = { a: [17, 17, 0, 0, 0, 90, 1, 70], b: [17, 17, 0, 0, 0, 90, 1, 70], s0: 0, w: 900 };
 const ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
-export function ampAt(s) { return amp.a + (amp.b - amp.a) * ss((s - amp.s0) / amp.w); }
-// the land has a shape of its own: calm and wild stretches, canyons you can ride like a pipe, and great descents
-const frac = (v) => v - Math.floor(v), DROP = 70;
-export const wild = (s) => 1 + 0.30 * Math.sin(T * s / 1730 + 1.1) + 0.12 * Math.sin(T * s / 690);
-export const canyon = (s) => ss((Math.sin(T * s / 2350 + 0.6) - 0.3) / 0.5);
+const frac = (v) => v - Math.floor(v), sin = Math.sin;
+export const wild = (s) => 1 + 0.30 * sin(T * s / 1730 + 1.1) + 0.12 * sin(T * s / 690);
+export const canyon = (s) => ss((sin(T * s / 2350 + 0.6) - 0.3) / 0.5);
 export const descent = (s) => { const u = frac(s / 2600 + 0.62); return u < 0.1 ? ss(u / 0.1) : 1 - ss((u - 0.1) / 0.9); };
-function rangeAt(s) { return amp.ma + (amp.mb - amp.ma) * ss((s - amp.s0) / amp.w); }
-export function height(x, s) {
-  let h = 0;
-  for (const w of WAVES) h += w[0] * Math.sin(w[1] * x + w[2] * s + w[6] + w[3] * Math.sin(w[4] * x + w[5] * s + w[7]));
-  const cn = canyon(s), W = SIDE - 200 * cn, e = 1 - Math.exp(-(x * x) / (W * W)), r = RANGE;
-  const m = 0.55 + 0.45 * Math.sin(r[0] * x + r[1] * s + r[2] + 1.1 * Math.sin(r[3] * x + r[4] * s));
-  return h * ampAt(s) * wild(s) + e * (m + (0.75 - m) * cn) * rangeAt(s) * (1 + 0.55 * cn) - DROP * descent(s);
+export function mountain(x, s) {
+  const a = sin(MT.x * x + MT.s * s + 0.9 + MT.w * sin(MT.wx * x + MT.ws * s + 2.0)), r = 1 - Math.sqrt(a * a + 0.012);
+  const q = sin(MT.qx * x + MT.qs * s + 1.1), k = 1 - Math.sqrt(q * q + 0.05);
+  return r * r * (0.78 + 0.34 * sin(MT.px * x + MT.ps * s + 0.4)) + 0.30 * r * k * k;
 }
-export function crest(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(Math.sin(c[1] * x + c[2] * s + c[6] + c[3] * Math.sin(c[4] * x + c[5] * s + c[7]))); return d; }
+export function mesa(x, s) {
+  const f = 0.5 + 0.32 * sin(ME.x * x + ME.s * s + 2.2 + ME.w * sin(ME.wx * x + ME.ws * s + 0.5)) + 0.18 * sin(ME.qx * x + ME.qs * s + 1.6);
+  return 0.55 * ss((f - 0.46) / 0.17) + 0.45 * ss((f - 0.70) / 0.17);
+}
+export function height(x, s) {
+  const t = ss((s - amp.s0) / amp.w), A = amp.a, B = amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
+  for (const w of WAVES) { const k = K(w[0]); if (k) h += k * w[1] * sin(w[2] * x + w[3] * s + w[7] + w[4] * sin(w[5] * x + w[6] * s + w[8])); }
+  const cn = canyon(s) * K(CANYON), W = SIDE - 200 * cn, e = 1 - Math.exp(-(x * x) / (W * W)), r = RANGE, mt = K(MOUNT), me = K(MESA);
+  const m = 0.55 + 0.45 * sin(r[0] * x + r[1] * s + r[2] + 1.1 * sin(r[3] * x + r[4] * s));
+  h = h * wild(s) + e * (m + (0.75 - m) * cn) * K(RNG) * (1 + 0.55 * cn) - K(FALLS) * descent(s);
+  if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s);
+  return h;
+}
+// how far the drawn sand dips under the solid ground. Feet have to know
+export function crest(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(sin(c[1] * x + c[2] * s + c[6] + c[3] * sin(c[4] * x + c[5] * s + c[7]))); return d; }
 export const E = 0.5;
 export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2 * E), (height(x, s + E) - height(x, s - E)) / (2 * E)]; }
 
 // ---- GLSL twin. Phases are taken at a floating origin on the CPU so nothing shimmers far from the start.
-export function phases(s0) {
-  const m = (v) => ((v % T) + T) % T, o = [];
-  for (const w of WAVES) o.push(m(w[2] * s0 + w[6]), m(w[5] * s0 + w[7]));
-  for (const c of CREST) o.push(m(c[2] * s0 + c[6]), m(c[5] * s0 + c[7]));
-  o.push(m(RANGE[1] * s0 + RANGE[2]), m(RANGE[4] * s0));
-  o.push(m(T * s0 / 1730 + 1.1), m(T * s0 / 690), m(T * s0 / 2350 + 0.6), frac(s0 / 2600 + 0.62));
-  return o;
-}
-export const NPH = (WAVES.length + CREST.length + 1) * 2 + 4;
+export const NPH = REG.length + 1;
+export function phases(s0) { const m = (v) => ((v % T) + T) % T, o = REG.map(([f, p]) => m(f * s0 + p)); o.push(frac(s0 / 2600 + 0.62)); return o; }
 const f = (n) => n.toFixed(8);
 export function glsl() {
-  let i = 0, H = '', C = '';
-  for (const w of WAVES) { H += `r+=${f(w[0])}*sin(${f(w[1])}*p.x+${f(w[2])}*p.y+uPh[${i}]+${f(w[3])}*sin(${f(w[4])}*p.x+${f(w[5])}*p.y+uPh[${i + 1}]));\n`; i += 2; }
-  for (const w of CREST) { C += `r-=${f(w[0])}*abs(sin(${f(w[1])}*p.x+${f(w[2])}*p.y+uPh[${i}]+${f(w[3])}*sin(${f(w[4])}*p.x+${f(w[5])}*p.y+uPh[${i + 1}])));\n`; i += 2; }
-  const R = RANGE, k = i + 2;
-  return `uniform float uPh[${NPH}]; uniform vec4 uAmp; uniform vec2 uRange;
-  float smoothH(vec2 p){ float r=0.; ${H} float t=smoothstep(uAmp.z,uAmp.z+uAmp.w,p.y); r*=mix(uAmp.x,uAmp.y,t)*(1.+.30*sin(${f(T / 1730)}*p.y+uPh[${k}])+.12*sin(${f(T / 690)}*p.y+uPh[${k + 1}]));
-    float cn=smoothstep(0.,1.,(sin(${f(T / 2350)}*p.y+uPh[${k + 2}])-.3)/.5), W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
-    float m=.55+.45*sin(${f(R[0])}*p.x+${f(R[1])}*p.y+uPh[${i}]+1.1*sin(${f(R[3])}*p.x+${f(R[4])}*p.y+uPh[${i + 1}])); r+=e*mix(m,.75,cn)*mix(uRange.x,uRange.y,t)*(1.+.55*cn);
-    float u=fract(p.y/2600.+uPh[${k + 3}]); return r-${f(DROP)}*(u<.1?smoothstep(0.,.1,u):1.-smoothstep(.1,1.,u)); }
+  const arg = (x, i, s = REG[i][0]) => `${f(x)}*p.x+${f(s)}*p.y+uPh[${i}]`; let H = '', C = '';
+  for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
+  for (const w of CREST) C += `r-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
+  return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
+  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
+    float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
+    float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
+    if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
+    if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
+    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9)); }
   float terrF(vec2 p, float dk){ float r=0.; ${C} return smoothH(p)+r*dk; }
   float terrH(vec2 p){ return smoothH(p)-1.6; }
   `;
