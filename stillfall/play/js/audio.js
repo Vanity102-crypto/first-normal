@@ -11,6 +11,7 @@ const MUSIC = [ // root, scale, chords (scale degrees), bpm, brightness
   { r: 52, sc: [0, 2, 4, 6, 7, 9, 11], ch: [[0, 4, 7, 9], [1, 4, 6, 8], [5, 7, 9, 11], [4, 6, 8, 10]], b: 80, c: 1050 },
   { r: 45, sc: [0, 2, 4, 5, 7, 9, 10], ch: [[0, 2, 4, 6], [6, 8, 10, 11], [3, 5, 7, 9], [0, 4, 6, 9]], b: 88, c: 850 },
   { r: 41, sc: [0, 2, 3, 5, 7, 9, 10], ch: [[0, 4, 7, 8], [3, 5, 7, 11], [6, 8, 10, 13], [2, 4, 6, 8]], b: 100, c: 680 },
+  { r: 54, sc: [0, 2, 4, 5, 7, 9, 10], ch: [[0, 2, 4, 6], [3, 5, 7, 11], [5, 7, 8, 11], [1, 4, 6, 10]], b: 108, c: 1150 },
 ];
 export class Sound {
   constructor() { this.vol = { music: 0.7, fx: 0.8 }; this.w = 0; this.flow = 0; this.on = false; this.step = 0; }
@@ -48,7 +49,14 @@ export class Sound {
   hush() { if (!this.a) return; const t = this.a.currentTime; this.wg.gain.setTargetAtTime(0.02, t, 0.3); this.sg.gain.setTargetAtTime(0, t, 0.1); }
   ev(n, d) {
     if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime + 0.005, o = [this.fx, this.rev];
-    if (n === 'jet') { const k = d.k, w = this.hit(t, 0.18 + 0.30 * k, 380, 0.7, 0.5 + 0.7 * k); w.frequency.exponentialRampToValueAtTime(3600, t + 0.25 + 0.3 * k); const b = this.osc('sine', 90, t, 0.004, 0.45, 0.25 + 0.25 * k, this.fx); b.frequency.exponentialRampToValueAtTime(210, t + 0.22); for (let i = 0; i < 3 + 5 * k; i++) { const q = this.osc('sine', 420 + Math.random() * 700, t + i * 0.035, 0.004, 0.10, 0.05, o); q.frequency.exponentialRampToValueAtTime(1500 + Math.random() * 700, t + i * 0.035 + 0.08); } }
+    if (n === 'jet' && d.sup) { const w = this.hit(t, 0.55, 260, 0.6, 2.4); w.frequency.exponentialRampToValueAtTime(5200, t + 0.5); const b = this.osc('sine', 58, t, 0.004, 1.5, 0.6, this.fx); b.frequency.exponentialRampToValueAtTime(240, t + 0.35); [0, 4, 7, 11, 14, 18].forEach((k, i) => this.osc('sawtooth', hz(this.note(k + 7)), t + i * 0.02, 0.02, 1.8, 0.035, o, i * 5 - 12)); }
+    else if (n === 'violet') [0, 4, 7, 9, 14].forEach((k, i) => this.osc('sine', hz(this.note(k + 14)), t + i * 0.06, 0.03, 1.8, 0.05, o));
+    else if (n === 'latch') { this.hit(t, 0.14, 420, 0.7, 0.35); [0, 4, 7].forEach((k, i) => this.osc('triangle', hz(this.note(k)), t + i * 0.08, 0.1, 1.8, 0.07, o)); }
+    else if (n === 'nudge') this.hit(t, 0.12, 400, 0.6, 0.3);
+    else if (n === 'step') { const k = this.osc('sine', 62, t, 0.01, 0.8, 0.30, this.fx); k.frequency.exponentialRampToValueAtTime(26, t + 0.5); this.hit(t, 0.10, 140, 0.5, 0.7, 'lowpass'); }
+    else if (n === 'worm') { this.hit(t, 0.45, 90, 0.5, 5, 'lowpass'); const k = this.osc('sine', 34, t, 1.2, 5.5, 0.4, this.fx); k.frequency.linearRampToValueAtTime(52, t + 3.5); }
+    else if (n === 'wormup' || n === 'wormdown') { this.hit(t, 0.55, 240, 0.4, 3.2, 'lowpass'); const k = this.osc('sawtooth', 48, t, 0.25, 3.4, 0.16, o); k.frequency.linearRampToValueAtTime(d.sea ? 130 : 88, t + 1.0); k.frequency.linearRampToValueAtTime(30, t + 3.2); }
+    else if (n === 'jet') { const k = d.k, w = this.hit(t, 0.18 + 0.30 * k, 380, 0.7, 0.5 + 0.7 * k); w.frequency.exponentialRampToValueAtTime(3600, t + 0.25 + 0.3 * k); const b = this.osc('sine', 90, t, 0.004, 0.45, 0.25 + 0.25 * k, this.fx); b.frequency.exponentialRampToValueAtTime(210, t + 0.22); for (let i = 0; i < 3 + 5 * k; i++) { const q = this.osc('sine', 420 + Math.random() * 700, t + i * 0.035, 0.004, 0.10, 0.05, o); q.frequency.exponentialRampToValueAtTime(1500 + Math.random() * 700, t + i * 0.035 + 0.08); } }
     else if (n === 'bounce') { const big = d.big ? 0.6 : 1, b = this.osc('sine', 130 * big, t, 0.004, 0.42, 0.42, this.fx); b.frequency.exponentialRampToValueAtTime(330 * big, t + 0.16); const c = this.osc('triangle', (260 + (d.ph || 0) * 40) * big, t + 0.05, 0.02, 0.5, 0.07, o); c.frequency.exponentialRampToValueAtTime((420 + (d.ph || 0) * 50) * big, t + 0.18); [4, 7, 11].forEach((k, i) => this.pluck(this.note(k + 7), t + 0.04 + i * 0.05, 0.06, o, 0.9)); }
     else if (n === 'full') { this.pluck(this.note(18), t, 0.05, o, 0.8); this.pluck(this.note(21), t + 0.08, 0.05, o, 1.0); }
     else if (n === 'clean') { const c = d.perfect ? [0, 4, 7, 11, 14] : [0, 4, 7]; c.forEach((k, i) => this.pluck(this.note(k + 7), t + i * 0.045, d.perfect ? 0.10 : 0.075, o, 1.6)); const k = this.osc('sine', 150, t, 0.003, 0.4, 0.4, this.fx); k.frequency.exponentialRampToValueAtTime(48, t + 0.2); this.hit(t, 0.10, 1400, 0.5, 0.5); }
@@ -62,7 +70,7 @@ export class Sound {
     else if (n === 'hurt') { this.hit(t, 0.5, 220, 0.5, 0.7, 'lowpass'); const k = this.osc('sawtooth', 160, t, 0.004, 0.6, 0.16, o); k.frequency.exponentialRampToValueAtTime(38, t + 0.5); }
     else if (n === 'aim') { const k = this.osc('sine', 180, t, 0.3, 2.2, 0.10, o); k.frequency.exponentialRampToValueAtTime(1150, t + 2.05); }
     else if (n === 'beam') { this.hit(t, 0.6, 180, 0.4, 1.9, 'lowpass'); this.hit(t, 0.16, 3000, 0.6, 1.3); this.osc('sawtooth', 55, t, 0.01, 1.6, 0.2, o); }
-    else if (n === 'flash') this.hit(t + 0.5, 0.18, 130, 0.5, 2.6, 'lowpass');
+    else if (n === 'flash') { const D = d?.d ?? 600, w = t + 0.08 + D / 900, v = (d?.soft ? 0.12 : 0.42) * Math.max(0.35, 1 - D / 1500); if (D < 500 && !d?.soft) this.hit(w, v * 0.5, 2400, 0.6, 0.22); this.hit(w, v, 150, 0.4, 3.2, 'lowpass'); this.hit(w + 0.35, v * 0.6, 90, 0.5, 3.4, 'lowpass'); }
     else if (n === 'portal') { [0, 4, 7, 11, 14, 18].forEach((k, i) => this.osc('sawtooth', hz(this.note(k)), t, 1.0, 5, 0.035, o, i * 4 - 10)); const f = this.hit(t, 0.35, 200, 0.8, 3.2); f.frequency.exponentialRampToValueAtTime(6000, t + 1.6); const k = this.osc('sine', 70, t, 0.01, 2.2, 0.5, this.fx); k.frequency.exponentialRampToValueAtTime(26, t + 1.6); }
     else if (n === 'ui') this.pluck(this.note(14 + (d || 0)), t, 0.04, o, 0.4);
   }

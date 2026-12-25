@@ -1,7 +1,13 @@
 // The flight. Suspended, the droplet floats. Drop suspension and it falls; a fall down a slope becomes speed.
-import { height, slope, crest } from './terrain.js';
+import { height, slope, crest, rise, sea, water } from './terrain.js';
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
-export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, maxAir: 0, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
+export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, hi: 0, maxAir: 0, vio: 0, sup: 0, ride: null, worms: [], k: amps([]), chill: false, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
+// what you can bring along, two at a time
+export const AMPS = [
+  ['speed', 'Speed', '25% faster, all the time'], ['high', 'Height', '25% higher off everything'], ['spring', 'Spring', 'Creatures throw you much harder'], ['well', 'Well', 'The orb fills twice as fast'],
+  ['violet', 'Violet', 'Turns purple in half the time'], ['glide', 'Glide', 'You float down a lot slower'], ['skim', 'Skim', 'Flying low pushes you along'], ['tough', 'Tough', 'Crashing costs you nothing'],
+];
+export function amps(l) { const h = (n) => l.includes(n); return { v: h('speed') ? 1.16 : 1, h: h('high') ? 1.25 : 1, b: h('spring') ? 2.4 : 1, w: h('well') ? 2 : 1, u: h('violet') ? 2 : 1, g: h('glide') ? 0.62 : 1, s: h('skim') ? 1 : 0, t: h('tough') ? 1 : 0 }; }
 const top = (a, v) => Math.max(a, v), one = (v) => Math.min(1, v);
 // The animals. Where one stands is only a matter of what time it is, so a course plays the same for everybody.
 // r: how wide, ry: half as tall, y: middle of the body above the ground, L: how much longer than wide, go: how far it wanders, sp: how fast
@@ -13,23 +19,49 @@ export const BEASTS = {
   ram: { r: 3.0, ry: 2.9, y: 4.6, L: 1.5, go: 22, sp: 0.12, gait: 1.2 },
   crawler: { r: 5.4, ry: 3.2, y: 2.6, L: 1.25, go: 24, sp: 0.08, gait: 1.6 },
   turtle: { r: 6.2, ry: 2.9, y: 0.9, L: 1.2, go: 40, sp: 0.07, gait: 0.5 },
-  serpent: { r: 4.2, ry: 4.4, y: 0.6, L: 1, go: 70, sp: 0.09, gait: 0, long: 5 },
+  serpent: { r: 4.2, ry: 4.4, y: 0.6, L: 1, go: 70, sp: 0.09, gait: 0, long: 5, seg: 'serpent', head: 'serpentHead', amp: 3.2 },
+  pip: { r: 1.7, ry: 2.3, y: 2.5, L: 1, go: 9, sp: 0.06, gait: 1.4, wave: 1 },
+  moa: { r: 2.7, ry: 2.6, y: 8.4, L: 1.4, go: 58, sp: 0.11, gait: 0.9 },
+  jelly: { r: 4.0, ry: 3.2, y: 0, L: 1, go: 20, sp: 0.06, gait: 0, fly: [13, 58] },
+  snail: { r: 4.2, ry: 4.4, y: 4.8, L: 1.3, go: 8, sp: 0.02, gait: 0 },
+  hexa: { r: 3.6, ry: 3.6, y: 0, L: 0.6, go: 24, sp: 0.12, gait: 0, fly: [5, 13], look: 1 },
+  tram: { r: 3.4, ry: 3.2, y: 0, L: 1, go: 130, sp: 0.09, gait: 0, fly: [30, 52], long: 6, seg: 'tram', head: 'tram', amp: 0.2 },
+  // and the ones you are small next to
+  titan: { r: 9, ry: 6, y: 21.5, L: 1.45, go: 60, sp: 0.022, gait: 0.5, big: 1 },
+  longneck: { r: 5.6, ry: 5, y: 16.5, L: 1.6, go: 40, sp: 0.02, gait: 0.5, big: 1 },
+  hexbig: { r: 3.6, ry: 3.6, y: 5.2, L: 0.6, go: 6, sp: 0.03, gait: 0, big: 1, look: 1 },
+  skywhale: { r: 6.4, ry: 5, y: 0, L: 2.5, go: 90, sp: 0.025, gait: 0, fly: [105, 190], big: 1 },
 };
 export function beastAt(o, t) { // fills in where it is now
   const B = BEASTS[o.k], a = o.ph + t * B.sp * 2.2, b = o.ph * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * B.go; o.bs = o.s + Math.sin(b) * B.go * 0.55;
-  const vx = Math.cos(a) * B.go * B.sp * 2.2, vs = Math.cos(b) * B.go * 0.55 * B.sp * 1.5; o.hd = Math.atan2(vx, vs); o.v = Math.hypot(vx, vs); o.by = height(o.bx, o.bs) + crest(o.bx, o.bs) * 0.9;
+  const vx = Math.cos(a) * B.go * B.sp * 2.2, vs = Math.cos(b) * B.go * 0.55 * B.sp * 1.5; o.hd = Math.atan2(vx, vs); o.v = Math.hypot(vx, vs);
+  if (B.fly) { if (o.g0 == null || water(o.s)) { o.g0 = height(o.x, o.s); if (B.big || B.long) for (let d = -240; d <= 240; d += 60) o.g0 = Math.max(o.g0, height(o.x, o.s + d), height(o.x + d * 0.5, o.s)); } const u = o.ph * 7.77; o.by = o.g0 + B.fly[0] + (u - Math.floor(u)) * (B.fly[1] - B.fly[0]) + Math.sin(t * 0.6 + o.ph) * (B.big ? 9 : 2.5); }
+  else o.by = height(o.bx, o.bs) + crest(o.bx, o.bs) * 0.9;
   if (B.hop) { const h = t * 1.15 + o.ph * 3; o.up = Math.abs(Math.sin(h)); o.by += o.up * B.hop * o.z; } return B; }
 // it threw you: up if you came down on it, aside if you flew into its flank
 export function toss(p, up, side, soft = 1) {
-  p.air = Math.max(p.air, 0.36); p.grounded = false; p.bounce = 1; p.water = one(p.water + 0.3); p.flow++; p.best = top(p.best, p.flow); p.score += 100 * Math.min(10, p.flow);
-  if (up) { p.vy = Math.max(26, Math.min(66, -p.vy * 0.85 + 22)) * soft; p.vs += 7; } else { p.vx = side * Math.max(26, Math.abs(p.vx) * 0.7); p.vy = Math.max(p.vy, 17); p.vs *= 0.95; }
+  const F = p.k.v; p.vs += 11 * p.k.b * F; p.boost = Math.max(p.boost, 0.28 * p.k.b); if (p.water >= 1) p.vio = one(p.vio + 0.12 * p.k.u);
+  p.air = Math.max(p.air, 0.36); p.grounded = false; p.bounce = 1; p.water = one(p.water + 0.3); p.flow++; p.best = top(p.best, p.flow);
+  if (up) { p.vy = Math.max(26, Math.min(66, -p.vy * 0.85 + 22)) * soft * (p.k.b > 1 ? 1.22 : 1); } else { p.vx = side * Math.max(26, Math.abs(p.vx) * 0.7); p.vy = Math.max(p.vy, 17); }
 }
+// the orb. It fills on its own, and once it is full it starts to turn
+function fill(p, dt, lo) { p.water = one(p.water + dt * p.k.w * (1 / 15 + lo)); if (p.water >= 1) { const was = p.vio; p.vio = one(p.vio + dt * p.k.u / 10); if (was < 1 && p.vio >= 1) return true; } else p.vio = Math.max(0, p.vio - dt * 0.5); return false; }
+// all the water goes at once, along the way you are already going. If it had gone purple all the way, hold on
+function jet(p, ev) { const k = p.water, sup = p.vio >= 1, F = p.k.v, v1 = Math.hypot(p.vs, p.vy) || 1, d = (sup ? 92 : 7 + 33 * k + 22 * p.vio) * F; p.vs += d * Math.max(0.55, p.vs / v1); p.vy += d * Math.max(-0.3, Math.min(0.5, p.vy / v1)) + (p.fall ? 0 : (sup ? 24 : 3 + 9 * k) * Math.sqrt(p.k.h)); if (p.grounded && !p.fall) { p.y += 0.6; p.grounded = false; } if (sup) { p.sup = 3; p.boost = Math.max(p.boost, 2.2); } p.water = 0; p.vio = 0; p.jet = (sup ? 1.8 : 0.35 + 0.65 * k); p.jetK = k; ev('jet', { k, sup }); }
+// the long ones: an arch over the path, and something enormous sliding along it
+export const wormHead = (o, t) => -0.12 + (t - o.t0) * o.rate;
+export function wormAt(o, a) { return [o.x - Math.cos(a) * o.R * o.dx, o.y + Math.sin(a) * o.H, o.cs - Math.cos(a) * o.R * o.ds]; }
+function worms(p, ev) { for (const o of p.worms) { const h = wormHead(o, p.t); if (h - o.len > 3.5) { o.done = 1; continue; } if (!o.up && h > 0.02) { o.up = 1; ev('wormup', o); } if (!o.down && h > 3.12) { o.down = 1; ev('wormdown', o); } if (Math.abs(p.s - o.cs) > o.R + 60 || o.hit != null && p.t - o.hit < 0.7) continue;
+    for (let a = Math.max(0, h - o.len); a < Math.min(3.14, h); a += 0.035) { const [x, y, s] = wormAt(o, a), X = p.x - x, Y = p.y - y, S = p.s - s, r = o.r * Math.pow(Math.max(0, 1 - (h - a) / o.len), 0.42) + 3; if (X * X + Y * Y + S * S < r * r * 1.15) { o.hit = p.t; const up = Y > -r * 0.15; if (up) p.y = Math.max(p.y, y + r); toss(p, up, X >= 0 ? 1 : -1, 1.1); ev('bounce', { k: 'worm', big: 1, ph: 0, bx: p.x, bs: p.s, sea: o.sea }); break; } } }
+  if (p.worms.some((o) => o.done)) p.worms = p.worms.filter((o) => !o.done); }
 // input: {fall:boolean, steer:-1..1, boost:boolean}; ev(name, data) reports what happened
 export function step(p, input, items, cursor, ev, opt) {
-  const dt = DT; p.t += dt; p.fall = !!input.fall;
-  const v0 = Math.hypot(p.vs, p.vy), g = p.fall ? FALL_G : FLOAT_G - Math.max(0, Math.min(7, (v0 - 60) * 0.11)); // speed is lift
+  const dt = DT, K = p.k, F = K.v; p.t += dt; sea.t = p.t; p.fall = !!input.fall; if (p.sup > 0) p.sup = Math.max(0, p.sup - dt);
+  if (p.ride) { // sat on a glider. It does the flying, the orb fills, and only a boost lets go
+    if (input.boost) { p.vs = p.ride.v; p.vy = 15; p.ride = null; p.fall = false; p.water = Math.max(p.water, 0.5); p.air = 0.4; p.grounded = false; } else { p.fall = false; p.grounded = false; p.air = 0; input.dash = 0; if (fill(p, dt, 0.03)) ev('violet', null); if (p.worms.length) worms(p, ev); while (cursor.i < items.length && items[cursor.i].s < p.s - 60) cursor.i++; for (let i = cursor.i; i < items.length && items[i].s <= p.s; i++) { const o = items[i]; if (o.on && o.t === 'portal') { o.on = false; ev('portal', o); } else if (o.on && o.t === 'worm') wake(p, o, ev); } return; } }
+  const v0 = Math.hypot(p.vs, p.vy), g = p.fall ? FALL_G : (FLOAT_G - Math.max(0, Math.min(7, (v0 / F - 60) * 0.11))) / K.h * (p.vy < 0 && !p.grounded ? K.g : 1); // speed is lift
   if (p.fall) { if (!p.was && !p.grounded) p.vy -= 8; p.held += dt; } // the drop bites at once
-  else { if (p.was && p.grounded && p.held > 0.12) { const up = slope(p.x, p.s)[1]; if (up > 0.06) { p.vy = p.vs * up + 5 + p.vs * 0.07; p.y += 0.5; p.grounded = false; ev('pop', null); } } p.held = 0; }
+  else { if (p.was && p.grounded && p.held > 0.12) { const up = slope(p.x, p.s)[1]; if (up > 0.06) { p.vy = p.vs * up + rise(p.x, p.s) + 5 + p.vs * 0.07; p.y += 0.5; p.grounded = false; ev('pop', null); } } p.held = 0; }
   p.was = p.fall;
   if (p.rollCd > 0) p.rollCd -= dt; if (p.roll > 0) p.roll = Math.max(0, p.roll - dt / 0.5);
   if (input.dash && p.rollCd <= 0) { p.rollD = input.dash; p.roll = 1; p.rollCd = 0.85; p.vx += 44 * input.dash; p.inv = Math.max(p.inv, 0.3); ev('roll', null); } input.dash = 0;
@@ -38,26 +70,25 @@ export function step(p, input, items, cursor, ev, opt) {
   // quick to answer, slow to let go: on sand it keeps sliding the way it was thrown
   p.vx += (want - p.vx) * (1 - Math.exp(-dt * (p.roll > 0 ? 1.6 : act ? (p.grounded ? 5.4 : 6.6) : (p.grounded ? 1.7 : 2.8))));
   p.vy -= g * dt;
-  // all the water goes at once, along the way you are already going
-  if (input.boost && p.water > 0.08) { const k = p.water, v1 = Math.hypot(p.vs, p.vy) || 1, d = 7 + 33 * k; p.vs += d * p.vs / v1; p.vy += d * Math.max(-0.3, p.vy / v1) + (p.fall ? 0 : 3 + 9 * k); if (p.grounded && !p.fall) { p.y += 0.6; p.grounded = false; } p.water = 0; p.jet = 0.35 + 0.65 * k; p.jetK = k; ev('jet', { k }); } input.boost = false; if (p.jet > 0) p.jet = Math.max(0, p.jet - dt); if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 2.5);
+  if (input.boost && p.water > 0.08) jet(p, ev); input.boost = false; if (p.jet > 0) p.jet = Math.max(0, p.jet - dt); if (p.bounce > 0) p.bounce = Math.max(0, p.bounce - dt * 2.5);
   const v = Math.hypot(p.vs, p.vy);
-  let a = -0.00068 * v * v; if (p.vs < 56) a += (56 - p.vs) * 0.9; if (p.grounded && p.vs < 36) a += (36 - p.vs) * 2.4; // a hill slows you down, it never stops you
-  if (v > 135) a -= (v - 135) * 0.32;
-  if (p.boost > 0) { p.boost -= dt; a += 46; }
+  let a = -0.00068 * v * v / (F * F); if (p.vs < 56 * F) a += (56 * F - p.vs) * 0.9; if (p.grounded && p.vs < 36) a += (36 - p.vs) * 2.4; // a hill slows you down, it never stops you
+  const cap = (135 + 80 * Math.min(1, p.sup)) * F; if (v > cap) a -= (v - cap) * 0.32;
+  if (p.boost > 0) { p.boost -= dt; a += (p.sup > 0 ? 62 : 46) * F; }
   p.vs += a * dt; if (p.vs < 12) p.vs = 12;
   p.x += p.vx * dt; p.y += p.vy * dt; p.s += p.vs * dt;
   const gh = height(p.x, p.s) + R0;
   if (p.y <= gh) {
-    const [mx, ms] = slope(p.x, p.s), n = 1 / Math.hypot(ms, 1), vn = (p.vy - p.vs * ms) * n;
+    const [mx, ms] = slope(p.x, p.s), up = rise(p.x, p.s), n = 1 / Math.hypot(ms, 1), vn = (p.vy - up - p.vs * ms) * n;
     const sp = Math.hypot(p.vs, p.vy);
     if (vn < 0) p.vs += vn * ms * n * (p.grounded ? 1 : 0.6); // the suspension core takes some of the blow
-    p.vy = p.vs * ms; p.y = gh; p.vx -= mx * g * 0.42 * dt;
+    p.vy = p.vs * ms + up; p.y = gh; p.vx -= mx * g * 0.42 * dt;
     if (!p.grounded) {
       const hit = -vn / sp;
       if (p.air > 0.35) {
         if (ms < -0.06 && hit < 0.34) {
           const perfect = hit < 0.15; p.flow++; p.best = Math.max(p.best, p.flow); p.clean++; if (perfect) p.perfect++;
-          p.boost = Math.max(p.boost, perfect ? 0.55 : 0.3); p.water = one(p.water + (perfect ? 0.2 : 0.12)); p.score += (perfect ? 100 : 50) * Math.min(10, p.flow);
+          p.boost = Math.max(p.boost, perfect ? 0.55 : 0.3); p.water = one(p.water + (perfect ? 0.2 : 0.12));
           ev('clean', { perfect, hit, air: p.air });
         } else if (hit > 0.6) { p.flow = 0; ev('thud', { hit }); } else ev('land', { hit });
       }
@@ -65,34 +96,35 @@ export function step(p, input, items, cursor, ev, opt) {
     }
     p.grounded = true; p.air = 0;
   } else { if (p.y > gh + 0.35) { p.grounded = false; p.air += dt; } }
-  if (p.vs > p.top) p.top = p.vs;
-  // the orb fills on its own, and a lot quicker if you skim
-  { const lo = p.grounded ? (opt.wet ? 0.6 : 0.15) : Math.max(0, 1 - (p.y - gh) / 9); p.water = one(p.water + dt * (1 / 15 + (p.vs > 50 ? lo * 0.11 : 0))); }
+  if (v > p.top) p.top = v; if (p.y - gh > p.hi) p.hi = p.y - gh;
+  // skimming fills it a lot quicker
+  { const lo = p.grounded ? (opt.wet ? 0.6 : 0.15) : Math.max(0, 1 - (p.y - gh) / 9); if (K.s && lo > 0.1) p.vs += lo * 15 * dt; if (fill(p, dt, p.vs > 50 ? lo * 0.11 : 0)) ev('violet', null); }
   p.inv = Math.max(0, p.inv - dt);
-  p.score += (p.s - p.lastS) * 0.2; p.lastS = p.s;
+  p.lastS = p.s; if (p.worms.length) worms(p, ev);
   p.lift = 0;
   // things on the way
   while (cursor.i < items.length && items[cursor.i].s < p.s - 60) cursor.i++;
   for (let i = cursor.i; i < items.length; i++) {
-    const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue;
+    const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;
+    if (o.t === 'worm') { if (ds <= 0) wake(p, o, ev); continue; }
     if (o.t === 'beam') {
       if (o.fire == null) { if (ds < 430 && ds > 0) { o.fire = 0; ev('aim', o); } }
       else { const was = o.fire; o.fire += dt; if (was < 2.1 && o.fire >= 2.1) ev('beam', o); if (o.fire > 2.1 && o.fire < 3.5 && dx * dx + ds * ds < o.r * o.r) hurt(p, ev, o, dx); if (o.fire > 4) o.on = false; }
       continue;
     }
-    if (o.t === 'lift') { const d2 = dx * dx + ds * ds; if (d2 < o.r * o.r && !p.fall && p.y < o.y + (o.top || 135)) { p.lift = 1; p.vy += ((o.v || 52) - p.vy) * dt * (o.v ? 5 : 3.2); p.water = one(p.water + dt * 0.2); if (!o.used) { o.used = true; ev('lift', o); } } continue; }
-    if (o.t === 'echo') { if (dx * dx + ds * ds < o.r * o.r) { o.on = false; p.water = 1; p.score += 800; ev('echo', o); } continue; }
-    if (o.t === 'beast') { if (ds > 75 || ds < -75 || Math.abs(dx) > 90) continue; const B = beastAt(o, p.t), n = B.long || 1; if (o.hit != null && p.t - o.hit < 0.5) continue;
-      for (let j = 0; j < n; j++) { const back = (j - (n - 1) / 2) * 8.5 * o.z, cx = o.bx - Math.sin(o.hd) * back, cs = o.bs - Math.cos(o.hd) * back, cy = o.by + B.y * o.z + (n > 1 ? Math.sin(j * 1.25 - p.t * 1.6 + o.ph) * 3.2 * o.z : 0), X = p.x - cx, S = p.s - cs, Y = p.y - cy, c = Math.cos(o.hd), q = Math.sin(o.hd), al = (X * q + S * c) / (B.r * o.z * B.L + PAD), ac = (X * c - S * q) / (B.r * o.z + PAD), ay = Y / (B.ry * o.z + PAD);
-        if (al * al + ac * ac + ay * ay < 1) { const up = ay > 0.12 || p.vy < -14; o.hit = p.t; if (up) p.y = Math.max(p.y, cy + (B.ry * o.z + PAD) * Math.sqrt(Math.max(0, 1 - al * al - ac * ac))); toss(p, up, X >= 0 ? 1 : -1); ev('bounce', o); break; } } continue; }
+    if (o.t === 'lift') { const d2 = dx * dx + ds * ds; if (d2 < o.r * o.r && !p.fall && p.y < o.y + (o.top || 135) * K.h) { p.lift = 1; p.vy += ((o.v || 52) * Math.sqrt(K.h) - p.vy) * dt * (o.v ? 5 : 3.2); p.water = one(p.water + dt * 0.2); if (!o.used) { o.used = true; ev('lift', o); } } continue; }
+    if (o.t === 'echo') { if (dx * dx + ds * ds < o.r * o.r) { o.on = false; p.water = 1; ev('echo', o); } continue; }
+    if (o.t === 'beast') { const Z = BEASTS[o.k], far = 40 + Z.go + Z.r * o.z * Z.L; if (ds > far || ds < -far || Math.abs(dx) > far) continue; const B = beastAt(o, p.t), n = B.long || 1; if (o.hit != null && p.t - o.hit < 0.5) continue;
+      for (let j = 0; j < n; j++) { const back = (j - (n - 1) / 2) * 8.5 * o.z, cx = o.bx - Math.sin(o.hd) * back, cs = o.bs - Math.cos(o.hd) * back, cy = o.by + B.y * o.z + (n > 1 ? Math.sin(j * 1.25 - p.t * 1.6 + o.ph) * B.amp * o.z : 0), X = p.x - cx, S = p.s - cs, Y = p.y - cy, c = Math.cos(o.hd), q = Math.sin(o.hd), al = (X * q + S * c) / (B.r * o.z * B.L + PAD), ac = (X * c - S * q) / (B.r * o.z + PAD), ay = Y / (B.ry * o.z + PAD);
+        if (al * al + ac * ac + ay * ay < 1) { const up = ay > 0.12 || p.vy < -14; o.hit = p.t; if (up) p.y = Math.max(p.y, cy + (B.ry * o.z + PAD) * Math.sqrt(Math.max(0, 1 - al * al - ac * ac))); toss(p, up, X >= 0 ? 1 : -1, B.big ? 1.15 : 1); ev('bounce', o); break; } } continue; }
     if (ds > 40 || ds < -40) { continue; }
     const dy = o.y - p.y;
     if (o.t === 'gate') {
-      if (o.ps != null && o.ps > 0 && ds <= 0) { const hit = dx * dx + dy * dy < o.r * o.r; if (hit) { o.on = false; p.boost = 1.0; p.water = one(p.water + 0.3); p.score += 250; ev('gate', o); } }
+      if (o.ps != null && o.ps > 0 && ds <= 0) { const hit = dx * dx + dy * dy < o.r * o.r; if (hit) { o.on = false; p.boost = 1.0; p.water = one(p.water + 0.3); ev('gate', o); } }
       o.ps = ds;
-    } else if (o.t === 'cipher') { if (dx * dx + dy * dy + ds * ds < 13 * 13) { o.on = false; p.water = 1; p.score += 1000; ev('cipher', o); } }
-    else if (o.t === 'node') { if (dx * dx + ds * ds < o.r * o.r && dy > -30) { o.on = false; p.water = one(p.water + 0.25); p.score += 200; ev('node', o); } }
+    } else if (o.t === 'cipher') { if (dx * dx + dy * dy + ds * ds < 13 * 13) { o.on = false; p.water = 1; ev('cipher', o); } }
+    else if (o.t === 'node') { if (dx * dx + ds * ds < o.r * o.r && dy > -30) { o.on = false; p.water = one(p.water + 0.25); ev('node', o); } }
     else if (o.t === 'spire') { const up = (p.y - o.y) / o.h; if (up < 0.95) { const rr = o.r * (1 - up * 0.75) + 1.2; if (dx * dx + ds * ds < rr * rr) hurt(p, ev, o, dx); } }
     else if (o.t === 'ruin') { if (o.solid && !(p.y > o.y + o.h * 0.9)) { const rr = o.r * 0.62 * (1 - Math.max(0, p.y - o.y) / o.h * 0.6) + 1; if (dx * dx + ds * ds < rr * rr) hurt(p, ev, o, dx); } }
     else if (o.t === 'stone') { const rr = o.r * 0.92 + 1.1; if (dx * dx + dy * dy + ds * ds < rr * rr) hurt(p, ev, o, dx); }
@@ -100,17 +132,23 @@ export function step(p, input, items, cursor, ev, opt) {
   }
 }
 function hurt(p, ev, o, dx) {
-  if (p.inv > 0) return; p.inv = 1.6; p.water *= 0.4; p.flow = 0; p.vs *= 0.6; p.vx = dx > 0 ? -34 : 34; p.boost = 0; ev('hurt', o);
+  if (p.inv > 0) return; if (p.k.t || p.chill) { p.inv = 0.8; p.vx = dx > 0 ? -30 : 30; if (!p.k.t) p.vs *= 0.85; ev('nudge', o); return; } p.vio = 0; p.inv = 1.6; p.water *= 0.4; p.flow = 0; p.vs *= 0.6; p.vx = dx > 0 ? -34 : 34; p.boost = 0; ev('hurt', o);
 }
+
+function wake(p, o, ev) { o.on = false; const e = 0.98; o.t0 = p.t; o.y = Math.min(height(o.x - o.R * o.dx * e, o.cs - o.R * o.ds * e), height(o.x + o.R * o.dx * e, o.cs + o.R * o.ds * e)) - 12; p.worms = p.worms.concat(o); ev('worm', o); }
 
 // Looks a couple of seconds ahead and decides whether to fall now. Flies the title screen and the balance tests.
 export function pilot(p) {
+  const now = sea.t; try { return look(p, now); } finally { sea.t = now; }
+}
+function look(p, now) {
+  const wet = water(p.s) > 0;
   let best = -1e9, act = false; const h = 1 / 20;
   for (let mode = 0; mode < 2; mode++) for (let sw = mode ? 0.07 : 0; sw < 1.9; sw += 0.3) {
     let y = p.y, s = p.s, vy = p.vy, vs = p.vs, air = p.grounded ? 0 : p.air + 0.01, val = 0;
     for (let t = 0; t < 2.8; t += h) {
-      const f = mode ? t < sw : t >= sw; vy -= (f ? FALL_G : FLOAT_G) * h; vs -= 0.00068 * (vs * vs + vy * vy) * h; if (vs < 56) vs += (56 - vs) * 0.9 * h; y += vy * h; s += vs * h;
-      const g = height(p.x, s) + R0; if (y <= g) { const m = slope(p.x, s)[1], n = 1 / Math.hypot(m, 1), vn = (vy - vs * m) * n; if (air > 0.35) { const q = -vn / Math.hypot(vs, vy); val += m < -0.06 && q < 0.34 ? 14 + (q < 0.15 ? 8 : 0) : q > 0.55 ? -10 : 0; } if (vn < 0) vs += vn * m * n * (air ? 0.6 : 1); vy = vs * m; y = g; air = 0; } else if (y > g + 0.35) air += h;
+      const f = mode ? t < sw : t >= sw; if (wet) sea.t = now + t; vy -= (f ? FALL_G : FLOAT_G) * h; vs -= 0.00068 * (vs * vs + vy * vy) * h; if (vs < 56) vs += (56 - vs) * 0.9 * h; y += vy * h; s += vs * h;
+      const g = height(p.x, s) + R0; if (y <= g) { const m = slope(p.x, s)[1], n = 1 / Math.hypot(m, 1), r = wet ? rise(p.x, s) : 0, vn = (vy - r - vs * m) * n; if (air > 0.35) { const q = -vn / Math.hypot(vs, vy); val += m < -0.06 && q < 0.34 ? 14 + (q < 0.15 ? 8 : 0) : q > 0.55 ? -10 : 0; } if (vn < 0) vs += vn * m * n * (air ? 0.6 : 1); vy = vs * m + r; y = g; air = 0; } else if (y > g + 0.35) air += h;
     }
     val += Math.sqrt(vs * vs + vy * vy + 2 * 30 * (y - height(p.x, s))) + (s - p.s) * 0.12;
     if (val > best) { best = val; act = !!mode; }

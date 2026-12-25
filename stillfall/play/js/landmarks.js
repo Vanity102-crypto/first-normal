@@ -1,4 +1,4 @@
-// Every built thing in the six worlds, made from the same few motifs: triangles, drops, rings, and gaps where things float.
+// Every built thing in the worlds, made from the same few motifs: triangles, drops, rings, and gaps where things float.
 import * as THREE from './three.module.js';
 import { rng } from './course.js';
 const TAU = Math.PI * 2, V2 = THREE.Vector2;
@@ -43,10 +43,14 @@ export function shapes() {
     steps: Array.from({ length: 11 }, (_, i) => [slab(Math.cos(i * 0.5) * 0.36, i * 0.09, Math.sin(i * 0.5) * 0.36, 0.26, 0.022, 0.13), 0]),
     rings: [[arc(0, TAU, 0.5, 0.02, 48).rotateX(0.4).translate(0, 0.62, 0), 0], [arc(0, TAU, 0.36, 0.016, 40).rotateX(1.2).translate(0, 0.62, 0), 0], [arc(0, TAU, 0.24, 0.007, 32).rotateY(0.9).translate(0, 0.62, 0), 1], [cone(0.12, 0.02, 0.4, -0.1), 0]],
     node: [[cone(5, 0.4, 9, -1), 0], [cone(0.4, 5, 9, 9.6), 0], [oct(1.1, 0, 8.8, 0), 1.6], [flat(6.4, 0.16, 8.8), 1.2]],
+    hexs: [[cone(0.5, 0.5, 0.34, -0.05, 6), 0], [cone(0.52, 0.52, 0.012, 0.29, 6), 1], [cone(0.36, 0.36, 0.30, 0.30, 6), 0], [cone(0.38, 0.38, 0.012, 0.60, 6), 1], [cone(0.22, 0.22, 0.26, 0.61, 6), 0], [cone(0.03, 0.01, 0.2, 0.87, 5), 0], [oct(0.03, 0, 1.08, 0), 2]],
+    hexring: [[new THREE.TorusGeometry(0.42, 0.05, 4, 6).translate(0, 0.62, 0), 0], [new THREE.TorusGeometry(0.36, 0.012, 4, 6).translate(0, 0.62, 0), 1.6], [cone(0.07, 0.04, 0.24, -0.04, 6), 0]],
+    tower0: [[cone(1, 1, 0.78, -0.03, 6), 0], [cone(1.05, 1.05, 0.012, 0.75, 6), 1.3], [cone(0.72, 0.72, 0.22, 0.76, 6), 0], [cone(0.76, 0.76, 0.01, 0.975, 6), 1], [cone(0.05, 0.02, 0.16, 0.98, 5), 0]],
+    tower1: [[cone(1, 0.92, 0.55, -0.03, 6), 0], [cone(0.6, 0.6, 0.98, 0, 6).translate(0.95, 0, 0.55), 0], [cone(0.55, 0.55, 0.74, 0, 6).translate(-0.35, 0, -1.05), 0], [cone(0.98, 0.98, 0.01, 0.515, 6), 1.2], [cone(0.63, 0.63, 0.01, 0.975, 6).translate(0.95, 0, 0.55), 1.4]],
     gate: frame(20, 0.95, 1.6, 0.35), stone: [[rock(rng(5), 1), 0]], portal: frame(190, 13, 26, 0.10), array: frame(70, 5, 8, 0.22),
-  }; const o = {}; for (const k in S) o[k] = merged(S[k]); return o;
+  }; const o = {}; for (const k in S) { o[k] = merged(S[k]); if (/^(tower|hexs)/.test(k)) { const e = o[k].attributes.aE.array, q = o[k].attributes.aS.array; for (let i = 0; i < q.length; i++) if (!e[i]) q[i] = 2; } } return o; // 2 means it has windows
 }
-// the thirty places, in metres, one builder each so they load only when they come into view
+// the thirty three places, in metres, one builder each so they load only when they come into view
 const T = (R, w, d) => frame(R, w, d);
 export const PLACES = [
   [() => { const d = move(dish(), 0, -4, 0, 62); return d.concat(Array.from({ length: 8 }, (_, i) => { const a = i / 8 * TAU; return [cone(4, 1.4, 46, -6).rotateZ(-0.22).rotateY(a).translate(Math.cos(a) * 78, 0, -Math.sin(a) * 78), 0]; })); },
@@ -83,4 +87,8 @@ export const PLACES = [
   [() => { const p = move([[arc(Math.PI * 1.05, Math.PI * 1.95, 52, 6, 26), 0], [box(9, 118, 9, 0, 0, 0), 0], [arc(0, TAU, 13, 3.4, 24).translate(0, 70, 0), 0], [box(58, 7, 7, 0, 44, 0), 0], [box(1, 96, 1, 0, 0, -5), 1.2]], 0, 48, 0, 1, 0.4, 0.2, 0.35); for (let i = 0; i < 11; i++) p.push([arc(0, TAU, 6, 1.5, 12).rotateY(i % 2 ? 1.5 : 0).translate(-32 - i * 9, 110 - i * 10.5, i * 3), 0]); return p; },
     () => { const p = []; [[0, 0, 104], [-64, 26, 82], [58, 34, 68]].forEach(([x, z, h]) => p.push([cone(h * 0.10, h * 0.055, h, -6, 8).translate(x, 0, z), 0], [cone(h * 0.09, h * 0.09, 2, h - 6, 8).translate(x, 0, z), 0], [oct(h * 0.055, x, h + 2, z), 2.4], [cone(h * 0.085, 0.4, h * 0.09, h + 8, 8).translate(x, 0, z), 0])); return p; },
     () => { const p = []; for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; p.push([cone(1.6, 1.2, 84, -8, 5).rotateZ(0.10).rotateY(-a).translate(Math.cos(a) * 40, 0, Math.sin(a) * 40), 0]); } [10, 42, 74].forEach((y) => p.push([flat(40 - y * 0.10, 1.1, y), 0])); p.push([new THREE.SphereGeometry(15, 18, 12).scale(1.2, 0.8, 1).translate(0, 26, 0), 0.8]); return p; }],
+  // Comb
+  [() => { const p = [[cone(20, 13, 44, -6, 6), 0], [cone(17, 24, 26, 38, 6), 0], [cone(24.6, 24.6, 1, 64, 6), 1.3]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; p.push([cone(3, 1, 16, 64, 6).translate(Math.cos(a) * 20, 0, Math.sin(a) * 20), 0], [oct(2, Math.cos(a) * 20, 82, Math.sin(a) * 20), 1.8]); } for (const d of [-1, 1]) p.push([new THREE.CylinderGeometry(4.6, 4.6, 2, 6).rotateX(Math.PI / 2).translate(d * 9, 54, -23), 2], [cone(6, 4, 30, 0, 6).rotateZ(d * 0.9).translate(d * 17, 30, 0), 0]); return p; },
+    () => { const p = [[new THREE.TorusGeometry(64, 5, 4, 6).rotateX(Math.PI / 2).translate(0, 26, 0), 0], [new THREE.TorusGeometry(58, 0.7, 4, 6).rotateX(Math.PI / 2).translate(0, 30, 0), 1.6], [cone(9, 9, 60, -6, 6), 0], [cone(9.6, 9.6, 1, 54, 6), 1.4]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; p.push([box(56, 3, 7, 34, 26, 0).rotateY(-a), 0], [cone(3, 3, 30, -6, 6).translate(Math.cos(a) * 64, 0, Math.sin(a) * 64), 0], [box(54, 2, 7, 92, 26, 0).rotateZ(-0.2).rotateY(-a), 0]); } return p; },
+    () => { const p = [[cone(34, 34, 5, -3, 6), 0], [box(24, 24, 24, 0, 24, 0), 0.5], [box(25, 1, 25, 0, 11, 0), 1.6]]; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU; p.push([cone(1.4, 1.4, 52, 0, 6).translate(Math.cos(a) * 30, 0, Math.sin(a) * 30), 0]); } for (const y of [2, 27, 51]) p.push([new THREE.TorusGeometry(30, 0.9, 4, 6).rotateX(Math.PI / 2).translate(0, y, 0), y === 51 ? 1.2 : 0]); return p; }],
 ];

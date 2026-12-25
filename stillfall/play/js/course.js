@@ -1,10 +1,13 @@
 // What stands on the dunes, laid out from a seed so every run of a world is the same course.
-import { height, slope } from './terrain.js';
+import { height, slope, sea, water } from './terrain.js';
+import { BEASTS } from './sim.js';
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const LEN = 5200, INTRO = 260;
 export const pathX = (s) => 92 * Math.sin(s / 830) + 38 * Math.sin(s / 337 + 1);
 const FG = 17; // floating gravity, must match sim
-export function build(world, s0, seed) {
+// everything is laid out on the sea as it lies at rest time, then floats from there
+export function build(world, s0, seed, chill = false) { const now = sea.t; sea.t = 0; try { return lay(world, s0, seed, chill); } finally { sea.t = now; } }
+function lay(world, s0, seed, chill) {
   const R = rng(seed), r = (a, b) => a + (b - a) * R(), out = [], add = (o) => { o.id = out.length; out.push(o); return o; };
   const end = s0 + LEN, first = s0 + INTRO, G = world.gates || 0.15, big = world.land[3];
   // crests along the path
@@ -33,10 +36,10 @@ export function build(world, s0, seed) {
     const nD = 6 + Math.floor(R() * 4), dx = r(-14, 14), xs = kind < 0.5 ? x0 + r(-34, 34) : x0;
     for (let k = 0; k < nD; k++) { const s = sc + 26 + k * 8.5, x = xs + dx * k / nD; add({ t: 'mote', x, y: height(x, s) + 2.4, s }); }
     // trouble
-    const d = world.danger;
+    const d = world.danger * (chill ? 0.35 : 1);
     if (t > 0.05 && R() < 0.35 + d * 0.5) { const n = 1 + Math.floor(R() * (1 + d * 2.4)); for (let k = 0; k < n; k++) { const side = R() < 0.5 ? -1 : 1, x = x0 + side * r(24, 78), s = sc + r(-60, next - sc - 30); add({ t: 'spire', x, y: height(x, s), s, r: r(3.4, 6.2), h: r(26, 72), a: r(0, 6.28), k: Math.floor(r(0, 3)) }); } }
-    if (world.stones && t > 0.08 && R() < world.stones) { const n = 1 + Math.floor(R() * 2.6); for (let k = 0; k < n; k++) { const x = x0 + (R() < 0.5 ? -1 : 1) * r(18, 70), s = sc + r(10, 130); add({ t: 'stone', x, y: height(x, s) + r(13, 44), s, r: r(3.5, 8), a: r(0, 6.28) }); } }
-    if (world.beams && sc - lastBeam > 420 && R() < world.beams) { lastBeam = sc; add({ t: 'beam', x: x0 + r(-10, 10), y: 0, s: sc + r(30, 90), r: 15 }); }
+    if (world.stones && t > 0.08 && R() < world.stones * (chill ? 0.4 : 1)) { const n = 1 + Math.floor(R() * 2.6); for (let k = 0; k < n; k++) { const x = x0 + (R() < 0.5 ? -1 : 1) * r(18, 70), s = sc + r(10, 130); add({ t: 'stone', x, y: height(x, s) + r(13, 44), s, r: r(3.5, 8), a: r(0, 6.28) }); } }
+    if (world.beams && !chill && sc - lastBeam > 420 && R() < world.beams) { lastBeam = sc; add({ t: 'beam', x: x0 + r(-10, 10), y: 0, s: sc + r(30, 90), r: 15 }); }
   });
   add({ t: 'portal', x: 0, y: height(0, end), s: end, r: 400 });
   // three places worth leaving the path for, each with a string of light that leads out to it and back
@@ -55,10 +58,16 @@ export function build(world, s0, seed) {
   } else (world.land[4] ? [0.1, 0.19, 0.28, 0.37, 0.46, 0.55, 0.64, 0.73, 0.82, 0.92] : [0.17, 0.33, 0.49, 0.66, 0.82, 0.92]).forEach((t) => { const s = s0 + LEN * t; lift(s, pathX(s) + r(-26, 26), 0); });
   // the animals, in herds, most of them where you can reach
   (world.herds || []).forEach(([k, n, m], h) => { for (let i = 0; i < m; i++) { const s = s0 + 330 + (LEN - 620) * (i + 0.15 + 0.7 * R()) / m, x = pathX(s) + (i % 3 === 2 ? (R() < 0.5 ? -1 : 1) * r(80, 210) : r(-38, 38)); for (let j = 0; j < n; j++) add({ t: 'beast', k, x: x + (j ? r(-46, 46) : 0), y: 0, s: s + (j ? r(-52, 52) : 0), z: j % 3 === 1 && n > 2 ? r(0.5, 0.68) : r(0.9, 1.25), r: 8, h: 26, ph: r(0, 6.28) + h }); } });
+  // the giants. The path goes under them, or close enough
+  (world.giants || []).forEach(([k, n], h) => { for (let i = 0; i < n; i++) { const B = BEASTS[k], s = s0 + 420 + (LEN - 900) * (i + 0.2 + 0.6 * R()) / n, z = { titan: r(5.2, 8.5), longneck: r(3.6, 5.4), hexbig: r(9, 15), skywhale: r(3.4, 6.2) }[k], sd = R() < 0.5 ? -1 : 1, x = pathX(s) + (k === 'hexbig' ? sd * r(110, 190) : B.fly ? r(-60, 60) : i % 2 ? sd * r(110, 230) : r(-30, 30)); add({ t: 'beast', k, x, y: 0, s, z, r: B.r * z, h: 40 * z, big: true, ph: r(0, 6.28) + h }); } });
+  if (world.worm) { const [n, H, Rr, rr, open, fins, belly, glow, mouth, eye] = world.worm; for (let i = 0; i < n; i++) { const cs = s0 + 1330 + (LEN - 1900) * (i + 0.5 * R()) / n, sd = (i + seed) % 2 ? 1 : -1, a = r(-0.5, 0.5), k = r(0.85, 1.12); add({ t: 'worm', s: Math.max(s0 + 60, cs - 1120), cs, x: pathX(cs) + r(-30, 30), y: 0, dx: sd * Math.cos(a), ds: Math.sin(a), H: H * k, R: Rr * k, r: rr * r(0.85, 1.15), len: 2.5, rate: chill ? 0.22 : 0.30, sea: world.wet > 0.5 ? 1 : 0, st: [open, fins, belly, glow, mouth, eye] }); } }
+  // the city: rows of towers up every hill, with the path left open between them
+  if (world.city) for (let s = s0 + 130; s < end - 60; s += 47) for (const sd of [-1, 1]) for (let j = 0; j < 4; j++) { if (R() < 0.12) continue; const q = s + r(-12, 12), x = pathX(q) + sd * (74 + j * 58 + r(-9, 12) + 30 * j * j * 0.5), w = r(13, 19) * (1 + j * 0.12); if (homes.some(([a, b]) => Math.hypot(a - x, b - q) < 110) || lifts.some((l) => Math.hypot(l.x - x, l.s - q) < l.r + w + 10)) continue; add({ t: 'ruin', x, y: height(x, q) - 3, s: q, r: w / 0.62, w, h: (j ? r(52, 120) + j * 34 : r(24, 62)) * (R() < 0.08 ? 1.7 : 1), a: r(0, 1), k: R() < 0.7 ? 'tower0' : 'tower1', solid: j < 3 }); }
   // scenery, each world with its own kit, and a few giants on the horizon
   const kit = world.kit, solid = { ruin0: 1, ruin3: 1, tree: 1 };
   for (let s = s0 + 100; s < end; s += r(60, 150)) { const side = R() < 0.5 ? -1 : 1, x = pathX(s) + side * (95 + 480 * Math.pow(R(), 1.4)), k = kit[Math.floor(R() * kit.length)]; if (homes.some(([a, b]) => Math.hypot(a - x, b - s) < 130)) continue; add({ t: 'ruin', x, y: height(x, s), s, r: r(7, 19), h: r(40, 170) * (0.6 + Math.abs(x) / 500), a: r(0, 6.28), k, solid: !!solid[k] }); }
   for (let i = 0; i < 9; i++) { const s = s0 + 300 + (LEN - 300) * (i + R()) / 9, x = (R() < 0.5 ? -1 : 1) * r(680, 1250); add({ t: 'ruin', x, y: height(x, s) - 10, s, r: r(40, 70), h: r(330, 620), a: r(0, 6.28), k: kit[i % kit.length], big: true }); }
+  if (water(s0 + LEN * 0.5) > 0) for (const o of out) { if ('gate stone node cipher lift mote'.includes(o.t)) o.hy = o.y - height(o.x, o.s); else if (o.t === 'ruin' || o.t === 'spire') { o.y -= 26; o.h += 26; } else if (o.t === 'echo') o.y -= 8; }
   // keep hazards off the lights
   const motes = out.filter((o) => o.t === 'mote' || o.t === 'gate' || o.t === 'cipher');
   const keep = out.filter((o) => { if (o.t !== 'spire' && o.t !== 'stone') return true; return !homes.some(([a, b]) => Math.hypot(a - o.x, b - o.s) < 70) && !lifts.some((l) => Math.hypot(l.x - o.x, l.s - o.s) < l.r + 16) && !motes.some((m) => Math.abs(m.s - o.s) < 26 && Math.abs(m.x - o.x) < o.r + 9 && (o.t === 'spire' || Math.abs(m.y - o.y) < o.r + 8)); });

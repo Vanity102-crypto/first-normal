@@ -1,5 +1,5 @@
 /* picks the right size of film for the screen in front of it, and steps down by itself if the machine can not keep up */
-window.FNV=(()=>{const VS='5da43a',q='?v='+VS;const N=navigator.connection||{},W=()=>/2g|3g/.test(N.effectiveType||'');let low=0;try{low=+sessionStorage['fn.low']||0}catch(e){}
+window.FNV=(()=>{const VS='db710a',q='?v='+VS;const N=navigator.connection||{},W=()=>/2g|3g/.test(N.effectiveType||'');let low=0;try{low=+sessionStorage['fn.low']||0}catch(e){}
 const pick=(b,el,card)=>{if(card||low||W())return b+'loop-s.mp4'+q;const r=el&&el.getBoundingClientRect(),w=r&&r.width||innerWidth,h=r&&r.height||innerHeight;return b+(w/h<.85?'loop-m.mp4':w*devicePixelRatio<820?'loop-s.mp4':'loop.mp4')+q};
 const kill=v=>{if(!v)return;v.oncanplay=null;clearInterval(v._w);v.pause();v.removeAttribute('src');v.load();v.remove()};
 const make=(src,on)=>{const v=document.createElement('video');v.muted=v.loop=v.playsInline=true;v.setAttribute('muted','');v.setAttribute('aria-hidden','true');v.disablePictureInPicture=true;v.preload='auto';v.src=src;let d=0;const go=()=>{if(d)return;d=1;v.oncanplay=v.oncanplaythrough=null;on(v)};

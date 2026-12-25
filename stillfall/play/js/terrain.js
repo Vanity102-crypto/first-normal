@@ -1,7 +1,7 @@
 // The land. One set of waves drives both the physics (CPU) and the picture (GLSL),
 // so the droplet always touches exactly the ground you see.
 // Every world has its own mix, see `land` in worlds.js: dunes, broad hills, long swells, mountains, mesas,
-// the ranges to either side, how much the canyons pinch, and how deep the great descents go.
+// the ranges to either side, how much the canyons pinch, how deep the great descents go, and open sea, which is the one that moves.
 const T = Math.PI * 2;
 // every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
 const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
@@ -28,9 +28,12 @@ const iM0 = reg(MT.s, 0.9), iM1 = reg(MT.ws, 2.0), iM2 = reg(MT.ps, 0.4), iM3 = 
 // mesas: flat tops in two storeys, with an edge to fly off
 const ME = { x: T / 980, s: T / 690, w: 0.9, wx: T / 560, ws: T / 1600, qx: T / 430, qs: -T / 1240 };
 const iE0 = reg(ME.s, 2.2), iE1 = reg(ME.ws, 0.5), iE2 = reg(ME.qs, 1.6);
+// the sea. Real waves, long ones quicker than short ones, with sharp tops and wide troughs. wave length, heading, share, speed
+const SEA = [[390, 0.10, 0.60, -0.9], [214, -0.42, 0.24, -1], [118, 0.62, 0.095, 1.25], [71, 2.75, 0.045, 1.25], [41, -0.9, 0.02, 1.25]].map(([l, a, k, v]) => { const n = T / l; return [n * Math.sin(a), n * Math.cos(a), k, Math.sqrt(9.8 * n) * v]; }), SK = 0.95, S0 = Math.exp(-2 * SK), SN = 2 / (1 - S0);
+export const sea = { t: 0 }, NSEA = SEA.length;
 const iW0 = reg(T / 1730, 1.1), iW1 = reg(T / 690, 0), iC = reg(T / 2350, 0.6), iD = REG.length;
 export const SIDE = 440;
-export const DUNE = 0, BROAD = 1, SWELL = 2, MOUNT = 3, MESA = 4, RNG = 5, CANYON = 6, FALLS = 7;
+export const DUNE = 0, BROAD = 1, SWELL = 2, MOUNT = 3, MESA = 4, RNG = 5, CANYON = 6, FALLS = 7, WATER = 8;
 export const amp = { a: [17, 17, 0, 0, 0, 90, 1, 70], b: [17, 17, 0, 0, 0, 90, 1, 70], s0: 0, w: 900 };
 const ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 const frac = (v) => v - Math.floor(v), sin = Math.sin;
@@ -46,6 +49,10 @@ export function mesa(x, s) {
   const f = 0.5 + 0.32 * sin(ME.x * x + ME.s * s + 2.2 + ME.w * sin(ME.wx * x + ME.ws * s + 0.5)) + 0.18 * sin(ME.qx * x + ME.qs * s + 1.6);
   return 0.55 * ss((f - 0.46) / 0.17) + 0.45 * ss((f - 0.70) / 0.17);
 }
+export function swell(x, s) { let h = 0; for (const w of SEA) h += w[2] * ((Math.exp(SK * (Math.sin(w[0] * x + w[1] * s - w[3] * sea.t) - 1)) - S0) * SN - 1); return h; }
+// how much sea there is here, and how fast its surface is coming up at you
+export const water = (s) => { const a = amp.a[8] || 0, b = amp.b[8] || 0; return a === b ? a : a + (b - a) * ss((s - amp.s0) / amp.w); };
+export function rise(x, s) { const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
 export function height(x, s) {
   const t = ss((s - amp.s0) / amp.w), A = amp.a, B = amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
   for (const w of WAVES) { const k = K(w[0]); if (k) h += k * w[1] * sin(w[2] * x + w[3] * s + w[7] + w[4] * sin(w[5] * x + w[6] * s + w[8])); }
@@ -53,6 +60,7 @@ export function height(x, s) {
   const m = 0.55 + 0.45 * sin(r[0] * x + r[1] * s + r[2] + 1.1 * sin(r[3] * x + r[4] * s));
   h = h * wild(s) + e * (m + (0.75 - m) * cn) * K(RNG) * (1 + 0.55 * cn) - K(FALLS) * descent(s);
   if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s);
+  const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t; if (w8) h += w8 * swell(x, s);
   return h;
 }
 // how far the drawn sand dips under the solid ground. Feet have to know
@@ -64,6 +72,10 @@ export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2
 export const NPH = REG.length + 1;
 export function phases(s0) { const m = (v) => ((v % T) + T) % T, o = REG.map(([f, p]) => m(f * s0 + p)); o.push(frac(s0 / 2600 + 0.62)); return o; }
 const f = (n) => n.toFixed(8);
+export function seaPh(s0) { return SEA.map((w) => { const v = w[1] * s0 - w[3] * sea.t; return ((v % T) + T) % T; }); }
+// x height, yz slope, w how sharp the top is right here
+export function seaGlsl() { let H = ''; SEA.forEach((w, i) => { H += `q=${f(w[0])}*p.x+${f(w[1])}*p.y+uSeaP[${i}]; e=exp(${f(SK)}*(sin(q)-1.)); r.x+=${f(w[2])}*((e-${f(S0)})*${f(SN)}-1.); d=${f(w[2] * SK * SN)}*cos(q)*e; r.y+=d*${f(w[0])}; r.z+=d*${f(w[1])}; r.w+=${f(w[2])}*e*e*e;\n`; });
+  return `uniform float uSeaP[${NSEA}]; uniform vec4 uSeaA; vec4 seaF(vec2 p){ float k=clamp((p.y-uSeaA.z)/uSeaA.w,0.,1.); k=mix(uSeaA.x,uSeaA.y,k*k*(3.-2.*k)); vec4 r=vec4(0.); if(k<.01) return r; float q,e,d; ${H} return vec4(r.xyz*k,r.w); }\n`; }
 export function glsl() {
   const arg = (x, i, s = REG[i][0]) => `${f(x)}*p.x+${f(s)}*p.y+uPh[${i}]`; let H = '', C = '';
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
