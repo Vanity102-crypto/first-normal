@@ -63,7 +63,7 @@ function worms(p, ev) { for (const o of p.worms) { const h = wormHead(o, p.t); i
 // a tunnel of wind. It bends the way it was blown, and it lets go of you pointing up
 export const windAt = (o, u) => { const e = u * u * (3 - 2 * u); return [o.x + (o.x1 - o.x) * e, o.y + (o.y1 - o.y) * Math.pow(u, 1.6)]; };
 function ridden(p, o, dt, ev, steer) {
-  const u = (p.s - o.s) / o.D; if (u < 0 || u > 1) return; const [cx, cy] = windAt(o, u), X = p.x - cx, Y = p.y - cy; if (X * X + Y * Y > (o.r + 3) ** 2) return;
+  if (p.calm) return; const u = (p.s - o.s) / o.D; if (u < 0 || u > 1) return; const [cx, cy] = windAt(o, u), X = p.x - cx, Y = p.y - cy; if (X * X + Y * Y > (o.r + 3) ** 2) return;
   const a = (o.x1 - o.x) * 6 * u * (1 - u) / o.D, b = (o.y1 - o.y) * 1.6 * Math.pow(Math.max(u, 0.001), 0.6) / o.D, k = Math.abs(steer) > 0.3 ? 0.35 : 1; p.vs += (238 * p.k.v - p.vs) * dt * 2.4; p.vx += (a * p.vs - X * 3 - p.vx) * dt * 5 * k; p.vy += (b * p.vs - Y * 3 - p.vy) * dt * (p.fall ? 1.5 : 8); p.water = one(p.water + dt * 0.3); p.grounded = false; p.air = Math.max(p.air, 0.4); p.wind = 0.15; if (!o.used) { o.used = true; ev('tunnel', o); }
 }
 // input: {fall:boolean, steer:-1..1, boost:boolean}; ev(name, data) reports what happened

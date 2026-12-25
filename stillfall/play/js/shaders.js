@@ -16,7 +16,9 @@ vec3 skyMap(vec3 d){ float az=atan(d.x,-d.z); if(abs(az)>1.7453) az=sign(az)*(3.
 uniform vec4 uDeck,uBolt; uniform vec3 uDeckC,uDeckE,uFlashC; uniform vec3 uCt; uniform vec4 uGale; uniform float uGaleT;
 #define GALE(p) smoothstep(.34,.80,tx((p)*0.00537109375-vec2(uGale.x,uGale.y)*uGaleT*.0040).r*.62+tx((p)*0.0166015625-vec2(uGale.x,uGale.y)*uGaleT*.0085).g*.42)*(.30+uGale.z)
 
-float deckC(vec2 p){ if(uDeck.z<.01) return 0.; float n=ts(p*.00048828125+vec2(uTime*.0009,uTime*.0004)).r*.64+ts(p*.002197265625+vec2(uTime*.0016,-uTime*.0008)).g*.36; return smoothstep(1.-uDeck.z,1.24-uDeck.z,n); }
+uniform vec4 uHole[8]; uniform float uHoleN; uniform vec2 uWave2;
+float holeK(vec2 p){ float k=1.; if(uHoleN>.5) for(int i=0;i<8;i++){ vec4 h=uHole[i]; if(h.w<=0.) continue; float d=distance(p,h.xy)+(ts(p*.0021).r-.5)*h.z*.9; k*=1.-h.w*smoothstep(h.z*1.35,h.z*.55,d); } return k; }
+float deckC(vec2 p){ if(uDeck.z<.01) return 0.; float n=ts(p*.00048828125+vec2(uTime*.0009,uTime*.0004)).r*.64+ts(p*.002197265625+vec2(uTime*.0016,-uTime*.0008)).g*.36; return smoothstep(1.-uDeck.z,1.24-uDeck.z,n)*(uHoleN>.5?holeK(p):1.); }
 float cloudSh(vec3 P){ float h=uDeck.x+uDeck.y*.35-P.y; if(uDeck.z<.01||h<0.) return 1.; vec2 q=vec2(P.x,-P.z)+vec2(uSun.x,-uSun.z)/max(uSun.y,.17)*h; return 1.-deckC(q)*min(uDeck.w,1.)*.78*smoothstep(0.,30.,h); }
 vec3 deckLit(float li){ return uSunC*li*.62+uDeckC*(uAmb*1.15+uMid*.28+uHor*.12); }
 vec3 deckRef(vec3 c,vec3 P,vec3 R){ if(uDeck.z<.01||R.y<.02||P.y>uDeck.x) return c; float t=(uDeck.x+uDeck.y*.2-P.y)/R.y; vec2 q=vec2(P.x+R.x*t,-P.z-R.z*t); float a=deckC(q); return mix(c,deckLit(.25+.75*(1.-deckC(q+vec2(uSun.x,-uSun.z)*60.)))+uDeckE*.6,a*.82*exp(-t*uFog*1.6)); }

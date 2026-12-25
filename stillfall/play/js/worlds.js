@@ -77,7 +77,7 @@ export const WORLDS = [
     late: { sun: [-4, 14], sunC: ['#bcd4e4', 1.7], glow: 0.9, zen: '#0e1622', mid: '#2c3e4c', hor: '#8fb0b8', amb: ['#50749a', 0.54], cloud: 0.86, cloudC: '#2c3844', veins: ['#7affc8', 0.35], fog: 0.00050, mist: 0.75 },
     grade: [0.99, 1.0, 1.0] },
   // The last one. Three times as long, everything goes up, and something on the side is watching. See boss.js
-  { name: 'Vigil', boss: 1, sky: 1, len: 15600, still: 1, chaos: 0, line: 'It has been watching the whole way', giants: [['skywhale', 5]], deck: [330, 120, 0.50, 0.9, '#ffffff', '#ffe0a0', 0.06], land: [9, 30, 0, 175, 0, 270, 0.5, 110], herds: [], rays: 3, beast: ['#fff0d0', '#b89a70'], danger: 0, stones: 0, beams: 0, gates: 0.9,
+  { name: 'Vigil', boss: 1, sky: 1, len: 18200, still: 1, chaos: 0, line: 'It has been watching the whole way', giants: [['skywhale', 5]], deck: [330, 120, 0.50, 0.9, '#ffffff', '#ffe0a0', 0.06], land: [9, 30, 0, 175, 0, 270, 0.5, 110], herds: [], rays: 3, beast: ['#fff0d0', '#b89a70'], danger: 0, stones: 0, beams: 0, gates: 0.9,
     sun: [-16, 34], sunC: ['#ffeec8', 2.3], disc: 2.2, glow: 0.75, zen: '#2f66b4', mid: '#a9c4e4', hor: '#fff0cc', amb: ['#9fb0d8', 0.66],
     sand: '#ece9e4', sand2: '#b4b6c0', wet: 0, spark: 1.2, veins: ['#ffd070', 0.12], cloud: 0.55, cloudC: '#d4d8e4', star: 0.0, neb: ['#c8b8a0', '#fff0c0', 0], aur: 0,
     planet: [24, 34, 0.0], pl: ['#ffffff', '#f0e0c0', '#c0b0a0'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.5,
