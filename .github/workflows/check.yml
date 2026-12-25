@@ -1,0 +1,20 @@
+# opens every page, every game and every download after each publish
+name: check
+on: {push: {branches: [main]}, workflow_dispatch: {}}
+permissions: {contents: read}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with: {ref: workshop, path: w}
+      - uses: actions/checkout@v4
+        with: {path: w/fn}
+      - run: |
+          sudo ln -sfn "$PWD/w" /fnw
+          pip install -q playwright pillow
+          sudo python3 -m http.server 8201 -d /fnw/fn >/dev/null 2>&1 &
+      - run: python3 /fnw/check/pages.py
+      - run: python3 /fnw/check/all.py | tee /tmp/a; ! grep -vE " \[\]$" /tmp/a
+      - run: python3 /fnw/check/zz.py | tee /tmp/z; ! grep -vE " \[\]$" /tmp/z

@@ -1,0 +1,1 @@
+{"id": "./play/", "name": "Over Here", "short_name": "Over Here", "description": "You are a lighthouse. Everything comes to the light.", "start_url": "./play/", "scope": "./", "display": "standalone", "background_color": "#123c40", "theme_color": "#123c40", "icons": [{"src": "img/icon.png", "sizes": "512x512", "type": "image/png"}]}
