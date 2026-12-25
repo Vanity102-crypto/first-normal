@@ -13,6 +13,8 @@ const MUSIC = [ // root, scale, chords (scale degrees), bpm, brightness
   { r: 41, sc: [0, 2, 3, 5, 7, 9, 10], ch: [[0, 4, 7, 8], [3, 5, 7, 11], [6, 8, 10, 13], [2, 4, 6, 8]], b: 100, c: 680 },
   { r: 54, sc: [0, 2, 4, 5, 7, 9, 10], ch: [[0, 2, 4, 6], [3, 5, 7, 11], [5, 7, 8, 11], [1, 4, 6, 10]], b: 108, c: 1150 },
 ];
+// what each world sounds like when the music is not looking. [low rumble, its pitch, hiss, its pitch, how much the wind swings it, how often something calls, who]
+const AIR = [[0.10, 180, 0.05, 1500, 1.0, 4, 'whistle'], [0.16, 260, 0.09, 900, 0.8, 5, 'gull'], [0.05, 140, 0.018, 5200, 0.3, 1.3, 'cricket'], [0.26, 80, 0.05, 1900, 0.6, 0.35, 'crackle'], [0.12, 240, 0.12, 1100, 1.5, 5, 'whistle'], [0.24, 60, 0.02, 700, 0.5, 6, 'moan'], [0.04, 220, 0.05, 3200, 0.9, 1.1, 'bird'], [0.10, 260, 0.11, 1300, 1.4, 5, 'whistle'], [0.07, 200, 0.05, 1700, 1.0, 5, 'hawk'], [0.26, 170, 0.17, 2400, 1.0, 7, 'moan'], [0.20, 110, 0.03, 620, 0.3, 2.6, 'town']];
 export class Sound {
   constructor() { this.vol = { music: 0.7, fx: 0.8 }; this.w = 0; this.flow = 0; this.on = false; this.step = 0; }
   start() {
@@ -24,6 +26,7 @@ export class Sound {
     const nb = this.nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     const wn = a.createBufferSource(); wn.buffer = nb; wn.loop = true; const f1 = this.wf = a.createBiquadFilter(); f1.type = 'bandpass'; f1.Q.value = 0.7; f1.frequency.value = 400; this.wg = g(0, this.fx); wn.connect(f1); f1.connect(this.wg); wn.start();
     const sn = a.createBufferSource(); sn.buffer = nb; sn.loop = true; sn.playbackRate.value = 0.7; const f2 = this.sf = a.createBiquadFilter(); f2.type = 'highpass'; f2.frequency.value = 2600; this.sg = g(0, this.fx); sn.connect(f2); f2.connect(this.sg); sn.start();
+    const lay = (type, f, rate) => { const s = a.createBufferSource(), q = a.createBiquadFilter(), v = g(0, this.fx); s.buffer = nb; s.loop = true; s.playbackRate.value = rate; q.type = type; q.frequency.value = f; q.Q.value = 0.6; s.connect(q); q.connect(v); s.start(0, Math.random() * 2); return [v, q]; }; this.a1 = lay('lowpass', 180, 0.6); this.a2 = lay('bandpass', 1500, 0.9); this.callT = 3;
     this.padF = a.createBiquadFilter(); this.padF.type = 'lowpass'; this.padF.frequency.value = 800; this.padF.Q.value = 0.4; const pg = g(0.5, this.mus); this.padF.connect(pg); const ps = g(0.55, this.rev); this.padF.connect(ps); this.musR = g(0.5 * this.vol.music, this.rev);
     this.next = a.currentTime + 0.1; this.step = 0; this.on = true; this.timer = setInterval(() => this.sched(), 60);
   }
@@ -46,7 +49,25 @@ export class Sound {
     }
   }
   wind(v, air, fall, ground, carve = 0, low = 0, hard = 0) { if (!this.a) return; const t = this.a.currentTime, k = Math.min(1, v / 140); this.wf.frequency.setTargetAtTime(240 + k * 900 + (fall ? 500 : 0) - (air ? 0 : 60) + hard * 900 - low * 120, t, 0.12); this.wg.gain.setTargetAtTime(0.03 + k * k * 0.24 + (fall && air ? 0.09 : 0) + low * 0.12 + hard * 0.14, t, 0.10); this.sg.gain.setTargetAtTime(ground ? k * 0.06 + carve * 0.10 : low * (0.03 + hard * 0.09), t, 0.05); this.sf.frequency.setTargetAtTime(2900 - Math.min(1, carve) * 1500, t, 0.08); }
-  hush() { if (!this.a) return; const t = this.a.currentTime; this.wg.gain.setTargetAtTime(0.02, t, 0.3); this.sg.gain.setTargetAtTime(0, t, 0.1); }
+  // the place itself. gust is how hard the wind is blowing right now, near is how close you are to the ground
+  air(w, dt, gust, near, rain = 0) {
+    if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime, [l, lf, h, hf, sw, gap, who] = AIR[w], k = 0.45 + gust * sw * 0.6; this.a1[0].gain.setTargetAtTime(l * k, t, 0.4); this.a1[1].frequency.setTargetAtTime(lf * (0.8 + gust * 0.5), t, 0.4); this.a2[0].gain.setTargetAtTime((h + rain * 0.09) * k * (0.6 + near * 0.5), t, 0.3); this.a2[1].frequency.setTargetAtTime((rain ? 3000 : hf) * (0.8 + gust * 0.45), t, 0.3);
+    this.callT -= dt; if (this.callT > 0) return; this.callT = gap * (0.4 + Math.random() * 1.3); this.call(who, t + 0.02, 0.5 + Math.random() * 0.5);
+  }
+  call(who, t, v) {
+    const o = [this.rev], q = Math.random(), chirp = (f0, f1, at, d, g, type = 'sine') => { const c = this.osc(type, f0, at, d * 0.25, d, g * v, o); c.frequency.exponentialRampToValueAtTime(f1, at + d * 0.8); };
+    if (who === 'bird') { const f = 2100 + q * 1700, n = 2 + (Math.random() * 4 | 0); for (let i = 0; i < n; i++) chirp(f * (1 + 0.12 * (i % 2)), f * (q > 0.5 ? 1.35 : 0.8), t + i * (0.09 + q * 0.07), 0.08, 0.035); }
+    else if (who === 'gull') for (let i = 0; i < 3; i++) chirp(1250, 780, t + i * 0.26, 0.24, 0.026, 'triangle');
+    else if (who === 'hawk') chirp(2500, 1500, t, 0.9, 0.022, 'triangle');
+    else if (who === 'cricket') { const f = this.note(21 + (q * 5 | 0)); for (let i = 0; i < 5; i++) this.osc('sine', hz(f + 12), t + i * 0.07, 0.01, 0.09, 0.016 * v, o); }
+    else if (who === 'crackle') { for (let i = 0; i < 4; i++) this.hit(t + Math.random() * 0.3, 0.10 * v, 1500 + Math.random() * 3000, 2, 0.03); if (q < 0.12) { const b = this.osc('sine', 70, t, 0.02, 1.1, 0.22 * v, this.fx); b.frequency.exponentialRampToValueAtTime(28, t + 0.9); } }
+    else if (who === 'whistle') { const f = this.hit(t, 0.05 * v, 700 + q * 500, 14, 2.6, 'bandpass', this.rev); f.frequency.linearRampToValueAtTime(1100 + q * 700, t + 1.1); f.frequency.linearRampToValueAtTime(600, t + 2.5); }
+    else if (who === 'moan') { const f = 70 + q * 50, c = this.osc('triangle', f, t, 1.1, 4.2, 0.10 * v, o); c.frequency.linearRampToValueAtTime(f * 1.7, t + 1.6); c.frequency.linearRampToValueAtTime(f * 0.8, t + 4); }
+    else if (who === 'town') { if (q < 0.45) for (const m of [0, 4]) for (const b of q < 0.2 ? [0, 0.28] : [0]) this.osc('triangle', (330 + q * 200) * 2 ** (m / 12), t + b, 0.015, 0.2, 0.030 * v, o); else if (q < 0.65) [0, 0.22].forEach((b) => { const c = this.osc('sawtooth', 420, t + b, 0.01, 0.13, 0.028 * v, o); c.frequency.exponentialRampToValueAtTime(210, t + b + 0.11); }); else if (q < 0.85) { const f = this.hit(t, 0.07 * v, 300, 0.8, 1.7, 'bandpass', this.fx); f.frequency.linearRampToValueAtTime(620, t + 0.7); f.frequency.linearRampToValueAtTime(220, t + 1.6); } else for (let i = 0; i < 3; i++) chirp(330, 270, t + i * 0.2, 0.17, 0.04); }
+  }
+  near(k, d) { if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime + 0.01, v = Math.max(0.15, 1 - (d.d ?? 200) / 700);
+    if (k === 'plip') this.hit(t, 0.07, 1300, 0.8, 0.28); else if (k === 'spout') this.hit(t, 0.10, 900, 0.5, 1.3); else if (k === 'lava') { this.hit(t, 0.16, 260, 0.5, 2.0, 'lowpass'); } else if (k === 'impact') { this.hit(t, 0.5 * v, 150, 0.4, 1.8, 'lowpass'); const b = this.osc('sine', 80, t, 0.004, 0.9, 0.4 * v, this.fx); b.frequency.exponentialRampToValueAtTime(26, t + 0.6); } else if (k === 'rumble') this.hit(t, 0.20, 160, 0.4, 2.4, 'lowpass'); else if (k === 'devil') { const f = this.hit(t, 0.35, 300, 0.9, 1.4); f.frequency.exponentialRampToValueAtTime(2400, t + 0.8); } else if (k === 'pals' && d.k === 'bird') for (let i = 0; i < 4; i++) this.call('bird', t + i * 0.3, 0.8); }
+  hush() { if (!this.a) return; const t = this.a.currentTime; this.a1[0].gain.setTargetAtTime(0.02, t, 0.4); this.a2[0].gain.setTargetAtTime(0.008, t, 0.4); this.wg.gain.setTargetAtTime(0.02, t, 0.3); this.sg.gain.setTargetAtTime(0, t, 0.1); }
   ev(n, d) {
     if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime + 0.005, o = [this.fx, this.rev];
     if (n === 'jet' && d.sup) { const w = this.hit(t, 0.55, 260, 0.6, 2.4); w.frequency.exponentialRampToValueAtTime(5200, t + 0.5); const b = this.osc('sine', 58, t, 0.004, 1.5, 0.6, this.fx); b.frequency.exponentialRampToValueAtTime(240, t + 0.35); [0, 4, 7, 11, 14, 18].forEach((k, i) => this.osc('sawtooth', hz(this.note(k + 7)), t + i * 0.02, 0.02, 1.8, 0.035, o, i * 5 - 12)); }
