@@ -12,7 +12,7 @@ def data(k):
         d['say']='You are a mirror droplet falling across eleven worlds.'
         d['lead']='Hold to fall, let go to float. Fall down a slope and it turns into speed, then let go on the way up and you launch. Water fills an orb while you fly, and one click spends all of it on a boost. Wait until it turns purple and it is a huge one.'
         d['desc']='You are a mirror droplet falling across eleven worlds. Hold to fall, let go to float, and turn every slope into speed. Free in your browser.'
-        d['how']=['Space, a click or a touch to fall','A and D, the arrows, the mouse or your finger to steer','Right click to boost, or tap the orb. It uses all of the water','Land on an animal and it throws you','Land gently on one of the big gliders and you hold on until you boost','C turns on cinematic','Tap a direction twice to roll. A gamepad works too']
+        d['how']=['Space, a click or a touch to fall','A and D, the arrows, the mouse or your finger to steer','Right click to boost, or tap the orb. It uses all of the water','Aim up while you fall and you only dip. Aim down and you dive','Land on an animal and it throws you','Land gently on one of the big gliders and you get to fly it. Boost to let go','C turns on cinematic','Tap a direction twice to roll. A gamepad works too']
         F(1,'Pick two','Eight amplifiers, and you can only bring two. Faster, higher, a harder bounce, or an orb that turns purple in half the time.')
         F(0,'It is alive','You are not the biggest thing here. There is a worm in the desert, and it comes up a lot higher than you do.')
         F(2,'Chill mode','Turn on chill mode and there is no clock and no score. The storms are still huge, they just go easy on you.')
