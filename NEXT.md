@@ -2,7 +2,7 @@
 
 ## Needs a person, nothing else will do
 - **Sound.** Nobody has listened to all 23 intros and the music with real ears. Play each one, fix what is harsh or too loud.
-- **Smoothness on a real computer.** Headworks, Stillfall and Slightly Off were only ever tested on a machine with no graphics card. Measure frames, then cut whatever drops them.
+- **Smoothness on a slow computer.** On a gaming card (RX 6700 XT) Headworks runs at 113 frames a second, Stillfall 131 and Slightly Off 145, measured in the opening minute. Nobody has tried a cheap laptop or a real phone.
 - **Five strangers.** Watch five people open the site with no help. Fix the first place each one gets stuck.
 
 ## The games, what each one needs most
@@ -22,7 +22,7 @@ Ratings out of 10 are the last builder's opinion. Play it before you trust them.
 | Slightly Off | 8 | 9 | A real ending film, and a hand test of chapter four |
 | Copy It Wrong | 8 | 8 | Let friends see a chain of copies side by side |
 | Proper Conduct | 8 | 9 | Hand test of the 64 hands on a phone |
-| Model Citizen | 6 | 7 | Real people. It needs the recordings turned on, which is Callum's call |
+| Model Citizen | 7 | 7 | You now pick your next card, and doing it in the light pays until you get noticed. Next is real people. That needs the recordings turned on, which is Callum's call |
 | Extinction Run | 7 | 7 | Danger is ten of your own drawing now, not percentages. The result pages still have a lot of words |
 | Flyting | 7 | 7 | Judge rhymes better and say why a line failed |
 | From Zero | 7 | 7 | More Biology and Words, and a way to add your own sheet |

@@ -40,6 +40,8 @@ function lessons(rm,start,moves,style,quarter=true){const b=body(rm,start),o=[];
 function workers(n,T,style=0){const o=[];for(let i=0;i<n;i++){const rm=ROOMS[i%5],b=body(rm,Math.random()*40|0),m={idle:Math.random()*6|0};for(let t=0;t<T;t++){const s=style<0?Math.random()*5|0:style,a=worker(rm,b,t,m);o.push([see(rm,b,t,s),a]);move(rm,b,a,t)}}return o}
 /* the judge: how surprised is the brain by what you just did, given every set of habits it knows? */
 class Judge{constructor(net,styles){this.net=net;this.s=styles;this.w=styles.map(()=>1/styles.length);this.p=new Float32Array(N)}
- look(rm,b,t){this.q=this.s.map(s=>Float32Array.from(this.net.run(see(rm,b,t,s))));this.p.fill(0);this.q.forEach((q,i)=>{for(let k=0;k<N;k++)this.p[k]+=this.w[i]*q[k]});return this.p}
- saw(a){const p=this.p;let H=0;for(let k=0;k<N;k++)H-=p[k]*Math.log(p[k]+1e-9);const e=Math.min(4.5,-Math.log(p[a]+1e-9));let z=0;this.w=this.w.map((w,i)=>{const v=(w*.94+.06/this.w.length)*(this.q[i][a]+.004);z+=v;return v}).map(v=>v/z);let m=0;for(let k=1;k<N;k++)if(p[k]>p[m])m=k;return{e,over:e-H,top:m===a}}}
+ look(rm,b,t){if(t!==this.t){this.pp=this.p.slice();this.t=t}this.q=this.s.map(s=>Float32Array.from(this.net.run(see(rm,b,t,s))));this.p.fill(0);this.q.forEach((q,i)=>{for(let k=0;k<N;k++)this.p[k]+=this.w[i]*q[k]});return this.p}
+ saw(a){const p=this.p;let H=0;for(let k=0;k<N;k++)H-=p[k]*Math.log(p[k]+1e-9);const e=Math.min(4.5,-Math.log(p[a]+1e-9));let z=0;this.w=this.w.map((w,i)=>{const v=(w*.94+.06/this.w.length)*(this.q[i][a]+.004);z+=v;return v}).map(v=>v/z);let m=0;for(let k=1;k<N;k++)if(p[k]>p[m])m=k;return{e,over:e-H,top:m===a}}
+ /* hands are slower than the room. a step that was right a moment ago still counts */
+ late(a){const p=this.pp;if(!p||!p[a])return 9;let H=0;for(let k=0;k<N;k++)H-=p[k]*Math.log(p[k]+1e-9);return Math.min(4.5,-Math.log(p[a]+1e-9))-H}}
 if(typeof module!=='undefined')module.exports={W,H,HZ,STEP,F,HID,N,ROOMS,SPAWN,body,move,see,Net,Judge,pick,worker,lessons,workers,near,turn,hit,DX,DY,PRESS,REACH,dir};

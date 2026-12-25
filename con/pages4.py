@@ -11,7 +11,10 @@ def data(k):
     if k=='stillfall': F(2,'Tonight','Three small things to do, different every night. Do all three and the droplet gets a new skin sooner or later.')
     if k=='flop-trot': F(1,'Bedtime','Get him to bed before it is dark. Every night the bed is further away, and he is not tired.')
     if k=='dept-of-buttons': F(0,'157 dilemmas','Each run pulls ten and shuffles them, so you won\'t see the same shift twice.')
-    if k=='model-citizen': F(2,'Find the people','Somebody in there is not run by the brain. Get close, look for the odd one, and point. You can hide yourself in a friend\'s room too.')
+    if k=='model-citizen':
+        F(1,'Pick your card','After every shift you pick the next one. What it already knows is safe and pays less. What it has never seen pays more.')
+        d['how']=['Walk with the arrow keys, WASD, the mouse or your thumb','Stand still on a blue pad to leave a print','Do the card in the corner. Do it in the light and it pays, if you get out','Space, or tap, to point at somebody']
+        F(2,'Find the people','Somebody in there is not run by the brain. Get close, look for the odd one, and point. You can hide yourself in a friend\'s room too.')
     if k=='visiting-hours': F(2,'Night shift','Eleven rooms, and then a list with no end to it. One patient after another and a little faster each time.')
     if k=='copy-it-wrong': F(2,'Twenty four things','A bicycle, a king, a sheep, a lamb with two heads. There is one for today, and all of them are harder than they look.')
     if k=='headworks': F(0,'Five people','Dell, Milo, Odette, Ines and Baxter. Every head has its own problem, and they all need tidying.')
