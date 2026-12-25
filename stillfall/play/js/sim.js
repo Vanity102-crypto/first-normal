@@ -134,7 +134,7 @@ function touch(p, o, B, ev, ride) {
 }
 function things(p, items, cursor, ev, steer = 0) {
   const dt = DT, K = p.k, ride = !!p.ride;
-  while (cursor.i < items.length && items[cursor.i].s < p.s - (p.sky ? 540 : 60)) cursor.i++;
+  while (cursor.i < items.length && items[cursor.i].s < p.s - (p.far || (p.sky ? 540 : 60))) cursor.i++;
   for (let i = cursor.i; i < items.length; i++) {
     const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;

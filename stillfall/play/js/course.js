@@ -1,6 +1,7 @@
 // What stands on the dunes, laid out from a seed so every run of a world is the same course.
 import { height, slope, sea, water } from './terrain.js';
 import { BEASTS } from './sim.js';
+import { KIT } from './levels.js';
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const LEN = 5200, INTRO = 260, long = (w) => w.len || LEN;
 export const pathX = (s) => 92 * Math.sin(s / 830) + 38 * Math.sin(s / 337 + 1);
@@ -78,5 +79,19 @@ function lay(world, s0, seed, chill) {
   // keep hazards off the lights
   const motes = out.filter((o) => o.t === 'mote' || o.t === 'gate' || o.t === 'cipher');
   const keep = out.filter((o) => { if (o.t !== 'spire' && o.t !== 'stone') return true; return !homes.some(([a, b]) => Math.hypot(a - o.x, b - o.s) < 70) && !lifts.some((l) => Math.hypot(l.x - o.x, l.s - o.s) < l.r + 16) && !motes.some((m) => Math.abs(m.s - o.s) < 26 && Math.abs(m.x - o.x) < o.r + 9 && (o.t === 'spire' || Math.abs(m.y - o.y) < o.r + 8)); });
-  return keep.filter((o) => o.t !== 'mote').sort((a, b) => a.s - b.s).map((o, i) => { o.id = i; o.on = true; return o; });
+  if (world.made) return finish(made(world, s0, keep, R));
+  return finish(keep);
+}
+const finish = (l) => l.filter((o) => o.t !== 'mote').sort((a, b) => a.s - b.s).map((o, i) => { o.id = i; o.on = true; return o; });
+// a level out of the maker: what you asked to have filled in, and then everything you put down yourself, exactly where you put it
+function made(world, s0, all, R) {
+  const f = world.made.fill, on = { gate: f.r, node: f.r, spire: f.t, stone: f.t, beam: f.t, beast: f.a, lift: f.w, tunnel: f.w, ruin: f.s, portal: 1 }, out = all.filter((o) => on[o.t]), sea_ = water(s0 + 1) > 0;
+  world.made.things.forEach(([c, x, at, up, z, a], n) => { const K = KIT[c], s = s0 + at, g = height(x, s), k = K[6], ph = (n * 2.399) % 6.283; let o; if (at > long(world)) return;
+    if (c === 'g') o = { t: 'gate', x, y: g + up, s, r: 13 * z, sz: z }; else if (c === 'u') o = { t: 'gate', x, y: g + up, s, r: 14 * z, sz: z, up: 1 }; else if (c === 'l') { const T = 40 + a * 2.6; o = { t: 'lift', x, y: g, s, r: 28 * z, top: T, v: Math.min(96, 34 + Math.sqrt(34 * T) * 0.55) }; }
+    else if (c === 't') { const D = 420 * z, x1 = x + (pathX(s + D) - pathX(s)) * 0.8; let y1 = g + up + a * 1.6; for (let d = 0.5; d <= 1; d += 0.1) y1 = Math.max(y1, height(x + (x1 - x) * d, s + D * d) + 24); o = { t: 'tunnel', x, y: g + Math.max(up, 12), s, x1, y1, D, r: 29 }; }
+    else if (c === 'n') o = { t: 'node', x, y: g, s, r: 17 * z }; else if (c === 's') o = { t: 'spire', x, y: g, s, r: 4.8 * z, h: 50 * z, a: ph, k: n % 3 }; else if (c === 'r') o = { t: 'stone', x, y: g + up, s, r: 6 * z, a: ph }; else if (c === 'b') o = { t: 'beam', x, y: 0, s, r: 15 * z };
+    else if (c === 'w') { const sd = n % 2 ? 1 : -1; o = { t: 'worm', s: Math.max(s0 + 60, s - 1120), cs: s, x, y: 0, dx: sd * 0.94, ds: 0.34, H: 500 * z, R: 300 * z, r: 36 * z, len: 2.5, rate: 0.30, sea: sea_ ? 1 : 0, st: [1, 0.2, 1, 0.5, 1, 0] }; }
+    else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined }; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
+    if (sea_) { if ('gate stone node lift'.includes(o.t)) o.hy = o.y - g; else if (o.t === 'ruin' || o.t === 'spire') { o.y -= 26; o.h += 26; } } o.mine = n; out.push(o); });
+  return out;
 }

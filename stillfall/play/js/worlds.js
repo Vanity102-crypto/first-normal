@@ -90,6 +90,9 @@ export const WORLDS = [
 // the way through. New worlds go on the end of the list above so nobody's save breaks, and in here wherever they belong
 export const ORDER = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10], LAST = 10, FREE = ORDER.filter((i) => i !== LAST); // the last one is a fight, so it stays out of endless and today's fall
 
+// the spare place at the end. Whatever is open in the level maker goes in here, see levels.js
+export const MADE = WORLDS.length; WORLDS.push({ ...WORLDS[0], name: 'Made', like: 0, made: { fill: {}, things: [] } });
+
 // Places off the path. Change the words freely, the game only reads them.
 export const ECHOES = [
   [['The Bowl', 'They caught the sun here and kept it. One bowl could light a world for a winter.'], ['First Watcher', 'It held its place above this sand for nine thousand years. Then someone let go.'], ['The Long Noon', 'The shadow on this dial has not moved since they left.']],
