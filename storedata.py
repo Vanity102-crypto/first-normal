@@ -5,7 +5,7 @@ kb=lambda p:round(os.path.getsize(R+p)/1024)
 z=lambda k:kb(f'{k}/download/{k}-offline.zip')
 # id: ink, line, label, groups, phone, offline, KB, updated, extra words to search, wordmark size
 D={
-'stillfall':('#2a1020','Hold to fall, let go to float. Six worlds, one long drop.','Flying','quick',1,1,None,'2026-12-23','daily sand dunes calm speed 3d',1),
+'stillfall':('#2a1020','Hold to fall, let go to float. Ten worlds, one long drop.','Flying','quick',1,1,None,'2026-12-23','daily sand dunes calm speed 3d',1),
 'fractal':('#1a1712','Hold every town. Stretch too far and it all breaks.','Strategy, daily','quick strategy',1,1,None,'2026-12-23','map triangles supply leaderboard',1),
 'dept-of-buttons':('#14121a','Two red buttons, one sweating guy. You are the guy.','Choices','quick story silly',1,1,z('dept-of-buttons'),'2026-12-23','peter panic would you rather dilemma endings funny',1),
 'model-citizen':('#2a1630','Everyone in this crowd is AI except you. It learns from how you walk.','Multiplayer','quick silly strategy learn',1,1,z('model-citizen'),'2026-12-23','io multiplayer friends ai neural network crowd hide thumbs stealth social',1),
