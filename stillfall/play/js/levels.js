@@ -3,6 +3,7 @@ import { WORLDS, MADE } from './worlds.js';
 
 // To put a level in the game: save it as a file in the maker, then paste what is in the file in here, with a comma after it
 export const LEVELS = [
+  {"v":1,"name":"Anerobic","line":"It forgot it's home at home. It has no where to go.","look":10,"day":2,"cloud":1.5,"storm":1,"sand":"#9ab1aa","sky":"#f8fdb4","sun":"#e0fbb6","land":[21,8,21,0,7,102,0,140,3],"len":1500,"high":0,"eye":0,"seed":1,"fill":{"r":0,"w":0,"a":0,"s":0,"t":0},"things":[["G",17,385,0,1,100],["G",57,227,0,1,100],["G",256,521,0,1,100],["G",246,345,0,1,100],["G",-106,255,0,1,100],["G",-303,629,0,1,100],["G",-330,445,0,1,100],["G",-352,107,0,1,100],["G",-155,176,0,1,100],["F",23,350,0,1,100],["F",-131,485,0,1,100],["F",49,484,0,1,100],["F",316,509,0,1,100],["F",-192,188,0,1,100],["K",-20,364,0,1,100],["K",125,416,0,1,100],["K",103,209,0,1,100],["K",-121,651,0,1,100],["K",16,674,0,1,100],["w",12,1055,0,1.5,100],["G",-7,1221,0,1,100],["G",25,424,0,1,100],["6",-98,1071,0,1,100],["6",206,741,0,1,100],["6",-315,381,0,1,100]]},
 ];
 
 // everything you can put down. Letters are what gets written in the file, so do not change them
