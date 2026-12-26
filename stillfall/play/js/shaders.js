@@ -121,7 +121,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
     if(rk>.01||D<130.) N=bumq(N,P,DH(rG,P)+DS(rh),smoothstep(700.,60.,D)*smoothstep(.9,.12,length(fwidth(p)))); }
   if(uCap>.01) alb=mix(alb,vec3(.88,.91,1.),uCap*smoothstep(0.,16.,P.y-14.+(big.g-.5)*50.+(md.r-.5)*34.)*smoothstep(1.25,.70,stp+(grain-.5)*.35));
   float gale=0.; if(D<2600.&&wet<.5){ gale=GALE(p)*smoothstep(2600.,900.,D); alb*=1.+gale*uWave; float sn=tx(vec2(dot(p,vec2(.8,.6))*0.0107421875+tx(p*0.0048828125).g*.35,dot(p,vec2(-.6,.8))*0.0546875)+vec2(uGaleT*.09,0.)).r; blow+=smoothstep(.52,.80,sn)*gale*uSnake*smoothstep(700.,60.,D); }
-  alb*=.88+.24*mix(.5,grain,near); alb*=1.-T.r*.30+T.g*.16;
+  alb*=.88+.24*mix(.5,grain,near); alb*=1.-T.r*.44+T.g*.20;
   float nl=dot(N,uSun), dif=smoothstep(-.10,.62,nl);
   float ss=0.; if(D<220.){ vec3 q=uShip.xyz-P; float tt=dot(q,uSun); if(tt>-2.){ float dd=length(q-uSun*tt); ss=smoothstep(2.6+tt*.03,.4,dd)*.85*exp(-tt*.012);} float dn=length(q.xz); ss=max(ss,smoothstep(3.6,.2,dn)*.5*exp(-max(q.y,0.)*.16)); }
   if(D<900.) for(int i=0;i<12;i++){ vec4 b=uBst[i]; if(b.w<=0.) break; vec3 q=b.xyz-P; float l=length(q.xz); if(l>b.w*9.) continue; float tt=dot(q,uSun), dd=length(q-uSun*tt); ss=max(ss,smoothstep(b.w*1.06,b.w*.62,dd)*step(0.,tt)*.72*smoothstep(b.w*9.,b.w*5.,l)); ss=max(ss,smoothstep(b.w*1.5,b.w*.2,l)*.42*exp(-max(q.y-b.w,0.)*.10)); }

@@ -81,6 +81,7 @@ export class Sound {
     if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime + 0.005;
     if (n === 'jet' && d.sup) { this.breath(t, 0.34, 160, 1500, 3.6, 0.22, 0.4); this.deep(t, 0.42, 40, 62, 2.6, 0.18); this.glow(t + 0.1, [0, 4, 7, 11, 14], 0.045, 4.5, 0.22, 0.05); }
     else if (n === 'jet') { const k = d.k; this.breath(t, 0.07 + 0.15 * k, 170, 520 + 620 * k, 1.1 + 1.1 * k, 0.24, 0.45); this.deep(t, 0.10 + 0.14 * k, 46, 66, 1.0 + 0.6 * k, 0.10); if (k > 0.6) this.glow(t + 0.05, [0, 7], 0.022, 2.4, 0.3); }
+    else if (n === 'split') { const v = d.v; if (d.wet) { this.breath(t, 0.10 * v, 300, 1300, 1.5, 0.12, 0.35); this.breath(t + 0.05, 0.07 * v, 160, 380, 1.9, 0.2, 0.3); } else { this.breath(t, 0.09 * v, 190, 620, 1.3, 0.12, 0.35); this.deep(t, 0.07 * v, 44, 58, 0.9, 0.08); } }
     else if (n === 'violet') this.glow(t, [0, 4, 9], 0.034, 4.2, 0.35, 0.18);
     else if (n === 'full') this.glow(t, [7], 0.022, 2.4, 0.3);
     else if (n === 'latch') { this.breath(t, 0.10, 200, 420, 0.9, 0.2); this.glow(t, [0, 4], 0.034, 2.8, 0.25, 0.12); }

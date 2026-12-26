@@ -193,7 +193,9 @@ function rush(dt, h, sp, wet) {
 // thin white ribbons off both wing tips whenever a turn is hard enough, wherever you are
 // going through a cloud: it streams off you while you are in it, and comes out with you on the other side
 let wasC = 0, cloudT = 0; const cloudCol = (k) => { const U = V.U; return new Vector3().copy(U.uSunC.value).multiplyScalar(0.20 * k).add(new Vector3().copy(U.uAmb.value).multiplyScalar(0.9 * k)).multiply(U.uDeckC.value); };
+let openT = 0;
 function clouds(dt) {
+  openT -= dt; if (V.split.opened) { if (!auto && openT <= 0 && mode === 'play') { snd.ev('split', { v: Math.min(1, V.split.opened), wet: V.split.wet }); openT = 1.6; } V.split.opened = 0; }
   const k = p.dead ? 0 : V.inC || 0, v = p.vs / 110; if (k > 0.2 && wasC <= 0.2) { rad = Math.max(rad, 0.35); shake = Math.max(shake, 0.18); if (!auto && cloudT <= 0) { snd.ev('cloud', { v }); cloudT = 1.4; } } cloudT -= dt;
   if (k > 0.12) { const c = cloudCol(1); let n = Math.floor(dt * 95 * k * v * V.sand.rate() + Math.random()); while (n--) { const d = Math.random() < 0.5 ? -1 : 1, u = Math.random(), a = Math.random() * 6.283; V.part(p.x + d * (1 + u * 3), p.y + (Math.random() - 0.4) * 1.6, p.s - 1 - u * 3, d * (4 + 11 * u) + p.vx * 0.5, Math.sin(a) * 6, p.vs * (0.25 + 0.4 * u), c, 0.20, 1.4 + 2.2 * u, 0.5 + 0.6 * u, 0, 2.8); } }
   if (k < 0.08 && wasC >= 0.08) { const c = cloudCol(1.1), n = 34 * V.sand.rate(); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 2 + Math.random() * 3; V.part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.s - 3 - Math.random() * 9, Math.cos(a) * 9 + p.vx * 0.6, Math.sin(a) * 9 + p.vy * 0.5, p.vs * (0.35 + Math.random() * 0.45), c, 0.26, 2.4 + Math.random() * 3.4, 0.8 + Math.random() * 0.9, 0, 2.4); } if (!auto) rad = Math.max(rad, 0.3); }
