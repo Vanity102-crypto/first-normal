@@ -101,9 +101,9 @@ export const ECHOES = [
   [['The Forge', 'All the heat of all the machines had to come out somewhere.'], ['The Broken Array', 'It fired once at its own ring. Nobody wrote down why.'], ['The Quiet Guns', 'All of them aim up.']],
   [['The Stair', 'It climbs until the cold runs out of air.'], ['The Held Avalanche', 'They stopped it halfway down. It is still waiting to land.'], ['The Bells', 'Hung from nothing. Let one go and the whole valley would hear it.']],
   [['The Doors', 'Each one opens on the same place, a little later.'], ['The Orrery', 'Every world you crossed is on it. One place is empty.'], ['The First Drop', 'They made it to fall. You are made the same way.']],
-  [['The Gate', 'Nothing on either side of it for a hundred kilometres. They still queued.'], ['The Spinner', 'It measured the wind. Then it kept some.'], ['The Round Table', 'Twelve seats, all of them the same height. That took them a war.']],
+  [['The Gate', 'Nothing on either side of it for a hundred kilometers. They still queued.'], ['The Spinner', 'It measured the wind. Then it kept some.'], ['The Round Table', 'Twelve seats, all of them the same height. That took them a war.']],
   [['The Toll', 'You paid by dropping a stone. They built the mountain out of it.'], ['The Ladder', 'It was here before the mountain. The mountain came up to look.'], ['The Lamp', 'Left on so somebody could find the way down.']],
-  [['The Lift', 'It still goes up. Nobody has seen it come back.'], ['The Library', 'Every layer of the rock is a year. They wrote in the margins.'], ['The Well', 'You can hear the water. You can not hear it land.']],
+  [['The Lift', 'It still goes up. Nobody has seen it come back.'], ['The Library', 'Every layer of the rock is a year. They wrote in the margins.'], ['The Well', 'You can hear the water. You cannot hear it land.']],
   [['The Anchor', 'They did drop it. The sea moved instead.'], ['The Three Lights', 'Two of them are lighthouses.'], ['The Cage', 'It kept one wave, for study.']],
   [['The Chair', 'Made for something that never sat down.'], ['The Long Stair', 'It goes up. Everything here goes up.'], ['The Other One', 'This one is still asleep. Best to leave it.']],
 ];
