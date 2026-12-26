@@ -187,6 +187,16 @@ function rush(dt, h, sp, wet) {
   } else rush.l = null;
 }
 // thin white ribbons off both wing tips whenever a turn is hard enough, wherever you are
+// going through a cloud: it streams off you while you are in it, and comes out with you on the other side
+let wasC = 0, cloudT = 0; const cloudCol = (k) => { const U = V.U; return new Vector3().copy(U.uSunC.value).multiplyScalar(0.20 * k).add(new Vector3().copy(U.uAmb.value).multiplyScalar(0.9 * k)).multiply(U.uDeckC.value); };
+function clouds(dt) {
+  const k = p.dead ? 0 : V.inC || 0, v = p.vs / 110; if (k > 0.2 && wasC <= 0.2) { rad = Math.max(rad, 0.35); shake = Math.max(shake, 0.18); if (!auto && cloudT <= 0) { snd.ev('cloud', { v }); cloudT = 1.4; } } cloudT -= dt;
+  if (k > 0.12) { const c = cloudCol(1); let n = Math.floor(dt * 95 * k * v * V.sand.rate() + Math.random()); while (n--) { const d = Math.random() < 0.5 ? -1 : 1, u = Math.random(), a = Math.random() * 6.283; V.part(p.x + d * (1 + u * 3), p.y + (Math.random() - 0.4) * 1.6, p.s - 1 - u * 3, d * (4 + 11 * u) + p.vx * 0.5, Math.sin(a) * 6, p.vs * (0.25 + 0.4 * u), c, 0.20, 1.4 + 2.2 * u, 0.5 + 0.6 * u, 0, 2.8); } }
+  if (k < 0.08 && wasC >= 0.08) { const c = cloudCol(1.1), n = 34 * V.sand.rate(); for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, r = 2 + Math.random() * 3; V.part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r, p.s - 3 - Math.random() * 9, Math.cos(a) * 9 + p.vx * 0.6, Math.sin(a) * 9 + p.vy * 0.5, p.vs * (0.35 + Math.random() * 0.45), c, 0.26, 2.4 + Math.random() * 3.4, 0.8 + Math.random() * 0.9, 0, 2.4); } if (!auto) rad = Math.max(rad, 0.3); }
+  wasC += (k - wasC) * (1 - Math.exp(-dt * 14)); if (Math.abs(k - wasC) < 0.01) wasC = k;
+  // blades you clip
+  const h = p.y - 1.5 - height(p.x, p.s), R = V.U.uReed.value; if (!p.dead && R.x > 0.3 && h < R.y * 0.8 && p.vs > 30) { const c1 = V.U.uRc2.value, c = new Vector3().copy(c1).multiply(new Vector3().copy(V.U.uSunC.value).multiplyScalar(0.32).add(V.U.uAmb.value)); V.sand.fan(dt * 260 * v, () => { const d = Math.random() * 2 - 1, u = Math.random(); V.sand.add(p.x + d * 2.6, p.y - 1 + u, p.s - 1 - u * 2, d * (6 + 12 * u) + p.vx * 0.4, 5 + 15 * u, p.vs * (0.30 + 0.35 * u), c, 0.085, 1.5 + u); }); }
+}
 function vapor(dt) { if (hard < 0.3 || p.dead) return; tipT += dt * hard * 90; const c = new Vector3(0.8, 0.9, 1).lerp(V.U.uHor.value, 0.4).multiplyScalar(0.55); while (tipT > 1) { tipT--; for (const [i, w] of V.wings.entries()) { const t = V._tip || (V._tip = new Vector3()); t.set((i ? -1 : 1) * 3.3, 0.28, 1.3).applyMatrix4(w.matrixWorld); V.part(t.x + (Math.random() - 0.5) * 0.3, t.y + (Math.random() - 0.5) * 0.3, V.O - t.z - Math.random() * p.vs * dt, p.vx * 0.2, 0, p.vs * 0.12, c, 0.06, 0.45 + hard * 0.5, 0.35 + Math.random() * 0.35, 0, 2.2); } } }
 // the gliders in the sky are solid too. Come down on one and it throws you, come up under one and it does not
 function gliders(dt) {
@@ -281,7 +291,7 @@ export function frame(dt) {
   pad(); const still = mode === 'pause' || mode === 'photo' || mode === 'make'; { const w = save.set.cine && mode !== 'photo' ? 1 : 0; cine += clamp(w - cine, -dt * 1.4, dt * 1.4); barK += clamp(((w || show_ > 0) && mode === 'play' ? 1 : 0) - barK, -dt * 1.6, dt * 1.6); slowT = Math.max(0, slowT - dt); const sl = slowT > 0 ? 0.42 : show_ > 1.2 ? 0.55 : 1; slow += (sl - slow) * (1 - Math.exp(-dt * (sl < slow ? 16 : 3))); if (slow > 0.995) slow = 1; }
   if (!still) {
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
-    if (endT === 0) { sense(dt * slow); sand(dt * slow); vapor(dt * slow); gliders(dt * slow); giants(dt * slow); }
+    if (endT === 0) { sense(dt * slow); sand(dt * slow); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
     rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }

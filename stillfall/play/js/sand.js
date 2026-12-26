@@ -2,14 +2,14 @@
 import * as THREE from './three.module.js';
 import { height } from './terrain.js';
 const VS = `attribute vec4 iP; attribute vec3 iV; attribute vec4 iC; uniform float uPx; uniform vec3 uCv; varying vec4 vC; varying vec2 vQ; varying float vL;
-void main(){ vec4 v=viewMatrix*vec4(iP.xyz,1.); vec3 w=mat3(viewMatrix)*(iV-uCv)*.011; float d=max(-v.z,.4), px=iP.w*uPx/d, m=clamp(px,1.05,uPx*.0042); vec2 a=w.xy-v.xy*(w.z/min(v.z,-.4)); a*=uPx/d; float l=length(a), k=min(l,m*6.); vec2 t=l>.01?a/l:vec2(1.,0.);
-  vec2 q=position.xy*vec2(m+k*.5,m); vec2 o=t*q.x+vec2(-t.y,t.x)*q.y; vQ=position.xy; vL=1.+k*.5/m; float f=min(1.,px/m); vC=vec4(iC.rgb,iC.a*f*mix(1.,.62,min(1.,k/(m*6.)))*smoothstep(.6,3.,d)); v.xy+=o*d/uPx; gl_Position=iP.w<=0.?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
+uniform float uTime; uniform vec3 uSunC; void main(){ vec4 v=viewMatrix*vec4(iP.xyz,1.); vec3 w=mat3(viewMatrix)*(iV-uCv)*.011; float d=max(-v.z,.4), px=iP.w*uPx/d, m=clamp(px,1.05,uPx*.0042); vec2 a=w.xy-v.xy*(w.z/min(v.z,-.4)); a*=uPx/d; float l=length(a), k=min(l,m*6.); vec2 t=l>.01?a/l:vec2(1.,0.);
+  vec2 q=position.xy*vec2(m+k*.5,m); vec2 o=t*q.x+vec2(-t.y,t.x)*q.y; vQ=position.xy; vL=1.+k*.5/m; float f=min(1.,px/m); float h1=fract(float(gl_InstanceID)*.6180339), h2=fract(float(gl_InstanceID)*.7548776); float tw=pow(max(sin(uTime*(5.+9.*h1)+h2*6.283),0.),7.); vC=vec4(iC.rgb*(.95+1.15*h1*h1)+(iC.rgb*.55+.05)*uSunC*tw*(.18+.5*h2),iC.a*f*mix(1.,.62,min(1.,k/(m*6.)))*smoothstep(.6,3.,d)); v.xy+=o*d/uPx; gl_Position=iP.w<=0.?vec4(2.,2.,2.,1.):projectionMatrix*v; }`;
 const FS = `varying vec4 vC; varying vec2 vQ; varying float vL; void main(){ float e=1.-abs(vQ.x), r=vQ.y*vQ.y; float a=vC.a*(1.-r*r)*smoothstep(0.,.75,e); gl_FragColor=vec4(vC.rgb*(1.15-.45*r)*a,a); }`;
 export class Sand {
   constructor(V, put, pre) {
     const n = this.n = 9000, g = new THREE.InstancedBufferGeometry(), at = (k) => new THREE.InstancedBufferAttribute(new Float32Array(n * k), k).setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); this.P = at(4); this.W = at(3); this.C = at(4); g.setAttribute('iP', this.P); g.setAttribute('iV', this.W); g.setAttribute('iC', this.C); g.instanceCount = 0;
-    this.V = V; this.g = g; this.u = { uPx: V.U.uPx, uCv: { value: new THREE.Vector3() } }; this.m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: this.u, side: THREE.DoubleSide, ...pre })), 12);
+    this.V = V; this.g = g; this.u = { uPx: V.U.uPx, uTime: V.U.uTime, uSunC: V.U.uSunC, uCv: { value: new THREE.Vector3() } }; this.m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: VS, fragmentShader: FS, uniforms: this.u, side: THREE.DoubleSide, ...pre })), 12);
     // x y s, speed, where the ground is under it and which way it leans, life, size, what it is made of
     const f = () => new Float32Array(n); Object.assign(this, { x: f(), y: f(), s: f(), vx: f(), vy: f(), vs: f(), h: f(), hx: f(), hs: f(), px: f(), ps: f(), t: f(), T: f(), z: f(), r: f(), b: f(), c: new Float32Array(n * 3), on: new Uint8Array(n) }); this.k = 0; this.f = 0; this.O = V.O; this.live = 0;
   }

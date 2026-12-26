@@ -112,6 +112,7 @@ export class Sound {
     else if (n === 'barrage') { this.deep(t, 0.6, 40, 82, 4.4, 0.7); this.glow(t, [0, 1, 6, 7, 13], 0.036, 5, 0.6, 0.08); }
     else if (n === 'twist') { this.breath(t, 0.38, 90, 480, 9, 0.35, 0.6); this.breath(t + 0.6, 0.18, 420, 1300, 7.5, 0.5, 2.2); this.deep(t, 0.4, 28, 44, 7, 0.4); }
     else if (n === 'inside') { this.breath(t, 0.4, 240, 900, 2.6, 0.2, 0.7); this.deep(t, 0.5, 44, 70, 2, 0.1); }
+    else if (n === 'cloud') { this.breath(t, 0.16 + 0.05 * Math.min(2, d.v), 380, 1500, 1.6, 0.18, 0.5); }
     else if (n === 'boom') { this.deep(t, 0.6, 96, 30, 1.6, 0.006); this.hit(t, 0.4, 700, 0.4, 1.3, 'lowpass'); this.breath(t, 0.2, 1800, 300, 1.4, 0.02, 0.6); }
     else if (n === 'swing') this.breath(t, 0.42, 160, 900, 0.75, 0.35, 0.6);
     else if (n === 'slap') { this.deep(t, 0.9, 62, 22, 2.4, 0.006); this.hit(t, 0.6, 260, 0.4, 1.8, 'lowpass'); for (const [m, e] of [[0, 0], [1, 5], [6, -6]]) this.osc('triangle', hz(38 + m), t, 0.05, 5, 0.12, [this.fx, this.rev], e); }
