@@ -2,7 +2,7 @@
 import * as THREE from './three.module.js';
 import { height } from './terrain.js';
 import { HEAD, GROUND } from './shaders.js';
-const NA = 9, NB = 25, N = NA + 1 + NB, M = 10, W = 4, AH = 15, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
+const NA = 10, NB = 44, N = NA + 1 + NB, M = 10, W = 4, AH = 15, sm = (a, b, x) => { x = Math.min(1, Math.max(0, (x - a) / (b - a))); return x * x * (3 - 2 * x); };
 const VS = `${HEAD}attribute vec4 iA; attribute vec4 iN; varying vec3 vP; varying vec4 vA,vN; void main(){ vP=position; vA=iA; vN=iN; gl_Position=projectionMatrix*viewMatrix*vec4(position,1.); }`;
 // iA: metres along, how far up the wall 0..1, how strong, metres up. iN: which way it faces, and how long ago it was cut
 const FS = `${HEAD}${GROUND}uniform sampler2D uHid; uniform vec4 uSoil; varying vec3 vP; varying vec4 vA,vN;
@@ -21,7 +21,7 @@ void main(){ float k=vA.z; if(k<.012) discard; vec3 rp=vP-cameraPosition; float 
     c*=(.62+.62*n1)*(.74+.42*n3)*mix(1.,.66+.60*cl,uSoil.a*.9+.18)*(.80+.28*v); col=c*(sun*(.14+.62*dif+.70*bk*(.25+v))+uAmb*1.35+mix(uHor,uMid,.5)*.10);
     col+=(sun*(.035+.10*bk)+mix(uHor,uMid,.4)*.06)*v*(.5+n1); float gr=smoothstep(.30,.72,n3+(1.-v)*.62-(t*.2)); a=(1.-smoothstep(.44,1.04,e)); a=mix(a,a*a*.6+.4*a,v)*mix(1.,gr,smoothstep(.10,.70,v)); a*=mix(1.,smoothstep(.30,.52,cl+(1.-v)*.75),uSoil.a);
     float vl=max(vn.r,max(vn.g,vn.b)); if(vl>.02) col+=vn*(1.-v)*(1.-v)*smoothstep(.62,.80,n1*.6+n2*.5)*.30; }
-  a*=smoothstep(.012,.20,k)*smoothstep(1.2,4.2,D)*smoothstep(0.,.07,v); if(a<.004) discard; col=fogged(col,rp,30.); gl_FragColor=vec4(col*a,a); }`;
+  a*=smoothstep(.012,.20,k)*smoothstep(1.2,4.2,D)*smoothstep(0.,.07,v)*smoothstep(1.,.80,v); if(a<.004) discard; col=fogged(col,rp,30.); gl_FragColor=vec4(col*a,a); }`;
 export class Split {
   constructor(V, mat, put, pre) {
     const g = this.g = new THREE.BufferGeometry(), at = (k) => new THREE.BufferAttribute(new Float32Array(W * N * M * k), k).setUsage(THREE.DynamicDrawUsage), I = [];
@@ -49,7 +49,7 @@ export class Split {
       let x, s, qx = nx, qs = ns, u, t = 0, ks = k, os = o, op = 1, rise = 1;
       if (i < NA) { const L = AH * Math.pow((NA - i) / NA, 1.25), r = 1 - L / AH; x = p.x + dx * L; s = p.s + ds * L; u = this.u + L; op = 0.06 + 0.94 * sm(0, 1, r); rise = Math.pow(r, 1.5); }
       else if (i === NA || !H.length) { x = p.x; s = p.s; u = this.u; }
-      else { const h = H[Math.min(H.length - 1, Math.round(Math.pow((i - NA) / NB, 1.45) * (H.length - 1)))]; x = h.x; s = h.s; qx = h.nx; qs = h.ns; u = h.u; t = h.t; ks = h.k; os = h.o; }
+      else { const h = H[Math.min(H.length - 1, Math.round(Math.pow((i - NA) / NB, 1.2) * (H.length - 1)))]; x = h.x; s = h.s; qx = h.nx; qs = h.ns; u = h.u; t = h.t; const m = H.indexOf(h), e = H[Math.max(0, m - 2)], f = H[Math.min(H.length - 1, m + 2)]; ks = [(e.k[0] + h.k[0] * 2 + f.k[0]) / 4, (e.k[1] + h.k[1] * 2 + f.k[1]) / 4]; os = [(e.o[0] + h.o[0] * 2 + f.o[0]) / 4, (e.o[1] + h.o[1] * 2 + f.o[1]) / 4]; }
       const fall = 1 - sm(0.42, 1.30, t), grow = 1 + 0.45 * (1 - Math.exp(-t * 7));
       for (let w = 0; w < W; w++) {
         const R = w & 1, inn = w > 1, sg = R ? -1 : 1, a = ks[R], b = ks[1 - R], K = (inn ? a * (1 - Math.min(1, b * 1.7)) * 0.62 : a) * rise, lm = 0.82 + 0.18 * Math.sin(u * 0.31 + w * 2.1) + 0.12 * Math.sin(u * 0.83 + w), hh = Math.max(0.02, K * big * grow * fall * lm), dir = inn ? -1 : 1, base = Math.max(inn ? 0.1 : 0, os[R] * op + dir * (0.35 + (t > 0 ? 5.5 * (1 - Math.exp(-t * 2.4)) : 0) * (inn ? 0.35 : 1)));
