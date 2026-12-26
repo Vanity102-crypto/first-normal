@@ -1106,7 +1106,7 @@ $('askIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.prevent
 /* five questions before the tool. the first five of the day are the same for everybody */
 const box=$('ask'),H=$('askH'),CO=[...box.querySelectorAll('.co')],say=box.querySelector('p'),nx=box.querySelector('.drawbtn'),sk=box.querySelector('.skip'),PC=25,N=5;
 const d=new Date();let s=d.getFullYear()*372+d.getMonth()*31+d.getDate();const R=()=>{s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
-const pay=r=>dollars(at(r.k,PC/100)),big=POOL.filter(r=>r.w>9000&&at(r.k,PC/100)!=null);
+const pay=r=>dollars(at(r.k,PC/100)),big=POOL.filter(r=>r.n&&r.w>9000&&at(r.k,PC/100)!=null);
 let n=0,got=0,mine=0,best=0,pair=null,used=new Set();
 const deal=()=>{let a,b,g=0;do{a=big[R()*big.length|0];b=big[R()*big.length|0];g=Math.abs(pay(a)-pay(b))}while(a===b||a.s===b.s||used.has(a.id)||used.has(b.id)||g<[13000,10000,8000,6000,4500][n]);used.add(a.id).add(b.id);return[a,b]};
 const nm=r=>'<b>'+esc(short(r).replace(/, ..$/,''))+'</b><span>'+esc(r.s)+'</span>';
