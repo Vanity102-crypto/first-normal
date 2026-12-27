@@ -79,13 +79,19 @@ ${COSF}
 ${SOULF}
 `;
 // clear water over the ground (sections.js, deep.js). uWat: the water colour and how clear it is. uWat2: x how far under the camera is, y how fast the water moves, z how choppy
-export const UNDER = `uniform vec4 uWat,uWat2;
+export const UNDER = `uniform vec4 uWat,uWat2,uDeep,uDeepS; uniform vec3 uDeepC; uniform vec4 uDeepP[4]; uniform vec3 uDeepQ[4];
 vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c); return c.yz; }
 float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }
 float caus(vec2 p,float t){ vec2 q=p*.05; float a=tx(q+vec2(t*.021,t*.013)).r, b=tx(q*1.37+vec2(-t*.017,t*.024)+.5).g, c=1.-abs(a-b)*2.6; return pow(clamp(c,0.,1.),4.)*(.6+.8*tx(q*.3+t*.005).b); }
 vec3 under(vec3 col,vec3 P,vec3 N){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
   float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),k*.6)*(.5+.5*k); // the light that gets down this far, bluer the deeper
-  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3; return mix(c0,col,smoothstep(.0,.6,W.y)); }
+  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3;
+  if(uDeep.w>.5) col*=exp(-max(d-8.,0.)*vec3(.020,.0085,.0062))/max(uDeep.x,.02); // the deeper it is the less sun gets to it, red first. Lit as if from where the camera is, so undo that
+  return mix(c0,col,smoothstep(.0,.6,W.y)); }
+// the same, and then the droplet's own light and anything else down there that glows (deep.js, abyss.js). alb is the colour of the thing lit
+vec3 underL(vec3 col,vec3 P,vec3 N,vec3 alb){ col=under(col,P,N); if(uDeep.y<.002) return col; vec3 q=uDeepS.xyz-P; float l=length(q); vec3 L=q/max(l,.01);
+  col+=alb*uDeepC*exp(-l*vec3(.05,.016,.011))*(max(dot(N,L),0.)*.85+.15)/(1.+l*l*.0032)*uDeep.y*2.2;
+  for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 r=o.xyz-P; float e=length(r); col+=alb*uDeepQ[i]*exp(-e*vec3(.04,.014,.01))*(max(dot(N,r/max(e,.01)),0.)*.8+.2)/(1.+e*e*.006)*o.w; } return col; }
 `;
 // skin, horn, bone and rock. uHid: r how far to the edge of a plate, g a number for each plate, b cracks, a fine grain
 const HIDE = `uniform sampler2D uHid;
@@ -164,7 +170,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uFront.w>0.){ float edge=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.-uFront.z; col+=(uSunC*.5+vec3(.6))*exp(-abs(edge+35.)*.06)*uFront.w*1.6; }
   if(uCos>.01) col=cosmos(col,p,P,V,N,D);
   if(uSoul>.01) col=soulWater(col,p,P,V,D,T);
-  col=under(col,P,N);
+  col=underL(col,P,N,alb);
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;
 export const skyVS = `varying vec3 vD; void main(){ vec4 p=vec4(position.xy,1.,1.); vec4 v=inverse(projectionMatrix)*p; vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }`;

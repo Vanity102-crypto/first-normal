@@ -13,6 +13,7 @@ import { SKIES } from './skies.js';
 import { River } from './river.js';
 import { RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
+import { DEEP } from './worlds.js';
 import { Soul } from './soul.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
@@ -46,7 +47,7 @@ let mode = 'menu', screen = 'menu', prev = 'menu', sel = 0, world = 0, drift = f
 const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {}, ptr = { on: false, x0: 0, x: 0, y0: 0, y: 0, mouse: null, my: 0, id: null };
 // chill mode keeps the size of everything and takes the edge off
 let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
-const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900, sec: i === MADE ? WORLDS[MADE].sec : null });
+const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900, sec: i === MADE ? WORLDS[MADE].sec : WORLDS[i].sec || null }); // a world with parts of its own keeps them under the next one until that one lays its own land (fathom.js)
 let daily = null; // today's fall: one world, the same course for everybody, and the autopilot's own score to beat
 const len = () => long(WORLDS[world]) + warden.ext;
 const seed = (i) => i === MADE ? 5000 + (WORLDS[i].seed || 1) * 13 : 1000 + i * 77 + (daily ? daily.n : lap) * 7919;
@@ -72,7 +73,7 @@ function launch(i, o = {}) {
   warden.reset();
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
-  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
+  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
 }
 function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(p.s + d), p.s + d)); p.y = g + (auto ? 220 : 640); p.vy = -4; p.vs = Math.max(p.vs, 125); p.boost = 1.6; p.water = Math.max(p.water, 0.7); p.grounded = false; p.ride = null; p.inv = 2; ps = { ...p }; }
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
@@ -97,7 +98,7 @@ let cardT = 0, sayT = 0; function card(a, b) { const c = $('card'); c.children[0
 function say(t, n = 1.1, keep) { if (mode === 'play' && !keep) return; $('say').textContent = t; $('say').classList.add('on'); sayT = n; }
 function tip(h) { const e = $('tip'); if (e._h === h) return; e._h = h; if (h) { e.textContent = ''; h.split('|').forEach((s, i) => { if (i % 2) { const k = document.createElement('kbd'); k.textContent = s; e.append(k); } else e.append(s); }); } e.classList.toggle('on', !!h); }
 // after this world: the next one along, or whatever was picked for endless
-function pickNext(i) { if (i === SOUL) return ORDER[at(WARD) + 1]; if (i === WARD && !drift && !auto && !daily) return SOUL; if (!drift || auto) return auto ? FREE[(FREE.indexOf(i) + 1) % FREE.length] : ORDER[(at(i) + 1) % NW]; const L = endList(); if (L.length < 2) return L[0] ?? i; if (save.end.mix) { const o = L.filter((x) => x !== i); return o[Math.floor(Math.random() * o.length)]; } return L.find((x) => at(x) > at(i)) ?? L[0]; }
+function pickNext(i) { if (i === SOUL) return ORDER[at(WARD) + 1]; if (i === DEEP) return ORDER[at(1) + 1]; if (i === WARD && !drift && !auto && !daily) return SOUL; if (!drift || auto) return auto ? FREE[(FREE.indexOf(i) + 1) % FREE.length] : ORDER[(at(i) + 1) % NW]; const L = endList(); if (L.length < 2) return L[0] ?? i; if (save.end.mix) { const o = L.filter((x) => x !== i); return o[Math.floor(Math.random() * o.length)]; } return L.find((x) => at(x) > at(i)) ?? L[0]; }
 const endList = () => { const L = FREE.filter((x) => save.end.w.includes(x)); return L.length ? L : FREE.slice(); };
 function teach(dt) {
   if (!hint) return; const down = height(p.x, p.s + 14) < height(p.x, p.s) - 2; hintT += dt; const K = touch ? 'Touch and hold' : 'Hold |Space|';
@@ -247,7 +248,7 @@ function tick() {
   if (auto) { if (autoN++ % 12 === 0) { input.fall = pilot(p) && !p.lift; input.aim = 0; if (p.water >= 1 && !p.fall && !p.ride && autoN % 1500 < 12 || p.ride && autoN % 900 < 12) input.boost = true; let t = null; for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 170) break; if (o.on && o.s > p.s + 14 && (o.t === 'gate' || o.t === 'lift' && WORLDS[world].land[3] > 40) && Math.abs(o.x - p.x) < 80) { t = o; break; } } input.steer = t ? clamp((t.x - p.x) / 14, -1, 1) : clamp((pathX(p.s + 60) - p.x) / 20, -1, 1); for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 110) break; if (o.on && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam') && o.s > p.s && Math.abs(o.x - p.x) < o.r + 6) input.steer = o.x > p.x ? -1 : 1; } } }
   if (deadT > 0 || mode === 'end' && world === MADE) return;
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
-  if (world === MADE) V.deep.move(p); // the water holds you up, space lets go a little
+  if (world === MADE || WORLDS[world].own) V.deep.move(p); // the water holds you up, space lets go a little
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
@@ -408,7 +409,7 @@ $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => { row = sel >= MADE; const i = sel; begin(real(i)); }); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
-$('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').onclick = () => begin(today().w, { daily: true }); $('bLv').onclick = $('bLv3').onclick = () => { if (world === MADE) { row ? toMenu() : leave(); return; } sel = world === SOUL ? WARD : at(world) <= save.far ? world : ORDER[save.far]; toMenu(); }; $('bAgain').onclick = () => world === MADE ? begin(MADE) : daily ? begin(world, { daily: true }) : begin(ORDER[0]);
+$('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').onclick = () => begin(today().w, { daily: true }); $('bLv').onclick = $('bLv3').onclick = () => { if (world === MADE) { row ? toMenu() : leave(); return; } sel = world === SOUL ? WARD : world === DEEP ? 1 : at(world) <= save.far ? world : ORDER[save.far]; toMenu(); }; $('bAgain').onclick = () => world === MADE ? begin(MADE) : daily ? begin(world, { daily: true }) : begin(ORDER[0]);
 const barCss = () => document.body.style.setProperty('--bar', bars(innerWidth / innerHeight) * 100 + 'vh'); barCss(); addEventListener('resize', () => { V.resize(); barCss(); }); V.onFlash = (d, x, s) => { if (!auto) snd.ev('flash', { d, soft: soft() < 1 }); if (V.U.uWet.value.x < 0.5) V.burst(x, height(x, s) + 1, s, 24, 40, V.U.uFlashC.value.clone().multiplyScalar(0.8), 0, 2.2, 0.9, 0, 40); if (mode === 'play') shake = Math.max(shake, clamp(0.8 - d / 900, 0, 0.6)); };
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('boot').classList.remove('off'); $('bootT').textContent = 'The graphics stopped. Reload the page to fly on.'; });
 // ---------- the level maker
@@ -419,10 +420,10 @@ const maker = Maker({ V, say, show, wake: () => snd.start(), ui: (n) => snd.ev('
 $('bMk').onclick = () => { snd.start(); maker.list(); };
 // ---------- the river of time: the start screen is a place you fly through, with a gate into every world. See river.js
 // If it can not start, or stops working, everything above still makes the old start screen
-let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, launch: (i, o) => launch(i, o), snap() { ps = { ...p }; snapCam(); }, locked: (i) => i === SOUL ? !save.soul : at(i) > save.far, redraw: () => drawWorlds(), kick(r, k) { rad = Math.max(rad, r); shake = Math.max(shake, k); },
+let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, launch: (i, o) => launch(i, o), snap() { ps = { ...p }; snapCam(); }, locked: (i) => i === SOUL ? !save.soul : i === DEEP ? save.far < at(1) : at(i) > save.far, redraw: () => drawWorlds(), kick(r, k) { rad = Math.max(rad, r); shake = Math.max(shake, k); },
   get p() { return p; }, get mode() { return mode; }, get screen() { return screen; }, get world() { return world; }, get s0() { return s0; }, get fading() { return !!fadeCb; }, get auto() { return auto; }, set auto(v) { auto = v; },
-  select(i) { if (i === SOUL) i = WARD; if (i === sel || document.activeElement?.closest?.('#worlds')) return; sel = i; drawWorlds(); },
-  enter(e, c) { row = e.i == null || e.i >= MADE && e.i !== SOUL; if (e.mine) { applyL(e.mine); V.remake(); V.hatch(V.cast(MADE)); begin(MADE); } else { sel = e.i === SOUL ? WARD : e.i; begin(e.i === SOUL ? SOUL : real(e.i)); } fadeC.copy(c); rad = Math.max(rad, 1.6); shake = Math.max(shake, 0.5); },
+  select(i) { if (i === SOUL) i = WARD; if (i === DEEP) i = 1; if (i === sel || document.activeElement?.closest?.('#worlds')) return; sel = i; drawWorlds(); },
+  enter(e, c) { row = e.i == null || e.i >= MADE && e.i !== SOUL && e.i !== DEEP; if (e.mine) { applyL(e.mine); V.remake(); V.hatch(V.cast(MADE)); begin(MADE); } else { sel = e.i === SOUL ? WARD : e.i === DEEP ? 1 : e.i; begin(e.i === SOUL || e.i === DEEP ? e.i : real(e.i)); } fadeC.copy(c); rad = Math.max(rad, 1.6); shake = Math.max(shake, 0.5); },
   fallback() { riv = null; if (mode === 'menu') { launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } } }); } catch (e) { console.error(e); riv = null; }
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
