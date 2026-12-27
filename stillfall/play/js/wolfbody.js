@@ -87,22 +87,24 @@ function sdf(x, y, z, list) { let d = 1e9; for (const i of list) { const o = P[i
 const BND = P.map((o) => o.t === 'e' ? { c: o.c, r: Math.max(o.r.x, o.r.y, o.r.z) } : { c: o.a.clone().add(o.b).multiplyScalar(0.5), r: o.a.distanceTo(o.b) / 2 + Math.max(o.ra, o.rb) });
 
 // ---------- the skin: surface nets over the sum, then weights to the bones
-export function buildHide(h = 2.3) {
+// in steps, so it can be spread over many frames (yield: a little done). buildHide runs it straight through
+export function buildHide(h = 2.3) { const g = hideSteps(h); let r; do r = g.next(); while (!r.done); return r.value; }
+export function* hideSteps(h = 2.3) {
   const lo = v3(-78, -4, -182), hi = v3(78, 172, 160), nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1, B = 6;
   const F = new Float32Array(nx * ny * nz).fill(1e3), id = (i, j, k) => (k * ny + j) * nx + i, all = P.map((_, i) => i), live = new Uint8Array(nx * ny * nz);
   // blocks of 6 cells: only those near the skin are filled in, each with only the shapes that can reach it
-  for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) for (let bi = 0; bi < nx; bi += B) {
+  for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) { yield 1; for (let bi = 0; bi < nx; bi += B) {
     const cx = lo.x + (bi + B / 2) * h, cy = lo.y + (bj + B / 2) * h, cz = lo.z + (bk + B / 2) * h, R = B * h * 0.87; let best = 1e9; const dd = BND.map((b, i) => { const d = Math.hypot(cx - b.c.x, cy - b.c.y, cz - b.c.z) - b.r; if (!P[i].sub) best = Math.min(best, d); return d; });
     if (best > R + 2) continue; const list = all.filter((i) => dd[i] < best + 2 * R + 16); const d0 = sdf(cx, cy, cz, list); if (Math.abs(d0) > R + 1.5) { if (d0 < 0) for (let k = bk; k <= Math.min(nz - 1, bk + B); k++) for (let j = bj; j <= Math.min(ny - 1, bj + B); j++) for (let i = bi; i <= Math.min(nx - 1, bi + B); i++) F[id(i, j, k)] = -1e3; continue; }
     for (let k = bk; k <= Math.min(nz - 1, bk + B); k++) for (let j = bj; j <= Math.min(ny - 1, bj + B); j++) for (let i = bi; i <= Math.min(nx - 1, bi + B); i++) { const q = id(i, j, k); if (live[q]) continue; live[q] = 1; F[q] = sdf(lo.x + i * h, lo.y + j * h, lo.z + k * h, list); }
-  }
+  } }
   // one point per cell the skin passes through, at the mean of where it crosses the cell's edges
   const VI = new Int32Array(nx * ny * nz).fill(-1), pos = [], E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], co = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], g = new Float32Array(8);
-  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+  for (let k = 0; k < nz - 1; k++) { yield 1; for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
     let m = 0; for (let c = 0; c < 8; c++) { g[c] = F[id(i + co[c][0], j + co[c][1], k + co[c][2])]; if (g[c] < 0) m |= 1 << c; } if (m === 0 || m === 255) continue;
     let sx = 0, sy = 0, sz = 0, n = 0; for (const [a, b] of E) { const ga = g[a], gb = g[b]; if ((ga < 0) === (gb < 0)) continue; const t = ga / (ga - gb); sx += co[a][0] + (co[b][0] - co[a][0]) * t; sy += co[a][1] + (co[b][1] - co[a][1]) * t; sz += co[a][2] + (co[b][2] - co[a][2]) * t; n++; }
     VI[id(i, j, k)] = pos.length / 3; pos.push(lo.x + (i + sx / n) * h, lo.y + (j + sy / n) * h, lo.z + (k + sz / n) * h);
-  }
+  } }
   const idx = []; for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[id(i, j, k)] < 0;
     if ((F[id(i + 1, j, k)] < 0) !== a) { const q = [VI[id(i, j - 1, k - 1)], VI[id(i, j, k - 1)], VI[id(i, j, k)], VI[id(i, j - 1, k)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
     if ((F[id(i, j + 1, k)] < 0) !== a) { const q = [VI[id(i - 1, j, k - 1)], VI[id(i - 1, j, k)], VI[id(i, j, k)], VI[id(i, j, k - 1)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
@@ -110,11 +112,13 @@ export function buildHide(h = 2.3) {
   }
   // the normal from the slope of the sum, and the bones from how near each shape is: the nearest wins, the next ones share where two meet
   const N = pos.length / 3, nor = new Float32Array(N * 3), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = 0.6, wb = new Float32Array(BONES.length);
-  for (let v = 0; v < N; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const list = all.filter((i) => Math.hypot(x - BND[i].c.x, y - BND[i].c.y, z - BND[i].c.z) - BND[i].r < 30);
+  const top = [0, 0, 0, 0];
+  for (let v = 0; v < N; v++) { if (v % 250 === 0) yield 1; const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2], list = []; for (let i = 0; i < P.length; i++) { const b = BND[i]; if (Math.hypot(x - b.c.x, y - b.c.y, z - b.c.z) - b.r < 16) list.push(i); }
     const gx = sdf(x + e, y, z, list) - sdf(x - e, y, z, list), gy = sdf(x, y + e, z, list) - sdf(x, y - e, z, list), gz = sdf(x, y, z + e, list) - sdf(x, y, z - e, list), gl = Math.hypot(gx, gy, gz) || 1; nor[v * 3] = gx / gl; nor[v * 3 + 1] = gy / gl; nor[v * 3 + 2] = gz / gl;
     wb.fill(0); let dm = 1e9; const ds = list.map((i) => { const d = P[i].sub ? 1e9 : dPrim(P[i], x, y, z); dm = Math.min(dm, d); return d; });
     list.forEach((i, n) => { if (P[i].sub) return; const s = P[i].bone.startsWith('jaw') || P[i].bone.startsWith('head') ? 1.4 : 3.2; wb[BI[P[i].bone]] += Math.exp(-(ds[n] - dm) / s); });
-    const top = [...wb.keys()].sort((a, b) => wb[b] - wb[a]).slice(0, 4), tw = top.reduce((a, b) => a + wb[b], 0) || 1; top.forEach((b, n) => { si[v * 4 + n] = b; sw[v * 4 + n] = wb[b] / tw; });
+    top.fill(-1); for (let b = 0; b < wb.length; b++) { if (wb[b] <= 0) continue; for (let j = 0; j < 4; j++) if (top[j] < 0 || wb[b] > wb[top[j]]) { top.splice(j, 0, b); top.length = 4; break; } }
+    let tw = 0; for (const b of top) if (b >= 0) tw += wb[b]; top.forEach((b, n) => { si[v * 4 + n] = Math.max(0, b); sw[v * 4 + n] = b >= 0 ? wb[b] / (tw || 1) : 0; });
   }
   return { pos: new Float32Array(pos), nor, idx, si, sw };
 }
@@ -171,7 +175,7 @@ export function buildHard() {
 
 // ---------- the rig: bones, the skin over them, and how he stands, steps and looks
 const _q = new Q4(), _q2 = new Q4(), _e = new THREE.Euler(), _a = new V3(), _b = new V3(), _c = new V3(), _m = new THREE.Matrix4();
-const qx = (a, o = new Q4()) => o.setFromAxisAngle(_a.set(1, 0, 0), a);
+const AX = new V3(1, 0, 0), qx = (a, o = new Q4()) => o.setFromAxisAngle(AX, a);
 const eu = (x, y, z, o = new Q4()) => o.setFromEuler(_e.set(x, y, z, 'YXZ'));
 export const PAWS = ['fwL', 'fwR', 'hwL', 'hwR'], PAIR = [1, 0, 3, 2];
 export class WolfRig {

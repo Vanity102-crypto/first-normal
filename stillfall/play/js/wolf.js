@@ -21,7 +21,7 @@ const TELL = { orbs: 0.85, breath: 1.0, lash: 1.05, slam: 1.15, lunge: 1.05 };
 
 export class Warden {
   constructor() { this.see = false; this.force = false; this.reset(); }
-  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.look = null; this.lookK = 0; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.seeA = this.seeA || 0; this.log = []; }
+  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.seeA = this.seeA || 0; this.log = []; }
   // where to come back to after three hits: a little before he wakes, if he was already awake
   back() { return (this.st === 'wake' || this.st === 'fight' || this.st === 'beaten' && !this.done) && this.base ? this.base - BACK - AWAKE - 260 : undefined; }
   // a point a little above his back, for sounds and flashes
@@ -29,7 +29,7 @@ export class Warden {
   e(n, d) { this.ev?.(n, d); }
   step(dt, w) {
     const p = w.p; this.ev = w.ev; this.chill = w.chill;
-    if (!w.live && !this.force) { if (this.st !== 'off') this.reset(); this.hold = false; return; }
+    if (!w.live && !this.force) { if (this.st !== 'off') this.reset(); this.hold = false; return; } this.pre = true; // his body can start being built
     this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
     if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
     const po = this.po, d = p.s - w.s0;
@@ -160,5 +160,6 @@ export class Warden {
     if (k === 'snap') { const r = this.rings.find((o) => o.on); if (r) this.burst(r, p); return; } if (k === 'bound') { const B = this.b, s = B.s; this.bound(s + 400, B.x, 1.25, 110, () => this.bound(s, B.x, 1.25, 110)); return; }
     if (this['s' + k]) this['s' + k](p); }
   // a slow orbit round him, for the page that shows him on his own
-  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 80 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 760) + 90 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 20 + 50 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 10; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
+  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 80 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 760) + 90 * Math.sin(a * 0.63), F = this.seeCam;
+    if (F) { const yw = F.a + B.yaw; cam.x = c.x + Math.sin(yw) * F.d * Math.cos(F.e); cam.s = c.s - Math.cos(yw) * F.d * Math.cos(F.e); cam.y = Math.max(c.y + Math.sin(F.e) * F.d + (F.h || 0), height(cam.x, cam.s) + 6); cam.tx = c.x; cam.ty = c.y + (F.ty || 0); cam.ts = c.s; cam.roll = 0; cam.fov = F.fov || 40; return; } // a fixed view, for pictures cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 20 + 50 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 10; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
 }

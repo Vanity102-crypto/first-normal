@@ -1,6 +1,7 @@
 // All sound is made here as you play. The music gains a layer with every clean landing you string together.
 // How loud each thing is against the others lives in soundmix.js. It was measured offline, not set by ear (see the notes there).
 import { MIX, LIFT, MUS } from './soundmix.js';
+import { wolfSound } from './wolfsnd.js';
 const hz = (m) => 440 * 2 ** ((m - 69) / 12), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), db = (x) => 10 ** (x / 20);
 const MUSIC = [ // root, scale, chords (scale degrees), bpm, brightness
   { r: 50, sc: [0, 2, 4, 6, 7, 9, 11], ch: [[0, 2, 4, 6], [3, 5, 7, 9], [5, 7, 9, 11], [1, 4, 6, 8]], b: 84, c: 900 },
@@ -144,6 +145,7 @@ export class Sound {
   // The fire is a growl climbing his horns and then a whistle coming at you, the flood is the iron bell and a rush of water that grows,
   // the lunge is a long rising snarl. Each has something in the middle of the range too, so a phone speaker still gives it away
   ward(n, d, t) {
+    if (wolfSound(this, n, d, t)) return; // the wolf of Cinder has his own (wolfsnd.js)
     const near = d.s != null && this.at != null ? Math.max(0.3, 1 - Math.abs(d.s - this.at) / 1600) : 0.8;
     if (n === 'wd_wake') { this.breath(t, 0.16, 70, 190, 4.2, 0.5, 2.2); this.deep(t, 0.32, 34, 27, 4.4, 0.6); this.osc('sawtooth', 41, t + 0.3, 1.4, 3.6, 0.025, [this.fx, this.rev]); this.swell('sawtooth', 44, 38, t + 0.4, 2.2, 4.2, 0.09, 220, 900); this.breath(t + 0.5, 0.05, 300, 900, 3.6, 0.5, 2); }
     else if (n === 'wd_lock') { this.clang(t, 62, 0.075 * near, 3.4); this.deep(t, 0.55 * near, 70, 24, 1.8, 0.004); this.hit(t + 0.05, 0.25 * near, 160, 0.4, 2.6, 'lowpass'); this.knock(t, 140, 0.3 * near, 0.5); this.hit(t, 0.2 * near, 900, 0.8, 0.5); }

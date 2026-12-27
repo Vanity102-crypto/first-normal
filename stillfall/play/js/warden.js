@@ -1,284 +1,265 @@
-// The warden at the end of Cinder. Three heads cut like diamonds, a furnace for a belly, and a chain to the gate he keeps.
-// He cannot leave this world. The chain is what holds him here, and it is also what he throws himself about on.
+// The wolf at the end of Cinder, drawn: his hide, his rings and chains, his gate, and everything he throws at you.
+// The fight itself is wolf.js, his body and how it moves is wolfbody.js, what he does to the world round him is wardfx.js.
 import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
 import { height } from './terrain.js';
-import { pathX } from './course.js';
-import { WardFx } from './wardfx.js';
+import { WolfFx } from './wardfx.js';
 import { SoulGate } from './soulgate.js';
-import { Rig, CROWN, HORNS, HORNH, CHAIN, v3, mk } from './wardrig.js';
-const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
-export const WARD = 3; // Cinder
-// K: his size, model metres to world metres. He wakes when the gate is AWAKE off, and can be seen asleep from SEEN off
-const K = 0.8, AWAKE = 1450, SEEN = 3600, R0 = 640, LEASH = 430, BELLY = 32;
+import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps } from './wolfbody.js';
+import { Warden, WARD, K, RING } from './wolf.js';
+export { Warden, WARD };
+const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 
-// ---------- the fight
-export class Warden {
-  constructor() { this.see = false; this.reset(); }
-  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.q = []; this.balls = []; this.flood = null; this.pour = 0; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.horn = 0; this.arm = 0; this.reach = 0; this.bars = 0; this.open = 0; this.warn = 0; this.taut = 0; this.life = 0.25; this.hitT = 0; this.lowY = false; this.leanT = 0.3; this.leash = LEASH; this.pp = null; this.its = null; this.po = null; this.lift = null; this.told = 0; this.seeA = this.seeA || 0; }
-  // where to come back to after three hits: a little before he wakes, if he was already awake
-  back() { return (this.st === 'wake' || this.st === 'fight') && this.base ? this.base - AWAKE - 260 : undefined; }
-  // a point on him, from his own frame (metres, his front is +z) to the world
-  at(lx, ly, lz, o = {}) { const B = this.b, cl = Math.cos(B.lean), sl = Math.sin(B.lean), cy = Math.cos(B.yaw), sy = Math.sin(B.yaw), y1 = ly * cl - lz * sl, z1 = ly * sl + lz * cl, x2 = lx * cy + z1 * sy, z2 = -lx * sy + z1 * cy; o.x = B.x + x2 * K; o.y = B.y + y1 * K; o.s = B.s - z2 * K; return o; }
-  step(dt, w) {
-    const p = w.p; this.ev = w.ev; this.chill = w.chill;
-    if (!w.live) { if (this.st !== 'off') this.reset(); this.hold = false; return; }
-    this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
-    if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
-    const po = this.po, d = p.s - w.s0;
-    if (this.st === 'off') { if (d < w.base - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : 0; this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; this.b = { x: gx, y: 0, s: gs - 170, yaw: 0, lean: 0.34 }; this.park(); this.b.y = this.pk; }
-    const G = this.gate, B = this.b; this.T += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4);
-    if (this.st === 'sleep' && d >= w.base - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.ev('wd_wake', this.mark()); this.clear(w.items, p); }
-    // the gate's bars: they fall like a weight and come up slowly
-    if (G.want > G.bars) { G.bv += 10 * dt; G.bars += G.bv * dt; if (G.bars >= 1) { G.bars = 1; if (G.bv > 0.6) { this.ev('wd_lock', { x: G.x, s: G.s, y: height(G.x, G.s) }); G.bv = -G.bv * 0.10; } else G.bv = 0; } } else if (G.want < G.bars) { G.bv = 0; G.bars = Math.max(G.want, G.bars - dt / 2.8); } else if (G.bv < 0) { G.bars += G.bv * dt; G.bv += 10 * dt; if (G.bars >= 1) { G.bars = 1; G.bv = 0; } }
-    const as = Math.min(1, innerWidth / innerHeight / 1.5), far = R0 + (1 - as) * 150;
-    if (this.st !== 'sleep' && !G.hold) { const tg = p.s + far + LEASH; if (tg > G.s) G.s += (tg - G.s) * ex(dt, this.st === 'wake' ? 1.3 : 2.2); G.s = Math.max(G.s, p.s + 330); G.x += (clamp(B.x * 0.6 + pathX(G.s) * 0.4, -300, 300) - G.x) * ex(dt, 0.35); }
-    if (this.st === 'sleep') { this.park(); B.s = G.s - 170; B.x = G.x; B.y += (this.pk - B.y) * ex(dt, 2); this.slT = [1, 1, 1]; this.leanT = 0.34; this.life = 0.25; this.arm = -0.25; }
-    else if (this.st === 'wake') this.waking(p, dt);
-    else if (this.st === 'fight') this.fight(p, dt);
-    else if (this.st === 'beaten') this.asleep(p, dt);
-    for (let i = 0; i < 3; i++) { this.sl[i] += (this.slT[i] - this.sl[i]) * ex(dt, this.st === 'beaten' ? 0.9 : 2.2); }
-    B.lean += (this.leanT - B.lean) * ex(dt, 3); if (this.st !== 'sleep') { const yw = clamp(Math.atan2(p.x - B.x, Math.max(60, B.s - p.s)), -0.45, 0.45) * (this.st === 'beaten' ? 0.3 : 1); B.yaw += (yw - B.yaw) * ex(dt, 2); }
-    this.fly(p, dt); this.spread(p, dt);
-    if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
-    this.ext = this.st === 'sleep' ? 0 : this.done ? G.s - (w.s0 + w.base) : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s }; // once he is down the world ends at his gate, even if it came back towards you
-  }
-  // nothing else in the way once he is awake: no spires, stones or beams between you and him
-  clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam')) items.splice(i, 1); } }
-  park() { const G = this.gate, s = G.s - 170; this.pk = Math.max(height(G.x, s), height(G.x, s - 80), height(G.x + 60, s), height(G.x - 60, s)) + 108; }
-  mark() { const c = this.b ? this.at(0, 40, 0) : { x: 0, y: 0, s: 0 }; return { x: c.x, y: c.y, s: c.s }; }
-  home(p) { const G = this.gate, hs = G.s - this.leash, hx = this.see ? p.x : p.x + 26 * Math.sin(this.T * 0.31), g = Math.max(height(hx, hs), height(hx - 70, hs), height(hx + 70, hs), height(hx, hs - 90), height(hx, hs + 60)); return { x: hx, s: hs, g, y: this.lowY ? g + 112 : Math.max(p.y + 58, g + 152) + Math.sin(this.T * 0.9) * 4 }; }
-  go(H, dt, rs = 3, rx = 0.9, ry = 1.4) { const B = this.b; B.s += (H.s - B.s) * ex(dt, rs); B.x += (H.x - B.x) * ex(dt, rx); B.y += (H.y - B.y) * ex(dt, ry); }
-  // the gate slams, his eyes come on one by one, then he throws himself out on the chain
-  waking(p, dt) {
-    const t = this.T, B = this.b, G = this.gate; this.life = lerp(0.25, 1, ease((t - 0.9) / 1.6));
-    for (let i = 0; i < 3; i++) { const at = 1.0 + [0, 0.55, 1.1][i]; if (t >= at && this.slT[i] > 0) { this.slT[i] = 0; this.ev('wd_eye', { i, ...this.mark() }); } this.aw[i] += ((t >= at ? 1 : 0) - this.aw[i]) * ex(dt, 3); }
-    this.arm = lerp(-0.25, 0.5, ease((t - 1.4) / 1.0)) * (1 - ease((t - 3.2) / 1.0)); this.leanT = lerp(0.34, -0.1, ease((t - 1.6) / 1.0));
-    if (t < 2.7) { this.park(); B.s += (G.s - 170 - B.s) * ex(dt, 4); B.y += (this.pk + 20 * ease((t - 1.6) / 1.1) - B.y) * ex(dt, 2); this.slT = this.slT.map((v, i) => t >= 1.0 + [0, 0.55, 1.1][i] ? 0 : 1); this.life = lerp(0.25, 1, ease((t - 0.9) / 1.6)); return; }
-    if (!this.lift) { this.lift = { t: 0, x: B.x, y: B.y, s: B.s }; this.ev('wd_leap', this.mark()); }
-    const L = this.lift, H = this.home(p); L.t += dt; const u = ease(L.t / 1.25); B.s = lerp(L.s, H.s, u); B.x = lerp(L.x, H.x, u); B.y = lerp(L.y, H.y, u) + Math.sin(u * Math.PI) * 70; this.taut = Math.sin(u * Math.PI); this.leanT = 0.25 * Math.sin(u * Math.PI);
-    if (t > 4.2) { this.st = 'fight'; this.next = this.see ? 1e9 : 1.2; this.q = []; this.lift = null; }
-  }
-  fight(p, dt) {
-    const a = this.act; if (!a && !this.see && !this.over) { this.next -= dt; if (this.next <= 0) { if (!this.q.length) this.q = this.plan(); this['s' + this.q.shift()](p); } }
-    if (!this.act || this.act.k !== 'flood') { this.warn = Math.max(0, this.warn - dt * 2); this.open = Math.max(0, this.open - dt * 1.6); this.bars = Math.max(0, this.bars - dt * 1.8); this.lowY = false; }
-    if (!this.act || this.act.k !== 'fire') { this.horn = Math.max(0, this.horn - dt * 1.4); }
-    if (!this.act || this.act.k !== 'lunge') this.reach = Math.max(0, this.reach - dt * 1.5);
-    this.taut = Math.max(0, this.taut - dt * 0.9); this.arm += (0.1 + 0.06 * Math.sin(this.T * 0.7) - this.arm) * ex(dt, 1.2); this.leanT = 0.05;
-    let own = false; if (this.act) { const r = this['u' + this.act.k](this.act, p, dt); own = r === 'own'; if (r === true) { this.act = null; this.next = (this.chill ? 2.9 : 2.3) - 0.35 * this.stage; } }
-    if (!own) this.go(this.home(p), dt);
-  }
-  plan() { const s = this.stage, r = Math.random() < 0.5; return s === 0 ? ['Fire', 'Flood'] : s === 1 ? (r ? ['Fire', 'Lunge', 'Flood'] : ['Lunge', 'Fire', 'Flood']) : (r ? ['Lunge', 'Fire', 'Flood'] : ['Fire', 'Lunge', 'Fire', 'Flood']); }
-  // the horns. The fire climbs them, meets over his heads and comes at where you will be
-  sFire() { const n = this.chill ? 1 : [1, 2, 3][this.stage], T = (this.chill ? 2.2 : 1.65) - 0.12 * this.stage; this.act = { k: 'fire', t: 0, n, i: 0, T, last: 0 }; this.ev('wd_charge', { T, ...this.mark() }); }
-  ufire(a, p, dt) {
-    a.t += dt; if (a.i === 0) { this.horn = clamp(a.t / a.T, 0, 1); if (a.t >= a.T + 0.4) this.shoot(a, p); } else if (a.i < a.n) { const u = (a.t - a.last) / 0.9; this.horn = 0.62 + 0.38 * ease(u); if (u >= 1) this.shoot(a, p); } else { this.horn = Math.max(0, 1 - (a.t - a.last) / 0.45); if (a.t - a.last > 1.0) return true; }
-    this.arm = Math.max(this.arm, 0.15 + 0.75 * ease(a.t / a.T)); this.leanT = -0.10 * Math.min(1, this.horn * 1.4); return false; }
-  shoot(a, p) { const c = this.at(...CROWN), T = (this.chill ? 1.95 : 1.5) - 0.08 * this.stage, tx = p.x + p.vx * T * 0.9, ts = p.s + p.vs * T, ty = Math.max(p.y + p.vy * T * 0.4, height(tx, ts) + 5); this.balls.push({ x: c.x, y: c.y, s: c.s, vx: (tx - c.x) / T, vy: (ty - c.y) / T, vs: (ts - c.s) / T, t: 0 }); a.i++; a.last = a.t; if (a.i < a.n) this.horn = 0.62; this.ev('wd_fire', { x: c.x, y: c.y, s: c.s, i: a.i }); }
-  fly(p, dt) { const q = this.pp || p; this.balls = this.balls.filter((o) => { if (o.boom) { o.boom += dt; return o.boom < 1.2; }
-    const ox = o.x - q.x, oy = o.y - q.y, os = o.s - q.s; o.x += o.vx * dt; o.y += o.vy * dt; o.s += o.vs * dt; o.t += dt; const dx = o.x - p.x - ox, dy = o.y - p.y - oy, ds = o.s - p.s - os, L = dx * dx + dy * dy + ds * ds, u = L > 0 ? clamp(-(ox * dx + oy * dy + os * ds) / L, 0, 1) : 1, m = Math.hypot(ox + dx * u, oy + dy * u, os + ds * u);
-    if (m < (this.chill ? 8 : 11) && !this.see && p.inv <= 0) { o.boom = 0.001; this.ev('wd_boom', { x: o.x, y: o.y, s: o.s, d: 0 }); this.strike(p, 'fire', o.x); return true; }
-    const g = height(o.x, o.s); if (o.y < g + 3 || o.s < p.s - 240 || o.t > 6) { o.boom = 0.001; o.y = Math.max(o.y, g + 3); this.ev('wd_boom', { x: o.x, y: o.y, s: o.s, d: Math.hypot(o.x - p.x, o.s - p.s) }); } return true; }); }
-  // the belly. The bars glow and rattle, then drop, and what comes out runs along the ground at you
-  sFlood() { this.act = { k: 'flood', t: 0, W: (this.chill ? 2.0 : 1.6) - 0.15 * this.stage, ph: 0 }; this.ev('wd_warn', this.mark()); }
-  uflood(a, p, dt) {
-    a.t += dt; this.lowY = true; this.leanT = 0.12; this.arm += (0.35 - this.arm) * ex(dt, 2); const G = this.gate, c = this.at(0, 0, 12);
-    if (a.ph === 0) { this.warn = ease(a.t / a.W); if (a.t >= a.W) { a.ph = 1; if (!this.see) G.hold = true; this.ev('wd_bars', { x: c.x, y: c.y, s: c.s }); } return false; }
-    if (a.ph === 1) { this.bars = clamp((a.t - a.W) / 0.45, 0, 1); this.warn = Math.max(0.5, this.warn - dt); if (this.bars >= 1) { a.ph = 2; a.o = a.t; this.ev('wd_pour', { x: c.x, y: c.y, s: c.s }); } return false; }
-    const k = a.t - a.o; this.open = Math.min(1, this.open + dt * 2.5); this.warn = Math.max(0, this.warn - dt); this.pour = 1;
-    if (k > 0.8 && !a.fl) { a.fl = 1; const H = this.chill ? 15 : 24 + 4 * this.stage; this.flood = { x: c.x, src: c.s - 8, f: c.s - 8, w: 30, W: (this.chill ? 150 : 185) + 30 * this.stage, v: (this.chill ? 115 : 150) + 25 * this.stage + p.vs * 0.15, H, t: 0, k: 1, cut: 0, by: false }; this.ev('wd_flood', { x: c.x, s: c.s, y: c.y }); }
-    // you come in over the flood. A little lift helps you up to the open belly
-    const rs = c.s - p.s; if (!this.see && rs > 0 && rs < 240) { const need = (c.y - p.y) / Math.max(0.6, rs / Math.max(60, p.vs)); if (need > 4 && p.vy < need + 6) { p.vy = Math.min(need + 6, p.vy + 85 * dt); if (p.grounded && need > 12) { p.grounded = false; p.y += 0.5; } } p.vx += clamp(c.x - p.x, -30, 30) * 1.1 * dt; }
-    if (!this.see && this.pp && this.pp.s < c.s && p.s >= c.s) { const dx = (p.x - c.x) / K, dy = (p.y - c.y) / K; if (dx * dx + dy * dy < (BELLY / K * (this.chill ? 1.3 : 1)) ** 2) { this.belly(p, c); return 'own'; } const hit = Math.abs(dx) < 62 && dy > -40 && dy < 150 || Math.abs(dx) < 30 && dy <= -40 && dy > -150; if (hit) this.strike(p, 'body', c.x); this.reel(false); return 'own'; }
-    if (k > (this.see ? 4.5 : 10)) { this.reel(false, true); return 'own'; } return false; }
-  spread(p, dt) { const f = this.flood; if (!f) return; f.t += dt; const was = f.f; f.f -= f.v * dt; f.w = Math.min(f.W, f.w + dt * 240); if (f.cut || f.f < p.s - 500 || f.t > 7) f.k = Math.max(0, f.k - dt * (f.cut ? 0.5 : 0.7)); if (f.k <= 0) { this.flood = null; return; }
-    if (!f.by && was > p.s && f.f <= p.s) { f.by = true; const low = p.y - height(p.x, p.s) < f.H, inside = Math.abs(p.x - f.x) < f.w * 0.95; this.ev('wd_wave', { x: f.x, s: p.s, y: p.y, near: inside }); if (low && inside && !this.see) this.strike(p, 'flood', f.x); } }
-  belly(p, c) { this.hits++; this.stage = Math.min(2, this.hits); this.slT[[0, 2, 1][this.hits - 1]] = 1; this.hitT = 1; this.ev('wd_hit', { n: this.hits, x: c.x, y: c.y, s: c.s }); p.inv = Math.max(p.inv, 2.4); p.vy = Math.max(p.vy, 34); p.water = 1; p.boost = Math.max(p.boost || 0, 1.4); this.q = []; if (this.hits >= 3) this.win(p); else this.reel(true); }
-  // back he goes to the gate, on the chain. Harder when it hurt
-  reel(hit, quiet) { this.act = { k: 'reel', t: 0, hit }; if (this.flood) this.flood.cut = 1; this.pour = 0; this.lowY = false; this.gate.hold = false; if (!quiet) this.ev('wd_snap', { ...this.mark(), hit: hit ? 1 : 0 }); }
-  ureel(a, p, dt) { if (a.hit && a.t < 0.45 && a.t + dt >= 0.45) this.ev('wd_roar', this.mark()); a.t += dt; const G = this.gate, B = this.b; this.taut = Math.max(this.taut, 1 - a.t / 1.5); this.bars = Math.max(0, this.bars - dt * 2); this.open = Math.max(0, this.open - dt * 2); this.warn = 0; this.leanT = a.t < 0.7 ? (a.hit ? -0.55 : -0.3) : 0.05; this.arm += ((a.t < 0.8 ? -0.3 : 0.1) - this.arm) * ex(dt, 4);
-    if (a.t < 0.8) { const H = this.home(p); H.s = Math.max(H.s, G.s - (a.hit ? 120 : 260)); this.go(H, dt, 5, 1.2, 1.5); return a.t > 0.8 ? true : 'own'; } return a.t > (a.hit ? 2.8 : 1.7); }
-  // he rears back on the chain, then throws himself at where you are going to be, and the chain hauls him home
-  sLunge() { this.act = { k: 'lunge', t: 0, ph: 0, W: (this.chill ? 1.9 : 1.45) - 0.1 * this.stage }; this.ev('wd_rear', this.mark()); }
-  ulunge(a, p, dt) {
-    const B = this.b; a.t += dt;
-    if (a.ph === 0) { const u = ease(a.t / a.W), H = this.home(p); H.s += 110 * u; H.y += 34 * u; this.go(H, dt, 3, 1.4, 2); this.leanT = -0.42 * u; this.taut = Math.max(this.taut, u); this.arm += (0.6 * u - this.arm) * ex(dt, 3);
-      if (a.t >= a.W - 0.25 && !a.to) { const D = 0.8; a.to = { x: p.x + p.vx * D * 0.85, y: Math.max(p.y + p.vy * D * 0.3, height(p.x, p.s) + 40) - 25 * K, s: p.s + p.vs * D + 30 }; }
-      if (a.t >= a.W) { a.ph = 1; a.t0 = a.t; a.from = { x: B.x, y: B.y, s: B.s }; this.ev('wd_lunge', this.mark()); } return 'own'; }
-    if (a.ph === 1) { const u = clamp((a.t - a.t0) / 0.55, 0, 1), e = u * u * (2 - u); a.to.s = Math.max(a.to.s, p.s + 30); B.x = lerp(a.from.x, a.to.x, e); B.y = lerp(a.from.y, a.to.y, e); B.s = lerp(a.from.s, a.to.s, e); this.leanT = 0.42; this.reach = Math.min(1, this.reach + dt * 4); this.taut = 1;
-      if (!a.hit && B.s - p.s < 60) { a.hit = 1; const dx = p.x - B.x, dy = p.y - (B.y + 30 * K); if (!this.see && Math.abs(dx) < (this.chill ? 26 : 34) && Math.abs(dy) < 80 && !(p.roll > 0)) this.strike(p, 'lunge', B.x); }
-      if (u >= 1) { a.ph = 2; a.t0 = a.t; this.ev('wd_snap', this.mark()); } return 'own'; }
-    this.go(this.home(p), dt, 4.5, 2, 2.5); this.leanT = -0.15; this.taut = Math.max(this.taut, 1 - (a.t - a.t0) / 1.3); return a.t - a.t0 > 1.5 ? true : 'own'; }
-  // three times through the belly and he sleeps. The bars go up and the way on is open
-  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.balls.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.pour = 0; this.slT = [1, 1, 1]; this.gate.hold = false; this.gate.surge = p.s + 980; this.side = (this.b.x > this.gate.x ? 1 : -1); this.ev('wd_sleep', this.mark()); }
-  asleep(p, dt) {
-    const t = this.T, G = this.gate, B = this.b; this.life += (0.15 - this.life) * ex(dt, 0.8); this.horn = Math.max(0, this.horn - dt); this.open = Math.max(0, this.open - dt); this.bars = Math.max(0, this.bars - dt); this.warn = 0; this.reach = Math.max(0, this.reach - dt); this.arm += (-0.35 - this.arm) * ex(dt, 1); this.leanT = 0.5; this.taut = Math.max(0, 1 - t / 1.8); this.lowY = false; this.aw = this.aw.map((v) => v * Math.exp(-dt * 0.8));
-    if (this.see) G.hold = false; else if (t < 1.6 && G.surge != null) G.s += (G.surge - G.s) * ex(dt, 2.6); else if (!G.hold) { G.hold = true; this.done = true; G.want = 0; this.ev('wd_open', { x: G.x, s: G.s, y: height(G.x, G.s) }); }
-    const x = G.x + this.side * 175, s = G.s - 150, g = Math.max(height(x, s), height(x, s - 60)); this.go({ x, s, y: g + 62 }, dt, 2.2, 0.8, 0.7); }
-  strike(p, k, x) { if (this.see || p.inv > 0 || this.over) return; const c = this.chill; this.wound = c ? Math.min(2, this.wound + 1) : this.wound + 1; p.inv = c ? 2.6 : 1.9; p.ride = null; p.flow = 0; p.boost = 0; p.water *= 0.5; p.vio = 0; p.vs *= 0.8; p.vx += (p.x >= x ? 1 : -1) * 46; p.vy = Math.max(p.vy, 18); if (this.wound >= 3) { this.over = true; this.act = null; } this.ev('slap', { n: this.wound, over: this.over, k }); }
-  // for the page that shows him on his own
-  cmd(k, p) { if (this.st === 'off' || this.st === 'sleep') { if (k === 'idle' || k === 'lock') { this.st = 'wake'; this.T = 0; this.gate.want = 1; this.ev('wd_wake', this.mark()); } return; }
-    if (k === 'lock') { this.gate.want = 1; this.gate.bv = 0; this.gate.bars = Math.min(this.gate.bars, 0.02); return; } if (k === 'open') { this.gate.want = 0; this.ev('wd_open', { x: this.gate.x, s: this.gate.s, y: 0 }); return; }
-    if (k === 'sleep') { if (this.st !== 'beaten') { this.st = 'beaten'; this.T = 9; this.act = null; this.slT = [1, 1, 1]; this.side = 1; this.ev('wd_sleep', this.mark()); } return; }
-    if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.gate.hold = false; }
-    if (this.st !== 'fight') return; this.act = null; this.horn = 0; if (k === 'fire') this.sFire(p); else if (k === 'flood') this.sFlood(p); else if (k === 'lunge') this.sLunge(p); }
-  // a slow orbit round him, for the page that shows him on his own
-  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const G = this.gate, c = this.seeG && G ? { x: G.x, y: height(G.x, G.s) + 70, s: G.s } : this.at(0, 40, 0), a = this.seeA, y = Math.sin(a) * 1.05, d = (this.seeD || 520) + 70 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 30 + 40 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 12; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
-}
-
-// ---------- how he is made and how he moves: see wardrig.js
-// ---------- how he is drawn
-const BVS = `attribute float aS,aH,aP; attribute vec3 aR; uniform float uDrop; varying vec3 vP,vN,vO,vR; varying float vS,vH,vQ; void main(){ vec3 p=position, r=aR; if(aS>9.5){ p.y-=uDrop*66.; r.y-=uDrop*66.; } vO=p; vR=r; vec4 q=modelMatrix*vec4(p,1.); vP=q.xyz; vN=mat3(modelMatrix)*normal; vS=aS; vH=aH; vQ=aP; gl_Position=projectionMatrix*viewMatrix*q; }`;
-// uFw: where the furnace is in the world, and uFurn how hot. Its light falls on his arms, legs and jaws. uCrk: how far the cracks of light have spread from it, uCrkK their flash. uMaw: how hot each mouth is
-const BFS = `${HEAD}uniform vec3 uEye,uMaw,uFw; uniform float uHorn,uOpen,uWarn,uLife,uHit,uTaut,uFurn,uCrk,uCrkK,uBr; varying vec3 vP,vN,vO,vR; varying float vS,vH,vQ;
-void main(){ float k=floor(vS+.5); if(k>9.5&&length(vO.xy)>29.4) discard;
-  vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.);
-  float eb=vH<-.5?1.:vH<.5?uEye.x:vH<1.5?uEye.y:uEye.z, mw=vH<.5?uMaw.x:vH<1.5?uMaw.y:uMaw.z; vec3 al=vec3(.03), em=vec3(0.); float sp=70., gl=.45, me=0., rim=1.;
-  // cracks of light, out from the furnace a little further with every wound
-  float cd=length(vR-vec3(0.,0.,10.)), cn=tx(vR.xy*.017+vR.z*.013+.11).r*.6+tx(vR.zy*.037+.31).g*.4, cl=smoothstep(.034,.004,abs(cn-.5))*smoothstep(uCrk,uCrk-46.,cd)*step(1.,uCrk);
-  vec3 crc=mix(vec3(2.6,.95,.22),vec3(3.4,2.9,2.2),uCrkK)*((.75+.18*uBr)*(.3+.7*uLife)+1.4*uCrkK)*cl;
-  if(k<.5){ vec2 q=vR.xy*.034+vR.z*.021; float n=tx(q).r*.62+tx(q*2.7+.37).g*.38, cr=smoothstep(.026,.0,abs(n-.5))*smoothstep(.35,.75,tx(vR.zy*.013+.2).b); al=vec3(.030,.029,.042); em=vec3(1.,.30,.05)*cr*(.55+.45*sin(uTime*1.1+vR.y*.04))*(.2+1.1*uLife); gl=.65; sp=120.; em+=crc; }
-  else if(k<1.5){ float w=tx(vR.xy*.021+vR.z*.013).r; al=vec3(.44,.48,.58)*(.80+.32*w); gl=1.; sp=150.; me=1.; em+=crc*.8; }
-  else if(k<2.5){ al=vec3(.02,.03,.05); float f=nv*nv; em=mix(vec3(.10,.42,1.9),vec3(.75,1.25,3.1),f*f)*(1.+1.3*f)*eb*(1.+.12*sin(uTime*3.1+vH*2.)); gl=1.3; sp=300.; rim=.15; }
-  else if(k<3.5){ al=mix(vec3(.76,.74,.72),vec3(.18,.17,.20),smoothstep(.2,1.,vQ)); gl=.9; sp=90.; me=.6; float h=uHorn*1.06, on=step(.01,uHorn)*mix(.15,1.,eb), fl=tx(vec2(vQ*3.-uTime*1.7,vR.x*.05+vR.z*.05)).r, lit=smoothstep(h,h-.08,vQ)*on; em=mix(vec3(2.4,.5,.07),vec3(3.2,2.1,.9),vQ*.6+fl*.4)*lit*(.65+.6*fl); em+=vec3(3.5,2.6,1.6)*exp(-pow((vQ-h)*15.,2.))*on*step(vQ,1.02); }
-  else if(k<4.5){ float r=length(vO.xy)/29.6, a=atan(vO.y,vO.x), n=tx(vec2(a*.48+uTime*.05,r*.6-uTime*.22)).r*.6+tx(vec2(a*1.1-uTime*.08,r*1.4-uTime*.4)).g*.4, h=.8+.9*uOpen+.6*uWarn, sw=smoothstep(.25,.75,tx(vec2(a*.8-r*1.6+uTime*.3,r*.9-uTime*.5)).b); em=mix(vec3(2.8,.5,.05),vec3(3.4,1.6,.35),smoothstep(.9,.1,r)*.7+n*.3)*mix(.35+.9*n,.12+1.3*n*(.5+.8*sw),uOpen)*h; al=vec3(.04,.015,.01); rim=0.; }
-  else if(k<5.5||k>9.5){ al=vec3(.05,.047,.05); gl=.55; sp=50.; me=.3; float hot=k>9.5?uWarn*(.65+.35*sin(uTime*13.))+.3*uOpen:uTaut*.7; em=vec3(2.2,.42,.06)*hot*(.7+.3*smoothstep(10.,-20.,vO.y)); }
-  else if(k<6.5){ al=vec3(.07,.035,.035); gl=.35; sp=24.; float f=pow(1.-nv,1.6); em=vec3(1.5,.32,.05)*f*(.12+.28*uLife)*(1.+.3*uBr+uOpen); rim=.4; }
-  else if(k<7.5){ al=mix(vec3(.07,.07,.09),vec3(.84,.86,.92),smoothstep(.35,1.,vQ)); gl=1.; sp=140.; me=.8; }
-  else if(k<8.5){ em=vec3(.16,.52,1.7)*(.75+.25*sin(uTime*2.+vR.y*.05))*(.25+1.1*uLife); al=vec3(.02,.04,.08); rim=.3; }
-  else { float n=tx(vec2(vR.x*.07+uTime*.3,vR.z*.05-uTime*.9)).r; em=mix(vec3(2.4,.45,.05),vec3(3.6,2.2,.8),n*n)*(.10+1.7*mw)*(.7+.5*n); al=vec3(.04,.01,.01); rim=0.; }
-  vec3 Lk=normalize(vec3(-.40,.78,.48)), Ck=vec3(.62,.75,1.15), H=normalize(Lk+V), R=reflect(-V,N); float dk=max(dot(N,Lk),0.), du=max(-N.y,0.), ds=max(dot(N,uSun),0.); vec3 env=skyBase(R);
-  vec3 c=al*(Ck*dk*.85+vec3(1.,.38,.12)*du*1.05+uSunC*ds*.30+uAmb*.55+uHor*.16);
-  c+=(Ck*pow(max(dot(N,H),0.),sp)*2.+uSunC*pow(max(dot(N,normalize(uSun+V)),0.),sp)*.5)*gl*mix(vec3(.05),al+.15,me)+env*al*me*.24+env*.03*gl*(1.-me);
-  // the furnace's own light, on whatever of him faces it
-  vec3 Lb=uFw-vP; float db=length(Lb); Lb/=db; float fa=uFurn*1600./(db*db+1100.), fd=max(dot(N,Lb),0.); c+=(al*fd+pow(max(dot(N,normalize(Lb+V)),0.),sp*.5)*gl*mix(.04,.5,me))*vec3(2.6,.78,.16)*fa;
-  float fr=pow(1.-nv,3.); c+=(mix(uHor*1.2+vec3(.04,.02,.04),vec3(.25,.52,1.15),.6)*(.45+.55*uLife)*1.3+vec3(1.,.42,.15)*du*.6)*fr*rim;
-  c+=em+vec3(.6,.85,1.6)*uHit*.8*(.3+fr);
-  gl_FragColor=vec4(fogged(c,rp*.45,vP.y+60.),0.); }`;
-// the gate's bars: heavy iron, hot at the bottom like an old furnace. Only what is inside the triangle is drawn
-const GVS = `uniform float uLift; varying vec3 vP,vN,vO; void main(){ vec3 p=position; p.y+=uLift*272.; vO=p; vec4 q=modelMatrix*vec4(p,1.); vP=q.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*q; }`;
-const GFS = `${HEAD}uniform float uHot; varying vec3 vP,vN,vO; void main(){ vec2 o=vO.xy; float R=163.; if(o.y<-R*.5||dot(o,vec2(.866,.5))>R*.5||dot(o,vec2(-.866,.5))>R*.5) discard;
-  vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.); vec3 al=vec3(.10,.092,.09)*(.75+.5*tx(o*.031+vO.z*.1).r), Lk=normalize(vec3(-.4,.78,.48));
-  vec3 c=al*(vec3(.66,.74,1.)*max(dot(N,Lk),0.)*.9+uAmb*.6+uSunC*max(dot(N,uSun),0.)*.25+vec3(1.,.4,.12)*max(-N.y,0.)*.7)+vec3(.66,.74,1.)*pow(max(dot(N,normalize(Lk+V)),0.),40.)*.35;
-  float b=o.y+R*.5, heat=(exp(-b/26.)+.22*exp(-b/110.))*uHot; c+=vec3(2.8,.6,.08)*heat*(.75+.25*sin(uTime*3.+o.x*.1)); c+=vec3(.3,.5,1.)*pow(1.-nv,3.)*.35; gl_FragColor=vec4(fogged(c,rp*.7,vP.y+30.),0.); }`;
-// the chain: links in a row, glowing where it is pulled tight
-const CVS = `attribute float iU; varying vec3 vP,vN; varying float vU; void main(){ vec4 q=modelMatrix*instanceMatrix*vec4(position,1.); vP=q.xyz; vN=mat3(modelMatrix)*mat3(instanceMatrix)*normal; vU=iU; gl_Position=projectionMatrix*viewMatrix*q; }`;
-const CFS = `${HEAD}uniform float uTaut; varying vec3 vP,vN; varying float vU; void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.); vec3 Lk=normalize(vec3(-.4,.78,.48)); vec3 c=vec3(.10,.095,.10)*(vec3(.66,.74,1.)*max(dot(N,Lk),0.)+uAmb*.6+vec3(1.,.4,.12)*max(-N.y,0.)*.8)+vec3(.7,.8,1.)*pow(max(dot(N,normalize(Lk+V)),0.),50.)*.5;
-  float pul=smoothstep(.55,1.,.5+.5*sin(vU*46.-uTime*10.)); c+=vec3(2.4,.5,.07)*uTaut*(.30+.9*pul)+vec3(.9,.18,.03)*.12; c+=vec3(.3,.5,1.)*pow(1.-nv,3.)*.3; gl_FragColor=vec4(fogged(c,rp*.6,vP.y+30.),0.); }`;
+// ---------- his hide. One mesh: the skin, and the hard parts riding their bones. aK: kind, which head, how far along a horn
+const WVS = `attribute vec3 aR,aK; varying vec3 vP,vN,vR,vK;
+#include <skinning_pars_vertex>
+void main(){ vec3 objectNormal=normal; vec3 transformed=position;
+#include <skinbase_vertex>
+#include <skinnormal_vertex>
+#include <skinning_vertex>
+vec4 q=modelMatrix*vec4(transformed,1.); vP=q.xyz; vN=normalize(mat3(modelMatrix)*objectNormal); vR=aR; vK=aK; gl_Position=projectionMatrix*viewMatrix*q; }`;
+// the hide is cooled lava: black plates each tilted its own way, the seams between them glowing from inside. uHeat how hot, uCrack how wide the seams
+// have opened (wider with every ring you break). The chest is a furnace seen through the ribs. uLv: the lava he sinks into at the end
+const WFS = `${HEAD}uniform vec3 uEye,uMaw,uCw; uniform float uHeat,uCrack,uHit,uCore,uLife,uTaut,uLv,uBurn; varying vec3 vP,vN,vR,vK;
+vec3 h3(vec3 p){ p=fract(p*vec3(.1031,.1030,.0973)); p+=dot(p,p.yxz+33.33); return fract((p.xxy+p.yxx)*p.zyx); }
+vec2 cells(vec3 p, out vec3 rnd){ vec3 i=floor(p), f=fract(p); float d1=8., d2=8.; rnd=vec3(0.); for(int z=-1;z<=1;z++) for(int y=-1;y<=1;y++) for(int x=-1;x<=1;x++){ vec3 g=vec3(float(x),float(y),float(z)), o=h3(i+g), r=g+o-f; float d=dot(r,r); if(d<d1){ d2=d1; d1=d; rnd=o; } else if(d<d2) d2=d; } return vec2(sqrt(d2)-sqrt(d1), sqrt(d1)); }
+void main(){ if(vP.y<uLv) discard;
+  float k=floor(vK.x+.5), hd=vK.y, q=vK.z; vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N;
+  float eb=hd<-.5?0.:hd<.5?uEye.x:hd<1.5?uEye.y:uEye.z, mw=hd<-.5?0.:hd<.5?uMaw.x:hd<1.5?uMaw.y:uMaw.z; vec3 R=vR, al=vec3(.03), em=vec3(0.); float sp=60., gl=.5, me=0., rim=1.;
+  if(k<.5){ vec3 rr; vec2 c=cells(R*vec3(.15,.15,.12), rr); float e=c.x, fw=fwidth(e)+.002;
+    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.03,.12,uCrack)*(.65+.55*hot), seam=1.-smoothstep(w-fw,w+fw,e);
+    N=normalize(N+(rr-.5)*.42*(1.-seam)); al=vec3(.030,.026,.028)*(.7+.6*rr.x); gl=.45+.35*rr.y; sp=35.+70.*rr.z;
+    float flow=.6+.4*sin(uTime*1.6+R.y*.05+R.z*.031+rr.x*6.);
+    em=vec3(2.6,.62,.09)*seam*hot*uHeat*flow+vec3(1.1,.16,.02)*(1.-smoothstep(0.,w*3.2,e))*hot*uHeat*.3;
+    vec3 cq=R-vec3(0.,76.,60.); float cm=smoothstep(22.,12.,abs(cq.x))*smoothstep(24.,13.,abs(cq.y))*smoothstep(-8.,6.,R.z-56.), bars=smoothstep(.2,.7,abs(sin(R.x*.34+.4)));
+    em+=mix(vec3(3.,.9,.15),vec3(4.,2.6,1.1),bars)*cm*bars*uCore*(.8+.2*sin(uTime*4.7)); al=mix(al,vec3(.02),cm); }
+  else if(k<1.5){ al=vec3(.028,.025,.03); gl=1.1; sp=120.; me=.45; em=vec3(2.6,.55,.07)*smoothstep(.5,0.,q)*uHeat*.55*(.3+.7*eb)+vec3(3.4,1.4,.3)*smoothstep(.9,1.,q)*eb*.5; }
+  else if(k<2.5){ if(hd>-.5){ al=vec3(.66,.58,.48); gl=.8; sp=70.; em=vec3(1.4,.3,.05)*mw*.25; } else { al=vec3(.045,.04,.045); gl=1.1; sp=150.; me=.5; } }
+  else if(k<3.5){ float f=pow(max(dot(N,V),0.),2.); em=mix(vec3(3.2,.7,.08),vec3(4.,3.,1.6),f)*eb*(1.05+.15*sin(uTime*6.+hd*2.)); al=vec3(.02); gl=1.6; sp=300.; rim=0.; }
+  else if(k<4.5){ al=vec3(.075,.068,.068); gl=.8; sp=55.; me=.85; em=vec3(2.4,.5,.07)*(uTaut*.55+.06); }
+  else if(k<5.5){ al=vec3(.032,.028,.032); gl=1.1; sp=130.; me=.35; em=vec3(2.6,.62,.1)*smoothstep(.45,1.,q)*uHeat*.55; }
+  else { float n=tx(vec2(R.x*.07+uTime*.3,R.z*.05-uTime*.9)).r; em=mix(vec3(1.6,.22,.04),vec3(3.6,1.6,.4),n)*(.08+1.9*mw); al=vec3(.05,.01,.01); rim=0.; }
+  // Cinder's light: a dim sky above, the lava under, the sun low, and his own fire on himself
+  vec3 Lk=normalize(vec3(-.35,.8,.5)), H=normalize(Lk+V), Rf=reflect(-V,N); float dk=max(dot(N,Lk),0.), du=max(-N.y,0.)*.8, ds=max(dot(N,uSun),0.); vec3 env=skyBase(Rf);
+  vec3 c=al*(vec3(.55,.58,.72)*dk*.7+vec3(1.,.36,.1)*(du*1.25+.18)+uSunC*ds*.45+uAmb*.6+uHor*.2);
+  c+=(vec3(.7,.72,.9)*pow(max(dot(N,H),0.),sp)*1.3+uSunC*pow(max(dot(N,normalize(uSun+V)),0.),sp)*.9)*gl*mix(vec3(.05),al+.15,me)+env*al*me*.3+env*.035*gl*(1.-me);
+  vec3 Lb=uCw-vP; float db=length(Lb); Lb/=db; float fa=uCore*2600./(db*db+2600.); c+=(al*max(dot(N,Lb),0.)*3.+pow(max(dot(N,normalize(Lb+V)),0.),sp*.5)*gl*.25)*vec3(2.6,.8,.18)*fa;
+  float fr=pow(1.-max(dot(N,V),0.),3.); c+=(uHor*1.1+vec3(.5,.14,.04)+vec3(1.,.4,.12)*du*.5)*fr*rim*(.5+.5*uLife);
+  float lv=1.-smoothstep(0.,7.,vP.y-uLv); c=mix(c,vec3(3.2,1.,.15),lv*step(-1e4,uLv)); c+=em*(1.-uBurn*.6)+vec3(3.,1.6,.6)*uHit*.7*(.3+fr)+vec3(2.6,.5,.06)*uBurn*smoothstep(.0,.08,1.-abs(fract(R.y*.03+uTime*.4)-.5)*2.)*.4;
+  gl_FragColor=vec4(fogged(c,rp*.42,vP.y+60.),0.); }`;
+// the rings: spiked iron, glowing on the inside of the ring and at the points. aG: how much of the glow a point gets
+const RVS = `attribute float aG; varying vec3 vP,vN; varying float vG; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vN=normalize(mat3(modelMatrix)*normal); vG=aG; gl_Position=projectionMatrix*viewMatrix*q; }`;
+const RFS = `${HEAD}uniform float uK,uB; varying vec3 vP,vN; varying float vG; void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 Lk=normalize(vec3(-.35,.8,.5));
+  float n=tx(vP.xy*.05+vec2(uTime*.2,-uTime*.6)).r; vec3 al=vec3(.07,.062,.06)*(.8+.4*n);
+  vec3 c=al*(vec3(.6,.62,.75)*max(dot(N,Lk),0.)+uAmb*.6+vec3(1.,.4,.12)*max(-N.y,0.)*1.2)+vec3(.8,.75,.7)*pow(max(dot(N,normalize(Lk+V)),0.),40.)*.25;
+  c+=vec3(2.8,.65,.09)*vG*uK*(.55+.45*n)*(1.+uB)+vec3(3.4,1.6,.5)*pow(vG,4.)*uK*.6*(1.+uB); c+=vec3(1.,.35,.1)*pow(1.-max(dot(N,V),0.),3.)*.4*uK; gl_FragColor=vec4(fogged(c,rp*.5,vP.y+40.),0.); }`;
+// the chains: links in a row, glowing where they are pulled tight
+const CVS = `attribute float iU,iT; varying vec3 vP,vN; varying float vU,vT; void main(){ vec4 q=modelMatrix*instanceMatrix*vec4(position,1.); vP=q.xyz; vN=mat3(modelMatrix)*mat3(instanceMatrix)*normal; vU=iU; vT=iT; gl_Position=projectionMatrix*viewMatrix*q; }`;
+const CFS = `${HEAD}varying vec3 vP,vN; varying float vU,vT; void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 Lk=normalize(vec3(-.35,.8,.5)); vec3 c=vec3(.09,.085,.085)*(vec3(.6,.65,.8)*max(dot(N,Lk),0.)+uAmb*.6+vec3(1.,.4,.12)*max(-N.y,0.)*1.1)+vec3(.8,.8,.85)*pow(max(dot(N,normalize(Lk+V)),0.),50.)*.45;
+  float pul=smoothstep(.5,1.,.5+.5*sin(vU*60.-uTime*9.)); c+=vec3(2.6,.55,.07)*vT*(.35+.9*pul)+vec3(.9,.18,.03)*.1; c+=vec3(1.,.4,.15)*pow(1.-max(dot(N,V),0.),3.)*.25; gl_FragColor=vec4(fogged(c,rp*.55,vP.y+30.),0.); }`;
 // a ball of fire
 const FVS = `varying vec3 vP,vN,vO; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vN=mat3(modelMatrix)*normal; vO=position; gl_Position=projectionMatrix*viewMatrix*q; }`;
-const FFS = `${HEAD}uniform float uK; varying vec3 vP,vN,vO; void main(){ vec3 o=normalize(vO); float nv=abs(dot(normalize(vN),normalize(cameraPosition-vP))); float n=tx(vec2(atan(o.z,o.x)*.3+uTime*.4,o.y*.5-uTime*.9)).r*.6+tx(vec2(atan(o.x,o.y)*.5-uTime*.3,o.z*.7+uTime*.6)).g*.4; vec3 c=mix(vec3(2.6,.55,.06),vec3(4.,3.,1.9),pow(nv,1.5)*.75+n*.35)*(.75+.55*n)*uK; gl_FragColor=vec4(c,0.); }`;
+const FFS = `${HEAD}varying vec3 vP,vN,vO; void main(){ vec3 o=normalize(vO); float nv=abs(dot(normalize(vN),normalize(cameraPosition-vP))); float n=tx(vec2(atan(o.z,o.x)*.3+uTime*.4,o.y*.5-uTime*.9)).r*.6+tx(vec2(atan(o.x,o.y)*.5-uTime*.3,o.z*.7+uTime*.6)).g*.4; vec3 c=mix(vec3(2.6,.5,.06),vec3(4.,3.,1.8),pow(nv,1.5)*.75+n*.35)*(.75+.55*n); gl_FragColor=vec4(c,0.); }`;
 // soft light, drawn flat to the camera and added on top
 const LVS = `attribute vec4 iA,iC; varying vec4 vC; varying vec2 vU; varying float vF; uniform float uFog; void main(){ vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 p=iA.xyz+(r*position.x+u*position.y)*iA.w; vU=position.xy; vC=iC; float D=distance(iA.xyz,cameraPosition); vF=exp(-pow(D*uFog,1.35)*.8); vec4 v=viewMatrix*vec4(p,1.); v.z+=iA.w*.5; gl_Position=projectionMatrix*v; }`;
 const LFS = `varying vec4 vC; varying vec2 vU; varying float vF; void main(){ float d=length(vU); if(d>1.) discard; float a=vC.w>.5?exp(-d*d*9.)*1.6+exp(-d*3.)*.25:exp(-d*d*4.)*(1.-d); gl_FragColor=vec4(vC.rgb*a*vF,0.); }`;
-// the flood. A sheet on the ground with a rolling front. uF: x, where it comes from and where its front is, half its width. uG: age, how hot, how tall the front, its length
-const DVS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float u=position.x, v=position.y, z=mix(uF.y,uF.z,v), w=uF.w*(.22+.78*smoothstep(0.,.45,v))*(1.+.06*sin(v*31.+uG.x*1.3)); float x=uF.x+u*w; float g=land(vec2(x,-z)).x; float dF=(1.-v)*uG.w; float th=1.8+uG.z*exp(-dF/20.)*smoothstep(0.,5.,dF)*(1.-pow(abs(u),6.)); float D=distance(vec3(x,g,z),cameraPosition); vP=vec3(x,g+th*uG.y+.9+clamp((D-80.)*.03,0.,26.),z); vU=vec2(u,v); vD=dF; vR=v*uG.w; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+// warnings on the ground, laid over the land. uM: x, z, half width, half length. uS: kind (0 ring where a fire ball lands, 1 the fire's patch, 2 the chain's line, 3 his shadow), how near, on, fade
+const MVS = `${HEAD}uniform vec4 uM,uS; varying vec2 vU; varying vec3 vP; void main(){ vU=position.xy; float x=uM.x+vU.x*uM.z*1.25, z=uM.y+vU.y*uM.w*1.25; float g=land(vec2(x,-z)).x; float D=distance(vec3(x,g,z),cameraPosition); vP=vec3(x,g+1.4+clamp((D-60.)*.02,0.,14.),z); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const MFS = `${HEAD}uniform vec4 uM,uS; varying vec2 vU; varying vec3 vP; void main(){ vec2 u=vU*1.25; float r=length(u), k=uS.x, pr=clamp(uS.y,0.,1.), on=uS.z, t=uTime, n=tx(vP.xz*.02+vec2(t*.1,-t*.2)).r, sh=0.; vec3 c=vec3(0.);
+  if(k<.5){ float ring=exp(-pow((r-1.)*14.,2.)), fill=step(r,1.)*smoothstep(1.-pr,1.-pr+.06,r)*.35, dot2=exp(-r*r*60.); c=vec3(2.8,.7,.1)*(ring*(.7+.6*pr)+fill+dot2*pr)*(.85+.3*sin(t*14.)); sh=step(r,1.)*.18*pr; }
+  else if(k<1.5){ float e=smoothstep(1.,.85,r), edge=exp(-pow((r-1.)*10.,2.)); c=vec3(2.4,.45,.06)*(edge*(.5+.8*pr)+e*(.08+.3*pr)*(.6+.8*n))+vec3(3.4,1.6,.4)*e*on*(.5+n*n*1.6); sh=e*.25; }
+  else if(k<2.5){ float x=abs(u.x), y=abs(u.y), e=smoothstep(1.,.75,x)*smoothstep(1.,.97,y), dash=step(.5,fract(vU.y*uM.w*.05-t*3.)); c=vec3(2.8,.6,.08)*e*((.25+.6*pr)*(.55+.45*dash)+on*2.*(.6+n)); sh=e*.15; }
+  else { float e=smoothstep(1.,.86,r), edge=exp(-pow((r-1.)*16.,2.)); sh=e*(.25+.55*pr); c=vec3(2.6,.5,.07)*edge*(.6+.8*pr)*(.8+.2*sin(t*10.)); }
+  float D=length(vP-cameraPosition), f=exp(-pow(D*uFog,1.35)*.8); gl_FragColor=vec4(c*f*uS.w,sh*f*uS.w); }`;
+// the fire he breathes: a tube from his mouth to the ground, widening, rolling with flame. uA mouth, uB where it lands, uC its bend, how wide at the end, time, how strong
+const BVS = `uniform vec3 uA,uB; uniform vec4 uC; varying vec2 vU; varying vec3 vP; void main(){ float u=position.y, a=atan(position.x,position.z); vec3 m=(uA+uB)*.5+vec3(0.,uC.x,0.); vec3 c=mix(mix(uA,m,u),mix(m,uB,u),u); float r=mix(4.,uC.y,pow(u,1.2))*(1.+.18*sin(a*3.+u*14.-uC.z*9.)); vec3 d=normalize(mix(m-uA,uB-m,u)), s=normalize(cross(d,vec3(0.,1.,0.))+vec3(1e-4)), w=cross(s,d); vP=c+(s*sin(a)+w*cos(a))*r; vU=vec2(a*.159+.5,u); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const BFS = `${HEAD}uniform vec4 uC; varying vec2 vU; varying vec3 vP; void main(){ float n=tx(vec2(vU.x*3.,vU.y*2.2-uTime*3.2)).r*.6+tx(vec2(vU.x*7.+.3,vU.y*4.-uTime*5.)).g*.4; float a=smoothstep(.28,.75,n+.25*(1.-vU.y))*uC.w; vec3 c=mix(vec3(2.6,.5,.06),vec3(4.,2.8,1.2),smoothstep(.55,.9,n))*a; float D=length(vP-cameraPosition); gl_FragColor=vec4(c*exp(-pow(D*uFog,1.35)*.7),0.); }`;
+// the lava his paws send at you: a sheet with a rolling front (uF: x, from, front, half width. uG: age, how hot, how tall, length), and a wall of fire along its front
+const DVS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float u=position.x, v=position.y, z=mix(uF.y,uF.z,v), w=uF.w*(.25+.75*smoothstep(0.,.4,v))*(1.+.06*sin(v*31.+uG.x*1.3)); float x=uF.x+u*w; float g=land(vec2(x,-z)).x; float dF=(1.-v)*uG.w; float th=1.8+uG.z*exp(-dF/20.)*smoothstep(0.,5.,dF)*(1.-pow(abs(u),6.)); float D=distance(vec3(x,g,z),cameraPosition); vP=vec3(x,g+th*uG.y+.9+clamp((D-80.)*.03,0.,26.),z); vU=vec2(u,v); vD=dF; vR=v*uG.w; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const DFS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float e=tx(vec2(vP.x*.013,vR*.011)).r; if(abs(vU.x)>.80+.2*e) discard; if(e*.9+.1<1.-uG.y) discard;
   vec2 q=vec2(vP.x*.020,vR*.018-uTime*.55); float n=tx(q).r*.6+tx(q*2.3+.3).g*.4, cr=smoothstep(.40,.62,n), front=exp(-vD/24.), heat=clamp(front*1.2+.35+.3*(1.-vU.y),0.,1.5)*uG.y;
   vec3 hot=mix(vec3(2.2,.45,.05),vec3(3.6,2.2,.8),front*.8+(1.-cr)*.3), crust=vec3(.06,.025,.02)*(uSunC*.3+uAmb*.8)+vec3(.9,.15,.02)*.2; vec3 c=mix(hot*heat,crust,cr*(1.-front*.9)*smoothstep(.2,1.,uG.y+.3)); c+=vec3(3.,2.,1.)*exp(-vD/5.)*.8*uG.y;
   gl_FragColor=vec4(fogged(c,(vP-cameraPosition)*.6,vP.y+30.),0.); }`;
-// the lava falling out of him. uA top and its size, uB bottom
-const PVS = `uniform vec4 uA,uB; varying vec3 vP; varying vec2 vU; void main(){ float u=.5-position.y, a=atan(position.x,position.z); vec3 c=mix(uA.xyz,uB.xyz,u*u)+vec3(0.,0.,uB.w)*sin(u*3.1416)*(1.-u*.5); float r=uA.w*(.65+.55*u+.15*sin(a*3.+u*9.)); vP=c+vec3(sin(a),0.,cos(a))*r; vU=vec2(a*.159+.5,u); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const PFS = `${HEAD}uniform vec4 uA; varying vec3 vP; varying vec2 vU; void main(){ float n=tx(vec2(vU.x*3.,vU.y*.9-uTime*1.6)).r*.6+tx(vec2(vU.x*7.+.3,vU.y*2.-uTime*2.4)).g*.4; if(n<.32+.2*vU.y) discard; vec3 c=mix(vec3(2.4,.55,.06),vec3(3.6,2.4,1.),smoothstep(.5,.85,n))*(.7+.4*n); gl_FragColor=vec4(fogged(c,(vP-cameraPosition)*.6,vP.y+30.),0.); }`;
+const WVS2 = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ float u=position.x, v=position.y, x=uF.x+u*uF.w*(1.+.04*sin(u*20.+uG.x)), z=uF.z+sin(u*9.+uG.x*2.)*4.; float g=land(vec2(x,-z)).x, H=uG.z*3.4*(1.-pow(abs(u),4.))*(.7+.3*sin(u*13.+uG.x*3.)); vP=vec3(x,g+v*H,z); vU=vec2(u,v); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const WFS2 = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ vec2 q=vec2(vP.x*.028,vU.y*1.1-uTime*1.7); float n=tx(q).r*.6+tx(q*2.1+.5).g*.4, a=smoothstep(.15+vU.y*.75,.85,n+.3*(1.-vU.y))*(1.-vU.y)*(1.-abs(vU.x))*uG.y; vec3 c=mix(vec3(2.6,.6,.08),vec3(3.2,2.2,.9),(1.-vU.y)*n)*a; float D=length(vP-cameraPosition); gl_FragColor=vec4(c*exp(-pow(D*uFog,1.35)*.8),0.); }`;
+// the lava the ground opens into under him when he is beaten. uP: x, z, radius, how open
+const PVS = `${HEAD}uniform vec4 uP; uniform float uY; varying vec2 vU; varying vec3 vP; void main(){ vU=position.xy; float x=uP.x+vU.x*uP.z, z=uP.y+vU.y*uP.z, g=land(vec2(x,-z)).x; vP=vec3(x,mix(g+1.5,uY,smoothstep(1.,.75,length(vU))),z); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const PFS = `${HEAD}uniform vec4 uP; varying vec2 vU; varying vec3 vP; void main(){ float r=length(vU); if(r>1.) discard; vec2 q=vP.xz*.012+vec2(uTime*.03,-uTime*.05); float n=tx(q).r*.6+tx(q*2.7+.2).g*.4, cr=smoothstep(.45,.65,n); vec3 c=mix(vec3(3.4,1.4,.3)*(.7+.6*n),vec3(.08,.03,.02),cr*.8)*uP.w+vec3(3.,1.,.2)*exp(-pow((r-.86)*9.,2.))*uP.w; gl_FragColor=vec4(fogged(c,(vP-cameraPosition)*.5,vP.y+30.),0.); }`;
+// the gate's bars
+const GVS = `uniform float uLift; varying vec3 vP,vN,vO; void main(){ vec3 p=position; p.y+=uLift*272.; vO=p; vec4 q=modelMatrix*vec4(p,1.); vP=q.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*q; }`;
+const GFS = `${HEAD}uniform float uHot; varying vec3 vP,vN,vO; void main(){ vec2 o=vO.xy; float R=163.; if(o.y<-R*.5||dot(o,vec2(.866,.5))>R*.5||dot(o,vec2(-.866,.5))>R*.5) discard;
+  vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.); vec3 al=vec3(.10,.092,.09)*(.75+.5*tx(o*.031+vO.z*.1).r), Lk=normalize(vec3(-.4,.78,.48));
+  vec3 c=al*(vec3(.66,.66,.8)*max(dot(N,Lk),0.)*.9+uAmb*.6+uSunC*max(dot(N,uSun),0.)*.25+vec3(1.,.4,.12)*max(-N.y,0.)*.7)+vec3(.66,.66,.8)*pow(max(dot(N,normalize(Lk+V)),0.),40.)*.35;
+  float b=o.y+R*.5, heat=(exp(-b/26.)+.22*exp(-b/110.))*uHot; c+=vec3(2.8,.6,.08)*heat*(.75+.25*sin(uTime*3.+o.x*.1)); c+=vec3(1.,.4,.15)*pow(1.-nv,3.)*.3; gl_FragColor=vec4(fogged(c,rp*.7,vP.y+30.),0.); }`;
 
-// a wall of fire along the front of the flood, so you can see it coming over the hills
-const WVS = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ float u=position.x, v=position.y, x=uF.x+u*uF.w*(1.+.04*sin(u*20.+uG.x)), z=uF.z+sin(u*9.+uG.x*2.)*4.; float g=land(vec2(x,-z)).x, H=uG.z*3.4*(1.-pow(abs(u),4.))*(.7+.3*sin(u*13.+uG.x*3.)); vP=vec3(x,g+v*H,z); vU=vec2(u,v); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const WFS = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ vec2 q=vec2(vP.x*.028,vU.y*1.1-uTime*1.7); float n=tx(q).r*.6+tx(q*2.1+.5).g*.4, a=smoothstep(.15+vU.y*.75,.85,n+.3*(1.-vU.y))*(1.-vU.y)*(1.-abs(vU.x))*uG.y; vec3 c=mix(vec3(2.6,.6,.08),vec3(3.2,2.2,.9),(1.-vU.y)*n)*a; float D=length(vP-cameraPosition); gl_FragColor=vec4(c*exp(-pow(D*uFog,1.35)*.8),0.); }`;
+const grid = (n, m = n) => { const P = [], I = []; for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, j / m * 2 - 1, 0); for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
+// a spiked ring of iron, standing up, its hole facing along the way you fly. Radius R in metres
+function ringGeo(R) { const parts = [new THREE.TorusGeometry(R, 3.6, 10, 40)]; for (let i = 0; i < 14; i++) { const a = i / 14 * Math.PI * 2, c = new THREE.ConeGeometry(2.6, i % 2 ? 9 : 15, 5); c.translate(0, R + (i % 2 ? 7 : 10), 0); c.rotateZ(a); parts.push(c); }
+  for (const s of [-1, 1]) parts.push(new THREE.CylinderGeometry(2.2, 3.4, 16, 6).rotateZ(s * 0.5).translate(s * (R * 0.72), -R * 0.86, 0)); parts.push(new THREE.TorusGeometry(4, 1.5, 6, 12).translate(0, R + 3, 0));
+  const P = [], N = [], G = []; for (const g0 of parts) { const g = g0.index ? g0.toNonIndexed() : g0; const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); const r = Math.hypot(p[i], p[i + 1]) || 1; G.push(r < R + 3 ? clamp(-(n[i] * p[i] + n[i + 1] * p[i + 1]) / r, 0, 1) : clamp((r - R - 6) / 10, 0, 1)); } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aG', new THREE.Float32BufferAttribute(G, 1)); return g; }
+const COLLAR = [0, 1, 2].map((i) => { const b = REST[BI[`na${i}`]], m = REST[BI[`nb${i}`]]; return b.clone().lerp(m, 0.42).add(new V3([-1, 0, 1][i] * 6, -17, 8)); }); // the loop under each collar a ring's chain is made fast to
+const BACKRING = new V3(0, 120, -10);
 
 export class WardenView {
   constructor(V, w) {
-    this.V = V; this.w = w; const v = (value) => ({ value }), sc = V.scene, put = (m, o = 1) => { m.frustumCulled = false; m.renderOrder = o; sc.add(m); return m; }, add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
-    const u = this.u = { uEye: v(new V3()), uMaw: v(new V3()), uFw: v(new V3()), uHorn: v(0), uOpen: v(0), uWarn: v(0), uLife: v(0), uHit: v(0), uTaut: v(0), uDrop: v(0), uFurn: v(0), uCrk: v(0), uCrkK: v(0), uBr: v(0) }, m = V.mat(BVS, BFS, { side: THREE.DoubleSide }, u);
-    const root = this.root = new THREE.Group(); this.rig = new Rig(m, root); sc.add(root); root.visible = false; // his body, every piece on its own joint (wardrig.js)
-    // the gate: bars across the triangle, and a block on the ground the chain is fixed to
+    this.V = V; this.w = w; const v = (value) => ({ value }), sc = V.scene, put = (m, o = 1) => { m.frustumCulled = false; m.renderOrder = o; sc.add(m); return m; }, add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
+    this.add = add; this.made = false; this.o3 = new THREE.Object3D(); this.t3 = new V3(); this.t4 = new V3(); this.I = stance(); this.lit = [0, 0, 0]; this.mw = [0, 0, 0]; this.jw = [0, 0, 0];
+    // the gate: bars across the triangle, and the block his own chain is fixed to
     const gp = []; for (let i = -10; i <= 10; i++) gp.push(new THREE.BoxGeometry(4.2, 280, 4.6).translate(i * 14.2, 50, 7)); for (const y of [-46, 24, 94, 164]) gp.push(new THREE.BoxGeometry(300, 4.6, 3.2).translate(0, y, 9.5)); for (let i = -10; i <= 10; i++) gp.push(new THREE.ConeGeometry(3.4, 14, 4).rotateX(Math.PI).translate(i * 14.2, -95, 7));
     const gg = new THREE.BufferGeometry(), pa = []; for (const g of gp) { const n = g.index ? g.toNonIndexed() : g; pa.push(...n.attributes.position.array); } gg.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); gg.computeVertexNormals();
     this.gu = { uLift: v(1), uHot: v(0) }; this.grate = put(new THREE.Mesh(gg, V.mat(GVS, GFS, { side: THREE.DoubleSide }, this.gu)));
-    this.stake = put(new THREE.Mesh(mk([[new THREE.TorusGeometry(9, 2.6, 6, 14), 5], [new THREE.BoxGeometry(26, 9, 16).translate(0, -10, 0), 5], [new THREE.CylinderGeometry(6, 9, 14, 6).translate(0, -16, 0), 0]]), m));
-    // the chain
-    const lk = new THREE.TorusGeometry(7, 2.3, 5, 10).scale(1.6, 1, 1).toNonIndexed(); lk.computeVertexNormals(); const NC = this.NC = 190; this.iu = new THREE.InstancedBufferAttribute(new Float32Array(NC), 1); lk.setAttribute('iU', this.iu); this.cu = { uTaut: v(0) }; this.chain = put(new THREE.InstancedMesh(lk, V.mat(CVS, CFS, { side: THREE.DoubleSide }, this.cu), NC)); this.chain.count = 0;
-    // fire
-    const fu = { uK: v(1) }, fg = new THREE.SphereGeometry(1, 22, 14); this.fm = V.mat(FVS, FFS, {}, fu); this.balls = Array.from({ length: 5 }, () => { const o = put(new THREE.Mesh(fg, this.fm)); o.visible = false; return o; });
-    { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); this.la = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4).setUsage(THREE.DynamicDrawUsage); this.lc = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.la); g.setAttribute('iC', this.lc); g.instanceCount = 0; this.lg = g; this.glow = put(new THREE.Mesh(g, V.mat(LVS, LFS, add)), 13); }
-    // the flood and the fall of lava that feeds it
-    { const n = 40, m2 = 90, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, Math.pow(j / m2, 0.8), 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.du = { uF: v(new THREE.Vector4()), uG: v(new THREE.Vector4()) }; this.sheet = put(new THREE.Mesh(g, V.mat(DVS, DFS, { side: THREE.DoubleSide }, this.du))); this.sheet.visible = false; }
-    { const n = 48, m2 = 10, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, j / m2, 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.wall = put(new THREE.Mesh(g, V.mat(WVS, WFS, { ...add, side: THREE.DoubleSide }, this.du)), 12); this.wall.visible = false; }
-    this.pu = { uA: v(new THREE.Vector4()), uB: v(new THREE.Vector4()) }; this.fall = put(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18, 24, true), V.mat(PVS, PFS, { side: THREE.DoubleSide }, this.pu))); this.fall.visible = false;
-    this.fx2 = new WardFx(V, w, this.rig, add); // what he does to the world round him
-    this.sg = new SoulGate(V, w, this.rig, add); // once he sleeps his gate is the way down to Still
-    this.o3 = new THREE.Object3D(); this.tv = new V3(); this.done = false; this.hide();
+    this.ru = [0, 1, 2].map(() => ({ uK: v(1), uB: v(0) })); const rg = ringGeo(RING.R); this.rings = this.ru.map((u) => put(new THREE.Mesh(rg, V.mat(RVS, RFS, { side: THREE.DoubleSide }, u)))); this.stake = put(new THREE.Mesh(ringGeo(9), V.mat(RVS, RFS, { side: THREE.DoubleSide }, { uK: v(0.4), uB: v(0) })));
+    // chains: three from his necks to the rings, one from his back to the gate
+    const lk = new THREE.TorusGeometry(5.6, 1.9, 5, 10).scale(1.5, 1, 1).toNonIndexed(); lk.computeVertexNormals(); const NC = this.NC = 420; this.iu = new THREE.InstancedBufferAttribute(new Float32Array(NC), 1); this.it = new THREE.InstancedBufferAttribute(new Float32Array(NC), 1); lk.setAttribute('iU', this.iu); lk.setAttribute('iT', this.it); this.chain = put(new THREE.InstancedMesh(lk, V.mat(CVS, CFS, { side: THREE.DoubleSide }), NC)); this.chain.count = 0;
+    this.balls = Array.from({ length: 6 }, () => { const o = put(new THREE.Mesh(new THREE.SphereGeometry(1, 20, 12), V.mat(FVS, FFS))); o.visible = false; return o; });
+    { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); this.la = new THREE.InstancedBufferAttribute(new Float32Array(72 * 4), 4).setUsage(THREE.DynamicDrawUsage); this.lc = new THREE.InstancedBufferAttribute(new Float32Array(72 * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.la); g.setAttribute('iC', this.lc); g.instanceCount = 0; this.lg = g; this.glow = put(new THREE.Mesh(g, V.mat(LVS, LFS, add)), 13); }
+    this.markG = grid(30, 30); this.lineG = grid(8, 90); this.marks = Array.from({ length: 10 }, () => { const u = { uM: v(new THREE.Vector4()), uS: v(new THREE.Vector4()) }, m = put(new THREE.Mesh(this.markG, V.mat(MVS, MFS, { ...pre, side: THREE.DoubleSide }, u)), 11); m.visible = false; m.u = u; return m; });
+    this.bu = { uA: v(new V3()), uB: v(new V3()), uC: v(new THREE.Vector4()) }; { const g = new THREE.CylinderGeometry(1, 1, 1, 18, 30, true); g.translate(0, 0.5, 0); this.breath = put(new THREE.Mesh(g, V.mat(BVS, BFS, { ...add, side: THREE.DoubleSide }, this.bu)), 12); this.breath.visible = false; }
+    { const g = grid(40, 90), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, Math.pow((P.getY(i) + 1) / 2, 0.8)); this.du = { uF: v(new THREE.Vector4()), uG: v(new THREE.Vector4()) }; this.sheet = put(new THREE.Mesh(g, V.mat(DVS, DFS, { side: THREE.DoubleSide }, this.du))); this.sheet.visible = false; }
+    { const g = grid(48, 10), P = g.attributes.position; for (let i = 0; i < P.count; i++) P.setY(i, (P.getY(i) + 1) / 2); this.wall = put(new THREE.Mesh(g, V.mat(WVS2, WFS2, { ...add, side: THREE.DoubleSide }, this.du)), 12); this.wall.visible = false; }
+    this.pu = { uP: v(new THREE.Vector4()), uY: v(0) }; this.pit = put(new THREE.Mesh(grid(36, 36), V.mat(PVS, PFS, { side: THREE.DoubleSide }, this.pu))); this.pit.visible = false;
+    this.hide();
   }
-  hide() { this.wall.visible = this.root.visible = this.grate.visible = this.stake.visible = this.chain.visible = this.sheet.visible = this.fall.visible = false; this.balls.forEach((b) => { b.visible = false; }); this.lg.instanceCount = 0; this.fx2?.hide(); this.sg?.hide(); }
-  // where a point of the world is drawn
+  // his body is built the first time he is needed (a fraction of a second), not when the game starts
+  make() { if (this.made) return; this.made = true; const V = this.V, v = (value) => ({ value }); if (!WolfRig.hide && this.gen) { let r; do r = this.gen.next(); while (!r.done); WolfRig.hide = r.value; }
+    const u = this.u = { uEye: v(new V3()), uMaw: v(new V3()), uCw: v(new V3()), uHeat: v(0.6), uCrack: v(0), uHit: v(0), uCore: v(0.6), uLife: v(0.3), uTaut: v(0), uLv: v(-1e5), uBurn: v(0) };
+    const m = V.mat(WVS, WFS, { side: THREE.FrontSide }, u); this.rig = new WolfRig(m); this.root = new THREE.Group(); this.root.add(this.rig.mesh); V.scene.add(this.root); this.root.visible = false; this.rig.mesh.renderOrder = 1;
+    this.rig.onStep = (k, p, f) => this.step(k, p, f);
+    this.fx2 = new WolfFx(V, this.w, this.rig, this.add); this.sg = new SoulGate(V, this.w, this.rig, this.add); }
+  hide() { for (const m of [this.grate, this.stake, this.chain, this.sheet, this.wall, this.pit, this.breath, ...this.rings, ...this.balls, ...this.marks]) m.visible = false; if (this.root) this.root.visible = false; this.lg.instanceCount = 0; this.fx2?.hide(); this.sg?.hide(); }
   z(s) { return -(s - this.V.O); }
+  // a paw comes down: dust and embers kicked up round it, and the ground takes the weight
+  step(k, p, f) { const w = this.w; if (!this.rig || w.st === 'off' || w.st === 'sleep') return; const s = this.V.O - p.z, x = p.x, g = height(x, s); this.fx2.step(x, g, s, f); if (f > 0.6 && w.ev) w.ev('wd_step', { x, y: g, s, k: f }); void k; }
+  // his hide takes a moment to build, so it is built a little each frame from when Cinder starts (wolf.js sets pre), a few milliseconds at a time
+  prep() { if (WolfRig.hide) return; this.gen ||= hideSteps(); const t0 = performance.now(); let r; do r = this.gen.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) WolfRig.hide = r.value; }
   update(st, dt) {
-    const w = this.w, V = this.V, u = this.u, T = V.time; if (w.st === 'off' || !w.b) { if (this.root.visible || this.grate.visible) this.hide(); this.done = false; return; }
-    if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done;
-    if (w.see) V.ship.visible = false;
+    const w = this.w, V = this.V; if (w.pre && !this.made) this.prep(); if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; } this.done = false; return; } this.make(); this.vis = true;
+    if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done; if (w.see) V.ship.visible = false;
+    const B = w.b, r = this.root, T = V.time, u = this.u; r.visible = true;
     // the cloud opens round him
-    const B = w.b, r = this.root; r.visible = true; { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 560, 1); U.uHoleN.value = n + 1; } } r.position.set(B.x, B.y, this.z(B.s)); r.rotation.set(B.lean, B.yaw, Math.sin(T * 0.37) * 0.015, 'YXZ'); r.scale.setScalar(K);
-    // his body moves: where you are and where the ground is, both in his own frame, go to the rig
-    const p = st.p; r.updateMatrixWorld(true); const R = this.rig, bw = R.o.body.matrixWorld, bi = this._bi || (this._bi = new THREE.Matrix4()); bi.copy(bw).invert(); const P = this.tv.set(p.x, p.y, this.z(p.s)).applyMatrix4(bi).clone(), gp = this._gp || (this._gp = new V3());
-    R.pose(w, w.see && !this.ran ? 0 : Math.min(dt, 0.05), T, P, (x, y, zz) => { gp.set(x, y, zz).applyMatrix4(bw); gp.y = height(gp.x, this.V.O - gp.z); return gp.applyMatrix4(bi).y; }); this.ran = true;
-    const eye = (i) => w.aw[i] * (1 - w.sl[i]) * (w.st === 'sleep' ? 0.04 + 0.03 * Math.sin(T * 1.3 + i) : 1) + 0.06 * (w.st === 'sleep' ? 1 : 0);
-    u.uEye.value.set(eye(0), eye(1), eye(2)).multiplyScalar(1 + 0.6 * w.horn + 0.8 * w.taut * (w.act && w.act.k === 'lunge' ? 1 : 0)); u.uHorn.value = w.horn; u.uOpen.value = w.open; u.uWarn.value = w.warn; u.uLife.value = w.life; u.uHit.value = w.hitT * w.hitT; u.uTaut.value = w.taut; u.uDrop.value = ease(w.bars);
-    { const R = this.rig; u.uMaw.value.set(...R.maw); u.uFurn.value = R.furn; u.uCrk.value = R.crack; u.uCrkK.value = R.crackK; u.uBr.value = 0.5 + 0.5 * R.br; }
-    r.updateMatrixWorld(true);
+    { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 640, 1); U.uHoleN.value = n + 1; } }
+    const sink = w.sink || 0; r.position.set(B.x, B.g + B.h - sink * 150 * K, this.z(B.s)); r.rotation.set(0, B.yaw, 0); r.scale.setScalar(K); r.updateMatrixWorld(true);
+    this.pose(w, st.p, dt, T);
+    // how hot he burns: the seams open wider with every ring you break, the hit flashes, and the heads that are left glow
+    const life = w.life, eye = (i) => w.aw[i] * (1 - w.sl[i]) * (w.st === 'sleep' ? 0.05 + 0.03 * Math.sin(T * 1.3 + i) : 1) + 0.04;
+    for (let i = 0; i < 3; i++) { this.lit[i] += ((w.heat[i] || 0) - this.lit[i]) * ex(dt, 8); w.heat[i] = Math.max(0, (w.heat[i] || 0) - dt * 1.2); this.mw[i] = Math.max(this.lit[i], this.jw[i] * 0.6) * (1 - w.sl[i] * 0.85); }
+    u.uEye.value.set(eye(0), eye(1), eye(2)).multiplyScalar(1 + 0.8 * w.rage / 3); u.uMaw.value.set(...this.mw); u.uHeat.value = (0.25 + 0.75 * life) * (1 + 0.35 * w.rage) * (1 - 0.5 * sink); u.uCrack.value += (w.rage / 3 + 0.25 * (w.st === 'beaten' ? 1 : 0) - u.uCrack.value) * ex(dt, 1.2);
+    u.uHit.value = w.hitT * w.hitT; u.uCore.value = (0.35 + 0.65 * life) * (0.85 + 0.15 * Math.sin(T * 4.7)) * (1 + 0.6 * this.lit.reduce((a, b) => a + b, 0) / 3); u.uLife.value = life; u.uTaut.value = w.taut; u.uBurn.value = w.st === 'beaten' ? ease(w.T / 2) : 0;
+    u.uLv.value = w.pit > 0.05 ? B.g - 6 : -1e5; this.rig.world('chest', this.t3.set(0, 76, 64), u.uCw.value);
     // the gate
     const po = V.po, G = w.gate; this.grate.visible = this.stake.visible = !!po; if (po) { this.grate.position.set(po.x, po.y + 62, this.z(po.s)); this.gu.uLift.value = 1 - G.bars; this.gu.uHot.value = 0.35 + 0.65 * G.bars; }
-    // the chain, from the ring on his back down to the block in front of the gate
-    this.u.uFw.value.set(0, 0, 18).applyMatrix4(this.rig.o.belly.matrixWorld); const A = this.rig.world('body', CHAIN).clone(), gs = G.s - 16, gx = G.x, Bz = new V3(gx, height(gx, gs) + 7, this.z(gs)); this.stake.position.copy(Bz); this.stake.rotation.set(0, 0, 0); this.chainAt(A, Bz, w);
-    // light
-    const L = []; for (let i = 0; i < 3; i++) { const e = eye(i); if (e > 0.02) { const q = this.rig.world('head' + i, this.rig.eyes[i], this.tv); L.push([q.x, q.y, q.z, (24 + 10 * w.horn) * K * Math.min(1.4, e), 0.3 * e, 0.75 * e, 2.2 * e, 1], [q.x, q.y, q.z, 70 * K * Math.min(1.4, e), 0.03 * e, 0.09 * e, 0.3 * e, 0]); } }
-    { const g = w.at(0, 70, -70); L.push([g.x, g.y, this.z(g.s), 330 * K, 0.03 * (0.3 + w.life), 0.08 * (0.3 + w.life), 0.26 * (0.3 + w.life), 0]); } // a cold light behind him, so he stands out from the fire
-    const cr = w.at(...CROWN), cz = this.z(cr.s); if (w.horn > 0.02) { const k = clamp((w.horn - 0.55) / 0.45, 0, 1), a = w.act; L.push([cr.x, cr.y, cz, (16 + 60 * k) * K, 2.4 * k, 1.0 * k, 0.28 * k, 1], [cr.x, cr.y, cz, (80 + 120 * k) * K, 0.6 * w.horn, 0.16 * w.horn, 0.02, 0]); this.ball(4, cr.x, cr.y, cz, k * k * 18 * K * (a && a.k === 'fire' && a.i >= a.n ? 0 : 1)); for (let j = 0; j < 5 && dt > 0; j++) this.sparkHorn(w, j); } else this.balls[4].visible = false;
-    const bl = w.at(0, 0, 18), bz = this.z(bl.s), hb = w.open * 1.3 + w.warn * 0.6; if (hb > 0.02) L.push([bl.x, bl.y, bz, 70 * K * (0.6 + 0.4 * hb), 1.6 * hb, 0.5 * hb, 0.08 * hb, 0], [bl.x, bl.y, bz, 26 * K, 1.4 * w.open, 0.8 * w.open, 0.3 * w.open, 1]);
+    const L = [];
+    // the rings
+    w.rings.forEach((o, i) => { const m = this.rings[i], ru = this.ru[i]; m.visible = o.on && o.up > 0.01; if (!m.visible) { if (o.burst) this.burst(o); return; } const cy = o.g + RING.H - (1 - ease(o.up)) * (RING.H + RING.R + 8); m.position.set(o.x, cy, this.z(o.s)); m.rotation.set(0, 0, Math.sin(T * 0.7 + i) * 0.03 + clamp(o.v / 900, -0.2, 0.2));
+      const near = w.anim === 'brace' && w.rings.find((q) => q.on) === o ? 1 : 0; ru.uK.value = o.k * (0.7 + 0.3 * Math.sin(T * 3 + i)); ru.uB.value += (near * (0.8 + 0.4 * Math.sin(T * 9)) - ru.uB.value) * ex(dt, 4);
+      L.push([o.x, cy, this.z(o.s), (RING.R * 2.4) * (1 + ru.uB.value * 0.3), 0.5 * o.k * (1 + ru.uB.value), 0.12 * o.k, 0.015, 0]); if (dt > 0) this.ringFire(o, cy, dt, ru.uB.value);
+      if (o.drag && dt > 0 && o.up > 0.9) for (let j = 0; j < 4; j++) V.part(o.x + rnd(-RING.R, RING.R) * 0.5, o.g + 1, o.s + rnd(-4, 4), rnd(-25, 25), rnd(15, 50), -rnd(20, 80), new V3(2.8, 0.9, 0.15), 0, rnd(1.5, 3.5), rnd(0.3, 0.7), 60); }); // grinding along the ground
+    this.chains(w, dt);
+    // fire balls, and where each will land
+    w.orbs.forEach((o, i) => { if (i > 5) return; const b = this.balls[i]; let x, y, s, k = 1; if (o.boom) { k = Math.max(0, 1 - o.boom * 4); x = o.x; y = o.g + 6; s = o.s; } else { if (!o.from) { const hq = this.rig.world(`jaw${o.h}`, this.t3.copy(HD[o.h].a).add(new V3(0, -12, 40 * HD[o.h].sc)), new V3()); o.from = { x: hq.x, y: hq.y, s: V.O - hq.z }; }
+        const q = clamp(o.t / o.T, 0, 1), top = 160 + 0.25 * Math.hypot(o.x - o.from.x, o.s - o.from.s); x = lerp(o.from.x, o.x, q); s = lerp(o.from.s, o.s, q); y = lerp(o.from.y, o.g + 6, q) + 4 * top * q * (1 - q); }
+      b.visible = k > 0.02; if (b.visible) { b.position.set(x, y, this.z(s)); b.scale.setScalar((o.boom ? 1 + o.boom * 10 : 1) * 9 * k); b.rotation.set(T * 0.7, T * 1.1, 0); L.push([x, y, this.z(s), 110 * k, 1.5 * k, 0.45 * k, 0.06 * k, 0], [x, y, this.z(s), 34 * k, 2.6 * k, 1.6 * k, 0.6 * k, 1]); if (!o.boom && dt > 0) for (let j = 0; j < 8; j++) V.part(x + rnd(-5, 5), y + rnd(-5, 5), s + rnd(-5, 5), rnd(-8, 8), rnd(-3, 8), rnd(-8, 8), j % 3 ? new V3(2.6, 0.8, 0.14) : new V3(0.22, 0.18, 0.18), j % 3 ? 0 : 0.85, j % 3 ? rnd(3, 6) : rnd(8, 14), rnd(0.4, 0.9), j % 3 ? -10 : -4, j % 3 ? 0 : 3); }
+      if (o.boom && !o.done && !o.quiet) { o.done = 1; V.burst(o.x, o.g + 4, o.s, 90, 60, new V3(2.6, 0.9, 0.15), 0, 3.6, 1.0, 0, 30); V.burst(o.x, o.g + 4, o.s, 40, 30, new V3(0.22, 0.17, 0.16), 0.85, 12, 1.8, 0, -6, 6); V.pulse(o.x, o.s, 1.4, 120); } });
+    for (let i = w.orbs.length; i < 6; i++) this.balls[i].visible = false;
+    this.zones(w); this.breathe(w, dt, L); this.lava(w, dt, L); this.pitDraw(w, dt, L);
+    // his eyes and mouths
+    for (let i = 0; i < 3; i++) { const e = eye(i); if (e > 0.06) { const q = this.rig.world(`head${i}`, this.t3.copy(HD[i].a).add(new V3(0, 6.1 * HD[i].sc, 19.6 * HD[i].sc)), this.t4); L.push([q.x, q.y, q.z, 26 * K * Math.min(1.4, e), 2.2 * e, 0.6 * e, 0.08 * e, 1], [q.x, q.y, q.z, 80 * K * Math.min(1.4, e), 0.2 * e, 0.05 * e, 0.008 * e, 0]); } if (this.mw[i] > 0.15) { const q = this.rig.world(`jaw${i}`, this.t3.copy(HD[i].a).add(new V3(0, -10, 34 * HD[i].sc)), this.t4); L.push([q.x, q.y, q.z, 60 * K * this.mw[i], 1.6 * this.mw[i], 0.4 * this.mw[i], 0.05 * this.mw[i], 0]); } }
+    { const c = u.uCw.value, k = u.uCore.value; L.push([c.x, c.y, c.z + 10, 150 * K, 0.5 * k, 0.13 * k, 0.02 * k, 0]); }
     if (po && G.bars > 0.05) L.push([po.x, po.y - 18, this.z(po.s) + 12, 160, 0.30 * G.bars, 0.07 * G.bars, 0.01, 0]);
-    // fireballs
-    w.balls.forEach((o, i) => { if (i > 3) return; const k = o.boom ? Math.max(0, 1 - o.boom * 5) : 1, z = this.z(o.s); this.ball(i, o.x, o.y, z, 16 * K * (o.boom ? 1 + o.boom * 4 : 1) * k); if (k > 0.01) L.push([o.x, o.y, z, 130 * k, 1.5 * k, 0.45 * k, 0.06 * k, 0], [o.x, o.y, z, 44 * k, 2.6 * k, 1.6 * k, 0.6 * k, 1]); if (!o.boom && dt > 0) for (let j = 0; j < 12; j++) { const c = Math.random() < 0.65 ? new V3(2.6, 0.8, 0.14) : new V3(0.22, 0.18, 0.18), b = Math.random() * dt; V.part(o.x - o.vx * b + rnd(-7, 7), o.y - o.vy * b + rnd(-7, 7), o.s - o.vs * b + rnd(-7, 7), rnd(-10, 10), rnd(-4, 12), o.vs * 0.12 + rnd(-6, 6), c, c.x > 1 ? 0 : 0.8, c.x > 1 ? rnd(5, 11) : rnd(10, 20), rnd(0.5, 1.2), -6, 4); } });
-    for (let i = w.balls.length; i < 4; i++) this.balls[i].visible = false;
-    this.lava(w, dt, L); this.fx2.update(st, dt, L); this.sg.update(st, dt, G, po, L); this.cdt = dt;
-    const n = Math.min(64, L.length); for (let i = 0; i < n; i++) { const q = L[i]; this.la.setXYZW(i, q[0], q[1], q[2], q[3]); this.lc.setXYZW(i, q[4], q[5], q[6], q[7]); } this.lg.instanceCount = n; this.la.needsUpdate = this.lc.needsUpdate = true;
+    this.fx2.update(st, dt, L); this.sg.update(st, dt, G, po, L);
+    const n = Math.min(72, L.length); for (let i = 0; i < n; i++) { const q = L[i]; this.la.setXYZW(i, q[0], q[1], q[2], q[3]); this.lc.setXYZW(i, q[4], q[5], q[6], q[7]); } this.lg.instanceCount = n; this.la.needsUpdate = this.lc.needsUpdate = true;
   }
-  ball(i, x, y, z, r) { const b = this.balls[i]; b.visible = r > 0.05; if (!b.visible) return; b.position.set(x, y, z); b.scale.setScalar(r); b.rotation.set(this.V.time * 0.7, this.V.time * 1.1, 0); }
-  sparkHorn(w, j) { const h = HORNS[[0, 4, 1, 2, 3][j]], hi = HORNH[[0, 4, 1, 2, 3][j]]; if (w.sl[hi] > 0.5) return; const f = clamp(w.horn, 0, 1) * (h.length - 1), k = Math.floor(f), a = h[Math.min(k, h.length - 1)], b = h[Math.min(k + 1, h.length - 1)], q = f - k, c = w.at(lerp(a[0], b[0], q), lerp(a[1], b[1], q), lerp(a[2], b[2], q)); if (Math.random() < 0.5) this.V.part(c.x + rnd(-3, 3), c.y, c.s, rnd(-6, 6), rnd(8, 26), rnd(-5, 5), new V3(2.6, 0.9, 0.15), 0, rnd(1.5, 3.5), rnd(0.3, 0.7), -10); }
-  chainAt(A, Bz, w) { const d = A.distanceTo(Bz), Lr = Math.max(d, 560), sag = Math.sqrt(Math.max(0, Lr * Lr - d * d)) * 0.42, n = Math.min(this.NC, Math.ceil(d / 8.6) + 2), M = this.o3, P = [], V = this.V;
-    // a wave runs down the chain when he is yanked back on it
-    const wk = w.act ? w.act.k + (w.act.ph | 0) : '', dt = this.cdt || 0; if (wk !== this.wk && (wk === 'reel0' || wk === 'lunge2' || wk === 'lunge1')) this.wT = 0; this.wk = wk; this.wT = (this.wT ?? 9) + dt; const wa = Math.exp(-this.wT * 1.6) * (this.wT < 3 ? 1 : 0), dir = this._cd || (this._cd = new V3()); dir.subVectors(Bz, A).normalize(); const side = this._cs || (this._cs = new V3()); side.set(-dir.z, 0, dir.x).normalize();
-    for (let i = 0; i <= 40; i++) { const t = i / 40, q = A.clone().lerp(Bz, t); q.y -= sag * 4 * t * (1 - t) * (1 - 0.6 * wa); if (wa > 0.01) { const ph = t * 9 - this.wT * 14, env = Math.sin(Math.PI * t) * wa * Math.min(1, d / 300) * 38; q.addScaledVector(side, Math.sin(ph) * env); q.y += Math.cos(ph * 0.8) * env * 0.6; } const g = height(q.x, V.O - q.z) + 3; if (q.y < g) q.y = g; P.push(q); }
-    const C = new THREE.CatmullRomCurve3(P), len = C.getLength(), cnt = Math.min(this.NC, Math.floor(len / 19)); for (let i = 0; i < cnt; i++) { const t = (i + 0.5) / cnt, p = C.getPointAt(t), tg = C.getTangentAt(t); M.position.copy(p); M.quaternion.setFromUnitVectors(new V3(1, 0, 0), tg); M.rotateX(i % 2 ? Math.PI / 2 : 0); M.scale.setScalar(1); M.updateMatrix(); this.chain.setMatrixAt(i, M.matrix); this.iu.array[i] = t; }
-    this.chain.count = cnt; this.chain.visible = cnt > 0; this.chain.instanceMatrix.needsUpdate = this.iu.needsUpdate = true; this.cu.uTaut.value = Math.max(w.taut, sag < 30 ? 0.3 : 0, wa * 0.8, this.rig.roar > 0.4 && this.rig.roar < 2.4 ? 0.9 : 0); void n; }
-  lava(w, dt, L) {
-    const V = this.V, f = w.flood, pour = w.pour && w.open > 0.3; this.fall.visible = !!pour; let top = null;
-    if (pour) { top = w.at(0, -22, 18); const g = height(top.x, top.s - 30); this.pu.uA.value.set(top.x, top.y, this.z(top.s), 9 * K); this.pu.uB.value.set(top.x, g + 1, this.z(top.s - 34), 26); L.push([top.x, (top.y + g) / 2, this.z(top.s) + 14, 80, 0.9, 0.25, 0.03, 0]); if (dt > 0) for (let i = 0; i < 6; i++) V.part(top.x + rnd(-12, 12), g + 2, top.s - 34 + rnd(-12, 12), rnd(-20, 20), rnd(10, 40), rnd(-20, 20), new V3(2.4, 0.7, 0.1), 0, rnd(2, 5), rnd(0.4, 0.9), 40); }
-    this.sheet.visible = this.wall.visible = !!f; if (!f) return; const len = Math.max(1, f.src - f.f); this.du.uF.value.set(f.x, this.z(f.src), this.z(f.f), f.w); this.du.uG.value.set(f.t, f.k, f.H, len);
-    if (dt > 0 && f.k > 0.3) { const gF = height(f.x, f.f); for (let i = 0; i < 16; i++) { const x = f.x + rnd(-1, 1) * f.w * 0.8, g = height(x, f.f); V.part(x, g + rnd(2, f.H), f.f - rnd(0, 6), rnd(-10, 10), rnd(10, 40), -f.v * 0.3 + rnd(-10, 10), i % 3 ? new V3(2.6, 0.8, 0.12) : new V3(0.22, 0.16, 0.15), i % 3 ? 0 : 0.85, i % 3 ? rnd(2, 5) : rnd(8, 16), rnd(0.4, 1.1), i % 3 ? 30 : -4, i % 3 ? 0 : 4); } L.push([f.x, gF + f.H * 0.6, this.z(f.f), f.w * 1.1, 0.9 * f.k, 0.25 * f.k, 0.03, 0]);
-      for (let i = 0; i < 4; i++) { if (Math.random() > dt * 22) continue; const x = f.x + rnd(-0.9, 0.9) * f.w, g = height(x, f.f), c = new V3(2.8, 0.9, 0.14); V.part(x, g + f.H * 0.5, f.f - rnd(0, 8), rnd(-25, 25), rnd(45, 95), -f.v * rnd(0.3, 0.7), c, 0, rnd(5, 9), rnd(0.9, 1.5), 95); } } // great gobs thrown off the front of it
+  // what his body does, from what the fight says he is doing
+  pose(w, p, dt, T) {
+    const I = this.I, r = this.root, a = w.act, an = w.anim, t = w.aT, M = r.matrixWorld, Mi = this._mi || (this._mi = new THREE.Matrix4()); Mi.copy(M).invert();
+    const toM = (x, y, s, o = new V3()) => o.set(x, y, this.z(s)).applyMatrix4(Mi), pM = toM(p.x, p.y, p.s), br = Math.sin(T * 1.25);
+    I.pitch = I.roll = I.twist = I.bend = I.air = I.front = I.pawP = 0; I.hip.set(0, br * 1.6 - 3, 0); I.tuckF.set(0, 30, 10); I.tuckH.set(0, 30, -10); I.wide = 1.04; I.wideH = 1; I.stride = 30; I.stepT = 0.42; I.stepH = 14; I.heavy = 0.6; I.slam = 1; I.tail = 0.1; I.tailC = 0.1; I.wag = 0.08; I.wagF = 1.1; I.chest = br * 0.015;
+    const look = [0, 1, 2].map((i) => pM.clone().add(new V3([-1, 0, 1][i] * 20 + Math.sin(T * 0.7 + i * 2) * 14, 10 + Math.sin(T * 0.9 + i) * 8, 0))), jaw = [0.08, 0.08, 0.08], nod = [0, 0, 0], neck = [0, 0, 0], tilt = [Math.sin(T * 0.6) * 0.06, 0, -Math.sin(T * 0.6 + 1) * 0.06];
+    for (let i = 0; i < 3; i++) { this.jw[i] = Math.max(0, this.jw[i] - dt * 1.6); if (w.jaw[i]) { this.jw[i] = Math.max(this.jw[i], w.jaw[i]); w.jaw[i] = 0; } }
+    if (an === 'sleep' || an === 'wake') { const e = an === 'sleep' ? 0 : ease((w.T - 1.6) / 2.2); I.hip.set(0, lerp(-56, br * 1.6 - 3, e), lerp(10, 0, e)); I.pitch = lerp(0.06, 0, e); I.wide = lerp(1.2, 1.04, e); I.tail = lerp(-0.45, 0.1, e); I.tailC = lerp(0.3, 0.1, e); I.wag = 0.02;
+      for (let i = 0; i < 3; i++) { const h = an === 'sleep' ? 0 : ease(w.aw[i] * 1.2 - 0.1) * 0.6 + 0.4 * e; look[i].lerpVectors(new V3([-1, 0, 1][i] * 70, 6, 150), look[i], h); nod[i] = lerp(0.35 + 0.04 * br, 0, h); jaw[i] = lerp(0, 0.25, h * (1 - e)); } if (an === 'wake' && w.T > 2.6 && w.T < 4.2) for (let i = 0; i < 3; i++) { jaw[i] = 0.85; nod[i] = -0.3; look[i].y += 120; } }
+    else if (an === 'brace') { I.hip.set(0, -12, -10); I.pitch = -0.05; I.wide = 1.12; for (let i = 0; i < 3; i++) jaw[i] = 0.3 + 0.1 * Math.sin(T * 7 + i); }
+    else if (an === 'orbs' && a) { const k = a.ph === 0 ? ease(a.t / a.W) : 1 - ease((a.t - a.t0) / 0.6); for (let i = 0; i < 3; i++) { nod[i] = -0.5 * k; neck[i] = -0.25 * k; look[i].y += 260 * k; jaw[i] = 0.3 * k; } I.hip.y -= 6 * k; I.pitch = -0.06 * k; }
+    else if (an === 'breath' && a) { const h = a.h, z = a.z, k = ease(a.t / a.W), tz = toM(z.x, height(z.x, z.s), z.s); look[h].lerp(tz, ease(a.t / 0.4)); neck[h] = 0.3 * k; jaw[h] = a.ph ? 1 : 0.2 * k; I.hip.set(0, -10 * k, 6 * k); I.pitch = 0.05 * k; nod[h] = -0.1 * k; }
+    else if (an === 'lash' && a) { const h = a.h, z = a.z, k = ease(a.t / a.W); if (a.ph === 0) { look[h].add(new V3(240 * (h === 0 ? -1 : 1), 320 * k, 0)); tilt[h] = 0.4 * k * (h === 0 ? -1 : 1); neck[h] = -0.3 * k; } else { look[h] = toM(z.x, height(z.x, z.s), (z.s + z.s1) / 2); neck[h] = 0.35; jaw[h] = 0.6; } I.twist = (h === 0 ? -1 : h === 2 ? 1 : 0) * 0.12 * k; }
+    else if (an === 'rear') { const k = w.rear; I.front = k; I.pitch = -0.62 * k; I.hip.set(0, 10 * k, -26 * k); I.tuckF.set(0, 62, 34); for (let i = 0; i < 3; i++) { nod[i] = -0.35 * k; jaw[i] = 0.7 * k; look[i].y += 200 * k; } I.tail = 0.1 - 0.4 * k; }
+    else if (an === 'slam') { const k = Math.exp(-t * 6); I.slam = 2.2; I.pitch = 0.14 * k; I.hip.set(0, -20 * Math.exp(-t * 4), 6 * k); for (let i = 0; i < 3; i++) { jaw[i] = 0.9 * Math.exp(-t * 2); nod[i] = 0.2 * k; } }
+    else if (an === 'crouch' && a) { const k = w.crouch; I.hip.set(0, -30 * k, -12 * k); I.pitch = 0.1 * k; I.wide = 1.04 + 0.1 * k; I.wideH = 1 + 0.08 * k; I.tail = 0.1 - 0.35 * k; for (let i = 0; i < 3; i++) { jaw[i] = 0.5 * k; nod[i] = 0.12 * k; } }
+    else if (an === 'bound' || an === 'lunge') { const h = w.hop, q = h ? clamp(h.t / h.T, 0, 1) : 1, back = an === 'bound'; I.air = h ? 1 : 0;
+      if (back) { I.pitch = lerp(-0.3, 0.12, ease(q)); I.tuckF.set(0, lerp(10, 40, ease(q * 2)), lerp(48, 0, ease(q * 1.5))); I.tuckH.set(0, lerp(42, 14, ease((q - 0.4) * 2)), lerp(10, -40, ease((q - 0.5) * 2))); }
+      else { I.pitch = lerp(-0.25, 0.3, ease(q)); I.tuckF.set(0, lerp(36, 20, q), lerp(20, 58, ease(q * 1.5))); I.tuckH.set(0, lerp(16, 40, ease(q * 2)), lerp(-46, 0, ease(q * 1.5))); for (let i = 0; i < 3; i++) jaw[i] = 0.9; }
+      I.tail = back ? 0.35 : -0.2; I.tailC = 0.05; I.wag = 0.2; I.wagF = 3; for (let i = 0; i < 3; i++) look[i].y += back ? 40 : -60; }
+    else if (an === 'land') { const k = Math.exp(-t * 5); I.hip.y -= 22 * k; I.pitch = 0.08 * k; I.slam = 1.6; I.heavy = 1; }
+    else if (an === 'roar') { const k = ease(t / 0.3) * (1 - ease((t - 1.1) / 0.4)); I.hip.set(0, 8 * k, -12 * k); I.pitch = -0.2 * k; for (let i = 0; i < 3; i++) { if (w.sl[i] > 0.5) continue; jaw[i] = 1 * k; nod[i] = -0.35 * k; look[i].y += 240 * k; tilt[i] += Math.sin(T * 13 + i) * 0.06 * k; } }
+    else if (an === 'fall') { const k = ease(t / 1.0), d = ease((t - 1.2) / 1.0); I.hip.set(0, -40 * k, -10 * d); I.pitch = -0.32 * d; I.roll = 0.1 * k * Math.sin(T * 2); I.air = w.sink > 0.15 ? 1 : 0; I.tuckF.set(0, 50 + 20 * Math.sin(T * 5), 30); I.tuckH.set(0, 30, -20 + 10 * Math.sin(T * 4)); for (let i = 0; i < 3; i++) { jaw[i] = 0.5 + 0.4 * Math.sin(T * 3 + i); nod[i] = lerp(0.5, -0.5, d); look[i].y += 400 * d; tilt[i] = 0.3 * Math.sin(T * 2 + i * 2) * d; } I.tail = -0.5; }
+    // a head whose ring is gone hangs, its eyes out, its jaw slack
+    for (let i = 0; i < 3; i++) { const k = w.sl[i] * (w.st === 'fight' ? 1 : 0); if (k > 0.01) { const hq = this.rig.at(`head${i}`, new V3()).applyMatrix4(Mi); look[i].lerp(hq.add(new V3([-1, 0, 1][i] * 30, -60, 60)), 0.7 * k); nod[i] = lerp(nod[i], 0.45, k); jaw[i] = lerp(jaw[i], 0.22, k); tilt[i] += 0.25 * k * [-1, 0, 1][i]; } }
+    for (let i = 0; i < 3; i++) { I.look[i].copy(look[i]); I.jaw[i] = Math.max(jaw[i], this.jw[i]); I.nod[i] = nod[i]; I.neck[i] = neck[i]; I.tilt[i] = tilt[i]; }
+    I.vel = null; I.stepT = an === 'sleep' ? 0.6 : 0.42;
+    const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (height(q.x, this.V.O - q.z) - r.position.y) / K; };
+    this.rig.pose(I, Math.min(dt, 0.05), M, gr);
   }
+  // rings: fire licks up off them always
+  ringFire(o, cy, dt, b) { const V = this.V; for (let i = 0; i < 3 + b * 6; i++) { if (Math.random() > dt * 30) continue; const a = rnd(0, Math.PI * 2), R = RING.R; V.part(o.x + Math.cos(a) * R, cy + Math.sin(a) * R, o.s + rnd(-2, 2), rnd(-4, 4), rnd(10, 30), rnd(-4, 4), Math.random() < 0.8 ? new V3(2.8, 0.8, 0.12) : new V3(0.2, 0.16, 0.15), Math.random() < 0.8 ? 0 : 0.8, rnd(2, 5), rnd(0.4, 1.0), -12); } }
+  burst(o) { if (o.shown) return; o.shown = 1; const V = this.V, cy = o.g + RING.H; V.burst(o.x, cy, o.s, 260, 90, new V3(2.8, 1.2, 0.3), 0, 3.6, 1.6, 0, 20); V.burst(o.x, cy, o.s, 80, 60, new V3(0.12, 0.1, 0.1), 0.9, 6, 2.4, 0, 40); for (let j = 0; j < 18; j++) { const a = j / 18 * Math.PI * 2; V.part(o.x + Math.cos(a) * RING.R, cy + Math.sin(a) * RING.R, o.s, Math.cos(a) * rnd(40, 120), Math.sin(a) * rnd(40, 120) + 30, rnd(-30, 30), new V3(2.6, 0.7, 0.1), 0, rnd(5, 9), rnd(1.2, 2.2), 90); } for (const [k, sp] of [[2.6, 300], [1.6, 170]]) V.pulse(o.x, o.s, k, sp); o.snapT = 0; }
+  // the chains: each a hanging curve of links, tight or slack, and after its ring bursts, whipped back to hang off his neck
+  chains(w, dt) {
+    const M = this.o3, R = this.rig, out = [], G = w.gate, O = this.V.O;
+    w.rings.forEach((o, i) => { const h = RING.head[i], A = R.world(`na${h}`, COLLAR[h], new V3()); let Bp, sag, taut = w.taut * 0.8 + (w.anim === 'brace' ? 0.6 : 0) + (o.drag ? 0.8 : 0);
+      if (o.on) { const cy = o.g + RING.H - (1 - ease(o.up)) * (RING.H + RING.R + 8); Bp = new V3(o.x, cy + RING.R + 3, this.z(o.s)); sag = o.drag ? 0.05 : 0.22 * (1 - Math.min(1, taut)); }
+      else { o.snapT = (o.snapT ?? 9) + dt; const u = ease(o.snapT / 0.7), g0 = new V3(o.x, o.g + RING.H + RING.R, this.z(o.s)), fl = A.clone().add(new V3((h - 1) * 60, 0, 50 * K)); fl.y = height(fl.x, O - fl.z) + 3; Bp = g0.lerp(fl, u); Bp.y += Math.sin(u * Math.PI) * 120; sag = 0.1 + 0.2 * u; taut = 1 - u; if (o.snapT < 0.7 && dt > 0) this.V.part(Bp.x, Bp.y, O - Bp.z, rnd(-20, 20), rnd(-10, 30), rnd(-20, 20), new V3(2.8, 0.9, 0.15), 0, rnd(3, 6), rnd(0.4, 0.8), 40); }
+      out.push([A, Bp, sag, clamp(taut, 0, 1)]); });
+    { const A = R.world('spine', BACKRING, new V3()), gs = G.s - 16, Bp = new V3(G.x, height(G.x, gs) + 9, this.z(gs)); this.stake.position.copy(Bp); out.push([A, Bp, w.st === 'beaten' ? 0.02 : 0.18, w.st === 'beaten' ? 1 : w.taut * 0.4]); }
+    let n = 0; const tg = this.t4, q = new V3(), pv = new V3(), X = new V3(1, 0, 0), P = (A, Bq, sag, k, o) => { o.copy(A).lerp(Bq, k); o.y -= sag * 4 * k * (1 - k); const g = height(o.x, O - o.z) + 2.5; if (o.y < g) o.y = g; return o; };
+    for (const [A, Bq, sag0, tt] of out) { const d = A.distanceTo(Bq), sag = sag0 * d, cnt = Math.min(this.NC - n, Math.max(2, Math.floor(d / 12))); for (let j = 0; j < cnt; j++) { const u = (j + 0.5) / cnt; P(A, Bq, sag, u, q); P(A, Bq, sag, Math.min(1, u + 0.01), pv); tg.subVectors(pv, q); if (tg.lengthSq() < 1e-8) tg.set(0, 0, 1); tg.normalize();
+        M.position.copy(q); M.quaternion.setFromUnitVectors(X, tg); M.rotateX(j % 2 ? Math.PI / 2 : 0); M.scale.setScalar(1); M.updateMatrix(); this.chain.setMatrixAt(n, M.matrix); this.iu.array[n] = u; this.it.array[n] = tt; n++; } }
+    this.chain.count = n; this.chain.visible = n > 0; this.chain.instanceMatrix.needsUpdate = this.iu.needsUpdate = this.it.needsUpdate = true;
+  }
+  // the lit warnings on the ground
+  zones(w) { let i = 0; for (const zn of w.zones) { if (i >= this.marks.length) break; if (zn.dead && !zn.on) continue; if (zn.k === 'orb' && zn.o && zn.o.boom) continue; const m = this.marks[i], U = m.u, age = zn.t0, fade = clamp((zn.life + 0.6 - age) / 0.6, 0, 1) * clamp(age / 0.15, 0, 1);
+      m.geometry = zn.k === 'line' ? this.lineG : this.markG;
+      if (zn.k === 'orb') { U.uM.value.set(zn.x, this.z(zn.s), zn.r, zn.r); U.uS.value.set(0, age / zn.life, 0, fade); }
+      else if (zn.k === 'fire') { U.uM.value.set(zn.x, this.z(zn.s), zn.r * 1.08, zn.ls * 1.08); U.uS.value.set(1, age / zn.warm, zn.on, fade); }
+      else if (zn.k === 'line') { const c = (zn.s + zn.s1) / 2, hl = (zn.s1 - zn.s) / 2; U.uM.value.set(zn.x, this.z(c), zn.r * 1.6, hl); U.uS.value.set(2, age / zn.warm, zn.on, fade); }
+      else { U.uM.value.set(zn.x, this.z(zn.s), zn.r, zn.r); U.uS.value.set(3, age / zn.warm, zn.on, fade); }
+      m.visible = fade > 0.01; i++;
+      if (zn.k === 'line' && zn.on && !zn.fx) { zn.fx = 1; for (let s = zn.s; s < zn.s1; s += 14) { const g = height(zn.x, s); this.V.part(zn.x + rnd(-6, 6), g + 2, s, rnd(-14, 14), rnd(30, 90), rnd(-10, 10), new V3(2.8, 0.85, 0.12), 0, rnd(4, 8), rnd(0.6, 1.2), 60); this.V.part(zn.x + rnd(-8, 8), g + 2, s, rnd(-10, 10), rnd(10, 30), rnd(-10, 10), new V3(0.18, 0.14, 0.13), 0.85, rnd(8, 16), rnd(1, 2), -4, 4); } }
+      if (zn.k === 'fire' && zn.on && Math.random() < 0.8) for (let j = 0; j < 6; j++) { const a = rnd(0, Math.PI * 2), rr = Math.sqrt(Math.random()); const x = zn.x + Math.cos(a) * zn.r * rr, s = zn.s + Math.sin(a) * zn.ls * rr; this.V.part(x, height(x, s) + 2, s, rnd(-6, 6), rnd(20, 60), rnd(-6, 6), new V3(2.8, 0.8, 0.12), 0, rnd(4, 9), rnd(0.4, 0.9), -20); } }
+    for (; i < this.marks.length; i++) this.marks[i].visible = false; }
+  // fire from a mouth onto its patch
+  breathe(w, dt, L) { const a = w.act, on = a && a.k === 'breath' && a.ph === 1 ? 1 : 0; this.bk = (this.bk || 0) + (on - (this.bk || 0)) * ex(dt, on ? 10 : 4); this.breath.visible = this.bk > 0.02; if (!this.breath.visible) return; const h = a && a.k === 'breath' ? (this.bh = a.h) : this.bh ?? 1, z = a && a.z || this.lz; if (!z) return; this.lz = z;
+    const m = this.rig.world(`jaw${h}`, this.t3.copy(HD[h].a).add(new V3(0, -10, 36 * HD[h].sc)), new V3()), g = height(z.x, z.s), e = new V3(z.x, g + 3, this.z(z.s)), bend = Math.min(60, m.distanceTo(e) * 0.08); this.bu.uA.value.copy(m); this.bu.uB.value.copy(e); this.bu.uC.value.set(bend, z.r * 0.9, this.V.time, this.bk);
+    L.push([e.x, e.y + 20, e.z, z.r * 3.2, 1.2 * this.bk, 0.35 * this.bk, 0.05 * this.bk, 0], [m.x, m.y, m.z, 50, 2 * this.bk, 0.8 * this.bk, 0.2 * this.bk, 1]);
+    if (dt > 0) for (let j = 0; j < 10; j++) { const u = Math.random(), p = m.clone().lerp(e, u); p.y += Math.sin(u * Math.PI) * bend * 0.5; this.V.part(p.x + rnd(-6, 6), p.y + rnd(-6, 6), this.V.O - p.z + rnd(-6, 6), rnd(-10, 10), rnd(0, 20), rnd(-10, 10), new V3(2.8, 0.75 + u * 0.3, 0.12), 0, rnd(4, 9) * (0.5 + u), rnd(0.3, 0.6), -10); } }
+  lava(w, dt, L) { const V = this.V, f = w.flood; this.sheet.visible = this.wall.visible = !!f; if (!f) return; const len = Math.max(1, f.src - f.f); this.du.uF.value.set(f.x, this.z(f.src), this.z(f.f), f.w); this.du.uG.value.set(f.t, f.k, f.H, len);
+    if (dt > 0 && f.k > 0.3) { const gF = height(f.x, f.f); for (let i = 0; i < 16; i++) { const x = f.x + rnd(-1, 1) * f.w * 0.8, g = height(x, f.f); V.part(x, g + rnd(2, f.H), f.f - rnd(0, 6), rnd(-10, 10), rnd(10, 40), -f.v * 0.3 + rnd(-10, 10), i % 3 ? new V3(2.6, 0.8, 0.12) : new V3(0.22, 0.16, 0.15), i % 3 ? 0 : 0.85, i % 3 ? rnd(2, 5) : rnd(8, 16), rnd(0.4, 1.1), i % 3 ? 30 : -4, i % 3 ? 0 : 4); } L.push([f.x, gF + f.H * 0.6, this.z(f.f), f.w * 1.1, 0.9 * f.k, 0.25 * f.k, 0.03, 0]); } }
+  pitDraw(w, dt, L) { const k = w.pit || 0; this.pit.visible = k > 0.01; if (!this.pit.visible) return; const B = w.b, R = 60 + 200 * k; this.pu.uP.value.set(B.x, this.z(B.s), R, k); this.pu.uY.value = B.g - 6; L.push([B.x, B.g + 20, this.z(B.s), R * 2, 1.2 * k, 0.4 * k, 0.06 * k, 0]);
+    if (dt > 0) for (let i = 0; i < 6; i++) { const a = rnd(0, Math.PI * 2), r = Math.sqrt(Math.random()) * R * 0.8; this.V.part(B.x + Math.cos(a) * r, B.g - 4, B.s + Math.sin(a) * r, rnd(-8, 8), rnd(20, 70), rnd(-8, 8), new V3(2.8, 0.9, 0.15), 0, rnd(3, 7), rnd(0.6, 1.3), 50); } }
   // what the flight does when he does something: sparks, a shake, a flash. Returns [shake, flash]
   fx(n, d, p) {
-    const V = this.V, w = this.w, F = (x, y, s, k = 1) => Math.max(0.15, 1 - Math.hypot(x - p.x, s - p.s) / (900 * k)); if (!d) return [0, 0];
-    if (n === 'wd_lock') { for (let i = -6; i <= 6; i++) V.burst(d.x + i * 22, d.y + 4, d.s, 14, 40, new V3(2.6, 1.0, 0.2), 0, 2.4, 1.1, 0, 50); V.pulse(d.x, d.s, 1.6, 140); return [0.9 * F(d.x, d.y, d.s, 1.6), 0.25]; }
+    const V = this.V, F = (x, s, k = 1) => Math.max(0.12, 1 - Math.hypot(x - p.x, s - p.s) / (1100 * k)); if (!d) return [0, 0];
+    if (n === 'wd_lock') { for (let i = -6; i <= 6; i++) V.burst(d.x + i * 22, d.y + 4, d.s, 14, 40, new V3(2.6, 1.0, 0.2), 0, 2.4, 1.1, 0, 50); V.pulse(d.x, d.s, 1.6, 140); return [0.9 * F(d.x, d.s, 1.6), 0.25]; }
     if (n === 'wd_eye') return [0.15, 0.05]; if (n === 'wd_wake') return [0.3, 0];
-    if (n === 'wd_leap') { V.pulse(d.x, d.s, 1.2, 120); return [0.5, 0.15]; }
-    if (n === 'wd_fire') { V.burst(d.x, d.y, d.s, 50, 40, new V3(2.6, 1.0, 0.2), 0, 3, 0.8, -60, 0); return [0.25, 0.15]; }
-    if (n === 'wd_boom') { const k = F(d.x, d.y, d.s, 0.6); V.burst(d.x, d.y, d.s, 90, 55, new V3(2.6, 0.9, 0.15), 0, 3.6, 1.0, 0, 20); V.burst(d.x, d.y, d.s, 40, 30, new V3(0.22, 0.17, 0.16), 0.85, 12, 1.8, 0, -6, 6); V.pulse(d.x, d.s, 1.4, 110); return [1.4 * k, 0.5 * k]; }
-    if (n === 'wd_warn' || n === 'wd_charge' || n === 'wd_rear') return [0.12, 0];
-    if (n === 'wd_bars') { V.burst(d.x, d.y - 20, d.s, 60, 34, new V3(2.6, 1.0, 0.2), 0, 2.6, 1.2, 0, 40); return [0.5, 0.2]; }
-    if (n === 'wd_pour' || n === 'wd_flood') { V.pulse(d.x, d.s, 1.8, 120); return [0.6, 0.25]; }
-    if (n === 'wd_wave') { if (d.near) V.burst(p.x, p.y - 4, p.s, 50, 40, new V3(2.6, 0.9, 0.12), 0, 3, 0.8, p.vs * 0.5, 30); return [d.near ? 1.1 : 0.5, d.near ? 0.5 : 0.2]; }
-    if (n === 'wd_lunge') return [0.8, 0.45]; if (n === 'wd_snap') return [d.hit ? 0.9 : 0.5, 0.2];
-    if (n === 'wd_hit') { V.burst(d.x, d.y, d.s, 160, 70, new V3(2.8, 1.4, 0.4), 0, 3.4, 1.4, p.vs * 0.4, 10); V.burst(d.x, d.y, d.s, 90, 60, new V3(0.5, 1.0, 2.8), 0, 3, 1.6, p.vs * 0.4, 0); for (const [k, v] of [[2.4, 260], [1.6, 160]]) V.pulse(d.x, d.s, k, v); return [2.2, 1.8]; }
-    if (n === 'wd_sleep') { V.burst(d.x, d.y, d.s, 120, 50, new V3(0.5, 1.0, 2.8), 0, 3, 2.4, 0, -4); for (const [k, v] of [[2.8, 320], [1.8, 200]]) V.pulse(d.x, d.s, k, v); return [1.6, 1.4]; }
-    if (n === 'wd_roar') return [0.9, 0.35];
+    if (n === 'wd_step') return [Math.min(1.2, 0.35 * (d.k || 1) * F(d.x, d.s, 0.8)), 0];
+    if (n === 'wd_leap') { V.pulse(d.x, d.s, 1.2, 120); return [0.4, 0.1]; }
+    if (n === 'wd_boom') { const k = F(d.x, d.s, 0.7); if (d.land) { V.pulse(d.x, d.s, 2, 200); return [1.4 * k, 0.15 * k]; } return [(d.near ? 1.6 : 1.1) * k, (d.near ? 0.6 : 0.4) * k]; }
+    if (n === 'wd_fire') return [0.2, 0.1]; if (n === 'wd_charge' || n === 'wd_rear' || n === 'wd_warn' || n === 'wd_crouch') return [0.15, 0];
+    if (n === 'wd_breath') return [0.5, 0.3]; if (n === 'wd_lash') { V.pulse(d.x, d.s, 1.4, 160); return [0.9 * F(d.x, d.s), 0.35]; }
+    if (n === 'wd_slam') { V.burst(d.x, d.y + 4, d.s, 120, 60, new V3(2.6, 0.9, 0.15), 0, 4, 1.2, 0, 30); for (const [k, sp] of [[2.2, 260], [1.4, 160]]) V.pulse(d.x, d.s, k, sp); return [1.6 * F(d.x, d.s), 0.4]; }
+    if (n === 'wd_crash') { V.burst(d.x, d.y + 4, d.s, 140, 70, new V3(0.2, 0.15, 0.13), 0.85, 14, 2, 0, -5, 6); V.burst(d.x, d.y + 4, d.s, 90, 60, new V3(2.6, 0.9, 0.15), 0, 3.6, 1.2, 0, 30); V.pulse(d.x, d.s, 2.4, 220); return [2, 0.5]; }
+    if (n === 'wd_lunge') return [0.6, 0.2]; if (n === 'wd_wave') { if (d.near) V.burst(p.x, p.y - 4, p.s, 50, 40, new V3(2.6, 0.9, 0.12), 0, 3, 0.8, p.vs * 0.5, 30); return [d.near ? 1.1 : 0.5, d.near ? 0.5 : 0.2]; }
+    if (n === 'wd_hit') return [2.2, 1.6]; if (n === 'wd_roar') return [0.9, 0.3]; if (n === 'wd_rise') return [0.4, 0.1]; if (n === 'wd_miss') return [0.2, 0];
+    if (n === 'wd_sleep') { V.burst(d.x, d.y, d.s, 200, 70, new V3(2.8, 1.0, 0.2), 0, 4, 2.4, 0, 20); for (const [k, sp] of [[2.8, 320], [1.8, 200]]) V.pulse(d.x, d.s, k, sp); return [1.6, 1.2]; }
+    if (n === 'wd_drag') return [1.2, 0.3];
     if (n === 'wd_open') { V.burst(d.x, d.y + 30, d.s, 60, 20, new V3(2.2, 1.0, 0.3), 0, 2.4, 2.4, 0, -10); return [0.3, 0.3]; }
-    void w; return [0, 0];
+    return [0, 0];
   }
 }
 
 // the buttons on the page that shows him on his own
 export function seeUI(w, sf, wake) {
   const d = document.createElement('div'); d.id = 'wdSee'; d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;z-index:60;font:500 13px system-ui,sans-serif;max-width:96vw';
-  for (const [t, k] of [['Idle', 'idle'], ['Horn fire', 'fire'], ['Flood', 'flood'], ['Lunge', 'lunge'], ['Lock gate', 'lock'], ['Open gate', 'open'], ['Asleep', 'sleep']]) { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'padding:8px 12px;border-radius:9px;border:1px solid #9cc4ff66;background:#0c0f1acc;color:#dfe8ff;cursor:pointer'; b.onclick = () => { wake(); w.cmd(k, sf.s.p); }; d.append(b); }
+  for (const [t, k] of [['Wake', 'idle'], ['Fire balls', 'orbs'], ['Breath', 'breath'], ['Chain', 'lash'], ['Paws', 'slam'], ['Lunge', 'lunge'], ['Bound', 'bound'], ['Ring bursts', 'snap'], ['Beaten', 'sleep']]) { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'padding:8px 12px;border-radius:9px;border:1px solid #ff9a5a66;background:#1a0c08cc;color:#ffe4d0;cursor:pointer'; b.onclick = () => { wake(); w.cmd(k, sf.s.p); }; d.append(b); }
   document.body.append(d);
 }
