@@ -11,6 +11,7 @@ import { WORLDS, MADE } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
+import { Deep } from './deep.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, C = THREE.Color, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new C(h); return new V3(c.r * k, c.g * k, c.b * k); };
 const FIX = 'float ssx(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\n';
@@ -81,6 +82,7 @@ export class View {
       uSandA: v(new V3()), uSandB: v(new V3()), uSand2A: v(new V3()), uSand2B: v(new V3()), uVeinA: v(new V3()), uVeinB: v(new V3()), uWet: v(new V2()), uSpark: v(new V2()), uFront: v(new V4(0, 0, -9999, 0)), uPulse: v([0, 1, 2, 3, 4, 5].map(() => new V4())), uShip: v(new V4()), uShipL: v(new V3()), uBeam: v(new V4()),
       uTint: v(new V3(1, 1, 1)), uCore: v(new V3(1, 1, 1)), uGone: v(0), uSv: v(new V4(0, 1, 60, 0)), uRain: v(0), uWk: v(Array.from({ length: 12 }, () => new V4())), uWkC: v(new V4()), uHole: v(Array.from({ length: 8 }, () => new V4())), uHoleN: v(0), uWave2: v(new V2(0, 0)), uCharge: v(0), uArc: v(new V3(-0.3, 0, 0)), uSeaP: v(new Float32Array(NSEA)), uSeaA: v(new V4(0, 0, 0, 1)), uBolt: v(new V4()) };
     for (const k in PAL[0]) if (k[0] === 'u') U[k] = v(typeof PAL[0][k] === 'number' ? PAL[0][k] : PAL[0][k].clone());
+    Object.assign(U, Deep.uniforms(v)); // a made level in parts, clear water and space (deep.js)
     const mat = (vs, fs, o = {}, own = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: fx(vs), fragmentShader: fx(fs), uniforms: { ...U, ...own }, ...o }); return m; };
     const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -112,6 +114,7 @@ export class View {
     this.panM = new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(S.panFS), depthTest: false, depthWrite: false, uniforms: { ...U } });
     { const mx = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; this.tm = new THREE.ShaderMaterial({ vertexShader: S.trkVS, fragmentShader: fx(S.trkFS), uniforms: { uA: v(new V2()), uB: v(new V2()), uOff: v(new V2()), uW: v(3), uKind: v(new V4()) }, ...mx }); this.tq = new THREE.Mesh(quad, this.tm); this.tq.frustumCulled = false; this.ts = new THREE.Scene(); this.ts.add(this.tq); }
     this.maps = [{ rt: this.near, n: NN, tx: NS / NN, ahead: 178, dk: 1, x: null, s: null, roll: 0 }, { rt: this.far, n: FN, tx: FS_ / FN, ahead: 1580, dk: 0.4, x: null, s: null, roll: 0 }]; this.items = []; this.stamps = []; this.panN = 0; this.panI = 0; this.cur = {};
+    this.deep = new Deep(this, put, { PAL, LATE, SAND, palette, lerpPal });
     this.pulses = []; this.setWorld(0, 0); this.resize();
   }
   buildDrop(mat, add) {
@@ -273,7 +276,9 @@ export class View {
   render(st, dt) {
     const U = this.U, p = st.p, c = st.cam; this.time += dt; U.uTime.value = this.time % 3600; this.rebase(c.s); const O = this.O; U.uCt.value.set((O / 830) % TAU, (O / 337 + 1) % TAU, (((O / 128) % 4096) + 4096) % 4096);
     U.uPh.value.set(phases(O)); U.uSeaP.value.set(seaPh(O)); U.uSeaA.value.set(amp.a[8] || 0, amp.b[8] || 0, amp.s0 - O, amp.w); U.uAmp.value.set(amp.s0 - O, amp.w); U.uLa.value.fromArray(amp.a); U.uLb.value.fromArray(amp.a, 4); U.uLc.value.fromArray(amp.b); U.uLd.value.fromArray(amp.b, 4);
+    this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
+    this.deep.after(st, dt);
     this.bake(c.x, c.s); this.paint(st.live); this.track(p);
     this.pulses.forEach((u) => { u.r += u.sp * dt; u.k *= Math.exp(-dt * 0.95); }); this.pulses = this.pulses.filter((u) => u.k > 0.02); for (let i = 0; i < 6; i++) { const u = this.pulses[i]; if (u) U.uPulse.value[i].set(u.x, u.s - O, u.r, u.k); else U.uPulse.value[i].w = 0; }
     this.camY = c.y; this.cam.position.set(c.x, c.y, -(c.s - O)); this.cam.up.set(Math.sin(c.roll || 0), Math.cos(c.roll || 0), 0); this.cam.lookAt(c.tx, c.ty, -(c.ts - O)); this.cam.fov = c.fov * (this.cam.aspect < 1 ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
