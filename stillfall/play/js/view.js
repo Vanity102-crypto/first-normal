@@ -11,6 +11,7 @@ import { WORLDS, MADE } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
+import { Foes } from './foefx.js'; // the ones out to get you, and what flies off anything that hits you
 import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
 import { Deep } from './deep.js';
 import { Skin } from './forms.js';
@@ -145,6 +146,7 @@ export class View {
       { const bm = mat(S.beastVS, S.beastFS), n = (k) => new THREE.InstancedBufferAttribute(new Float32Array(64 * k), k).setUsage(THREE.DynamicDrawUsage); this.zoo = {}; this.made = {}; this.wait = {}; for (const k of KINDS) { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); g.setAttribute('iG', n(4)); g.setAttribute('iL', n(2)); const m = this.zoo[k] = put(new THREE.InstancedMesh(g, bm, 64), 1); m.count = 0; } this.herd = []; }
     this.alive = new Alive(this, mat, put, pre); this.sand = new Sand(this, put, pre); this.split = new Split(this, mat, put, pre); this.heaven = new Heaven(this, mat, put, pre, add); this.wound = 0; this.gone = 0; this.lost = [];
     this.wild = new Wild(this, mat, put, pre);
+    this.foes = new Foes(this, mat, put, pre);
       { const g = wormShape(); this.wormM = [0, 1, 2].map(() => { const u = { uW0: v(new V4()), uW1: v(new V4()), uW2: v(new V4()), uW3: v(new V4()) }, m = put(new THREE.Mesh(g, mat(S.wormVS, S.wormFS, { side: THREE.DoubleSide }, u)), 1); m.visible = false; m.u = u; return m; }); }
       { const n = this.bn = 900, g = new THREE.BufferGeometry(); this.bP = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); this.bB = new THREE.BufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.bP); g.setAttribute('aB', this.bB); this.boltU = { uBk: v(0) }; this.bolt = put(new THREE.Mesh(g, mat(S.boltVS, S.boltFS, { ...add, depthWrite: true, side: THREE.DoubleSide }, this.boltU)), 13); this.bolt.visible = false; this.bt = 9; }
       { const g = new THREE.InstancedBufferGeometry(), n = this.rn = 90; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]); this.rP = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.rL = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.rP); g.setAttribute('iL', this.rL); g.instanceCount = n; this.rushU = { uDir: v(new V2(0, 1)), uCol: v(new V3(1, 1, 1)) }; this.rush = put(new THREE.Mesh(g, mat(S.rushVS, S.rushFS, { ...add, side: THREE.DoubleSide }, this.rushU)), 12); this.rs = Array.from({ length: n }, () => ({ s: -1e9, a: 0 })); this.rush.visible = false; }
@@ -291,6 +293,7 @@ export class View {
     this.ward?.update(st, dt); // the warden of Cinder, his gate and his chain
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
     this.wild.update(st, dt);
+    this.foes.update(st, dt);
     const nx = PAL[st.next ?? this.to]; this.pm.uniforms.uN1.value.copy(nx.uHor); this.pm.uniforms.uN2.value.copy(nx.uMid); this.pm.uniforms.uN3.value.copy(nx.uZen);
     // beams from the arrays
     const b = st.beam; this.array.visible = this.beam.visible = false; U.uBeam.value.w = 0; if (b) { const y = height(b.x, b.s), f = b.fire, k = f < 2.1 ? f / 2.1 : 1 + Math.min(1.9, (f - 2.1) * 1.3); U.uBeam.value.set(b.x, b.s - O, b.r, k); this.array.visible = true; const up = Math.min(1, f * 1.6); this.array.position.set(b.x, y + 330 - 90 * (1 - Math.pow(1 - up, 3)) + 0, -(b.s - O)); this.array.rotation.set(-Math.PI / 2, 0, this.time * 0.4 * (1 + k * 3)); this.array.scale.setScalar(0.001 + up); const on = f > 2.1 && f < 3.6; this.beam.visible = f > 0.5; const r = on ? b.r * (0.95 + Math.sin(this.time * 50) * 0.05) * Math.min(1, (f - 2.1) * 12) * Math.min(1, (3.6 - f) * 5) : 0.35 + k * 0.5; this.beam.scale.set(r, 300, r); this.beam.position.set(b.x, y + 130, -(b.s - O)); this.beam.material.uniforms.uK.value = on ? 3.4 : 0.7 * k; if (f > 3.6) this.beam.visible = false; }

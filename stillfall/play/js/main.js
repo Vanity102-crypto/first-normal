@@ -7,6 +7,7 @@ import { amp, height, sea } from './terrain.js';
 import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim.js';
 import { Sound } from './audio.js';
+import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
 import { Boss } from './boss.js';
 import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
@@ -112,6 +113,7 @@ function teach(dt) {
 // ---------- what the flight reports
 function ev(n, d) {
   const live = mode === 'play';
+  if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0); } }
   if (n === 'wd_sleep' && mode === 'play' && !auto && warden.hits >= 3) earn('warden');
   if (n.startsWith('wd')) { snd.at = p.s; const k = V.ward.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (auto && warden.see) snd.ev(n, d); }
   if (n === 'clean' || n === 'land' || n === 'thud') { const h = d.hit || 0; V.stamp(p.x, p.s, p.x, p.s + 0.01, 5 + h * 9, 0.9, 0, 0, 1); cam.dv = -(5 + h * 26) * save.set.sway; lc = null; }
@@ -172,6 +174,7 @@ function footfall(o, B, [lx, lz, r, ph]) {
   if (d < 330) V.sand.fan(260 * big, () => { const a = Math.random() * 6.283, v = (9 + 20 * Math.random()) * big, X = x + Math.cos(a) * R0, S = s + Math.sin(a) * R0; V.sand.add(X, height(X, S) + 0.2, S, Math.cos(a) * v, 3 + 10 * Math.random(), Math.sin(a) * v, gc, 0.08, 1.6, wet); });
 }
 let slowT = 0; const slowmo = (t) => { if (cine > 0.5) slowT = t; };
+let stopT = 0; // a hit stops the world for a moment when it lands
 // a real splash: a ring of it thrown out sideways, and a tail of drops left hanging where you were
 function water(k, vi) { const c = vi ? new Vector3(0.7, 0.25, 1.5) : new Vector3(0.55, 0.85, 1.05), w = vi ? new Vector3(1.6, 0.6, 3) : new Vector3(1.2, 1.5, 1.7), n = 30 + 90 * k | 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, q = (7 + 16 * Math.random()) * (0.5 + k); V.part(p.x + Math.cos(a), p.y + Math.sin(a), p.s - 2, Math.cos(a) * q + p.vx * 0.6, Math.sin(a) * q + p.vy * 0.5, p.vs * (0.72 + Math.random() * 0.3), i % 4 ? c : w, i % 4 ? 0.35 : 0, 0.18 + Math.random() * 0.42, 0.35 + Math.random() * 0.5, 26); } }
 // a landing: a crown of grains straight up and out, and the ground around it jumps
@@ -314,6 +317,7 @@ export function frame(dt) {
   if (skyIn && V.tr < 0) { skyIn = false; V.setSky(boss.sky, true); } if (show_ > 0) show_ -= dt; if (riseT > 0) { riseT -= dt; if (riseT <= 0) { high(); V.trails.forEach((t) => { t.h = []; }); lc = null; snapCam(); fadeTo = 0; } } if (warpT > 0) { warpT -= dt; if (warpT <= 0) warp(); }
   if (deadT > 0) { deadT += dt; if (deadT > 1.7 && deadT < 90) { deadT = 100; fadeC.set(0.10, 0.0, 0.0); again(); } }
   pad(); const still = mode === 'pause' || mode === 'photo' || mode === 'make'; { const w = save.set.cine && mode !== 'photo' ? 1 : 0; cine += clamp(w - cine, -dt * 1.4, dt * 1.4); barK += clamp(((w || show_ > 0) && mode === 'play' ? 1 : 0) - barK, -dt * 1.6, dt * 1.6); slowT = Math.max(0, slowT - dt); const sl = slowT > 0 ? 0.42 : show_ > 1.2 ? 0.55 : 1; slow += (sl - slow) * (1 - Math.exp(-dt * (sl < slow ? 16 : 3))); if (slow > 0.995) slow = 1; }
+  if (stopT > 0 && !still) { stopT -= dt; dt *= 0.06; }
   if (!still) {
     if (riv && mode === 'menu') riv.input(dt);
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
