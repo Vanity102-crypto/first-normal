@@ -62,7 +62,7 @@ export class Bak {
   do_climb(p, dt) {
     const H = this.H, T = this.T, M = this.moon; H.on = true;
     if (T < 11) { // it goes by under you, faster than you, and on ahead
-      const u = T / 11; if (!this.said.pass) { this.said.pass = 1; H.x = p.x + 420; H.s = p.s - 1300; H.y = -640; H.w = 0; this.ev('bk_pass', {}); } const v = 300 + 130 * u; H.tx = pathX(p.s) + 400 - 60 * Math.sin(T * 0.4); H.x += (H.tx - H.x) * ex(dt, 0.5); H.s += v * dt; H.y = mix(-640, -1500, ss((u - 0.60) / 0.40)); H.fx = -0.05; H.fy = -0.10 * ss((u - 0.5) / 0.5); H.fs = 1; H.swim = 1; H.jawT = 0.03; this.lvT = -8;
+      const u = T / 11; if (!this.said.pass) { this.said.pass = 1; H.sd = p.x > 0 ? -1 : 1; H.x = p.x + H.sd * 700; H.s = p.s - 1300; H.y = -640; H.w = 0; this.ev('bk_pass', {}); } const v = 300 + 130 * u; H.tx = p.x + H.sd * 690; H.x += (H.tx - H.x) * ex(dt, 1.2); H.s += v * dt; H.y = mix(-640, -1500, ss((u - 0.60) / 0.40)); H.fx = -0.05; H.fy = -0.10 * ss((u - 0.5) / 0.5); H.fs = 1; H.swim = 1; H.jawT = 0.03; this.lvT = -8;
       if (T > 3.2 && T < 3.4) this.say('under', 'Do not look down', 2.4); }
     else if (T < 11.1) { H.swim = 0; H.y = -1500; }
     for (const [i, at] of [[0, 4.5], [1, 9], [2, 13.5]]) if (this.n === i && T > at) { this.n = i + 1; const s = p.s + 1500, side = i % 2 ? 1 : -1; this.arch(pathX(s) + side * 40, s, side * (0.15 + 0.2 * i), 940 + i * 140, 860 + i * 150, 270 + i * 40); }
@@ -159,7 +159,7 @@ export class Bak {
   // its neck, from under the sea (u 0) to the back of its skull (u 1). While it swims it is the whole length of it trailing behind
   neck(u) {
     const H = this.H, t = this.t, E = this.from(0, 2.5, -28), l = Math.hypot(H.fx, H.fy, H.fs) || 1, fx = H.fx / l, fy = H.fy / l, fs = H.fs / l;
-    if (H.swim) { const d = (1 - u) * 6200, k = Math.min(1, d / 1500); return [E[0] - fx * d + Math.sin(d * 0.0019 + t * 1.5) * 330 * k, E[1] - fy * d * 0.4 + Math.sin(d * 0.0013 + t * 1.05) * 130 * k, E[2] - fs * d, NECK * (0.94 + 0.10 * k) * Math.pow(Math.min(1, 0.12 + u * 1.5), 0.6)]; }
+    if (H.swim) { const d = (1 - u) * 6200, k = Math.min(1, d / 1500); return [E[0] - fx * d + Math.sin(d * 0.0019 + t * 1.5) * 170 * k * (H.sd || 1), E[1] - fy * d * 0.4 + Math.sin(d * 0.0013 + t * 1.05) * 130 * k, E[2] - fs * d, NECK * (0.94 + 0.10 * k) * Math.pow(Math.min(1, 0.12 + u * 1.5), 0.6)]; }
     const a = [H.bx, SEA.lv - 1150, H.bs], up = clamp(E[1] + 1300, 300, 1750), b = [a[0] + Math.sin(t * 0.33) * 260, a[1] + up * 1.1, a[2] + 240], q = [E[0] - fx * 1250, E[1] - fy * 1250 + 120, E[2] - fs * 1250], v = 1 - u, A = v * v * v, B = 3 * v * v * u, C = 3 * v * u * u, D = u * u * u, sw = Math.sin(u * 3.4 - t * 0.75) * 85 * v * u * 4;
     return [a[0] * A + b[0] * B + q[0] * C + E[0] * D + sw, a[1] * A + b[1] * B + q[1] * C + E[1] * D, a[2] * A + b[2] * B + q[2] * C + E[2] * D, NECK * (1.13 - 0.17 * u + 0.04 * Math.sin(u * 7 - t * 1.1))]; }
   // its tail as it comes over: up out of the sea like a tower, back, and down along the line it has picked. u: 0 where it leaves the water, 1 its tip

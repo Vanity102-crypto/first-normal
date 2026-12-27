@@ -61,7 +61,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*
   // growths on it, where it has lain on the sea bed for an age
   float ba=smoothstep(.70,.86,g1.b*.6+g2.g*.5)*(1.-be); al=mix(al,vec3(.17,.20,.18)*(.4+g3.g),ba*.5);
   { vec2 e=vec2(.05,0.); vec2 hg=vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.; hg=clamp(hg,-3.,3.)*(1.-be)*nr; N=bumpQ(N,vP,hg*cell*.34,q,1.); vec2 gb=vec2(0.,(pf<.10?9.:pf>.93?-7.:.5)*be*smoothstep(.5,.1,px/(r*.4))); N=bumpQ(N,vP,gb*r*.030,vec2(a,pw),1.); }
-  { float hs=(g3.r*.5+g2.r*1.2)*cell*.10+ba*g3.b*min(cell,14.)*.12; N=bumpH(N,vP,hs,.75*smoothstep(1.2,.2,px/cell)); }
+  { vec2 c2=vec2(a,w)*r*.034; float e=.012; vec2 hg=vec2(tx(c2+vec2(e,0.)).r-tx(c2-vec2(e,0.)).r,tx(c2+vec2(0.,e)).r-tx(c2-vec2(0.,e)).r)/(2.*e); N=bumpQ(N,vP,hg*(.5+1.2*ba)*(1.-be*.6),c2,smoothstep(3.2,.5,px)); } // wear and growths, small ones, gone before they can shimmer
   if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
   N=normalize(mix(N0*(dot(N0,V)<0.?-1.:1.),N,smoothstep(.0,.30,abs(dot(N0,V))))); if(uMirror>.5) N.y=abs(N.y);
   float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); vec3 col=hide(al,N,V,mix(.75,.35,be)*(1.-ba*.6),ao,id*.3+w*.02);

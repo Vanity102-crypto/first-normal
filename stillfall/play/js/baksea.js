@@ -42,7 +42,7 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     float shr=smoothstep(1.8,0.,dep)*(.55+.45*sin(uTime*1.1-dep*3.+n1*8.)); c+=fc*shr*.3*(1.-f1); A=max(A,shr*.3);
     // the cold light in it, where it is stirred
     c*=1.-shd*.8; if(uLine.w>.001) c+=vec3(1.5,1.35,1.02)*exp(-abs(p.y-uLine.x)/34.)*uLine.w*.5*smoothstep(uLine.y*1.05,uLine.y*.9,abs(p.x-uLine.z));
-    float gm=uEcl.y; if(gm>.01){ float fine=mix(.10,smoothstep(.50,.82,tx(mat2(.812,.584,-.584,.812)*p*.62+uTime*.02).b*.55+n2*.45),smoothstep(700.,80.,D)), pat=smoothstep(.45,.75,tx(p*.0037-uTime*.003).r*.6+n1*.4); vec3 g=uGlowC*gm*((gw*.11+fo*.34+vf*2.4)*(.16+1.5*fine*fine+.45*lace)+.045*pat*fine*fine*.7*smoothstep(900.,60.,D)+smoothstep(.25,1.,length(sw.yz)*4.)*fine*.10*smoothstep(700.,60.,D)); c+=g; }
+    float gm=uEcl.y; if(gm>.01){ float fine=mix(.10,smoothstep(.50,.82,tx(mat2(.812,.584,-.584,.812)*p*.62+uTime*.02).b*.55+n2*.45),smoothstep(240.,40.,D)), pat=smoothstep(.45,.75,tx(p*.0037-uTime*.003).r*.6+n1*.4); vec3 g=uGlowC*gm*((gw*.11+fo*.34+vf*2.4)*(.16+1.5*fine*fine+.45*lace)+.045*pat*fine*fine*.7*smoothstep(900.,60.,D)+smoothstep(.25,1.,length(sw.yz)*4.)*fine*.10*smoothstep(700.,60.,D)); c+=g; }
     { vec3 q=uDeepS.xyz-vP; float l=dot(q,q); c+=uDeepC*.10/(1.+l*.02)*(.3+fr); }
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
   } else {
