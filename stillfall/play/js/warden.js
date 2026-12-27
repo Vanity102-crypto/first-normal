@@ -27,7 +27,7 @@ void main(){ if(vP.y<uLv) discard;
   float k=floor(vK.x+.5), hd=vK.y, q=vK.z; vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N;
   float eb=hd<-.5?0.:hd<.5?uEye.x:hd<1.5?uEye.y:uEye.z, mw=hd<-.5?0.:hd<.5?uMaw.x:hd<1.5?uMaw.y:uMaw.z; vec3 R=vR, al=vec3(.03), em=vec3(0.); float sp=60., gl=.5, me=0., rim=1.;
   if(k<.5){ vec3 rr; vec2 c=cells(R*vec3(.15,.15,.12), rr); float e=c.x, fw=fwidth(e)+.002;
-    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.016,.07,uCrack)*(.6+.5*hot), seam=1.-smoothstep(w-fw,w+fw,e);
+    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.016,.07,uCrack)*(.6+.5*hot), seam=(1.-smoothstep(w-fw,w+fw,e))*mix(1.,min(1.,w*3.),smoothstep(.06,.3,fw)); // far off the seams are smaller than a pixel: show their share of the hide, not a solid glow
     N=normalize(N+(rr-.5)*.42*(1.-seam)); al=vec3(.030,.026,.028)*(.7+.6*rr.x); gl=.45+.35*rr.y; sp=35.+70.*rr.z;
     float flow=.6+.4*sin(uTime*1.6+R.y*.05+R.z*.031+rr.x*6.);
     em=vec3(2.2,.5,.07)*seam*hot*uHeat*flow+vec3(.9,.12,.02)*(1.-smoothstep(0.,w*2.4,e))*hot*uHeat*.12;
