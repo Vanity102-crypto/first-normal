@@ -39,7 +39,7 @@ export class WingTouch {
   constructor(V, snd) {
     this.V = V; this.snd = snd; this.prev = [new Float32Array(MAXP * 3), new Float32Array(MAXP * 3)]; this.had = [0, 0];
     this.c = [this.blank(), this.blank()]; // what each wing touched this frame
-    this.last = [null, null]; this.k = 0; this.kw = [0, 0]; this.in = [0, 0]; this.log = null; this.dust = [0, 0]; this.on = true; this.ex = [0, 0];
+    this.last = [null, null]; this.k = 0; this.kw = [0, 0]; this.in = [0, 0]; this.log = null; this.dust = [0, 0]; this.on = true; this.ex = [0, 0]; V.wtK = this.kw; // split.js opens the ground only where a wing is really in it
   }
   blank() { return { n: 0, path: [], d: 0, amt: 0, kind: null, vx: 0, vs: 0, out: 0 }; }
   kind(world, x, s) { const V = this.V; if (V.U.uWet.value.x > 0.5) return 'water'; return BY[world] || 'sand'; }
