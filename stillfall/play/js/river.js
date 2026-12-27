@@ -132,7 +132,7 @@ export function River(g) {
     // through a gate, or turned away at a shut one
     if (lastS != null && !going && g.screen === 'menu' && !g.fading) for (const c of L) {
       const lx = (p.x - c.x) / R, ly = (p.y - Y0) / R, d = c.s - p.s;
-      if (locked(c.e)) { if (d < 9 && d > -3 && inside(lx, ly, 0.06)) { if (bT <= 0) { bT = 0.85; bD = Math.sign(pathX(p.s) - c.x) || 1; const q = pool.find((o) => o.e === c.e); if (q) q.fl = 1; p.vs = Math.max(12, p.vs * 0.3); p.vy = Math.max(p.vy, 18); p.vx = bD * 40; V.pulse(p.x, c.s, 1.1, 70); V.burst(p.x, p.y, c.s - 1, 40, 22, new V3(1.8, 1.3, 0.8), 0, 0.7, 0.8, -8); g.snd.ev('nudge'); g.kick(0.5, 0.7); } if (p.s > c.s - 2) p.s = c.s - 2; } continue; }
+      if (locked(c.e)) { if (d < 9 && d > -3 && inside(lx, ly, 0.06)) { if (bT <= 0) { bT = 0.85; bD = Math.sign(pathX(p.s) - c.x) || 1; const q = pool.find((o) => o.e === c.e); if (q) q.fl = 1; p.vs = Math.max(12, p.vs * 0.3); p.vy = Math.max(p.vy, 18); p.vx = bD * 40; V.pulse(p.x, c.s, 1.1, 70); V.burst(p.x, p.y, c.s - 1, 40, 22, new V3(1.8, 1.3, 0.8), 0, 0.7, 0.8, -8); g.snd.ev('nudge'); g.kick(0.5, 0.7); } else bT = Math.max(bT, 0.2); if (p.s > c.s - 2) p.s = c.s - 2; } continue; }
       if (lastS < c.s && p.s >= c.s && inside(lx, ly, 0.12)) { through(c); break; }
     }
     lastS = p.s;
