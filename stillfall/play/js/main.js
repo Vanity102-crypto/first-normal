@@ -290,6 +290,7 @@ function camera(dt, q) {
   // the view leans into where you are going, a beat behind the nose
   const hd = Math.atan2(p.vx, p.vs) * (auto ? 0.3 : 0.66); cam.yaw = (cam.yaw ?? 0) + (hd - (cam.yaw ?? 0)) * k(4.6); cam.b = (cam.b ?? back) + (back - (cam.b ?? back)) * k(2.8); cam.o = (cam.o ?? 0) + (ox - p.vx * 0.045 * Math.min(1, innerWidth / innerHeight) - (cam.o ?? 0)) * k(4);
   const Y = cam.yaw + cam.co, Y2 = cam.yaw + cam.co * 0.62; cam.x = q.x - Math.sin(Y) * cam.b + cam.o; cam.s = q.s - Math.cos(Y) * cam.b;
+  if (cine > 0.01 && sw && !auto) { const t = V.time, m = cine * (0.35 + 0.65 * sp); cam.x += (Math.sin(t * 0.73) * 0.5 + Math.sin(t * 1.91 + 1) * 0.22 + Math.sin(t * 4.3 + 2) * 0.05) * 0.34 * m; cam.yy = (cam.yy ?? q.y) + (Math.sin(t * 0.59 + 2) * 0.5 + Math.sin(t * 1.63) * 0.25) * 0.012 * m; } // somebody is holding this camera
   cam.dv = (cam.dv ?? 0) + (-(cam.dip ?? 0) * 150 - (cam.dv ?? 0) * 15) * dt; cam.dip = clamp((cam.dip ?? 0) + cam.dv * dt, -2, 1);
   cam.h = (cam.h ?? up) + (up - (cam.h ?? up)) * k(3); cam.yy = (cam.yy ?? q.y) + (q.y - (cam.yy ?? q.y)) * k(9) + p.vy * dt * 0.72; cam.yy = clamp(cam.yy, q.y - 5, q.y + 9); cam.y = cam.yy + cam.h + cam.dip;
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
@@ -463,6 +464,7 @@ V.alive.ev = (k, d) => {
   if (!auto) snd.near(k, d); if (k === 'impact') shake = Math.max(shake, clamp(1.1 - d.d / 330, 0, 1) * (chill ? 0.3 : 1));
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
 };
+{ const m = +new URLSearchParams(location.search).get('mp'); if (m > 0) { V.mp = m * 1e6; V.resize(); } } // ?mp=8.3 draws that many million pixels, for testing how fast a machine is
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
 window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });
