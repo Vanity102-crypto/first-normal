@@ -4,7 +4,7 @@ import { meet } from './wild.js'; // the ones that do not walk in herds
 import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
 // water you can not go through, and water that moves (tide.js fills these in). f: the top of the water where you are, if it is a floor to you now. after: once a step. h, no, hz: for the autopilot
-export const lid = { f: null, after: null, h: null, no: null, hz: 0 };
+export const lid = { f: null, after: null, h: null, no: null, must: null, hz: 0 };
 export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, hi: 0, maxAir: 0, vio: 0, sup: 0, ride: null, rideV: 0, rideY: 0, roof: 0, touch: -9, worms: [], k: amps([]), chill: false, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
 // what you can bring along, two at a time
 export const AMPS = [
@@ -192,7 +192,7 @@ export function pilot(p) {
   const now = sea.t; try { return look(p, now); } finally { sea.t = now; }
 }
 function look(p, now) {
-  if (lid.no && lid.no(p)) return false; const wet = water(p.s) > 0, lw = !!lid.h;
+  if (lid.must && lid.must(p)) return true; if (lid.no && lid.no(p)) return false; const wet = water(p.s) > 0, lw = !!lid.h;
   let best = -1e9, act = false; const h = 1 / 20;
   for (let mode = 0; mode < 2; mode++) for (let sw = mode ? 0.07 : 0; sw < 1.9; sw += 0.3) {
     let y = p.y, s = p.s, vy = p.vy, vs = p.vs, air = p.grounded ? 0 : p.air + 0.01, val = 0;

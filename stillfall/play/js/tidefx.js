@@ -13,7 +13,7 @@ const BASE = `uniform vec3 uSwP; float swl(vec2 p){ vec2 a=vec2(.031,.017), b=ve
 float wbase(vec2 p){ float g=land(p).x; vec2 W=wlev2(p.y); return W.y>.5?max(g,W.x+swl(p)):g; }`;
 // ---- the tidal wave. aR: which row of the profile (uP: along, up, foam, which strip), x is across
 const waveVS = `${HEAD}${GROUND}${UNDER}${BASE}attribute float aR; uniform vec4 uP[${NR}]; uniform vec4 uT,uT2; varying vec3 vP; varying float vF,vU,vH,vK;
-void main(){ float x=position.x, dx=x-uT2.x, e=1.-pow(abs(dx)/uT2.y,4.); vec4 r=uP[int(aR)];
+void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=1.-pow(abs(dx)/uT2.y,4.); vec4 r=uP[int(aR)];
   float cs=uT.x+.00011*dx*dx, Hx=uT.y*max(e,0.)*(.86+.14*sin(dx*.0093+uT2.z)), s=cs+r.x*uT.z, y=wbase(vec2(x,s))+r.y*Hx;
   vP=vec3(x,y,-s); vF=r.z; vU=r.x; vH=r.y; vK=r.w*smoothstep(0.,.08,e); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const waveFS = `${HEAD}${GROUND}${UNDER}uniform vec4 uT,uT3; uniform vec3 uBody; varying vec3 vP; varying float vF,vU,vH,vK;
@@ -30,12 +30,12 @@ void main(){ if(vK<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*vK,vK); }`;
 // ---- the draw back: a dark glassy band sucked out in front of the wave, with foam lines rushing toward it
 const drawVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uT,uT2; uniform float uDB; varying vec3 vP; varying float vA,vV;
-void main(){ float x=position.x, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*2.4, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.25;
+void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*2.4, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
   vP=vec3(x,y,-s); vA=e*smoothstep(0.,.12,position.y)*smoothstep(1.,.55,position.y); vV=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const drawFS = `${HEAD}uniform vec4 uT3; uniform vec3 uBody; varying vec3 vP; varying float vA,vV;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec2 q=vec2(vP.x,-vP.z); float t=uTime;
-  float ln=smoothstep(.62,.9,tx(vec2(q.x*.012,vV*2.+t*.6)).r)*smoothstep(.1,.5,vV); vec3 R=reflect(-V,vec3(0.,1.,0.)); vec3 c=mix(uBody*uAmb*.35,skyBase(R)*.7,.4)+uAmb*ln*.7;
-  float a=vA*uT3.y*(.55+ln*.4); gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
+  float ln=smoothstep(.62,.9,tx(vec2(q.x*.012,vV*2.+t*.6)).r)*smoothstep(.1,.5,vV); vec3 R=reflect(-V,vec3(0.,1.,0.)); vec3 c=skyBase(R)*.75+uSunC*pow(max(dot(R,uSun),0.),60.)*1.5+uAmb*ln*.8; // the sea pulled flat and glassy, streaked as it runs out
+  float a=vA*uT3.y*(.3+ln*.45); gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
 // ---- a wave pool: crests rolling over a patch of water
 const poolVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uQ,uQ2; varying vec3 vP; varying float vH,vE;
 float ph(vec2 p){ float u=abs(p.y-uQ.y)/uQ.z, v=abs(p.x-uQ.x)/uQ.w; float env=smoothstep(0.,1.,clamp((1.-u)*5.,0.,1.))*smoothstep(0.,1.,clamp((1.-v)*4.,0.,1.)); vE=env; return env*exp(2.2*(sin(uQ2.y*p.y+uQ2.z)-1.)); }

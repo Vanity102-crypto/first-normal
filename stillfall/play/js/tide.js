@@ -41,7 +41,7 @@ const W = { top: 0, base: 0, lake: false, under: false, hz: 0, tide: 0, whirl: n
 function surf(p, list, x, s, ta) {
   const sec = typeof amp.sec === 'function' ? amp.sec(s) : null, T = p.t + ta; W.lake = !!sec && sec[10] > 0.5; W.hz = 0; W.tide = 0; W.whirl = null;
   if (W.lake) { const st = sea.t + ta * (sea.k || 1); W.base = sec[9] + swell(x, s, st, sec[14])[0]; W.under = sec[12] > 0.5; }
-  else { if (!list.length || !(water(s) > 0.5)) return null; W.base = height(x, s); W.under = false; }
+  else { if (!list.length) return null; W.base = height(x, s); W.under = false; } // on the open sea, or anything that looks like it
   let h = W.base;
   for (const o of list) {
     if (o.t === 'tide') { const st = p.tw?.[key(o)]; if (!st) continue; const w = tideAt(o, st, T); if (!w) continue; const q = tideH(o, w, x, s); if (q[0] > 0.02) { h += q[0]; W.tide = Math.max(W.tide, q[0]); if (q[3] < 0 && q[0] > 0.42 * q[2] && w[2] < 0.5) W.hz = 1; } }
@@ -53,7 +53,7 @@ function surf(p, list, x, s, ta) {
 // the water's top where you are now, if it is a floor to you right now: [lean along x, lean along s, height, how fast it rises]. Or null and the ground has its say
 const OUT = [0, 0, 0, 0], E = 0.5;
 function floor(p, items) {
-  lid.items = items; const list = items ? wetOf(items) : [], w = surf(p, list, p.x, p.s, 0); if (!w) { p.uw = 0; return null; } const top = w.top, g = height(p.x, p.s);
+  lid.items = items; const list = items ? wetOf(items) : [], w = surf(p, list, p.x, p.s, 0); if (!w) { p.uw = 0; return null; } const top = w.top, g = height(p.x, p.s); if (!w.lake && top - w.base < 0.02) return null; // nothing moving here: the ground as it always was
   if (top <= g + 0.05) { p.uw = 0; return null; } // the floor is above the water here
   if (w.under) { if (p.y < top - 0.5) { p.uw = 1; return null; } if (p.uw && p.vy > 1) return null; if (p.fall && !p.ride) { if (p.y < top + R0 + 0.2 && !p.dove) { p.dove = 1; lid.out.push(['wt_dive', { x: p.x, y: top, s: p.s, v: -p.vy, vs: p.vs }]); } return null; } }
   if (p.y > top + R0 + 3) { if (p.y > top + R0 + 6) { p.uw = 0; p.dove = 0; } return null; } // nowhere near it
@@ -62,7 +62,7 @@ function floor(p, items) {
   if (p.y <= top + R0) { // touching it
     if (p.uw) { p.uw = 0; p.air = 0; lid.out.push(['wt_up', { x: p.x, y: top, s: p.s, v: p.vy }]); }
     if (!p.grounded && p.air > 0.06 && !p.wetT) lid.out.push(['wt_touch', { x: p.x, y: top, s: p.s, v: -p.vy + OUT[3], vs: p.vs, tide }]);
-    if (hz && !p.grounded && p.air > 0.3 && !(p.inv > 0)) p.slam = 1; p.wetT = 0.25; p.dove = 0; p.wh = wh;
+    if (hz && !p.grounded && p.air > 0.15 && !(p.inv > 0) && (p.vy - OUT[3] - p.vs * OUT[1]) / Math.hypot(OUT[1], 1) < -28) p.slam = 1; // the wall hit you: you met its face from the air, hard p.wetT = 0.25; p.dove = 0; p.wh = wh;
   }
   return OUT;
 }
@@ -86,7 +86,10 @@ function after(p, items, ev) {
 function look(p, x, s, ta) { const w = surf(p, lid.items ? wetOf(lid.items) : [], x, s, ta); if (!w || w.under && amp.sec?.own) { lid.hz = 0; return -1e9; } lid.hz = w.hz; return w.top; } // in a world of its own the way on is down, so the autopilot dives as it always did
 // skimming low over water it can dive into, the autopilot never holds on: it would only go under
 function low(p) { if (amp.sec?.own) return false; const sec = typeof amp.sec === 'function' ? amp.sec(p.s) : null; return !!sec && sec[10] > 0.5 && sec[12] > 0.5 && p.y < sec[9] + 9 && !p.uw; }
-Object.assign(lid, { f: floor, after, h: look, no: low, out: [] });
+// a wall coming and you in the air at the height it would hit you: the autopilot gets down to the water, the way a person would
+function must(p) { if (!lid.items) return false; for (const o of wetOf(lid.items)) { if (o.t !== 'tide') continue; const st = p.tw?.[key(o)], w = st && tideAt(o, st, p.t); if (!w || w[2] > 0.4) continue; const cs = w[0] + 0.00011 * (p.x - o.x) ** 2, T = (cs - p.s) / (p.vs + o.c);
+  if (T < 0 || T > 6) continue; const g = height(p.x, p.s), up = p.y - g; if (up > 3 && up < w[1] * 1.2 + 10) return true; } return false; }
+Object.assign(lid, { f: floor, after, h: look, no: low, must, out: [] });
 
 // ---- putting them down. In a made level (course.js made), and the one big wave in Tide and in Squall
 export const KITW = {
@@ -95,7 +98,7 @@ export const KITW = {
   T: (x, s, z, a, n) => ({ t: 'tide', wet: 1, x, s, y: 0, H: 30 * z, c: TIDE.c, W: 2600, ph: n * 0.9, r: 30 }),
 };
 // the main worlds that have one: Tide and Squall, once each, a little past the middle
-const BIG = { Tide: [0.58, 44], Squall: [0.5, 52] };
+const BIG = { Tide: [0.58, 74], Squall: [0.5, 84] }; // where along, and how tall: well over anything else on that sea
 export function tides(world, s0, L, add, pathX) { const b = BIG[world.name]; if (!b) return; const s = s0 + L * b[0]; add({ t: 'tide', wet: 1, x: pathX(s + 400), s, y: 0, H: b[1], c: TIDE.c, W: 3000, ph: 1.3, r: 30 }); }
 export { NONE };
 // the top of still water at s, if there is any, for starting a flight above it rather than in it
