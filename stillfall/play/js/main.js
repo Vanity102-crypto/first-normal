@@ -18,6 +18,7 @@ import { DEEP } from './worlds.js';
 import { Soul } from './soul.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
+import { heal } from './heal.js';
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'stillfall1', def = { open: 0, far: null, end: { w: [], mix: 0 }, amp: [], wb: {}, best2: 0, cip: {}, echo: {}, best: 0, fin: 0, runs: 0, set: { music: 0.7, fx: 0.8, q: touch ? 1 : 2, sway: 1, cine: 0, chill: 0 }, taught: false };
 const NW = ORDER.length, ALL = NW * 3, at = (i) => ORDER.indexOf(i);
@@ -223,7 +224,7 @@ function clouds(dt) {
   // blades you clip
   const h = p.y - 1.5 - height(p.x, p.s), R = V.U.uReed.value; if (!p.dead && R.x > 0.3 && h < R.y * 0.8 && p.vs > 30) { const c1 = V.U.uRc2.value, c = new Vector3().copy(c1).multiply(new Vector3().copy(V.U.uSunC.value).multiplyScalar(0.32).add(V.U.uAmb.value)); V.sand.fan(dt * 260 * v, () => { const d = Math.random() * 2 - 1, u = Math.random(); V.sand.add(p.x + d * 2.6, p.y - 1 + u, p.s - 1 - u * 2, d * (6 + 12 * u) + p.vx * 0.4, 5 + 15 * u, p.vs * (0.30 + 0.35 * u), c, 0.085, 1.5 + u); }); }
 }
-function vapor(dt) { if (hard < 0.3 || p.dead) return; tipT += dt * hard * 90; const c = new Vector3(0.8, 0.9, 1).lerp(V.U.uHor.value, 0.4).multiplyScalar(0.55); while (tipT > 1) { tipT--; for (const [i, w] of V.wings.entries()) { const t = V._tip || (V._tip = new Vector3()); t.set((i ? -1 : 1) * 3.3, 0.28, 1.3).applyMatrix4(w.matrixWorld); V.part(t.x + (Math.random() - 0.5) * 0.3, t.y + (Math.random() - 0.5) * 0.3, V.O - t.z - Math.random() * p.vs * dt, p.vx * 0.2, 0, p.vs * 0.12, c, 0.06, 0.45 + hard * 0.5, 0.35 + Math.random() * 0.35, 0, 2.2); } } }
+function vapor(dt) { if (hard < 0.3 || p.dead) return; tipT += dt * hard * 90; const c = new Vector3(0.8, 0.9, 1).lerp(V.U.uHor.value, 0.4).multiplyScalar(0.55); while (tipT > 1) { tipT--; for (const [i, w] of V.wings.entries()) { if (!w.visible) continue; const t = V._tip || (V._tip = new Vector3()); t.set((i ? -1 : 1) * 3.3, 0.28, 1.3).applyMatrix4(w.matrixWorld); V.part(t.x + (Math.random() - 0.5) * 0.3, t.y + (Math.random() - 0.5) * 0.3, V.O - t.z - Math.random() * p.vs * dt, p.vx * 0.2, 0, p.vs * 0.12, c, 0.06, 0.45 + hard * 0.5, 0.35 + Math.random() * 0.35, 0, 2.2); } } }
 // the gliders in the sky are solid too. Come down on one and it throws you, come up under one and it does not
 function gliders(dt) {
   p.lean = input.steer; V.fly(p, dt); if (p.ride) return;
@@ -243,6 +244,7 @@ function portal() {
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
   s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
   if (world !== WARD) warden.ext = 0;
+  if (world !== was) heal({ V, p, snd, boss, warden, live: mode === 'play' && !auto }); // every world starts you whole (heal.js)
   if (world === SOUL && mode === 'play' && !save.soul) { save.soul = 1; store(); earn('soul'); } // the soul stage, reached once, opens its gate on the river of time
   if (mode === 'play') { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
 }

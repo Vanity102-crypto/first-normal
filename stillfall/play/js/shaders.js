@@ -1,6 +1,7 @@
 import { glsl, seaGlsl } from './terrain.js';
 import { COSH, COSF } from './rivfx.js';
 import { SOULH, SOULF } from './soulfx.js';
+import { MOONH } from './bloodmoon.js';
 export const HEAD = `
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAmb; uniform float uGlow,uDisc,uFog,uMist,uFlash;
@@ -34,6 +35,7 @@ vec3 stars(vec3 d){ vec3 a=abs(d); vec2 uv; if(a.z>a.x&&a.z>a.y) uv=d.xy/d.z; el
     float tw=.7+.3*sin(uTime*(1.+r2*3.)+r*60.); c+=m*tw*(smoothstep(.075,.0,q)*1.6+.02/(q*q*60.+.12))*mix(vec3(.7,.8,1.),vec3(1.,.8,.6),r2)*fract(r*91.); } return c; }
 ${COSH}
 ${SOULH}
+${MOONH}
 #ifdef FULLSKY
 vec4 hole(vec3 d){ // light bent round a black hole: march the ray, watch for the disc
   vec3 D=normalize(vec3(0.,.37,-1.)); float b=dot(d,D); if(b<.62) return vec4(0.,0.,0.,1.);
@@ -59,6 +61,7 @@ vec3 sky(vec3 d){
     else if(b>0.) add+=uPlA*exp(-max(limb-1.,0.)*16.)*.16*smoothstep(-.4,.7,dot(normalize(d*1.-C*b),uPlL));
     if(uRing.w>.01){ float t=dot(C,A)/dot(d,A); if(t>0.&&t<tp){ vec3 Q=d*t-C; float R=length(Q)/r; if(R>1.36&&R<2.42){ float g=ts(vec2(R*.83,.37)).r*.7+ts(vec2(R*3.1,.71)).g*.6; float al=smoothstep(1.36,1.42,R)*smoothstep(2.42,2.3,R)*smoothstep(.3,.9,g)*(1.-.9*smoothstep(.03,.0,abs(R-1.98))); vec3 S=Q-uPlL*dot(Q,uPlL); float sh=dot(Q,uPlL)<0.?smoothstep(.93,1.05,length(S)/r):1.; add=mix(add,mix(uPlA,uPlB,g)*(.25+.95*sh),al*.8*uRing.w); far*=1.-al*.6; } } }
     c+=add*smoothstep(-.02,.17,d.y); }
+  if(uMoon.w>.001) moon(d,c,far); // the blood moon (bloodmoon.js)
   c+=far;
   if(uDisc>.01){ float s=dot(d,uSun); float a=acos(min(s,1.)); float R=.0115*uDisc; c+=uSunC*smoothstep(R,R*.86,a)*(uDisc>2.5?1.5:5.)*smoothstep(-.012,.012,d.y); }
   if(uAur>.01&&d.y>.02){ vec3 au=vec3(0.); for(int i=0;i<14;i++){ float f=float(i)/14.; vec2 p=d.xz/(d.y+.12)*(.5+f*.26); float w=ts(p*.055+vec2(uTime*.0012,0.)).r; float e=abs(ts(p*.085+w*.35+vec2(0.,uTime*.002)).g-.5); float l=exp(-e*46.)*smoothstep(.32,.62,ts(p*.21+uTime*.004).b+.12); au+=l*exp(-f*2.4)*mix(vec3(.12,1.,.62),vec3(.75,.22,1.),f*1.25); } c+=au*.17*uAur*smoothstep(.02,.22,d.y)*smoothstep(1.,.45,d.y); }

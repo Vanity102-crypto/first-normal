@@ -191,6 +191,7 @@ export class Skin {
     const F = this.id !== 'drop' && this.made[this.id]; if (!F) return; this.t += dt;
     for (const m of F.ex) { const i = m.userData.i; m.rotation.set((i ? 1.0 : 0.35) + Math.sin(this.t * (0.7 + i * 0.4)) * 0.25, Math.sin(this.t * 0.5 + i) * 0.3, this.t * (i ? -0.9 : 0.6)); m.visible = this.V.halo.visible; }
     const S = F.spark; if (!S || st.hide || !(dt > 0)) return; this.acc = Math.min(this.acc + dt * S.rate, 6); const p = st.p, V = this.V, c = this._c || (this._c = new V3());
-    while (this.acc > 1) { this.acc--; const T = V.trails[Math.random() < 0.5 ? 0 : 1], h = T.h[0]; if (!h) break; const k = 0.6 + Math.random() * 0.6; c.set(S.c[0] * k, S.c[1] * k, S.c[2] * k); V.part(h[0], h[1], h[2], (Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, (p.vs || 0) * 0.86, c, 0, S.size * (0.6 + Math.random() * 0.6), S.life * (0.6 + Math.random() * 0.6), S.grav || 0); }
+    const on = [0, 1].filter((i) => V.wings[i].visible); if (!on.length) { this.acc = 0; return; } // only off a wing you still have
+    while (this.acc > 1) { this.acc--; const T = V.trails[on[Math.random() * on.length | 0]], h = T.h[0]; if (!h) break; const k = 0.6 + Math.random() * 0.6; c.set(S.c[0] * k, S.c[1] * k, S.c[2] * k); V.part(h[0], h[1], h[2], (Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, (p.vs || 0) * 0.86, c, 0, S.size * (0.6 + Math.random() * 0.6), S.life * (0.6 + Math.random() * 0.6), S.grav || 0); }
   }
 }
