@@ -3,6 +3,7 @@ import { height, slope, sea, water } from './terrain.js';
 import { BEASTS } from './sim.js';
 import { KIT } from './levels.js';
 import { settle } from './settle.js';
+import { wilds } from './wild.js';
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const LEN = 5200, INTRO = 260, long = (w) => w.len || LEN;
 export const pathX = (s) => 92 * Math.sin(s / 830) + 38 * Math.sin(s / 337 + 1);
@@ -72,6 +73,7 @@ function lay(world, s0, seed, chill) {
   // the giants. The path goes under them, or close enough
   (world.giants || []).forEach(([k, n], h) => { for (let i = 0; i < n; i++) { const B = BEASTS[k], s = s0 + 420 + (L - 900) * (i + 0.2 + 0.6 * R()) / n, z = { titan: r(5.2, 8.5), longneck: r(3.6, 5.4) }[k], sd = R() < 0.5 ? -1 : 1, x = pathX(s) + (B.fly ? r(-60, 60) : i % 2 ? sd * r(110, 230) : r(-30, 30)); add({ t: 'beast', k, x, y: 0, s, z, r: B.r * z, h: 40 * z, big: true, ph: r(0, 6.28) + h, hg: 9000 + h * 100 + i }); } });
   if (world.worm) { const [n, H, Rr, rr, open, fins, belly, glow, mouth, eye] = world.worm; for (let i = 0; i < n; i++) { const cs = s0 + 1330 + (L - 1900) * (i + 0.5 * R()) / n, sd = (i + seed) % 2 ? 1 : -1, a = r(-0.5, 0.5), k = r(0.85, 1.12); add({ t: 'worm', s: Math.max(s0 + 60, cs - 1120), cs, x: pathX(cs) + r(-30, 30), y: 0, dx: sd * Math.cos(a), ds: Math.sin(a), H: H * k, R: Rr * k, r: rr * r(0.85, 1.15), len: 2.5, rate: chill ? 0.22 : 0.30, sea: world.wet > 0.5 ? 1 : 0, st: [open, fins, belly, glow, mouth, eye] }); } }
+  wilds(world, s0, L, seed, add, chill); // on the cliffs, in the air, and under the ground. See wild.js
   // scenery, each world with its own kit, and a few giants on the horizon
   const kit = world.kit, solid = { ruin0: 1, ruin3: 1, tree: 1 };
   for (let s = s0 + 100; s < end; s += r(60, 150)) { const side = R() < 0.5 ? -1 : 1, x = pathX(s) + side * (95 + 480 * Math.pow(R(), 1.4)), k = kit[Math.floor(R() * kit.length)]; if (homes.some(([a, b]) => Math.hypot(a - x, b - s) < 130)) continue; add({ t: 'ruin', x, y: height(x, s), s, r: r(7, 19), h: r(40, 170) * (0.6 + Math.abs(x) / 500), a: r(0, 6.28), k, solid: !!solid[k] }); }

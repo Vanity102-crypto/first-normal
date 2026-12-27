@@ -1,6 +1,7 @@
 // The animals. Bodies are sculpted in one piece (see sculpt.js), small hard things are stuck on after. They face -z.
 import * as THREE from './three.module.js';
 import { sculpt, E, C, H, B, chain } from './sculpt.js';
+import { MORE } from './kin.js'; // the wild ones
 const ball = (rx, ry, rz, x = 0, y = 0, z = 0, a = 18, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz).translate(x, y, z);
 const tube = (pts, r, n = 14, k = 8, end = 1) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n, r, k, false); if (end !== 1) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), a = g.attributes.position, uv = g.attributes.uv, q = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { const u = uv.getX(i), s = 1 + (end - 1) * u; c.getPointAt(Math.min(1, u), q); a.setXYZ(i, q.x + (a.getX(i) - q.x) * s, q.y + (a.getY(i) - q.y) * s, q.z + (a.getZ(i) - q.z) * s); } } return g; };
 const cyl = (r0, r1, h, x, y, z, n = 12) => new THREE.CylinderGeometry(r1, r0, h, n, 1).translate(x, y + h / 2, z);
@@ -95,6 +96,7 @@ function person({ y, R, leg, hat }) {
   if (hat === 2) { const a = AR(-1); p.push(B(0, y - 0.1, 1.25, 0.75, 0.75, 0.3, 0.28, { k: 0.08, c: T2 }), E(0, y + ap - 0.1, 0, R * 0.55, 0.55, 0.8, { k: 0.05, c: T2 })); M(box(1.0, 0.1, 0.85, 0, y + ap + 0.08, -0.95), T2); const X = -(R + 0.5), Y = y - 1.8 * w; q.push([tube([[X, Y, -0.34], [X - 0.2, Y + 2.6, -0.2], [X - 0.1, Y + 5.2, 0]], 0.03, 8, 4), 0, EAR, 0, Y, -0.34, 0.1, WOOL], [ball(0.95, 1.15, 0.95, X - 0.1, Y + 6.3, 0.05, 18, 13), 0.12, EAR, 0, Y, -0.34, 0.1, [0.96, 0.26, 0.30]], [new THREE.ConeGeometry(0.16, 0.24, 7).translate(X - 0.1, Y + 5.1, 0.05), 0, EAR, 0, Y, -0.34, 0.1, [0.96, 0.26, 0.30]]); }
   return [p, 0.115, null, q];
 }
+Object.assign(MAKE, MORE);
 export const KINDS = Object.keys(MAKE);
 export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null); }
 // the arch the long ones are bent into. See wormVS for what the numbers mean
