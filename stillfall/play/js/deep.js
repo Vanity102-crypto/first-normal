@@ -84,7 +84,7 @@ const planetFS = `uniform vec3 uSun,uSunC,uAmb; uniform sampler2D uTex; uniform 
 void main(){ vec3 n=normalize(vN), V=normalize(cameraPosition-vW); float lat=n.y, lon=atan(n.x,n.z); vec3 c;
   if(uK.x<.5){ float t=texture2D(uTex,vec2(lon*.08,lat*.6)+vec2(uK.y,0.)).r; float b=sin(lat*14.+t*5.+uK.y*9.)*.5+.5; c=mix(uA,uB,b)*(.8+.4*texture2D(uTex,vec2(lon*.4,lat*3.)).g); }
   else { float h=texture2D(uTex,vec2(lon*.3,lat*.9)+uK.y).r*.6+texture2D(uTex,vec2(lon*1.1,lat*2.6)).g*.4, cr=smoothstep(.05,.0,abs(texture2D(uTex,vec2(lon*.6,lat*1.7)+.3).b-.5)); c=mix(uA,uB,smoothstep(.3,.7,h))*(1.-cr*.35); }
-  float nl=dot(n,normalize(uSun)), d=smoothstep(-.15,.4,nl), rim=pow(1.-max(dot(n,V),0.),3.);
+  vec3 Ld=normalize(normalize(uSun)*.35+vec3(-.6,.45,.65)); float nl=dot(n,Ld), d=smoothstep(-.15,.4,nl), rim=pow(1.-max(dot(n,V),0.),3.);
   vec3 o=c*(uSunC*.55*d+uAmb*.12)+mix(uA,vec3(.7,.8,1.),.5)*rim*smoothstep(-.3,.3,nl)*.9; gl_FragColor=vec4(o*uK.z,uK.z); }`;
 const ringFS = `uniform vec3 uSun,uSunC,uAmb; uniform sampler2D uTex; uniform vec3 uA,uB; uniform vec4 uK; varying vec3 vN,vW; varying vec2 vR;
 void main(){ float r=vR.x; if(r<1.45||r>2.35) discard; float b=texture2D(uTex,vec2(r*.9,.5)).r*.7+texture2D(uTex,vec2(r*3.1,.2)).g*.3, a=smoothstep(1.45,1.6,r)*smoothstep(2.35,2.15,r)*(.35+.65*b);
@@ -93,11 +93,11 @@ const ringVS = `varying vec3 vN,vW; varying vec2 vR; void main(){ vR=vec2(length
 
 // ---- shapes. Each vertex knows how far up it is (aH), so it can sway and take its colour
 function join(list) { const P = [], N = [], H = []; for (const [g, h] of list) { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); return g; }
-function limb(a, b, r0, r1, n = 5) { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, n, 1, false); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; }
+function limb(a, b, r0, r1, n = 5, cap = false) { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, n, 1, !cap); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; }
 function shapes() {
   const R = hash(7, 3), hy = (top) => (x, y) => clamp(y / top, 0, 1);
   // branches, forking as they climb
-  const br = [], grow = (a, d, r, n) => { const L = 0.8 + R() * 0.7, b = a.clone().addScaledVector(d, L * (n + 1.4) * 0.42); br.push(limb(a, b, r, r * 0.72)); if (n <= 0) { br.push(new THREE.SphereGeometry(r * 0.9, 5, 4).translate(b.x, b.y, b.z)); return; } const k = n > 1 ? 3 : 2; for (let i = 0; i < k; i++) { const e = new V3(d.x + (R() - 0.5) * 1.3, d.y + 0.2, d.z + (R() - 0.5) * 1.3).normalize(); grow(b, e, r * 0.72, n - 1); } };
+  const br = [], grow = (a, d, r, n) => { const L = 0.8 + R() * 0.7, b = a.clone().addScaledVector(d, L * (n + 1.4) * 0.42); br.push(limb(a, b, r, r * (n ? 0.72 : 0.35), 5, !n)); if (n <= 0) return; const k = n > 1 ? 3 : 2; for (let i = 0; i < k; i++) { const e = new V3(d.x + (R() - 0.5) * 1.3, d.y + 0.2, d.z + (R() - 0.5) * 1.3).normalize(); grow(b, e, r * 0.72, n - 1); } };
   for (let i = 0; i < 3; i++) { const t = i / 3 * TAU + R(); grow(new V3(Math.cos(t) * 0.25, -0.3, Math.sin(t) * 0.25), new V3(Math.cos(t) * 0.45, 1, Math.sin(t) * 0.45).normalize(), 0.24, 2); } const branch = join(br.map((g) => [g, hy(4.5)]));
   const fan = join([[new THREE.CircleGeometry(1.6, 26).scale(1, 1.15, 1).translate(0, 1.55, 0), hy(3.3)], [limb(new V3(0, -0.3, 0), new V3(0, 0.6, 0), 0.16, 0.12), 0]]);
   const brain = join([[new THREE.IcosahedronGeometry(1.4, 3).scale(1.15, 0.72, 1).translate(0, 0.25, 0), hy(1.3)]]);
@@ -154,7 +154,7 @@ export class Deep {
   at(s, k) { return weights(this.parts, s - amp.s0, k); }
   // before the sky is worked out: mix the parts' skies, and the sea's clock and chop, for wherever the camera is
   frame(st, dt) {
-    const V = this.V, U = V.U, w = WORLDS[MADE]; if (w !== this.w) this.setup(w);
+    const V = this.V, U = V.U, w = WORLDS[MADE]; if (w !== this.w) this.setup(w); if (st.p?.s != null && V.world === MADE) this.last = { s: st.p.s, x: st.p.x }; // where the droplet got to, for the maker
     if (!this.on()) { if (this.was) { this.was = false; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); } return; }
     this.was = true; const P = this.parts, c = st.cam, p = st.p, O = V.O, k = this.at(c.s, this.k), kp = this.at(p.s ?? c.s, this.kp), { PAL, LATE, lerpPal } = this.pal;
     // the ground's parts, for the shaders
@@ -163,7 +163,7 @@ export class Deep {
     const A = PAL[MADE], B = LATE[MADE]; lerpPal(A, P[0].P, P[0].P, 0); lerpPal(B, P[0].L, P[0].L, 0); let f = 1; for (let i = 1; i < P.length; i++) { const t = ss((c.s - amp.s0 - P[i].at) / MELT + 0.5); if (t <= 0) break; lerpPal(A, A, P[i].P, t); lerpPal(B, B, P[i].L, t); }
     // the weather follows the part you are in
     let storm = 0, rays = 0, top = 0, wv = 0, ch = 0, gr = 0, sp = 0, cl = 0, wl = new V3(); for (let i = 0; i < P.length; i++) { const q = P[i], a = k[i], b = kp[i]; storm += q.storm * a; rays += q.rays * b; if (a > k[top]) top = i; wv += q.q.wv * b; ch += q.q.ch * b; sp += (q.q.kind === 4 ? 1 : 0) * a; cl += q.q.cl * a; wl.addScaledVector(q.wc, a); }
-    w.storm = storm; w.flash = storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = P[top].like; w.chaos = P[top].chaos; this.top = top;
+    w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.chaos = P[top].chaos; this.top = top;
     sea.warp = true; sea.k = wv; chop(ch); const Q = amp.sec(p.s ?? c.s); w.land[8] = Q[8];
     // under the water: the light goes green and close, the sun comes from above through it
     const Qc = amp.sec(c.s), lv = Qc[9], sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;
@@ -199,9 +199,9 @@ export class Deep {
   }
   // a patch of reef in every square of ground under the water, the same each time you pass
   reef(c, O, q) {
-    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), key = cx + ',' + cs + ',' + q; if (this.cell.cor === key) return; this.cell.cor = key; const r = [6, 8, 10][q], n = this.cor.map(() => 0);
+    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), key = cx + ',' + cs + ',' + q; if (this.cell.cor === key) return; this.cell.cor = key; const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0);
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const X = cx + i, Z = cs + j; if (i * i + j * j > r * r) continue; const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), cor = this.parts.reduce((a, p, m) => a + p.q.cor * (p.lake ? 1 : 0) * kk[m], 0); let m = Math.floor((0.6 + R() * 5) * cor); if (Math.abs(X * S) > 900) m = 0;
-      for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], o = this.cor[kind], at = n[kind]; if (at >= 220) continue; const sc = (kind === 4 ? 0.7 + R() * 0.8 : 0.6 + R() * 1.3) * Math.min(1, d / 5); n[kind]++;
+      for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], o = this.cor[kind], at = n[kind]; if (at >= cap) continue; const sc = (kind === 4 ? 0.7 + R() * 0.8 : 0.6 + R() * 1.3) * Math.min(1, d / 5); n[kind]++;
         o.A.iP.array.set([x, g - 0.2, -(s - O), R() * TAU], at * 4); o.A.iS.array.set([sc, Math.floor(R() * 8), kind === 4 ? 0.9 : kind === 1 ? 0.12 : 0.03, kind], at * 4); } }
     this.cor.forEach((o, i) => { o.g.instanceCount = n[i]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[i] > 0; });
   }
