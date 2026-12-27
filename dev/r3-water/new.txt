@@ -1,0 +1,11 @@
+0 done true t 67.95 hurt 0 rings 0/0
+1 done true t 59.78 hurt 0 rings 0/0
+2 done true t 67.63 hurt 1 rings 0/0
+3 done true t 72.44 hurt 0 rings 0/0
+4 done true t 64.15 hurt 0 rings 0/0
+5 done true t 63.62 hurt 0 rings 0/0
+6 done true t 45.14 hurt 0 rings 0/0
+7 done true t 70.56 hurt 0 rings 0/0
+8 done true t 75.57 hurt 0 rings 0/0
+9 done true t 60.97 hurt 0 rings 0/0
+10 done true t 111.96 hurt 0 rings 0/0
