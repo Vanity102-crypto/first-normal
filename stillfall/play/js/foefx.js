@@ -49,6 +49,7 @@ export class Foes {
   put(...a) { this.V.wild.put(...a); }
   update(st, dt) {
     const V = this.V, p = st.p, c = st.cam; if (!p || !st.items || dt == null) return; const t = p.t || 0; let ni = 0;
+    { const U = V.U, sc = U.uSunC.value, am = U.uAmb.value; this.dk = clamp(1 - ((sc.x + sc.y + sc.z) * 0.15 + (am.x + am.y + am.z) * 0.33) / 0.55, 0, 1); } // how dark the world is now: in the dark the things out to get you carry their own light, so you always see them coming
     for (let i = st.cur || 0; i < st.items.length; i++) { const o = st.items[i]; if (o.s > c.s + 1300) break; if (!o.foe || o.s < c.s - 200) continue;
       if (o.t === 'maw') this.maw(o, t, dt, p); else if (o.t === 'holder') this.holder(o, t, dt, p); else if (o.t === 'fin') this.fin(o, t, dt, p); else if (o.t === 'embers') this.embers(o, t, dt, p); else if (o.t === 'ice' && ni < this.ice.length) this.sheet(o, t, this.ice[ni++]); }
     for (let i = ni; i < this.ice.length; i++) this.ice[i].visible = false;
@@ -56,10 +57,11 @@ export class Foes {
   // ---------- the mouth. Six plates round a pit with an eye in it. Lying open they make a pale star on the ground you can see from a long way off
   maw(o, t, dt, p) {
     const V = this.V, z = o.z, d = Math.hypot(o.x - p.x, o.s - p.s); if (d > 1100) return; const u = mawShut(o, t), w = o.w || 0, T = o.ts != null ? t - o.ts : 9, R0 = MAW.R * z, L = MAW.L * z;
-    const gl = 0.25 + w * 1.6 + (T < 0.5 ? 3 * (1 - T * 2) : 0) + (o.caught && T < 2 ? 1.5 : 0) + 0.15 * Math.sin(t * 2.2 + o.ph);
-    this.put('mawBase', o.x, o.gy - 0.25 * z, o.s, 0, 0, -1, 0, 1, 0, z, 0, 0, gl, o.ph);
+    const dk = this.dk || 0, br = 0.5 + 0.5 * Math.sin(t * 1.3 + o.ph), gl = 0.25 + dk * (0.6 + 0.5 * br) + w * (1.6 + dk * 1.2) * (0.8 + 0.2 * Math.sin(t * 9)) + (T < 0.5 ? 3 * (1 - T * 2) : 0) + (o.caught && T < 2 ? 1.5 : 0) + 0.15 * Math.sin(t * 2.2 + o.ph);
+    // the eye at the bottom of the pit turns to follow you as you come over
+    { const k = d < 260 ? ss(260, 120, d) : 0, da = Math.atan2(p.x - o.x, p.s - o.s) - Math.PI, an = Math.PI + k * Math.atan2(Math.sin(da), Math.cos(da)), fx = Math.sin(an), fs = Math.cos(an); this.put('mawBase', o.x, o.gy - 0.25 * z, o.s, fx, 0, fs, 0, 1, 0, z, 0, 0, gl, o.ph); }
     if (!o.oa) { o.oa = []; for (let k = 0; k < 6; k++) { const a = o.ph + k * 1.0472, x = o.x + Math.cos(a) * R0, s = o.s + Math.sin(a) * R0, gy = height(x, s) - 0.15, tx = o.x + Math.cos(a) * (R0 + L), ts = o.s + Math.sin(a) * (R0 + L); o.oa.push([x, gy, s, Math.PI - Math.asin(clamp((height(tx, ts) + 0.55 - gy) / L, -0.6, 0.6)), Math.cos(a), Math.sin(a)]); } }
-    for (let k = 0; k < 6; k++) { const [x, gy, s, th0, ca, sa] = o.oa[k], tr = w > 0.3 && o.ts == null ? Math.sin(t * 37 + k * 2) * 0.03 * w : 0, th = th0 + (MAW.shut - th0) * u + tr, ix = -ca, is = -sa, cf = Math.cos(th), sf = Math.sin(th);
+    for (let k = 0; k < 6; k++) { const [x, gy, s, th0, ca, sa] = o.oa[k], tr = o.ts == null ? (w > 0.3 ? Math.sin(t * 37 + k * 2) * 0.03 * w : 0) - Math.max(0, Math.sin(t * 0.9 - k * 1.047 + o.ph)) ** 3 * 0.05 * (1 - w) : 0, th = th0 + (MAW.shut - th0) * u + tr, ix = -ca, is = -sa, cf = Math.cos(th), sf = Math.sin(th);
       this.put('mawPlate', x, gy, s, ix * cf, sf, is * cf, -ix * sf, cf, -is * sf, z, 0, 0, gl * 0.8, o.ph + k); }
     if (!(dt > 0) || d > 520) return; const sand = V.sandCol(1), em = V.U.uEmis.value;
     // the tell: sand runs in over the edge of the pit and light rises off the plates
@@ -92,9 +94,10 @@ export class Foes {
   // ---------- the embers
   embers(o, t, dt, p) {
     const V = this.V, q = this.q, d0 = Math.hypot(o.x - p.x, o.s - p.s); if (d0 > 1100) return; const fc = this.ec || (this.ec = new V3(2.2, 0.8, 0.25));
-    for (const e of o.e) { if (e.gone) continue; emberAt(o, e, t, q); const f = e.f != null ? clamp((t - e.f) / EMB.fuse, 0, 1) : 0, sc = e.z * (1 + f * 0.7 + (f > 0 ? Math.sin(t * 60) * 0.06 * f : 0)), gl = 0.7 + 0.4 * Math.sin(t * 3 + e.ph) + f * 6;
+    for (const e of o.e) { if (e.gone) continue; emberAt(o, e, t, q); const f = e.f != null ? clamp((t - e.f) / EMB.fuse, 0, 1) : 0, de = Math.hypot(q[0] - p.x, q[1] - p.y, q[2] - p.s), wm = e.f == null ? ss(EMB.near * e.z * 3.4, EMB.near * e.z * 1.1, de) : 1; // it warms as you come: brighter, swelling with each breath, cracks opening, well before it can flare
+      const sc = e.z * (1 + wm * 0.12 * (0.5 + 0.5 * Math.sin(t * 7 + e.ph)) + f * 0.7 + (f > 0 ? Math.sin(t * 60) * 0.06 * f : 0)), gl = 0.7 + 0.4 * Math.sin(t * 3 + e.ph) + wm * (1.2 + 0.8 * Math.sin(t * 7 + e.ph)) + f * 6;
       this.put('ember', q[0], q[1], q[2], Math.sin(e.ph), 0, Math.cos(e.ph), 0, 1, 0, sc, t, -f * 0.25, gl, e.ph);
-      if (!(dt > 0) || d0 > 600) continue; if (R() < dt * (1.5 + f * 70)) { const a = R() * 6.283, v = f ? r(6, 16) : r(0.5, 2); V.part(q[0], q[1], q[2], Math.cos(a) * v, r(1, 4) + (f ? v * 0.4 : 0), Math.sin(a) * v, fc, 0, r(0.15, 0.35), r(0.5, 1.2), -2, 0); } }
+      if (!(dt > 0) || d0 > 600) continue; if (R() < dt * (1.5 + wm * 10 + f * 70)) { const a = R() * 6.283, v = f ? r(6, 16) : r(0.5, 2); V.part(q[0], q[1], q[2], Math.cos(a) * v, r(1, 4) + (f ? v * 0.4 : 0), Math.sin(a) * v, fc, 0, r(0.15, 0.35), r(0.5, 1.2), -2, 0); } }
   }
   // ---------- the ice
   sheet(o, t, m) {
