@@ -17,6 +17,7 @@ import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
 import { Deep } from './deep.js';
 import { Skin } from './forms.js';
 import { regrow } from './heal.js';
+import { Aqua, aquaU } from './aqua.js'; // the light under water
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, C = THREE.Color, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new C(h); return new V3(c.r * k, c.g * k, c.b * k); };
 const FIX = 'float ssx(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\n';
@@ -90,6 +91,7 @@ export class View {
     for (const k in PAL[0]) if (k[0] === 'u') U[k] = v(typeof PAL[0][k] === 'number' ? PAL[0][k] : PAL[0][k].clone());
     Object.assign(U, Deep.uniforms(v)); // a made level in parts, clear water and space (deep.js)
     Object.assign(U, cutUni(v, V4)); // ravines (cut.js)
+    Object.assign(U, aquaU(v)); // under water (aqua.js)
     const mat = (vs, fs, o = {}, own = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: fx(vs), fragmentShader: fx(fs), uniforms: { ...U, ...own }, ...o }); return m; };
     const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -118,11 +120,12 @@ export class View {
     const pmk = (f, u) => new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(f), uniforms: u, depthTest: false, depthWrite: false });
     this.P = { down: pmk(S.downFS, { a: v(null), px: v(new V2()), first: v(0) }), up: pmk(S.upFS, { a: v(null), b: v(null), px: v(new V2()), k: v(1) }), rays: pmk(S.raysFS, { a: v(null), sun: v(new V2()), k: v(0) }), fin: pmk(S.finalFS, { a: v(null), b: v(null), r: v(null), res: v(new V2()), uBl: v(0.5), uRad: v(0), uDark: v(0), uT: v(0), uFade: v(0), uExp: v(1), uGr: U.uGr, uFlC: v(new V3(1, 1, 1)), st: v(null), uCine: v(0), uBar: v(0), uVio: v(0), uLens: v(new V3()), nz: U.uTex }), comp: pmk(S.compFS, { a: v(null), c: v(null), dep: v(null), ao: v(null), uC: v(0), uA: v(0), px: v(new V2()) }), ao: pmk(S.aoFS, { dep: v(null), uIP: v(new THREE.Matrix4()), px: v(new V2()), uF: v(1) }), dof: pmk(S.dofFS, { a: v(null), dep: v(null), px: v(new V2()), uFoc: v(18), uAp: v(0) }), streak: pmk(S.streakFS, { a: v(null), px: v(0.011) }) };
     this.cm = new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(S.cloudFS), depthTest: false, depthWrite: false, uniforms: { ...U, dep: v(null), uInv: v(new THREE.Matrix4()), uCam: v(new V3()), uSteps: v(28), uShaft: v(1) } });
+    this.wm = new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(S.waterVolFS), depthTest: false, depthWrite: false, uniforms: { ...U, dep: v(null), uInv: v(new THREE.Matrix4()), uCam: v(new V3()), uSteps: v(20), uJ: v(0) } });
     this.bm = new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(S.bakeFS), depthTest: false, depthWrite: false, uniforms: { ...U, uShift: v(new V2()), uTexel: v(1), uDk: v(1), uOcc: v(Array.from({ length: 32 }, () => new V4())), uOch: v(new Float32Array(32)) } });
     this.panM = new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(S.panFS), depthTest: false, depthWrite: false, uniforms: { ...U } });
     { const mx = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; this.tm = new THREE.ShaderMaterial({ vertexShader: S.trkVS, fragmentShader: fx(S.trkFS), uniforms: { uA: v(new V2()), uB: v(new V2()), uOff: v(new V2()), uW: v(3), uKind: v(new V4()) }, ...mx }); this.tq = new THREE.Mesh(quad, this.tm); this.tq.frustumCulled = false; this.ts = new THREE.Scene(); this.ts.add(this.tq); }
     this.maps = [{ rt: this.near, n: NN, tx: NS / NN, ahead: 178, dk: 1, x: null, s: null, roll: 0 }, { rt: this.far, n: FN, tx: FS_ / FN, ahead: 1580, dk: 0.4, x: null, s: null, roll: 0 }]; this.items = []; this.stamps = []; this.panN = 0; this.panI = 0; this.cur = {};
-    this.deep = new Deep(this, put, { PAL, LATE, SAND, palette, lerpPal });
+    this.aqua = new Aqua(this); this.deep = new Deep(this, put, { PAL, LATE, SAND, palette, lerpPal });
     this.pulses = []; this.setWorld(0, 0); this.resize();
   }
   buildDrop(mat, add) {
@@ -214,7 +217,8 @@ export class View {
     const wv = 3 + 9 * g.z, wx = g.x * wv, ws = g.y * wv; if (dt > 0 && W.wet < 0.5 && !W.flowers) { const col_ = this.sandCol(0.95), n = [5, 9, 14][this.q]; for (let i = 0; i < n; i++) { const s = c.s + 14 + Math.random() ** 1.6 * 330, x = p.x + (Math.random() - 0.5) * (70 + (s - c.s) * 1.1), h = height(x, s), d = 13, up = 2 * h - height(x + g.x * d, s + g.y * d) - height(x - g.x * d, s - g.y * d); if (up < 1.5) continue; const k = Math.min(1, (up - 1.5) / 3), z = 1.6 + (s - c.s) * 0.012;
         this.part(x, h + 0.5, s, wx * (1.5 + Math.random()), 1.2 + Math.random() * 2.4 * k, ws * (1.5 + Math.random()), col_, 0.10 + 0.13 * k, z * (1 + Math.random()), 1.2 + Math.random() * 1.3, 1.2, 2.6); if (s < c.s + 95) S.fan(3 * k, () => S.add(x + (Math.random() - 0.5) * 5, h + 0.2, s + (Math.random() - 0.5) * 5, wx * (1.4 + Math.random()), 1 + Math.random() * 5, ws * (1.4 + Math.random()), col_, 0.045, 1.5)); } }
     S.update(dt, wx, ws, cv); }
-  sandCol(k = 1) { const U = this.U, a = this.tr >= 0 ? U.uSandB.value : U.uSandA.value, s = U.uSunC.value, m = U.uAmb.value, w = this.tr >= 0 ? U.uWet.value.y : U.uWet.value.x; if (w > 0.5) return new V3(0.55, 0.85, 0.85).multiplyScalar(0.55 * k * Math.min(1.2, 0.35 + s.x * 0.22 + m.x)); const c = new V3(a.x * (s.x * 0.45 + m.x), a.y * (s.y * 0.45 + m.y), a.z * (s.z * 0.45 + m.z)), l = (c.x * 0.35 + c.y * 0.5 + c.z * 0.15) * 1.25; return c.set(c.x * 0.45 + l * 0.62, c.y * 0.5 + l * 0.5, c.z * 0.55 + l * 0.38).multiplyScalar(k * 0.82); }
+  sandCol(k = 1) { const c = this.sandC0(k), U = this.U, w = U.uUw.value.x; if (w > 0.01) { const t = U.uWat.value, d = U.uDeep.value.x, m = (a, b) => a * (1 - w) + a * (0.25 + b * 0.75) * (0.12 + 0.5 * d) * w; c.set(m(c.x, t.x), m(c.y, t.y), m(c.z, t.z)); } return c; } // stirred up under water it has the water's light on it
+  sandC0(k = 1) { const U = this.U, a = this.tr >= 0 ? U.uSandB.value : U.uSandA.value, s = U.uSunC.value, m = U.uAmb.value, w = this.tr >= 0 ? U.uWet.value.y : U.uWet.value.x; if (w > 0.5) return new V3(0.55, 0.85, 0.85).multiplyScalar(0.55 * k * Math.min(1.2, 0.35 + s.x * 0.22 + m.x)); const c = new V3(a.x * (s.x * 0.45 + m.x), a.y * (s.y * 0.45 + m.y), a.z * (s.z * 0.45 + m.z)), l = (c.x * 0.35 + c.y * 0.5 + c.z * 0.15) * 1.25; return c.set(c.x * 0.45 + l * 0.62, c.y * 0.5 + l * 0.5, c.z * 0.55 + l * 0.38).multiplyScalar(k * 0.82); }
   // --- everything that stands on the ground
   hideX(o) { const c = this.cam.position, d = this._f || (this._f = new V3()); const dx = o.x - c.x, dz = -(o.s - this.O) - c.z, l = Math.hypot(dx, dz), m = (o.h || o.r || 40) * 1.2 + 30; if (l < m) return false; return (dx * d.x + dz * d.z) / l < this._fc - m / l; }
   place(items, s0, cur) {
@@ -292,7 +296,7 @@ export class View {
     cutU(U, c.s, O); // the ravines near you, for the ground (cut.js)
     this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
-    this.deep.after(st, dt);
+    this.deep.after(st, dt); this.aqua.draw(dt, this.deep.sheet.visible || U.uSecN.value > 0.5);
     this.bake(c.x, c.s); this.paint(st.live); this.track(p);
     this.pulses.forEach((u) => { u.r += u.sp * dt; u.k *= Math.exp(-dt * 0.95); }); this.pulses = this.pulses.filter((u) => u.k > 0.02); for (let i = 0; i < 6; i++) { const u = this.pulses[i]; if (u) U.uPulse.value[i].set(u.x, u.s - O, u.r, u.k); else U.uPulse.value[i].w = 0; }
     this.camY = c.y; this.cam.position.set(c.x, c.y, -(c.s - O)); this.cam.up.set(Math.sin(c.roll || 0), Math.cos(c.roll || 0), 0); this.cam.lookAt(c.tx, c.ty, -(c.ts - O)); this.cam.fov = c.fov * (this.cam.aspect < 1 ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
@@ -347,8 +351,9 @@ export class View {
   post(st) {
     const r = this.r, P = this.P; r.info.reset(); r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam);
     let pic = this.main.texture; const D = this.U.uDeck.value;
-    { const cl = D.z * D.w > 0.02, ao = this.q > 0, k = P.comp.uniforms;
-      if (cl) { const u = this.cm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [14, 24, 40][this.q]; u.uShaft.value = this.q > 0 ? 1 : 0; this.pass(this.cm, this.cl); }
+    { const uw = this.U.uUw.value.x > 0.02, cl = uw || D.z * D.w > 0.02, ao = this.q > 0, k = P.comp.uniforms;
+      if (uw) { const u = this.wm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [9, 18, 30][this.q]; u.uJ.value = (u.uJ.value + 1) % 8; this.pass(this.wm, this.cl); }
+      else if (cl) { const u = this.cm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [14, 24, 40][this.q]; u.uShaft.value = this.q > 0 ? 1 : 0; this.pass(this.cm, this.cl); }
       if (ao) { const u = P.ao.uniforms; u.dep.value = this.dep; u.uIP.value.copy(this.cam.projectionMatrixInverse); u.px.value.set(1 / this.W, 1 / this.H); u.uF.value = 0.5 / Math.tan(this.cam.fov * Math.PI / 360); this.pass(P.ao, this.aoT); }
       if (cl || ao) { k.a.value = pic; k.c.value = this.cl.texture; k.ao.value = this.aoT.texture; k.uC.value = cl ? 1 : 0; k.uA.value = ao ? 1 : 0; k.dep.value = this.dep; const t = cl ? this.cl : this.aoT; k.px.value.set(1 / t.width, 1 / t.height); this.pass(P.comp, this.co); pic = this.co.texture; } }
     const ci = st.cine || 0; if (ci > 0.02 && this.q > 0) { const u = P.dof.uniforms; u.a.value = pic; u.dep.value = this.dep; u.px.value.set(1.6 / 1000 / this.cam.aspect, 1.6 / 1000); u.uFoc.value = st.foc || 18; u.uAp.value = 0.62 * ci; this.pass(P.dof, this.df); pic = this.df.texture; }
@@ -358,6 +363,6 @@ export class View {
     const s = this._s || (this._s = new V3()); s.copy(this.U.uSun.value).multiplyScalar(5000).add(this.cam.position).project(this.cam); const fw = this.U.uSun.value.dot(this.cam.getWorldDirection(this._d || (this._d = new V3()))); const e = Math.max(Math.abs(s.x), Math.abs(s.y)), k = fw > 0 ? Math.max(0, Math.min(1, (1.7 - e) / 0.8)) : 0;
     if (ci > 0.02) { P.streak.uniforms.a.value = this.dn[2].texture; this.pass(P.streak, this.stT); }
     const ru = P.rays.uniforms; ru.a.value = pic; ru.sun.value.set(s.x * 0.5 + 0.5, s.y * 0.5 + 0.5); ru.k.value = k * (0.27 + 0.10 * ci) * (1 + this.U.uMist.value * 0.6); this.pass(P.rays, this.rayT);
-    const f = P.fin.uniforms; f.a.value = pic; f.st.value = this.stT.texture; f.uCine.value = ci; f.uVio.value = st.vio || 0; { const as = this.W / this.H; f.uBar.value = (st.bars ?? ci) * bars(as); } f.b.value = this.upT[0].texture; f.r.value = this.rayT.texture; f.uRad.value = st.rad || 0; f.uDark.value = st.dark || 0; f.uFade.value = st.fade || 0; if (st.fadeC) f.uFlC.value.copy(st.fadeC); f.uT.value = this.time; f.uBl.value = 0.115 + 0.045 * ci; f.uExp.value = st.exp || 1; this.pass(P.fin, null);
+    const f = P.fin.uniforms; f.a.value = pic; f.st.value = this.stT.texture; f.uCine.value = ci; f.uVio.value = (st.vio || 0) * (1 - 0.9 * this.U.uUw.value.x); /* in the dark of the deep the violet edge would swallow the picture */ { const as = this.W / this.H; f.uBar.value = (st.bars ?? ci) * bars(as); } f.b.value = this.upT[0].texture; f.r.value = this.rayT.texture; f.uRad.value = st.rad || 0; f.uDark.value = st.dark || 0; f.uFade.value = st.fade || 0; if (st.fadeC) f.uFlC.value.copy(st.fadeC); f.uT.value = this.time; f.uBl.value = 0.115 + 0.045 * ci; f.uExp.value = st.exp || 1; this.pass(P.fin, null);
   }
 }

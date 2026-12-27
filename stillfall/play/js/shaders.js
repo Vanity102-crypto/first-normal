@@ -3,6 +3,7 @@ import { COSH, COSF } from './rivfx.js';
 import { SOULH, SOULF } from './soulfx.js';
 import { MOONH } from './bloodmoon.js';
 import { CUTG, CUTS } from './cut.js'; // ravines
+import { AQUAH } from './aqua.js'; // the light under water
 export const HEAD = `
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAmb; uniform float uGlow,uDisc,uFog,uMist,uFlash;
@@ -34,7 +35,7 @@ float h21(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5))+65536); uint n=q.x*159733467
 vec3 stars(vec3 d){ vec3 a=abs(d); vec2 uv; if(a.z>a.x&&a.z>a.y) uv=d.xy/d.z; else if(a.x>a.y) uv=d.zy/d.x+7.; else uv=d.xz/d.y+13.; vec3 c=vec3(0.);
   for(int i=0;i<2;i++){ float k=i==0?46.:110.; vec2 g=uv*k, id=floor(g), f=fract(g)-.5; float r=h21(id+float(i)*17.), r2=h21(id+91.7); vec2 o=(vec2(r2,fract(r*37.))-.5)*.6; float m=step(.80,r)*(i==0?1.:.5); float q=length(f-o);
     float tw=.7+.3*sin(uTime*(1.+r2*3.)+r*60.); c+=m*tw*(smoothstep(.075,.0,q)*1.6+.02/(q*q*60.+.12))*mix(vec3(.7,.8,1.),vec3(1.,.8,.6),r2)*fract(r*91.); } return c; }
-${COSH}
+${AQUAH}${COSH}
 ${SOULH}
 ${MOONH}
 #ifdef FULLSKY
@@ -73,7 +74,7 @@ vec3 sky(vec3 d){
 }
 #endif
 vec3 fogged(vec3 c, vec3 rp, float h){ if(bad(c)) c=uAmb*.4; c=clamp(c,0.,3e4); // rp: from the camera; h: height over the valley floor
-  float D=length(rp); vec3 d=rp/D; float f=1.-exp(-pow(D*uFog,1.35)); float low=exp(-max(h+uFogY,0.)*.03); f=1.-(1.-f)*exp(-D*.0011*uMist*low); vec3 fd=d; fd.y=max(fd.y,.0)+.012; return mix(c,skyBase(normalize(fd)),clamp(f,0.,1.)); }
+  float D=length(rp); vec3 d=rp/D; if(uUw.x>.999) return watF(c,d,D); vec3 uw=uUw.x>0.?watF(c,d,D):c; float f=1.-exp(-pow(D*uFog,1.35)); float low=exp(-max(h+uFogY,0.)*.03); f=1.-(1.-f)*exp(-D*.0011*uMist*low); vec3 fd=d; fd.y=max(fd.y,.0)+.012; c=mix(c,skyBase(normalize(fd)),clamp(f,0.,1.)); return mix(c,uw,uUw.x); }
 `.replace('uniform sampler2D uTex;', 'uniform sampler2D uTex; uniform float uFogY;').replace("@SEA@", seaGlsl());
 
 export const GROUND = `
@@ -86,14 +87,19 @@ ${SOULF}
 export const UNDER = `uniform vec4 uWat,uWat2,uDeep,uDeepS; uniform vec3 uDeepC; uniform vec4 uDeepP[4]; uniform vec3 uDeepQ[4];
 vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c); return c.yz; }
 float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }
-float caus(vec2 p,float t){ vec2 q=p*.05; float a=tx(q+vec2(t*.021,t*.013)).r, b=tx(q*1.37+vec2(-t*.017,t*.024)+.5).g, c=1.-abs(a-b)*2.6; return pow(clamp(c,0.,1.),4.)*(.6+.8*tx(q*.3+t*.005).b); }
-vec3 under(vec3 col,vec3 P,vec3 N){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
-  float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),k*.6)*(.5+.5*k); // the light that gets down this far, bluer the deeper
-  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3;
+float caus(vec2 p,float t){ return clamp((cauS(p,.6)-.8)*.55,0.,1.8); }
+// sun through d metres of water, and the net of light it throws. alb is the colour of what it lands on; how much of it lands depends on which way that faces
+vec3 underK(vec3 col,vec3 P,vec3 N,vec3 alb){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
+  float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),.30+k*.45)*(.5+.5*k); // the light that gets down this far, bluer the deeper
+  vec2 q=vec2(P.x,-P.z)+vec2(uSun.x,-uSun.z)/max(uSun.y,.25)*d; float D=length(P-cameraPosition), lod=max(d*.03-.3,0.)+max(log2(D*.022),0.), nl=max(dot(N,uSun),0.)*.85+.15*max(N.y,0.);
+  float c=cauS(q,lod); vec3 cc=c>1.2&&lod<1.5?vec3(cauS(q+vec2(.10,.05),lod),c,cauS(q-vec2(.10,.05),lod)):vec3(c); // the bright lines split into colours at their edges
+  float on=smoothstep(0.,2.,d)*exp(-d*.018)*(1.-uWat2.w); vec3 sun=uSunC*mix(tn,vec3(1.),k*.5); col*=mix(1.,.56,uUw.x); col=max(col+alb*sun*(cc-1.)*nl*on*mix(.45,1.15,uUw.x),col*.36);
   if(uDeep.w>.5) col*=exp(-max(d-8.,0.)*vec3(.020,.0085,.0062))/max(uDeep.x,.02); // the deeper it is the less sun gets to it, red first. Lit as if from where the camera is, so undo that
   return mix(c0,col,smoothstep(.0,.6,W.y)); }
+vec3 under(vec3 col,vec3 P,vec3 N){ return underK(col,P,N,clamp(col*.5,0.,.6)); }
 // the same, and then the droplet's own light and anything else down there that glows (deep.js, abyss.js). alb is the colour of the thing lit
-vec3 underL(vec3 col,vec3 P,vec3 N,vec3 alb){ col=under(col,P,N); if(uDeep.y<.002) return col; vec3 q=uDeepS.xyz-P; float l=length(q); vec3 L=q/max(l,.01);
+vec3 underL(vec3 col,vec3 P,vec3 N,vec3 alb){ col=underK(col,P,N,alb); if(uDeep.y<.002) return col; vec3 q=uDeepS.xyz-P; float l=length(q); vec3 L=q/max(l,.01);
+  if(uUwD.w>.01){ float ca=dot(-L,uUwD.xyz); col+=alb*mix(uDeepC,vec3(.7,.92,1.),.65)*smoothstep(.80,.985,ca)*exp(-l*vec3(.020,.0075,.0055))*(max(dot(N,L),0.)*.9+.1)/(1.+l*l*.00030)*uUwD.w*1.7; } // your lamp, out ahead
   col+=alb*uDeepC*exp(-l*vec3(.03,.011,.008))*(max(dot(N,L),0.)*.85+.15)/(1.+l*l*.0013)*uDeep.y*2.6;
   for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 r=o.xyz-P; float e=length(r); col+=alb*uDeepQ[i]*exp(-e*vec3(.04,.014,.01))*(max(dot(N,r/max(e,.01)),0.)*.8+.2)/(1.+e*e*.006)*o.w; } return col; }
 `;
@@ -133,7 +139,7 @@ vec2 rip(vec2 p,float stp,out float rc){ rc=0.; vec2 wd=normalize(vec2(uGale.x*.
 void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(P.x,-P.z); float near=smoothstep(420.,40.,D);
   vec4 m=land(p); vec2 g=m.yz; float sh=clamp(m.w,0.,1.)*cloudSh(P), w=front(p), wet=mix(uWet.x,uWet.y,w); vec4 big=tx(p*0.001220703125), md=tx(p*0.00634765625);
   float grain=.5, blow=0., rc=0.;
-  if(D<620.){ if(wet<.5){ vec2 q=p*vec2(0.02099609375,0.054931640625)+tx(p*0.012939453125).rg*.12; float a=tx(q).r; g+=vec2(a-tx(q+vec2(.004,0.)).r,a-tx(q+vec2(0.,.004)).r)*1.7*near; g+=rip(p,length(m.yz),rc)*near; grain=tx(p*vec2(0.090087890625,0.2099609375)).b;
+  if(D<620.){ if(wet<.5){ vec2 q=p*vec2(0.02099609375,0.054931640625)+tx(p*0.012939453125).rg*.12; float a=tx(q).r; g+=vec2(a-tx(q+vec2(.004,0.)).r,a-tx(q+vec2(0.,.004)).r)*1.7*near; g+=rip(p,length(m.yz),rc)*near*(1.-.62*uUw.x); rc*=1.-.6*uUw.x; grain=tx(p*vec2(0.090087890625,0.2099609375)).b;
       // loose grains always on the move, streaming down the wind and over the crests
       float cr=smoothstep(.0,.35,md.r-.35); vec2 wq=p*vec2(0.054931640625,0.01611328125)+vec2(md.b*.16,-uTime*.21); blow=smoothstep(.56,.86,tx(wq).g*.65+tx(wq*2.7+.3).r*.42)*(.35+cr)*smoothstep(300.,20.,D); }
     else { vec2 u1=p*0.015625+vec2(uTime*.010,-uTime*.021), u2=p*0.047119140625-vec2(uTime*.018,uTime*.012); float a=tx(u1).r,b=tx(u2).g; g+=(vec2(a-tx(u1+vec2(.006,0.)).r,a-tx(u1+vec2(0.,.006)).r)*1.9+vec2(b-tx(u2+vec2(.008,0.)).g,b-tx(u2+vec2(0.,.008)).g)*.8)*smoothstep(900.,60.,D); } }
@@ -180,6 +186,9 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uCos>.01) col=cosmos(col,p,P,V,N,D);
   if(uSoul>.01) col=soulWater(col,p,P,V,D,T);
   col=underL(col,P,N,alb);
+  // the floor of the deep is alive: fields of cold light in the cracks of the rock, breathing, with a slow wave going through them, brighter where your lamp has just been
+  if(uDeep.w>.5&&uDeep.y>.002){ vec2 W=wlev2(-P.z); float bk=smoothstep(120.,300.,W.x-P.y)*smoothstep(.02,.4,W.y); if(bk>.01){ float n0=tx(p*.0021+.31).r, pt=smoothstep(.46,.72,n0+md.g*.16-.06); vec4 h1=texture2D(uHid,p*.0126953125+md.rg*.05), h2=texture2D(uHid,p*.0751953125+md.gb*.09); float ln=smoothstep(.13,.0,h1.r)*.55*smoothstep(1100.,90.,D), dt=smoothstep(.62,.95,h2.g)*smoothstep(.16,.42,h2.r)*smoothstep(620.,60.,D);
+    float wv=.35+.65*pow(.5+.5*sin(uTime*.55-dot(p,vec2(.021,.033))+n0*9.),2.), sq=length(P-uShip.xyz); wv+=1.8*exp(-sq*sq*.00035); vec3 g1=mix(vec3(.05,.75,.62),vec3(.30,.22,1.),smoothstep(.40,.62,tx(p*.00083+.7).b)); col+=g1*bk*pt*wv*(ln*.9+dt*2.2+.03); } }
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;
 export const skyVS = `varying vec3 vD; void main(){ vec4 p=vec4(position.xy,1.,1.); vec4 v=inverse(projectionMatrix)*p; vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }`;
@@ -224,12 +233,13 @@ void main(){ vec3 rp=vP-cameraPosition; { float q=length(rp), k=smoothstep(3.,11
 // the droplet: a true mirror. Each pixel follows its reflection out over the dunes.
 export const dropVS = `varying vec3 vP,vN,vO; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vO=position; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*q; }`;
 export const dropFS = `${HEAD}${GROUND}uniform vec3 uTint,uCore; uniform float uRough,uCharge; varying vec3 vP,vN,vO;
-uniform float uGone; uniform vec4 uDeep;
+uniform float uGone; uniform vec4 uDeep,uWat;
 void main(){ float ed=0.; if(uGone>.5){ vec3 z=vO*2.3; float n=tx(z.xy*.31+z.z*.17).r*.6+tx(z.yz*.53+z.x*.2).g*.4-.5; float b=length((vO-vec3(.62,.34,.15))*vec2(1.,.8).xyx)-.62+n*.55; if(uGone>1.5) b=min(b,min(1.05-vO.z+n*.9,length(vO-vec3(-.7,.1,-.35))-.58+n*.5)); if(abs(vO.x)<1.3){ if(b<0.) discard; ed=smoothstep(.13,.0,b); } } vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 R=reflect(-V,N); vec3 c; float hit=0.; vec3 q=vP;
   if(R.y<.45){ float t=1.2; for(int i=0;i<18;i++){ q=vP+R*t; float h=q.y-land(vec2(q.x,-q.z)).x; if(h<.05*t*.2){ hit=1.; break; } t+=max(h*.7,.35+t*.05); if(t>1400.) break; } }
   if(hit>.5){ vec4 g=land(vec2(q.x,-q.z)); vec3 n=normalize(vec3(-g.y,1.,g.z)); float w=front(vec2(q.x,-q.z)); vec3 al=mix(uSandA,uSandB,w); float wet=mix(uWet.x,uWet.y,w); c=al*(uSunC*smoothstep(-.1,.62,dot(n,uSun))*g.w+uAmb*.9); c=mix(c,skyBase(reflect(R,n)),wet*.55); c+=mix(uVeinA,uVeinB,w)*.12; c=fogged(c,q-vP,q.y+30.); }
   if(uCos>.01&&hit>.5) c+=cosGlow(vec2(q.x,-q.z),length(q-vP))*uCos*.8;
   else { vec3 Q=normalize(vec3(R.x,max(R.y,.004),R.z)); c=deckRef(skyMap(Q),vP,Q); }
+  if(uUw.x>.01){ vec3 w=watL(R)*.85+uUwU*smoothstep(.60,.80,R.y)*1.3+uSunC*(pow(max(dot(R,uSun),0.),90.)*3.+pow(max(dot(R,uSun),0.),9.)*.35); if(hit>.5) w=mix(w,c*.55,.75); w+=uSunC*mix(uWat.rgb,vec3(1.),.5)*max(cauS(vec2(vP.x,-vP.z),1.)-1.,-.5)*max(N.y,0.)*.30; c=mix(c,max(w,0.),uUw.x); }
   c+=uFlashC*uFlash*.12;
   c=min(c,vec3(9.))*(.80+.20*N.y); float fr=pow(1.-max(dot(N,V),0.),5.); c=c*mix(uTint,vec3(1.),fr); c+=uSunC*pow(max(dot(reflect(-uSun,N),V),0.),180.)*2.;
   float seam=smoothstep(.035,.012,abs(abs(vO.y)-.0))*smoothstep(1.7,.2,vO.z)*smoothstep(-1.7,-.6,vO.z); c+=uCore*seam*(1.2+uCharge*5.); c+=mix(uCore,vec3(2.4,.5,.15),.6)*ed*1.4; if(uDeep.w>.5) c+=uCore*(.05+.22*fr)*uDeep.y; gl_FragColor=vec4(c,0.); }`; // deep down it shines with its own light (deep.js)
@@ -247,7 +257,7 @@ export const airVS = `${HEAD}uniform float uPx,uAirK,uAirM,uSpd; uniform vec3 uA
   // each mote is drawn as the short line it moves along in a moment, past you as well as on its own, so at speed the air streaks and in the calm it is a point
   vec3 vel=v0-vec3(uSv.x,0.,-uSv.y)*uSv.z; vec4 Bq=projectionMatrix*viewMatrix*vec4(p-vel*.010,1.); vec2 sa=A.xy/A.w, sb=Bq.xy/max(Bq.w,.01); vec2 dp=(sb-sa)*vec2(uPx/projectionMatrix[0][0],uPx/projectionMatrix[1][1]); dp*=min(1.,30./max(length(dp),.001));
   float z=fract(position.x*77.7), rn=(.05+z*.06)*uPx/max(d,.5), r=clamp(rn,1.1,2.6); float sz=r*2.+length(dp)+2.; gl_PointSize=min(sz,44.); gl_Position=vec4((sa+sb)*.5*A.w,A.z,A.w); vS=vec3(dp/gl_PointSize,r/gl_PointSize*2.);
-  float tw=uAirM>.5&&uAirM<2.5?.45+.55*sin(uTime*2.+position.z*90.):1.; float fw=pow(max(dot(normalize(p-cameraPosition),uSun),0.),6.); vA=smoothstep(2.,11.,d)*smoothstep(90.,40.,d)*uAirK*tw*(.6+1.1*fw)*clamp(rn/r,.35,1.)*1.4/(1.+length(dp)/max(r*2.,1.)); vC=uAirC; }`;
+  float tw=uAirM>.5&&uAirM<2.5?.45+.55*sin(uTime*2.+position.z*90.):1.; float fw=pow(max(dot(normalize(p-cameraPosition),uSun),0.),6.); vA=smoothstep(2.,11.,d)*smoothstep(90.,40.,d)*uAirK*(1.-.93*uUw.x)*tw*(.6+1.1*fw)*clamp(rn/r,.35,1.)*1.4/(1.+length(dp)/max(r*2.,1.)); vC=uAirC; }`;
 export const airFS = `varying vec3 vC; varying float vA; varying vec3 vS; void main(){ vec2 q=gl_PointCoord*2.-1.; q.y=-q.y; vec2 h=vS.xy; float t=clamp(dot(q+h,h*2.)/max(dot(h,h)*4.,1e-5),0.,1.); float e=length(q+h-h*2.*t)/max(vS.z,.02); float a=exp(-e*e*2.2)+exp(-e*2.2)*.08; if(a<.01) discard; gl_FragColor=vec4(vC*vA*a*.75,0.); }`;
 export const reedVS = `${HEAD}${GROUND}attribute vec4 iR; varying vec3 vP,vN; varying float vT,vK,vGu,vF,vR,vSh; uniform vec2 uReed; uniform float uFlw,uTurf; void main(){ float A=mix(150.,46.,uTurf); vec2 c=vec2(cameraPosition.x,-cameraPosition.z+A*.80); vec2 p=mod(iR.xy*A*2.-c,A*2.)-A+c; float t=position.y, r1=fract(iR.z*31.7), r2=fract(iR.z*57.3); vec4 n=tx(p*0.004150390625); float cov=smoothstep(.40,.62,n.r+uReed.x*.28-.10); vec4 m=land(p); float H=uReed.y*mix((.42+.95*iR.z)*step(iR.w,uReed.x+.02),(.13+.24*iR.z)*step(r1,uReed.x*1.15),uTurf)*cov*smoothstep(1.7,.95,length(m.yz));
   float fade=smoothstep(A,A*.62,distance(p,c)); if(H*fade<.03){ gl_Position=vec4(2.,2.,2.,1.); return; }
@@ -391,3 +401,6 @@ export const flakeFS = `uniform vec3 uCol; uniform vec4 uSh; uniform float uK; v
 // long soft shapes that blow over the ground
 export const rollVS = `${HEAD}attribute vec4 iA,iB; varying vec2 vU; varying float vK,vQ,vC; varying vec3 vP; void main(){ vU=position.xy; vec3 r=normalize(cross(vec3(0.,1.,0.),cameraPosition-iA.xyz)+vec3(1e-4,0.,0.)); float sx=mix(1.9,1.,iB.w), sy=mix(.42,1.,iB.w); vP=iA.xyz+r*position.x*iA.w*sx+vec3(0.,1.,0.)*position.y*iA.w*sy; float d=distance(cameraPosition,iA.xyz); vK=iB.x*smoothstep(iA.w*.5,iA.w*1.9+8.,d)*smoothstep(430.,260.,d); vQ=iB.y; vC=iB.z; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); if(vK<.003) gl_Position=vec4(2.,2.,2.,1.); }`;
 export const rollFS = `${HEAD}${GROUND}uniform vec3 uCol; varying vec2 vU; varying float vK,vQ,vC; varying vec3 vP; void main(){ float d=dot(vU,vU); if(d>1.) discard; vec2 q=vP.xz*.011+vec2(vP.y*.016+vQ*7.,vQ*3.); float n=tx(q+vec2(uGaleT*.03,-uTime*.012)).r*.62+tx(q*2.7-vec2(uGaleT*.06,uTime*.02)).g*.38; float a=smoothstep(.30,.72,n)*(1.-d)*(1.-d)*vK*smoothstep(-.5,4.5,vP.y-land(vec2(vP.x,-vP.z)).x); vec3 rp=vP-cameraPosition; float b=pow(max(dot(normalize(rp),uSun),0.),4.); vec3 c=mix(uCol,vec3(.10,.07,.07),vC)*(1.+b*.9); c=fogged(c,rp,vP.y+20.); gl_FragColor=vec4(c*a,a); }`;
+
+import { uwFS } from './aqua.js';
+export const waterVolFS = uwFS(HEAD, UNDER);

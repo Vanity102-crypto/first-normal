@@ -6,6 +6,7 @@
 import * as THREE from './three.module.js';
 import { HEAD, UNDER } from './shaders.js';
 import { amp, height } from './terrain.js';
+import { soften } from './aqua.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (a, b) => { let n = (Math.imul(a | 0, 2654435761) ^ Math.imul(b | 0, 1597334677)) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
@@ -50,7 +51,7 @@ const cupFS = FS(`al=mix(a*.6,mix(a,b,.6),smoothstep(.3,1.,vH)); gl=b*smoothstep
 const coilFS = FS(`float e=smoothstep(.55,1.,abs(vU.y)); al=mix(a,b,.5+.5*sin(vH*18.-uTime*2.)); gl=mix(a,b,e)*(e*.9+.25+vC.y*.9)*(.6+.4*sin(vH*40.-uTime*(3.+vC.y*9.)));`); // light runs along it, quicker when it is startled
 const mantleFS = FS(`float sp=step(.86,fract(sin(dot(floor(vec2(vU.x*9.,vU.y*7.)),vec2(12.99,78.23)))*43758.5))*smoothstep(.3,.6,vU.y)*smoothstep(1.,.85,vU.y); al=mix(a*.7,a*1.2,vH)*(.85+.25*tx(vP.xz*.3).g); gl=b*(sp*(.5+1.2*vC.y)+smoothstep(.92,1.,vU.y)*.25);`);
 
-function join(list) { const P = [], N = [], X = {}; let first = true; for (const [g, ex] of list) { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); const e = ex(p[i], p[i + 1], p[i + 2]); for (const k in e) (X[k] || (X[k] = [])).push(...[].concat(e[k])); } first = false; }
+function join(list) { const P = [], N = [], X = {}; let first = true; for (const [g, ex] of list) { const q = soften(g); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); const e = ex(p[i], p[i + 1], p[i + 2]); for (const k in e) (X[k] || (X[k] = [])).push(...[].concat(e[k])); } first = false; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); for (const k in X) g.setAttribute(k, new THREE.Float32BufferAttribute(X[k], X[k].length / (P.length / 3))); return g; }
 function shapes() {
   const R = hash(11, 5);
