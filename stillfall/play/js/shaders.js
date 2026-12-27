@@ -1,4 +1,5 @@
 import { glsl, seaGlsl } from './terrain.js';
+import { COSH, COSF } from './rivfx.js';
 export const HEAD = `
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAmb; uniform float uGlow,uDisc,uFog,uMist,uFlash;
@@ -30,6 +31,7 @@ float h21(vec2 p){ uvec2 q=uvec2(ivec2(floor(p+.5))+65536); uint n=q.x*159733467
 vec3 stars(vec3 d){ vec3 a=abs(d); vec2 uv; if(a.z>a.x&&a.z>a.y) uv=d.xy/d.z; else if(a.x>a.y) uv=d.zy/d.x+7.; else uv=d.xz/d.y+13.; vec3 c=vec3(0.);
   for(int i=0;i<2;i++){ float k=i==0?46.:110.; vec2 g=uv*k, id=floor(g), f=fract(g)-.5; float r=h21(id+float(i)*17.), r2=h21(id+91.7); vec2 o=(vec2(r2,fract(r*37.))-.5)*.6; float m=step(.80,r)*(i==0?1.:.5); float q=length(f-o);
     float tw=.7+.3*sin(uTime*(1.+r2*3.)+r*60.); c+=m*tw*(smoothstep(.075,.0,q)*1.6+.02/(q*q*60.+.12))*mix(vec3(.7,.8,1.),vec3(1.,.8,.6),r2)*fract(r*91.); } return c; }
+${COSH}
 #ifdef FULLSKY
 vec4 hole(vec3 d){ // light bent round a black hole: march the ray, watch for the disc
   vec3 D=normalize(vec3(0.,.37,-1.)); float b=dot(d,D); if(b<.62) return vec4(0.,0.,0.,1.);
@@ -60,6 +62,7 @@ vec3 sky(vec3 d){
   if(uAur>.01&&d.y>.02){ vec3 au=vec3(0.); for(int i=0;i<14;i++){ float f=float(i)/14.; vec2 p=d.xz/(d.y+.12)*(.5+f*.26); float w=ts(p*.055+vec2(uTime*.0012,0.)).r; float e=abs(ts(p*.085+w*.35+vec2(0.,uTime*.002)).g-.5); float l=exp(-e*46.)*smoothstep(.32,.62,ts(p*.21+uTime*.004).b+.12); au+=l*exp(-f*2.4)*mix(vec3(.12,1.,.62),vec3(.75,.22,1.),f*1.25); } c+=au*.17*uAur*smoothstep(.02,.22,d.y)*smoothstep(1.,.45,d.y); }
   if(uCloud>.01&&d.y>.0){ vec2 p=d.xz/(d.y+.16)*.17; p.y-=uTime*.0011; vec4 a=ts(p*.9), b=ts(p*2.3+a.rg*.13+uTime*.0007); float n=a.r*.62+b.g*.30+ts(p*6.1+b.rg*.1).b*.13; float th=mix(.78,.34,uCloud); float dn=smoothstep(th,th+.26,n); vec2 L=normalize(uSun.xz)*.016; float n2=ts((p+L)*.9).r*.62+ts((p+L)*2.3+a.rg*.13+uTime*.0007).g*.30; float li=clamp(.5+(n-.07-n2)*4.5,0.,1.); float s=max(dot(d,uSun),0.);
     vec3 cc=mix(uCloudC*.9,mix(uCloudC,vec3(1.),.35)*(uSunC*.26+uHor*.5),li)+uSunC*pow(s,9.)*.30*(1.-dn*.6); c=mix(c,cc,dn*smoothstep(.0,.16,d.y)*.92); }
+  if(uCos>.01) c+=galaxy(d)*uCos;
   float hz=exp(-max(d.y,0.)*15.); return mix(c,skyBase(d),hz*.85);
 }
 #endif
@@ -70,6 +73,7 @@ vec3 fogged(vec3 c, vec3 rp, float h){ if(bad(c)) c=uAmb*.4; c=clamp(c,0.,3e4); 
 export const GROUND = `
 uniform vec3 uSandA,uSandB,uSand2A,uSand2B,uVeinA,uVeinB; uniform vec2 uWet,uSpark; uniform vec4 uFront; uniform vec4 uPulse[6]; uniform vec4 uShip; uniform vec3 uShipL; uniform vec4 uOcc[10]; uniform float uOch[10]; uniform vec4 uBeam; uniform vec4 uBst[12]; uniform float uCap,uBand; uniform vec4 uSv; uniform float uRain; // uSv: which way you are going, how fast, and how close to the ground
 float front(vec2 p){ if(uFront.w<=0.) return 0.; float d=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.; return smoothstep(uFront.z,uFront.z-70.,d); }
+${COSF}
 `;
 // skin, horn, bone and rock. uHid: r how far to the edge of a plate, g a number for each plate, b cracks, a fine grain
 const HIDE = `uniform sampler2D uHid;
@@ -146,6 +150,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(D<160.){ float q=length(uShip.xyz-P); col+=(alb*.8+.03)*uShipL/(1.+q*q*.045)*max(.25,dot(N,normalize(uShip.xyz-P))); }
   if(uBeam.w>0.){ float d=distance(p,uBeam.xy); float k=uBeam.w; if(k<1.){ float r=uBeam.z*(1.+2.2*(1.-k)*(1.-k)); col+=vec3(1.,.35,.12)*(smoothstep(1.4,.0,abs(d-r))*2.5+smoothstep(r,0.,d)*.35*k)*(.6+.4*sin(uTime*(12.+k*30.))); } else col+=vec3(1.,.55,.3)*exp(-d*.028)*3.*(3.-k)*.5; }
   if(uFront.w>0.){ float edge=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.-uFront.z; col+=(uSunC*.5+vec3(.6))*exp(-abs(edge+35.)*.06)*uFront.w*1.6; }
+  if(uCos>.01) col=cosmos(col,p,P,V,N,D);
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;
 export const skyVS = `varying vec3 vD; void main(){ vec4 p=vec4(position.xy,1.,1.); vec4 v=inverse(projectionMatrix)*p; vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }`;
@@ -194,6 +199,7 @@ uniform float uGone;
 void main(){ float ed=0.; if(uGone>.5){ vec3 z=vO*2.3; float n=tx(z.xy*.31+z.z*.17).r*.6+tx(z.yz*.53+z.x*.2).g*.4-.5; float b=length((vO-vec3(.62,.34,.15))*vec2(1.,.8).xyx)-.62+n*.55; if(uGone>1.5) b=min(b,min(1.05-vO.z+n*.9,length(vO-vec3(-.7,.1,-.35))-.58+n*.5)); if(abs(vO.x)<1.3){ if(b<0.) discard; ed=smoothstep(.13,.0,b); } } vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 R=reflect(-V,N); vec3 c; float hit=0.; vec3 q=vP;
   if(R.y<.45){ float t=1.2; for(int i=0;i<18;i++){ q=vP+R*t; float h=q.y-land(vec2(q.x,-q.z)).x; if(h<.05*t*.2){ hit=1.; break; } t+=max(h*.7,.35+t*.05); if(t>1400.) break; } }
   if(hit>.5){ vec4 g=land(vec2(q.x,-q.z)); vec3 n=normalize(vec3(-g.y,1.,g.z)); float w=front(vec2(q.x,-q.z)); vec3 al=mix(uSandA,uSandB,w); float wet=mix(uWet.x,uWet.y,w); c=al*(uSunC*smoothstep(-.1,.62,dot(n,uSun))*g.w+uAmb*.9); c=mix(c,skyBase(reflect(R,n)),wet*.55); c+=mix(uVeinA,uVeinB,w)*.12; c=fogged(c,q-vP,q.y+30.); }
+  if(uCos>.01&&hit>.5) c+=cosGlow(vec2(q.x,-q.z),length(q-vP))*uCos*.8;
   else { vec3 Q=normalize(vec3(R.x,max(R.y,.004),R.z)); c=deckRef(skyMap(Q),vP,Q); }
   c+=uFlashC*uFlash*.12;
   c=min(c,vec3(9.))*(.80+.20*N.y); float fr=pow(1.-max(dot(N,V),0.),5.); c=c*mix(uTint,vec3(1.),fr); c+=uSunC*pow(max(dot(reflect(-uSun,N),V),0.),180.)*2.;
