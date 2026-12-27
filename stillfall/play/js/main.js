@@ -19,6 +19,7 @@ import { RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
 import { DEEP } from './worlds.js';
 import { Soul } from './soul.js';
+import { WardHud } from './wardhud.js'; import { WolfMusic } from './wolfmus.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
 import { wsound } from './watersnd.js'; import { above } from './tide.js'; // water: what it sounds like, and where its top is (tide.js, tidefx.js)
@@ -38,6 +39,7 @@ const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, sho
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 V.ward = new WardenView(V, warden);
 const mount = new Mountain(); V.mount = new MountView(V, mount); const mMus = new MountMusic(); // the one the size of a mountain at the end of Hush (mountain.js, mountfx.js)
+const wolfMus = new WolfMusic(snd), wdHud = WardHud(warden); // his name and health across the top while you fight him
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
@@ -138,6 +140,7 @@ function ev(n, d) {
   feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
   if (n === 'wd_sleep' && mode === 'play' && !auto && warden.hits >= 3) earn('warden');
+  if (n === 'wd_roar' && warden.st === 'wake' && mode === 'play' && !auto) { show_ = 2.4; card('The Warden', ''); } if (n === 'wd_howl' && mode === 'play' && !auto) show_ = 2.2;
   if (n.startsWith('wd')) { snd.at = p.s; const k = V.ward.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (auto && warden.see) snd.ev(n, d); }
   if (n === 'clean' || n === 'land' || n === 'thud') { const h = d.hit || 0; V.stamp(p.x, p.s, p.x, p.s + 0.01, 5 + h * 9, 0.9, 0, 0, 1); cam.dv = -(5 + h * 26) * save.set.sway; lc = null; }
   if (n === 'clean') { V.pulse(p.x, p.s, d.perfect ? 1.25 : 0.8, 70 + p.vs * 0.9); spray(d.perfect ? 64 : 38, 1.15); if (d.perfect) V.burst(p.x, p.y, p.s, 26, 26, V.core.clone().multiplyScalar(1.3), 0, 0.7, 0.9, p.vs * 0.9, 12); if (live) { run.clean++; did('clean'); did('flow', Math.min(p.flow, 99), 1); if (d.perfect) { run.perfect++; did('perfect'); } say(d.perfect ? 'Perfect' : 'Clean', 0.8); shake = Math.max(shake, 0.18); } }
@@ -197,6 +200,7 @@ function footfall(o, B, [lx, lz, r, ph]) {
   if (d < 330) V.sand.fan(260 * big, () => { const a = Math.random() * 6.283, v = (9 + 20 * Math.random()) * big, X = x + Math.cos(a) * R0, S = s + Math.sin(a) * R0; V.sand.add(X, height(X, S) + 0.2, S, Math.cos(a) * v, 3 + 10 * Math.random(), Math.sin(a) * v, gc, 0.08, 1.6, wet); });
 }
 let slowT = 0; const slowmo = (t) => { if (cine > 0.5) slowT = t; };
+let cutY = 0, cutF = 0; // how far the view has gone in on the wolf
 let stopT = 0; // a hit stops the world for a moment when it lands
 // a real splash: a ring of it thrown out sideways, and a tail of drops left hanging where you were
 function water(k, vi) { const c = vi ? new Vector3(0.7, 0.25, 1.5) : new Vector3(0.55, 0.85, 1.05), w = vi ? new Vector3(1.6, 0.6, 3) : new Vector3(1.2, 1.5, 1.7), n = 30 + 90 * k | 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, q = (7 + 16 * Math.random()) * (0.5 + k); V.part(p.x + Math.cos(a), p.y + Math.sin(a), p.s - 2, Math.cos(a) * q + p.vx * 0.6, Math.sin(a) * q + p.vy * 0.5, p.vs * (0.72 + Math.random() * 0.3), i % 4 ? c : w, i % 4 ? 0.35 : 0, 0.18 + Math.random() * 0.42, 0.35 + Math.random() * 0.5, 26); } }
@@ -283,6 +287,7 @@ function tick() {
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   mount.step(DT, { p, items, s0, base: long(WORLDS[world]), here: world === HUSH, ready: V.mount.ready, live: world === HUSH && !V.mount.dead && mode === 'play' && !drift && !auto && !daily, chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
+  wdHud.tick(DT, mode === 'play' && !auto); wolfMus.tick(warden, world === WARD && (mode === 'play' && !auto || warden.see));
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
@@ -301,12 +306,13 @@ function camera(dt, q) {
   // the view leans into where you are going, a beat behind the nose
   const hd = Math.atan2(p.vx, p.vs) * (auto ? 0.3 : 0.66); cam.yaw = (cam.yaw ?? 0) + (hd - (cam.yaw ?? 0)) * k(4.6); cam.b = (cam.b ?? back) + (back - (cam.b ?? back)) * k(2.8); cam.o = (cam.o ?? 0) + (ox - p.vx * 0.045 * Math.min(1, innerWidth / innerHeight) - (cam.o ?? 0)) * k(4);
   const Y = cam.yaw + cam.co, Y2 = cam.yaw + cam.co * 0.62; cam.x = q.x - Math.sin(Y) * cam.b + cam.o; cam.s = q.s - Math.cos(Y) * cam.b;
+  if (cine > 0.01 && sw && !auto) { const t = V.time, m = cine * (0.35 + 0.65 * sp); cam.x += (Math.sin(t * 0.73) * 0.5 + Math.sin(t * 1.91 + 1) * 0.22 + Math.sin(t * 4.3 + 2) * 0.05) * 0.34 * m; cam.yy = (cam.yy ?? q.y) + (Math.sin(t * 0.59 + 2) * 0.5 + Math.sin(t * 1.63) * 0.25) * 0.012 * m; } // somebody is holding this camera
   cam.dv = (cam.dv ?? 0) + (-(cam.dip ?? 0) * 150 - (cam.dv ?? 0) * 15) * dt; cam.dip = clamp((cam.dip ?? 0) + cam.dv * dt, -2, 1);
   cam.h = (cam.h ?? up) + (up - (cam.h ?? up)) * k(3); cam.yy = (cam.yy ?? q.y) + (q.y - (cam.yy ?? q.y)) * k(9) + p.vy * dt * 0.72; cam.yy = clamp(cam.yy, q.y - 5, q.y + 9); cam.y = cam.yy + cam.h + cam.dip;
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
   { const wt = V.deep.camWater(cam.x, cam.s, p); if (wt != null && cam.y < wt + 1.4) cam.y = wt + 1.4; } // water you are on top of is a floor to the camera too
   const ly = q.y * 0.5 + cam.y * 0.5 + 0.7 - hi * 5 + clamp(p.vy, -50, 40) * 0.09; aimK += ((p.fall && !p.grounded ? input.aim : 0) - aimK) * k(5); cam.ty += (ly + aimK * 5.5 - cam.ty) * k(8) + p.vy * dt * 0.6; cam.ty = clamp(cam.ty, cam.y - 16, cam.y + 6); cam.tx = cam.x - cam.o * (auto ? 1.2 : 0.4) + Math.sin(Y2) * (34 + cam.b) + p.vx * 0.10; cam.ts = cam.s + Math.cos(Y2) * (34 + cam.b);
-  cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
+  cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cutF - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
 }
 // ---------- the frame
 let last = performance.now();
@@ -362,8 +368,11 @@ export function frame(dt) {
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }
   if (warden.see && !still) warden.look(cam, dt); const mc = still ? null : V.mount.camera(cam, q, dt, cine);
+  // the view lifts to him as he wakes and as he falls, and leans his way in the fight
+  let wk = 0; if (!warden.see && !still && warden.cut > 0.01 && warden.b && world === WARD && mode === 'play') wk = warden.cut * (save.set.sway ? 1 : 0.4) * clamp((warden.b.s - p.s - 300) / 1100, 0, 1); cutF = warden.st === 'beaten' ? -16 * wk : 35 * wk * wk;
   let mk = null; if (mode === 'make') { mk = maker.tick(dt); [q.x, q.y, q.s] = mk.at; p.x = q.x; p.y = q.y; p.s = q.s; p.t += dt; sea.t = p.t; cur.i = 0; while (cur.i < items.length && items[cur.i].s < mk.s - 900) cur.i++; }
   const c = mk || (mode === 'photo' ? photoCam(q) : mc || { ...cam }); if (!still) { const j = shake * save.set.sway * (chill ? 0.2 : 0.5); if (cine > 0.01) { const T = V.time, h = 0.05 * cine * save.set.sway; c.x += Math.sin(T * 1.1) * h; c.y += Math.sin(T * 1.7 + 1) * h; c.ty += Math.sin(T * 1.3 + 2) * h * 2; } c.x += (Math.random() - 0.5) * j; c.y += (Math.random() - 0.5) * j; }
+  if (wk <= 0) cutY = 0; else { const B = warden.b, ds = Math.max(80, B.s - c.s), L = c.ts - c.s, up = B.g + B.h + (warden.st === 'beaten' ? 1900 - 900 * Math.min(1, Math.max(0, warden.T) / 6) : 1150), lk = (a, b, k) => a + (b - a) * k; let nd = 0; for (let i = 1; i < 14; i++) { const u = i / 14, h = height(lk(c.x, B.x, u), lk(c.s, B.s, u)) + 8 - lk(c.y, B.g + 600, u); nd = Math.max(nd, h / (1 - u)); } cutY += (clamp(nd, 0, 85) * clamp((wk - 0.3) / 0.4, 0, 1) - cutY) * (1 - Math.exp(-dt * 2.5)); c.y += cutY;  c.ty = lk(c.ty, c.y + (up - c.y) / ds * L, wk * 0.85); c.tx = lk(c.tx, c.x + (B.x - c.x) / ds * L, wk * 0.7); }
   if (riv) riv.frame(dt, c);
   V.render({ live: mode === 'photo', pr: (p.s - s0) / len(), steer: still ? 0 : input.steer, p: { ...p, ...q }, items, cur: cur.i, cam: c, open: !p.fall, next: nextWorld(), beam, low: still ? 0 : low * save.set.sway, hard, rad: still ? 0 : rad * 0.8 + clamp((p.vs - (p.sky ? 190 : 95)) / (p.sky ? 160 : 80), 0, p.sky ? 0.3 : 0.5) * save.set.sway, dark, fade, fadeC, exp: mode === 'photo' ? photo.e : 1, soft: soft(), boss: boss.on ? boss : null, cine, bars: barK, foc: mk ? 400 : mode === 'photo' ? photo.d : cam.b ?? 14, vio: mode !== 'play' ? 0 : p.sup > 0 ? Math.min(1, p.sup) * 0.75 : p.vio >= 1 ? 0.30 + 0.14 * Math.sin(V.time * 5) : 0, hide: mode === 'photo' && photo.hide || deadT > 0 || !!mk }, mk ? dt : still ? 0 : dt * slow); sea.t = p.t; if (mk) maker.after();
 }
@@ -475,6 +484,7 @@ V.alive.ev = (k, d) => {
   if (!auto) snd.near(k, d); if (k === 'impact') shake = Math.max(shake, clamp(1.1 - d.d / 330, 0, 1) * (chill ? 0.3 : 1));
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
 };
+{ const m = +new URLSearchParams(location.search).get('mp'); if (m > 0) { V.mp = m * 1e6; V.resize(); } } // ?mp=8.3 draws that many million pixels, for testing how fast a machine is
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
 window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });

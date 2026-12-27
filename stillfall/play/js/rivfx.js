@@ -38,7 +38,7 @@ vec3 cosmos(vec3 col,vec2 p,vec3 P,vec3 V,vec3 N,float D){ vec3 R=reflect(-V,N);
 `;
 
 // the face of a gate: a window onto the world behind it, its own sky and its own ground, seen from where you are
-export const gateFS = `varying vec3 vP,vN,vO; uniform vec3 uA,uB,uC,uD,uE,uS; uniform vec4 uG; uniform float uL,uH,uF,uK,uI;
+export const gateFS = `varying vec3 vP,vN,vO; uniform vec3 uA,uB,uC,uD,uE,uS; uniform vec4 uG; uniform float uL,uH,uF,uK,uI,uSo;
 void main(){ vec2 o=vO.xy; vec3 rp=vP-cameraPosition; float D=length(rp); vec3 d=rp/D; float tt=uTime;
   // the face ripples like water standing on end
   vec2 wq=o*1.7+vec2(uI*3.1,-tt*.06); vec2 wb=(ts(wq).rg-.5)*.05+(ts(wq*2.3+.4).ba-.5)*.025; vec3 e=normalize(d+vec3(wb,0.));
@@ -52,6 +52,12 @@ void main(){ vec2 o=vO.xy; vec3 rp=vP-cameraPosition; float D=length(rp); vec3 d
   float w=(1.-o.y)*.57735-abs(o.x), ed=min(w,o.y+.5), rim=exp(-ed*26.)*1.4+exp(-ed*6.)*.25;
   c=c*(1.+uH*.35)+mix(uA,uC,.5+.5*o.y)*rim*(1.+uH*1.2)*(1.+.25*sin(tt*2.+o.y*9.));
   // shut: dim behind bars, which glow when you hit them
+  // Still: behind its face, souls turning slowly in the dark. Barred, its bars are cold light and it shows only a frost of them
+  if(uSo>.5){ vec2 q=o-vec2(0.,.05); float r=length(q), a=atan(q.y,q.x), sw=ts(vec2(a*.4775+r*1.6-tt*.05,r*1.2-tt*.11)).r; c=mix(vec3(.02,.03,.07),vec3(.25,.42,1.),sw*sw)*(1.-r*.6)+vec3(.9,1.1,1.6)*exp(-r*r*12.)*.6;
+    vec2 g2=o*vec2(26.,22.)+vec2(0.,tt*.4); float sd=h21(floor(g2)), sp=step(.965,sd)*smoothstep(.32,.0,length(fract(g2)-.5))*(.6+.4*sin(tt*2.+sd*40.)); c+=vec3(.8,1.,1.7)*sp*1.6;
+    c+=mix(uA,uC,.5+.5*o.y)*rim*(1.+uH*1.2);
+    if(uL>.5){ c=mix(vec3(dot(c,vec3(.3,.5,.2))),c,.5)*.45; float b=smoothstep(.05,.02,abs(fract(o.x*4.2+.5)-.5))*step(.02,w); c=mix(c,vec3(.35,.55,1.3)*(.8+.3*sin(tt*1.7+o.y*6.))+vec3(1.6,2.,2.8)*uF,b*.9); c+=vec3(.8,1.1,1.8)*uF*.35; }
+    c=mix(c,skyBase(d),1.-exp(-pow(D*uFog*.55,1.35))); gl_FragColor=vec4(c*uK,.94*uK); return; }
   if(uL>.5){ float g=dot(c,vec3(.3,.5,.2)); c=mix(vec3(g),c,.35)*.22; float b=smoothstep(.055,.025,abs(fract(o.x*4.2+.5)-.5)), h=smoothstep(.04,.015,abs(fract(o.y*2.2+.3)-.5)), bar=max(b,h)*step(.02,w); vec3 m=vec3(.05,.045,.07)+uA*.10; c=mix(c,m+vec3(2.2,1.5,.8)*uF,bar*.95); c+=vec3(1.4,1.,.6)*uF*.25; }
   c+=vec3(1.)*uF*(1.-uL)*.6;
   c=mix(c,skyBase(d),1.-exp(-pow(D*uFog*.55,1.35))); gl_FragColor=vec4(c*uK,.94*uK); }`;

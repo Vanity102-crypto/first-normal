@@ -1,6 +1,7 @@
 // All sound is made here as you play. The music gains a layer with every clean landing you string together.
 // How loud each thing is against the others lives in soundmix.js. It was measured offline, not set by ear (see the notes there).
 import { MIX, LIFT, MUS } from './soundmix.js';
+import { wolfSound } from './wolfsnd.js';
 const hz = (m) => 440 * 2 ** ((m - 69) / 12), clamp = (x, a, b) => Math.max(a, Math.min(b, x)), db = (x) => 10 ** (x / 20);
 const MUSIC = [ // root, scale, chords (scale degrees), bpm, brightness
   { r: 50, sc: [0, 2, 4, 6, 7, 9, 11], ch: [[0, 2, 4, 6], [3, 5, 7, 9], [5, 7, 9, 11], [1, 4, 6, 8]], b: 84, c: 900 },
@@ -78,7 +79,8 @@ export class Sound {
   // how the four-bar line is played this time round. The same place and the same count always play the same, so it never sounds random, only less like a loop
   vary(c) { if (c % 8 === 0) return { rot: 0, reg: 0, rest: false, inv: false, top: 0 }; const m = this.mk, k = typeof m === 'number' ? m : m.charCodeAt(0) + 40; let h = (c * 7919 + k * 104729 + 12345) | 0; h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h = (h ^ (h >>> 16)) >>> 0; return { rot: h & 3, reg: [0, 0, 7, -7][(h >> 2) & 3], rest: (h >> 4) % 4 === 0, inv: (c & 1) === 1, top: (h >> 7) & 3 }; } // every eighth time round it is played as written
   sched() {
-    const a = this.a; if (a.state !== 'running') { this.next = a.currentTime + 0.1; return; } if (this.next < a.currentTime - 0.5) this.next = a.currentTime + 0.05;
+    const a = this.a; if (this.over && a.state === 'running') { this.next = a.currentTime + 0.1; this.over(); return; } // a boss with music of its own (wolfmus.js)
+    if (a.state !== 'running') { this.next = a.currentTime + 0.1; return; } if (this.next < a.currentTime - 0.5) this.next = a.currentTime + 0.05;
     while (this.next < a.currentTime + 0.25) {
       const m = MUSIC[this.mk], q = 60 / m.b / 4, t = this.next, s = this.step, bar = s >> 5, c = m.ch[bar % 4], F = this.flow, V = this.vary(bar >> 2);
       if (s % 32 === 0) { const L = q * 32; for (const [i, d] of c.entries()) { const n = this.note(d) + (i === 0 && V.inv ? 12 : 0); for (const dt of [-7, 6]) { const o = a.createOscillator(), g = a.createGain(); o.type = i % 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz(n); o.detune.value = dt + (Math.random() - 0.5) * 4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i % 2 ? 0.032 : 0.062, t + L * 0.4); g.gain.setValueAtTime(i % 2 ? 0.032 : 0.062, t + L * 0.8); g.gain.linearRampToValueAtTime(0, t + L * 1.35); o.connect(g); g.connect(this.padF); o.start(t); o.stop(t + L * 1.4); } } this.osc('sine', hz(this.note(c[0]) - 12), t, L * 0.3, L * 1.3, 0.10, this.mus); this.padF.frequency.setTargetAtTime(m.c * (0.65 + Math.min(F, 8) * 0.17), t, 1.2);
@@ -144,6 +146,7 @@ export class Sound {
   // The fire is a growl climbing his horns and then a whistle coming at you, the flood is the iron bell and a rush of water that grows,
   // the lunge is a long rising snarl. Each has something in the middle of the range too, so a phone speaker still gives it away
   ward(n, d, t) {
+    if (wolfSound(this, n, d, t)) return; // the wolf of Cinder has his own (wolfsnd.js)
     const near = d.s != null && this.at != null ? Math.max(0.3, 1 - Math.abs(d.s - this.at) / 1600) : 0.8;
     if (n === 'wd_wake') { this.breath(t, 0.16, 70, 190, 4.2, 0.5, 2.2); this.deep(t, 0.32, 34, 27, 4.4, 0.6); this.osc('sawtooth', 41, t + 0.3, 1.4, 3.6, 0.025, [this.fx, this.rev]); this.swell('sawtooth', 44, 38, t + 0.4, 2.2, 4.2, 0.09, 220, 900); this.breath(t + 0.5, 0.05, 300, 900, 3.6, 0.5, 2); }
     else if (n === 'wd_lock') { this.clang(t, 62, 0.075 * near, 3.4); this.deep(t, 0.55 * near, 70, 24, 1.8, 0.004); this.hit(t + 0.05, 0.25 * near, 160, 0.4, 2.6, 'lowpass'); this.knock(t, 140, 0.3 * near, 0.5); this.hit(t, 0.2 * near, 900, 0.8, 0.5); }
@@ -165,6 +168,7 @@ export class Sound {
     else if (n === 'wd_snap') { this.clang(t, 120, 0.04, 1.2); for (let i = 0; i < 8; i++) this.hit(t + i * 0.05, 0.05, 2600 + Math.random() * 2000, 8, 0.1); this.deep(t, d.hit ? 0.5 : 0.3, 70, 28, 1.2, 0.004); this.knock(t, 220, 0.18, 0.25, 2200); }
     else if (n === 'wd_hit') { this.bell(t, [49, 44, 41][Math.min(2, (d.n || 1) - 1)], 0.08, 8); this.deep(t, 0.6, 70, 20, 2.6, 0.004); this.hit(t, 0.5, 260, 0.4, 2.2, 'lowpass'); this.breath(t, 0.3, 2400, 200, 2.4, 0.02, 0.5); this.glow(t + 0.2, [0, 7, 11], 0.03, 4, 0.1, 0.12); this.bell(t, 196, 0.035, 5); }
     else if (n === 'wd_sleep') { this.bell(t, 36.7, 0.1, 11); this.bell(t + 1.4, 55, 0.05, 9); this.bell(t + 1.4, 220, 0.02, 8); this.glow(t + 1.2, [-7, 0, 4, 7], 0.03, 8, 0.4, 0.5); this.breath(t, 0.16, 300, 70, 6, 0.1, 1.2); }
+    else if (n === 'wd_roar') { this.breath(t, 0.32, 150, 900, 2.1, 0.22, 0.8); this.deep(t, 0.42, 52, 30, 2.3, 0.12); const o = this.osc('sawtooth', 58, t, 0.25, 2.0, 0.028, [this.fx, this.rev]); o.frequency.setValueAtTime(58, t); o.frequency.linearRampToValueAtTime(74, t + 0.5); o.frequency.exponentialRampToValueAtTime(40, t + 2); } // the heads he has left roar when you have hurt him
     else if (n === 'wd_open') { this.breath(t, 0.14, 240, 520, 3.2, 0.5, 5); for (let i = 0; i < 18; i++) this.hit(t + i * 0.16 + Math.random() * 0.05, 0.035, 1800 + Math.random() * 1800, 8, 0.1); this.clang(t + 2.9, 82, 0.04, 2.4); }
     else { this.clang(t, 110, 0.04, 1.4); this.deep(t, 0.3, 60, 30, 1.2, 0.01); } // anything new he learns still makes a sound
   }
