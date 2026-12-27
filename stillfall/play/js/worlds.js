@@ -125,3 +125,14 @@ export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where eve
   planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.62,
   reed: [0, 1], reedC: ['#0a0c12', '#bfe8ff', 0], stone: '#0a0c12', emis: ['#bfe6ff', 2.2], air: ['#cfe6ff', 0.25, 0], music: 4, kit: [],
   late: { hor: '#16263a', amb: ['#36466a', 0.22], aur: 0.2 }, grade: [0.97, 1.0, 1.05] });
+
+// The deep, behind its own gate on the river, past Tide's. A sunlit sea you can dive into, and it keeps going down: weed, then reef, then a wall,
+// then the blue goes out and the only light is yours and what lives down there. See fathom.js for the way down and abyss.js for what is in it.
+// own: it has its own parts the way a made level does (sections.js), set in fathom.js. bare: nothing on the course but the way out
+export const DEEP = WORLDS.length; WORLDS.push({ name: 'Fathom', line: 'It goes all the way down', like: 1, len: 9400, bare: 1, own: 1, deep: 1, calm: 1, still: 1, giants: [], deck: [160, 70, 0.32, 0.8, '#ffffff', '#bfe8f0', 0.04], land: [5, 9, 0, 0, 0, 60, 0, 0, 0], herds: [], rays: 0, beast: ['#9fe8ff', '#1a3a5a'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [-22, 40], sunC: ['#fff0d6', 2.9], disc: 1, glow: 0.8, zen: '#1b5ea8', mid: '#6fb6dc', hor: '#dcf2f0', amb: ['#7fb6d4', 0.66],
+  sand: '#e6d3a2', sand2: '#b49a74', wet: 0, spark: 0.5, veins: ['#8affea', 0], cloud: 0.34, cloudC: '#e4ecf4', star: 0, neb: ['#2a80a0', '#d080a0', 0], aur: 0,
+  planet: [26, 30, 0.12], pl: ['#fff4ec', '#d8c4dc', '#9c90c0'], ring: [-0.4, 0.8, 0.3, 1], bh: 0, bhd: 30, fog: 0.00030, mist: 0.35,
+  reed: [0, 1], reedC: ['#205058', '#a0ffe8', 0], stone: '#3c4c58', emis: ['#9ff6ff', 2.0], air: ['#e8fff8', 0.4, 0], music: 1, kit: [],
+  late: { sun: [-14, 9], sunC: ['#ffb07a', 3.1], glow: 1.2, zen: '#22407e', mid: '#c48a94', hor: '#ffcfa0', amb: ['#8a84b8', 0.62], cloudC: '#c48c98', mist: 0.55 },
+  grade: [0.99, 1.0, 1.02] });

@@ -79,13 +79,19 @@ ${COSF}
 ${SOULF}
 `;
 // clear water over the ground (sections.js, deep.js). uWat: the water colour and how clear it is. uWat2: x how far under the camera is, y how fast the water moves, z how choppy
-export const UNDER = `uniform vec4 uWat,uWat2;
+export const UNDER = `uniform vec4 uWat,uWat2,uDeep,uDeepS; uniform vec3 uDeepC; uniform vec4 uDeepP[4]; uniform vec3 uDeepQ[4];
 vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c); return c.yz; }
 float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }
 float caus(vec2 p,float t){ vec2 q=p*.05; float a=tx(q+vec2(t*.021,t*.013)).r, b=tx(q*1.37+vec2(-t*.017,t*.024)+.5).g, c=1.-abs(a-b)*2.6; return pow(clamp(c,0.,1.),4.)*(.6+.8*tx(q*.3+t*.005).b); }
 vec3 under(vec3 col,vec3 P,vec3 N){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
   float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),k*.6)*(.5+.5*k); // the light that gets down this far, bluer the deeper
-  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3; return mix(c0,col,smoothstep(.0,.6,W.y)); }
+  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3;
+  if(uDeep.w>.5) col*=exp(-max(d-8.,0.)*vec3(.020,.0085,.0062))/max(uDeep.x,.02); // the deeper it is the less sun gets to it, red first. Lit as if from where the camera is, so undo that
+  return mix(c0,col,smoothstep(.0,.6,W.y)); }
+// the same, and then the droplet's own light and anything else down there that glows (deep.js, abyss.js). alb is the colour of the thing lit
+vec3 underL(vec3 col,vec3 P,vec3 N,vec3 alb){ col=under(col,P,N); if(uDeep.y<.002) return col; vec3 q=uDeepS.xyz-P; float l=length(q); vec3 L=q/max(l,.01);
+  col+=alb*uDeepC*exp(-l*vec3(.03,.011,.008))*(max(dot(N,L),0.)*.85+.15)/(1.+l*l*.0013)*uDeep.y*2.6;
+  for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 r=o.xyz-P; float e=length(r); col+=alb*uDeepQ[i]*exp(-e*vec3(.04,.014,.01))*(max(dot(N,r/max(e,.01)),0.)*.8+.2)/(1.+e*e*.006)*o.w; } return col; }
 `;
 // skin, horn, bone and rock. uHid: r how far to the edge of a plate, g a number for each plate, b cracks, a fine grain
 const HIDE = `uniform sampler2D uHid;
@@ -164,7 +170,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uFront.w>0.){ float edge=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.-uFront.z; col+=(uSunC*.5+vec3(.6))*exp(-abs(edge+35.)*.06)*uFront.w*1.6; }
   if(uCos>.01) col=cosmos(col,p,P,V,N,D);
   if(uSoul>.01) col=soulWater(col,p,P,V,D,T);
-  col=under(col,P,N);
+  col=underL(col,P,N,alb);
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;
 export const skyVS = `varying vec3 vD; void main(){ vec4 p=vec4(position.xy,1.,1.); vec4 v=inverse(projectionMatrix)*p; vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }`;
@@ -209,7 +215,7 @@ void main(){ vec3 rp=vP-cameraPosition; { float q=length(rp), k=smoothstep(3.,11
 // the droplet: a true mirror. Each pixel follows its reflection out over the dunes.
 export const dropVS = `varying vec3 vP,vN,vO; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vO=position; vN=normalize(mat3(modelMatrix)*normal); gl_Position=projectionMatrix*viewMatrix*q; }`;
 export const dropFS = `${HEAD}${GROUND}uniform vec3 uTint,uCore; uniform float uRough,uCharge; varying vec3 vP,vN,vO;
-uniform float uGone;
+uniform float uGone; uniform vec4 uDeep;
 void main(){ float ed=0.; if(uGone>.5){ vec3 z=vO*2.3; float n=tx(z.xy*.31+z.z*.17).r*.6+tx(z.yz*.53+z.x*.2).g*.4-.5; float b=length((vO-vec3(.62,.34,.15))*vec2(1.,.8).xyx)-.62+n*.55; if(uGone>1.5) b=min(b,min(1.05-vO.z+n*.9,length(vO-vec3(-.7,.1,-.35))-.58+n*.5)); if(abs(vO.x)<1.3){ if(b<0.) discard; ed=smoothstep(.13,.0,b); } } vec3 V=normalize(cameraPosition-vP), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 R=reflect(-V,N); vec3 c; float hit=0.; vec3 q=vP;
   if(R.y<.45){ float t=1.2; for(int i=0;i<18;i++){ q=vP+R*t; float h=q.y-land(vec2(q.x,-q.z)).x; if(h<.05*t*.2){ hit=1.; break; } t+=max(h*.7,.35+t*.05); if(t>1400.) break; } }
   if(hit>.5){ vec4 g=land(vec2(q.x,-q.z)); vec3 n=normalize(vec3(-g.y,1.,g.z)); float w=front(vec2(q.x,-q.z)); vec3 al=mix(uSandA,uSandB,w); float wet=mix(uWet.x,uWet.y,w); c=al*(uSunC*smoothstep(-.1,.62,dot(n,uSun))*g.w+uAmb*.9); c=mix(c,skyBase(reflect(R,n)),wet*.55); c+=mix(uVeinA,uVeinB,w)*.12; c=fogged(c,q-vP,q.y+30.); }
@@ -217,7 +223,7 @@ void main(){ float ed=0.; if(uGone>.5){ vec3 z=vO*2.3; float n=tx(z.xy*.31+z.z*.
   else { vec3 Q=normalize(vec3(R.x,max(R.y,.004),R.z)); c=deckRef(skyMap(Q),vP,Q); }
   c+=uFlashC*uFlash*.12;
   c=min(c,vec3(9.))*(.80+.20*N.y); float fr=pow(1.-max(dot(N,V),0.),5.); c=c*mix(uTint,vec3(1.),fr); c+=uSunC*pow(max(dot(reflect(-uSun,N),V),0.),180.)*2.;
-  float seam=smoothstep(.035,.012,abs(abs(vO.y)-.0))*smoothstep(1.7,.2,vO.z)*smoothstep(-1.7,-.6,vO.z); c+=uCore*seam*(1.2+uCharge*5.); c+=mix(uCore,vec3(2.4,.5,.15),.6)*ed*1.4; gl_FragColor=vec4(c,0.); }`;
+  float seam=smoothstep(.035,.012,abs(abs(vO.y)-.0))*smoothstep(1.7,.2,vO.z)*smoothstep(-1.7,-.6,vO.z); c+=uCore*seam*(1.2+uCharge*5.); c+=mix(uCore,vec3(2.4,.5,.15),.6)*ed*1.4; if(uDeep.w>.5) c+=uCore*(.05+.22*fr)*uDeep.y; gl_FragColor=vec4(c,0.); }`; // deep down it shines with its own light (deep.js)
 export const glowFS = `${HEAD}uniform vec3 uCore; uniform float uK; varying vec3 vP,vN,vO; void main(){ gl_FragColor=vec4(uCore*uK,0.); }`;
 // lights to gather
 export const moteVS = `attribute vec4 iP; attribute vec3 iC; varying vec2 vU; varying vec3 vC; varying float vK; uniform float uTime; void main(){ vU=uv*2.-1.; vK=iP.w; vC=iC; vec4 v=viewMatrix*vec4(iP.xyz+vec3(0.,sin(uTime*2.+iP.x+iP.z*.2)*.35,0.),1.); float s=3.4*abs(iP.w)*(1.+max(0.,-v.z-120.)*.0045); v.xy+=position.xy*s; gl_Position=projectionMatrix*v; }`;
