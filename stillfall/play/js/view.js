@@ -11,10 +11,12 @@ import { WORLDS, MADE } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
+import { cutUni, cutU } from './cut.js'; import { Ravines } from './ravfx.js'; // ravines
 import { Foes } from './foefx.js'; // the ones out to get you, and what flies off anything that hits you
 import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
 import { Deep } from './deep.js';
 import { Skin } from './forms.js';
+import { regrow } from './heal.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, C = THREE.Color, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new C(h); return new V3(c.r * k, c.g * k, c.b * k); };
 const FIX = 'float ssx(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\n';
@@ -48,12 +50,13 @@ function noise() {
   }
   const t = new THREE.DataTexture(d, N, N); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
+const moonOf = (w) => { const m = w.moon || [0, 30, 0, '#ff3a1c', 0]; return { uMoon: new V4(...dir(m[0], m[1]).toArray(), m[2]), uMoonC: col(m[3], m[4]) }; }; // a moon in the sky (bloodmoon.js), none unless the world has one
 const dir = (az, el) => { const a = az * Math.PI / 180, e = el * Math.PI / 180; return new V3(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e)); };
 function palette(w) {
   const pd = dir(w.planet[0], w.planet[1]), sun = dir(...w.sun), side = Math.sign(sun.x - pd.x) || 1;
   return { uSun: sun, uSunC: col(...w.sunC), uZen: col(w.zen), uMid: col(w.mid), uHor: col(w.hor), uAmb: col(...w.amb), uGlow: w.glow, uDisc: w.disc, uFog: w.fog, uMist: w.mist, uStar: w.star, uNebK: w.neb[2], uNeb1: col(w.neb[0]), uNeb2: col(w.neb[1]), uCloud: w.cloud, uCloudC: col(w.cloudC), uAur: w.aur, uBH: w.bh, uBHd: w.bhd,
     uPl: new V4(pd.x, pd.y, pd.z, w.planet[2]), uPlA: col(w.pl[0]), uPlB: col(w.pl[1]), uPlC: col(w.pl[2]), uPlL: new V3(side * 0.72, 0.42, 0.55).normalize(), uRing: new V4(...w.ring),
-    uStone: col(w.stone), uEmis: col(...w.emis), uAirC: col(w.air[0]), uAirK: w.air[1], uReed: new V2(...w.reed), sa: col(w.sand), sb: col(w.sand2), sv: col(...w.veins), uRc1: col(w.reedC[0]), uRc2: col(w.reedC[1]), uRg: w.reedC[2], uCap: w.cap || 0, uBand: w.band || 0, uBc1: col(w.beast[0]), uBc2: col(w.beast[1]), uGr: new V3(...w.grade), uWave: w.wave || 0, uSnake: w.snake || 0, uRiver: w.river || 0, uFlw: w.flowers || 0, uDeck: w.deck ? new V4(...w.deck.slice(0, 4)) : new V4(140, 70, 0, 0), uDeckC: col(w.deck ? w.deck[4] : '#ffffff'), uDeckE: w.deck ? col(w.deck[5], w.deck[6]) : new V3(), uFlashC: col(...(w.flashC || ['#c8c0ff', 1])) };
+    uStone: col(w.stone), uEmis: col(...w.emis), uAirC: col(w.air[0]), uAirK: w.air[1], uReed: new V2(...w.reed), sa: col(w.sand), sb: col(w.sand2), sv: col(...w.veins), uRc1: col(w.reedC[0]), uRc2: col(w.reedC[1]), uRg: w.reedC[2], uCap: w.cap || 0, uBand: w.band || 0, uBc1: col(w.beast[0]), uBc2: col(w.beast[1]), uGr: new V3(...w.grade), uWave: w.wave || 0, uSnake: w.snake || 0, uRiver: w.river || 0, uFlw: w.flowers || 0, uDeck: w.deck ? new V4(...w.deck.slice(0, 4)) : new V4(140, 70, 0, 0), uDeckC: col(w.deck ? w.deck[4] : '#ffffff'), uDeckE: w.deck ? col(w.deck[5], w.deck[6]) : new V3(), uFlashC: col(...(w.flashC || ['#c8c0ff', 1])), ...moonOf(w) };
 }
 const PAL = WORLDS.map(palette), LATE = WORLDS.map((w) => palette({ ...w, ...w.late })), RED = palette({ ...WORLDS[10], ...WORLDS[10].late, ...WORLDS[10].red }), SK = [['sa', 'uSand'], ['sb', 'uSand2'], ['sv', 'uVein']];
 const SKYP = SKIES.map((k) => k.c ? palette({ ...WORLDS[10], ...k.c }) : null); // null is Vigil as it comes
@@ -86,6 +89,7 @@ export class View {
       uTint: v(new V3(1, 1, 1)), uCore: v(new V3(1, 1, 1)), uGone: v(0), uSv: v(new V4(0, 1, 60, 0)), uRain: v(0), uWk: v(Array.from({ length: 12 }, () => new V4())), uWkC: v(new V4()), uHole: v(Array.from({ length: 8 }, () => new V4())), uHoleN: v(0), uWave2: v(new V2(0, 0)), uCharge: v(0), uArc: v(new V3(-0.3, 0, 0)), uSeaP: v(new Float32Array(NSEA)), uSeaA: v(new V4(0, 0, 0, 1)), uBolt: v(new V4()) };
     for (const k in PAL[0]) if (k[0] === 'u') U[k] = v(typeof PAL[0][k] === 'number' ? PAL[0][k] : PAL[0][k].clone());
     Object.assign(U, Deep.uniforms(v)); // a made level in parts, clear water and space (deep.js)
+    Object.assign(U, cutUni(v, V4)); // ravines (cut.js)
     const mat = (vs, fs, o = {}, own = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: fx(vs), fragmentShader: fx(fs), uniforms: { ...U, ...own }, ...o }); return m; };
     const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -148,6 +152,7 @@ export class View {
     this.alive = new Alive(this, mat, put, pre); this.sand = new Sand(this, put, pre); this.split = new Split(this, mat, put, pre); this.heaven = new Heaven(this, mat, put, pre, add); this.wound = 0; this.gone = 0; this.lost = [];
     this.wild = new Wild(this, mat, put, pre);
     this.foes = new Foes(this, mat, put, pre);
+    this.rav = new Ravines(this, mat, put); // the ravines: stream, roots, bridge, light (ravfx.js)
       { const g = wormShape(); this.wormM = [0, 1, 2].map(() => { const u = { uW0: v(new V4()), uW1: v(new V4()), uW2: v(new V4()), uW3: v(new V4()) }, m = put(new THREE.Mesh(g, mat(S.wormVS, S.wormFS, { side: THREE.DoubleSide }, u)), 1); m.visible = false; m.u = u; return m; }); }
       { const n = this.bn = 900, g = new THREE.BufferGeometry(); this.bP = new THREE.BufferAttribute(new Float32Array(n * 3), 3).setUsage(THREE.DynamicDrawUsage); this.bB = new THREE.BufferAttribute(new Float32Array(n * 2), 2).setUsage(THREE.DynamicDrawUsage); g.setAttribute('position', this.bP); g.setAttribute('aB', this.bB); this.boltU = { uBk: v(0) }; this.bolt = put(new THREE.Mesh(g, mat(S.boltVS, S.boltFS, { ...add, depthWrite: true, side: THREE.DoubleSide }, this.boltU)), 13); this.bolt.visible = false; this.bt = 9; }
       { const g = new THREE.InstancedBufferGeometry(), n = this.rn = 90; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 0, 0, 1, 0, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2, 2, 3, 4, 3, 5, 4]); this.rP = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.rL = new THREE.InstancedBufferAttribute(new Float32Array(n), 1).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.rP); g.setAttribute('iL', this.rL); g.instanceCount = n; this.rushU = { uDir: v(new V2(0, 1)), uCol: v(new V3(1, 1, 1)) }; this.rush = put(new THREE.Mesh(g, mat(S.rushVS, S.rushFS, { ...add, side: THREE.DoubleSide }, this.rushU)), 12); this.rs = Array.from({ length: n }, () => ({ s: -1e9, a: 0 })); this.rush.visible = false; }
@@ -285,6 +290,7 @@ export class View {
   render(st, dt) {
     const U = this.U, p = st.p, c = st.cam; this.time += dt; U.uTime.value = this.time % 3600; this.rebase(c.s); const O = this.O; U.uCt.value.set((O / 830) % TAU, (O / 337 + 1) % TAU, (((O / 128) % 4096) + 4096) % 4096);
     U.uPh.value.set(phases(O)); U.uSeaP.value.set(seaPh(O)); U.uSeaA.value.set(amp.a[8] || 0, amp.b[8] || 0, amp.s0 - O, amp.w); U.uAmp.value.set(amp.s0 - O, amp.w); U.uLa.value.fromArray(amp.a); U.uLb.value.fromArray(amp.a, 4); U.uLc.value.fromArray(amp.b); U.uLd.value.fromArray(amp.b, 4);
+    cutU(U, c.s, O); // the ravines near you, for the ground (cut.js)
     this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
     this.deep.after(st, dt);
@@ -294,9 +300,11 @@ export class View {
     U.uPx.value = this.H / (2 * Math.tan(this.cam.fov * Math.PI / 360)); for (const r of this.rings) { const q = r.uCell.value * 2, off = 0; r.uOrg.value.set(Math.floor(c.x / q) * q, Math.floor((c.s - O + off) / q) * q); }
     { const d = this.cam.getWorldDirection(this._f || (this._f = new V3())), l = Math.hypot(d.x, d.z) || 1; d.x /= l; d.z /= l; this._fc = Math.abs(d.y) > 0.6 ? -2 : Math.cos(Math.min(3, Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * Math.max(1, this.cam.aspect)) * 1.12)); } this.poseShip(st, dt); this.split.update(st, dt); this.wake(st, dt); this.motes(st); this.life(st, dt); this.alive.update(st, dt, this.skC != null ? SKIES[this.skC].air : WORLDS[this.to].airK ?? WORLDS[this.to].like ?? this.to, this.pr ?? 0); this.heaven.update(st, dt, WORLDS[this.to]); this.shards(dt); this.parts(dt); this.drift(st, dt); this.place(st.items, c.s, st.cur); this.sh0 = c.s; this.walk(p.t || 0, dt, p, WORLDS[this.to].calm || st.soft < 1); this.worm(p.worms || [], p.t || 0); this.lines(st, dt);
     this.ward?.update(st, dt); // the warden of Cinder, his gate and his chain
+    this.bud?.update(st, dt); // the seated one in Hush (budfx.js)
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
     this.wild.update(st, dt);
     this.foes.update(st, dt);
+    this.rav.update(st, dt);
     const nx = PAL[st.next ?? this.to]; this.pm.uniforms.uN1.value.copy(nx.uHor); this.pm.uniforms.uN2.value.copy(nx.uMid); this.pm.uniforms.uN3.value.copy(nx.uZen);
     // beams from the arrays
     const b = st.beam; this.array.visible = this.beam.visible = false; U.uBeam.value.w = 0; if (b) { const y = height(b.x, b.s), f = b.fire, k = f < 2.1 ? f / 2.1 : 1 + Math.min(1.9, (f - 2.1) * 1.3); U.uBeam.value.set(b.x, b.s - O, b.r, k); this.array.visible = true; const up = Math.min(1, f * 1.6); this.array.position.set(b.x, y + 330 - 90 * (1 - Math.pow(1 - up, 3)) + 0, -(b.s - O)); this.array.rotation.set(-Math.PI / 2, 0, this.time * 0.4 * (1 + k * 3)); this.array.scale.setScalar(0.001 + up); const on = f > 2.1 && f < 3.6; this.beam.visible = f > 0.5; const r = on ? b.r * (0.95 + Math.sin(this.time * 50) * 0.05) * Math.min(1, (f - 2.1) * 12) * Math.min(1, (3.6 - f) * 5) : 0.35 + k * 0.5; this.beam.scale.set(r, 300, r); this.beam.position.set(b.x, y + 130, -(b.s - O)); this.beam.material.uniforms.uK.value = on ? 3.4 : 0.7 * k; if (f > 3.6) this.beam.visible = false; }
@@ -307,12 +315,13 @@ export class View {
     const U = this.U, p = st.p, s = this.ship, o = this.open = (this.open ?? 1) + ((st.open ? 1 : 0) - (this.open ?? 1)) * (1 - Math.exp(-dt * (st.open ? 6 : 13)));
     s.position.set(p.x, p.y, -(p.s - this.O)); const pit = Math.atan2(p.vy, p.vs); this.pit = (this.pit ?? 0) + (pit - (this.pit ?? 0)) * (1 - Math.exp(-dt * 9)); const bank = -(st.steer || 0) * 0.62 - p.vx * 0.0085, lead = (st.steer || 0) * 0.30, spin = p.roll > 0 ? -p.rollD * TAU * (1 - (p.roll * p.roll * (3 - 2 * p.roll))) : 0; this.bank = (this.bank ?? 0) + (bank - (this.bank ?? 0)) * (1 - Math.exp(-dt * 10)); this.yaw = (this.yaw ?? 0) + (-Math.atan2(p.vx, p.vs) * 0.9 - lead - (this.yaw ?? 0)) * (1 - Math.exp(-dt * 11)); s.rotation.set(this.pit, this.yaw, this.bank + spin, 'YXZ');
     this.oS = (this.oS ?? 1) + ((st.open ? 1 : 0) - (this.oS ?? 1)) * (1 - Math.exp(-dt * 3.2)); this.wings.forEach((w, i) => { const d = i ? -1 : 1, fl = Math.sin(this.time * 2.1) * 0.035 * o; w.rotation.set(0, -d * (1 - o) * 1.22, d * (0.05 + 0.16 * o + fl - (1 - o) * 0.1)); w.scale.set(0.42 + 0.58 * o, 1, 0.75 + 0.25 * o); w.position.x = d * (0.18 + 0.34 * o); });
+    regrow(this, dt); // wings that grew back at a new world (heal.js)
     const hs = 0.6 + o * 1.35; this.halo.scale.setScalar(hs);  this.halo.position.z = 0.9 - o * 0.4; const jet = Math.min(1, (p.jet || 0) * 1.6), ch = jet + Math.min(1, (p.vs - 50) / 70) + Math.min(p.flow || 0, 8) * 0.07; U.uCharge.value = Math.max(0, ch) * 0.6 + (1 - o) * 0.5; this.gm.uniforms.uK.value = (0.9 + o * 1.2 + ch) ;
     U.uShip.value.set(p.x, p.y, -(p.s - this.O), 1); { const vi = Math.max(p.vio || 0, Math.min(1, p.sup || 0)), k = vi * vi * (vi >= 1 ? 0.8 + 0.2 * Math.sin(this.time * 7) : 0.7); (this._vc || (this._vc = new V3())).copy(this.core).lerp(this._vv || (this._vv = new V3(1.25, 0.28, 2.6)), k); U.uCore.value.copy(this._vc); U.uShipL.value.copy(this._vc).multiplyScalar(0.16 + 0.35 * Math.max(0, ch) + k * 0.5); } s.visible = !st.hide;
     if (this.kick > 0.01) { U.uShipL.value.multiplyScalar(1 + this.kick * 2.6); this.kick *= Math.exp(-dt * 4.5); }
     s.updateMatrixWorld(); const fl = Math.min(1.6, 0.12 + Math.min(p.flow || 0, 8) * 0.10 + jet * 0.9 + (st.hard || 0) * 0.55);
     this.trails.forEach((T, i) => { const tip = this._t || (this._t = new V3()); tip.set((i ? -1 : 1) * 3.4, 0.28, 1.3).applyMatrix4(this.wings[i].matrixWorld); if (dt > 0) { T.h.unshift([tip.x, tip.y, this.O - tip.z, 0.25 + o * 0.75]); if (T.h.length > T.n) T.h.pop(); }
-      const wd = 0.10 + fl * 0.22; for (let k = 0; k < T.n; k++) { const h = T.h[Math.min(k, T.h.length - 1)]; if (!h) break; const u = 1 - k / T.n, z = -(h[2] - this.O), w = wd * (0.5 + 1.6 * (1 - u)); const g = T.h[Math.min(k + 1, T.h.length - 1)], e = T.h[Math.max(k - 1, 0)] || h; const cp = this.cam.position; let ax = e[0] - g[0], ay = e[1] - g[1], az = g[2] - e[2], bx = h[0] - cp.x, by = h[1] - cp.y, bz = z - cp.z, nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1, ww = w * Math.max(1, Math.hypot(bx, by, bz) / 26) / nl; nx *= ww; ny *= ww; nz *= ww; const Pa = T.p.array, j = k * 6; Pa[j] = h[0] + nx; Pa[j + 1] = h[1] + ny; Pa[j + 2] = z + nz; Pa[j + 3] = h[0] - nx; Pa[j + 4] = h[1] - ny; Pa[j + 5] = z - nz; const Ta = T.t.array, l = k * 8; Ta[l] = Ta[l + 4] = u; Ta[l + 1] = 1; Ta[l + 5] = -1; Ta[l + 2] = Ta[l + 6] = h[3]; } T.p.needsUpdate = T.t.needsUpdate = true; T.m.material.uniforms.uCol.value.copy(U.uCore.value).multiplyScalar(0.5 + fl * 1.7); T.m.visible = !st.hide; });
+      const wd = 0.10 + fl * 0.22; for (let k = 0; k < T.n; k++) { const h = T.h[Math.min(k, T.h.length - 1)]; if (!h) break; const u = 1 - k / T.n, z = -(h[2] - this.O), w = wd * (0.5 + 1.6 * (1 - u)); const g = T.h[Math.min(k + 1, T.h.length - 1)], e = T.h[Math.max(k - 1, 0)] || h; const cp = this.cam.position; let ax = e[0] - g[0], ay = e[1] - g[1], az = g[2] - e[2], bx = h[0] - cp.x, by = h[1] - cp.y, bz = z - cp.z, nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1, ww = w * Math.max(1, Math.hypot(bx, by, bz) / 26) / nl; nx *= ww; ny *= ww; nz *= ww; const Pa = T.p.array, j = k * 6; Pa[j] = h[0] + nx; Pa[j + 1] = h[1] + ny; Pa[j + 2] = z + nz; Pa[j + 3] = h[0] - nx; Pa[j + 4] = h[1] - ny; Pa[j + 5] = z - nz; const Ta = T.t.array, l = k * 8; Ta[l] = Ta[l + 4] = u; Ta[l + 1] = 1; Ta[l + 5] = -1; Ta[l + 2] = Ta[l + 6] = h[3]; } T.p.needsUpdate = T.t.needsUpdate = true; T.m.material.uniforms.uCol.value.copy(U.uCore.value).multiplyScalar(0.5 + fl * 1.7); T.m.visible = !st.hide && this.wings[i].visible; });
     this.skin?.pose(st, dt);
   }
   // the same cloud the picture draws, asked from here: 0 clear air, 1 the thick of it

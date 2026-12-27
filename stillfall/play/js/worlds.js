@@ -63,12 +63,13 @@ export const WORLDS = [
     late: { sun: [-20, 34], sunC: ['#fff0e4', 2.5], glow: 0.5, zen: '#2a62b0', mid: '#8cb4e0', hor: '#ffe8dc', amb: ['#94a8dc', 0.68], cloud: 0.42, cloudC: '#c8d0e4', star: 0, sand: '#7c6c84', sand2: '#525070', mist: 0.8 },
     grade: [1.01, 1.0, 1.01] },
   { name: 'Shelf', snake: 1.4, wave: 0.12, flowers: 0.04, giants: [['titan', 3], ['longneck', 2]], deck: null, line: 'Every edge is a ramp', land: [6, 10, 0, 0, 50, 110, 0.5, 60], herds: [['grazer', 4, 4], ['crawler', 3, 4], ['moa', 5, 5], ['snail', 2, 4]], rays: 2, beast: ['#f0e0c0', '#9a5a3c'], danger: 0.3, stones: 0.25, beams: 0, gates: 0.3, band: 1,
-    sun: [38, 30], sunC: ['#ffeecc', 3.0], disc: 1, glow: 0.6, zen: '#1c6c8c', mid: '#6cc0bc', hor: '#fce4c0', amb: ['#7cb0b8', 0.60],
-    sand: '#d0603c', sand2: '#a03c30', wet: 0, spark: 0.4, veins: ['#ffb060', 0], cloud: 0.22, cloudC: '#d8d4cc', star: 0.0, neb: ['#5a78c0', '#e09ab0', 0], aur: 0,
-    planet: [-18, 26, 0.10], pl: ['#fff4e0', '#f0c8a0', '#c89070'], ring: [0.3, 0.8, 0.4, 0], bh: 0, bhd: 30, fog: 0.00032, mist: 0.35,
-    reed: [0.1, 1.4], reedC: ['#6a7a44', '#e8d890', 0.1], stone: '#5c2c28', emis: ['#a8fff0', 1.8], air: ['#ffe0c0', 0.5, 0], music: 8, kit: ['ruin3', 'pillars', 'ruin2', 'steps'],
-    late: { sun: [24, 8], sunC: ['#ff9460', 3.3], glow: 1.2, zen: '#2c2c6c', mid: '#9c5c8c', hor: '#ffac80', amb: ['#7c70b0', 0.60], cloud: 0.3, cloudC: '#8c5c80', star: 0.6, sand: '#c45440', sand2: '#8c3438' },
-    grade: [1.01, 1.0, 0.98] },
+    // night, under a blood moon. The moon is the only light, low and red, so every mesa throws a long shadow. Rings, mouths and your line keep their own glow
+    sun: [34, 15], sunC: ['#ff6a44', 1.8], disc: 0, glow: 0.55, zen: '#020103', mid: '#0e0306', hor: '#360a0c', amb: ['#46345c', 0.52], moon: [34, 15, 0.088, '#ff3c1e', 2.3],
+    sand: '#8a5246', sand2: '#2c161c', wet: 0, spark: 0.9, veins: ['#ffb060', 0], cloud: 0.07, cloudC: '#240a0e', star: 1.6, neb: ['#4a1430', '#b04030', 0.16], aur: 0,
+    planet: [-18, 26, 0], pl: ['#fff4e0', '#f0c8a0', '#c89070'], ring: [0.3, 0.8, 0.4, 0], bh: 0, bhd: 30, fog: 0.0003, mist: 0.3,
+    reed: [0.1, 1.4], reedC: ['#3a2a2a', '#c06a50', 0.1], stone: '#2c1416', emis: ['#a8fff0', 2.6], air: ['#ff9a78', 0.45, 0], music: 8, kit: ['ruin3', 'pillars', 'ruin2', 'steps'],
+    late: { sun: [30, 21], sunC: ['#ff5838', 1.9], moon: [30, 21, 0.088, '#ff3218', 2.5], glow: 0.65, zen: '#020104', mid: '#0c0308', hor: '#2c080c', amb: ['#40305c', 0.50], cloud: 0.12, cloudC: '#200810', star: 2.0, sand: '#80463e', sand2: '#28141a' },
+    grade: [1.01, 0.98, 1.0] },
   { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [5, 6, 46, 0, 0, 74, 0, 54], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
     sun: [-12, 20], sunC: ['#cfe4e8', 1.5], disc: 0, glow: 0.7, zen: '#141c28', mid: '#3c5058', hor: '#a4c0bc', amb: ['#5c80a0', 0.56],
     sand: '#2c4c50', sand2: '#16303c', wet: 1, spark: 0.1, veins: ['#7affc8', 0.0], cloud: 0.92, cloudC: '#3c4a54', star: 0.0, neb: ['#2a80a0', '#d080a0', 0], aur: 0,
@@ -119,12 +120,12 @@ export const RIVER = WORLDS.length; WORLDS.push({ name: 'River', line: 'Every wo
 
 // The soul stage, behind the gate of the warden of Cinder. Only beating him opens it, and its own gate goes on to Shelf. See soul.js
 // The opposite of Cinder: still black water, no sun to speak of, and the only light is the souls'. bare: nothing on its course but the way out
-export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 4600, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
-  sun: [-38, 14], sunC: ['#a8c0e0', 0.30], disc: 0.55, glow: 0.22, zen: '#010207', mid: '#050a17', hor: '#132233', amb: ['#33415e', 0.20],
-  sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.15, neb: ['#14245a', '#2a5a6e', 0.22], aur: 0.12,
-  planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.62,
+export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 6000, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [-9, 11], sunC: ['#cfe0f6', 0.62], disc: 1.7, glow: 0.55, zen: '#010309', mid: '#08101f', hor: '#2e4258', amb: ['#46587e', 0.26],
+  sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.0, neb: ['#1a2e6a', '#3a6a86', 0.30], aur: 0.12,
+  planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.42,
   reed: [0, 1], reedC: ['#0a0c12', '#bfe8ff', 0], stone: '#0a0c12', emis: ['#bfe6ff', 2.2], air: ['#cfe6ff', 0.25, 0], music: 4, kit: [],
-  late: { hor: '#16263a', amb: ['#36466a', 0.22], aur: 0.2 }, grade: [0.97, 1.0, 1.05] });
+  late: { hor: '#33485e', amb: ['#465680', 0.28], aur: 0.2 }, grade: [0.96, 1.0, 1.06] });
 
 // The deep, behind its own gate on the river, past Tide's. A sunlit sea you can dive into, and it keeps going down: weed, then reef, then a wall,
 // then the blue goes out and the only light is yours and what lives down there. See fathom.js for the way down and abyss.js for what is in it.

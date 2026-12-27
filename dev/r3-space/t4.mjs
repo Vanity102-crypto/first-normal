@@ -1,0 +1,5 @@
+import { fly } from './sim.mjs'; const L = await import('/home/claude/r3-space/stillfall/play/js/levels.js'); const S = await import('/home/claude/r3-space/stillfall/play/js/spacelay.js');
+const one = (th) => { const lv = JSON.parse(JSON.stringify(L.STARTS[3])); lv.things = [th]; lv.fill = { r: 0, w: 0, a: 0, s: 0, t: 0 }; return lv; };
+for (const dens of [100, 200, 300]) { const lv = one(['Q', 0, 900, 60, 1, dens]); fly(lv, { to: 10 }); const o = S.lay.B.find((b) => b.k === 'belt' && b.mine != null); const tot = { straight: 0, human: 0 };
+  for (let i = 0; i < 12; i++) { const x = o.x - 120 + i * 20; for (const bot of ['straight', 'human']) { o.rocks.forEach((r) => { r.hit = -9; }); const r = fly(lv, { bot: bot === 'human' ? 'human' : 'auto', from: 900 - 260, to: 900 + 120, start: { x, y: o.y + ((i * 7) % 30) - 15, vy: 0, vs: 62 }, aimX: x, hold: o.y + ((i * 7) % 30) - 15 }); tot[bot] += r.hits; } }
+  console.log('belt how many', dens, 'rocks', o.rocks.length, 'hits over 12 lines', JSON.stringify(tot)); }

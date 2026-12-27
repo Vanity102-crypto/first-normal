@@ -1,6 +1,8 @@
 import { glsl, seaGlsl } from './terrain.js';
 import { COSH, COSF } from './rivfx.js';
 import { SOULH, SOULF } from './soulfx.js';
+import { MOONH } from './bloodmoon.js';
+import { CUTG, CUTS } from './cut.js'; // ravines
 export const HEAD = `
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAmb; uniform float uGlow,uDisc,uFog,uMist,uFlash;
@@ -34,6 +36,7 @@ vec3 stars(vec3 d){ vec3 a=abs(d); vec2 uv; if(a.z>a.x&&a.z>a.y) uv=d.xy/d.z; el
     float tw=.7+.3*sin(uTime*(1.+r2*3.)+r*60.); c+=m*tw*(smoothstep(.075,.0,q)*1.6+.02/(q*q*60.+.12))*mix(vec3(.7,.8,1.),vec3(1.,.8,.6),r2)*fract(r*91.); } return c; }
 ${COSH}
 ${SOULH}
+${MOONH}
 #ifdef FULLSKY
 vec4 hole(vec3 d){ // light bent round a black hole: march the ray, watch for the disc
   vec3 D=normalize(vec3(0.,.37,-1.)); float b=dot(d,D); if(b<.62) return vec4(0.,0.,0.,1.);
@@ -59,6 +62,7 @@ vec3 sky(vec3 d){
     else if(b>0.) add+=uPlA*exp(-max(limb-1.,0.)*16.)*.16*smoothstep(-.4,.7,dot(normalize(d*1.-C*b),uPlL));
     if(uRing.w>.01){ float t=dot(C,A)/dot(d,A); if(t>0.&&t<tp){ vec3 Q=d*t-C; float R=length(Q)/r; if(R>1.36&&R<2.42){ float g=ts(vec2(R*.83,.37)).r*.7+ts(vec2(R*3.1,.71)).g*.6; float al=smoothstep(1.36,1.42,R)*smoothstep(2.42,2.3,R)*smoothstep(.3,.9,g)*(1.-.9*smoothstep(.03,.0,abs(R-1.98))); vec3 S=Q-uPlL*dot(Q,uPlL); float sh=dot(Q,uPlL)<0.?smoothstep(.93,1.05,length(S)/r):1.; add=mix(add,mix(uPlA,uPlB,g)*(.25+.95*sh),al*.8*uRing.w); far*=1.-al*.6; } } }
     c+=add*smoothstep(-.02,.17,d.y); }
+  if(uMoon.w>.001) moon(d,c,far); // the blood moon (bloodmoon.js)
   c+=far;
   if(uDisc>.01){ float s=dot(d,uSun); float a=acos(min(s,1.)); float R=.0115*uDisc; c+=uSunC*smoothstep(R,R*.86,a)*(uDisc>2.5?1.5:5.)*smoothstep(-.012,.012,d.y); }
   if(uAur>.01&&d.y>.02){ vec3 au=vec3(0.); for(int i=0;i<14;i++){ float f=float(i)/14.; vec2 p=d.xz/(d.y+.12)*(.5+f*.26); float w=ts(p*.055+vec2(uTime*.0012,0.)).r; float e=abs(ts(p*.085+w*.35+vec2(0.,uTime*.002)).g-.5); float l=exp(-e*46.)*smoothstep(.32,.62,ts(p*.21+uTime*.004).b+.12); au+=l*exp(-f*2.4)*mix(vec3(.12,1.,.62),vec3(.75,.22,1.),f*1.25); } c+=au*.17*uAur*smoothstep(.02,.22,d.y)*smoothstep(1.,.45,d.y); }
@@ -121,7 +125,7 @@ export const trkFS = `varying vec2 v; uniform vec4 uKind; void main(){ if(uKind.
 export const terrainVS = `${HEAD}${glsl()}uniform vec2 uOrg; uniform float uCell; varying vec3 vP;
 void main(){ vec2 g=position.xy; float e=max(abs(g.x),abs(g.y))/64.; float k=smoothstep(.70,.92,e); vec2 f=fract((g+64.)*.5)*2.; vec2 p=(g-f*k)*uCell+uOrg; float h=uCell<2.5?terrF(p,1.)+seaF(p).x:land(p).x; vP=vec3(p.x,h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 export const terrainFS = `${HEAD}${GROUND}${HIDE}${UNDER}uniform vec3 uStone; uniform vec3 uEmis; uniform float uWave,uSnake,uRiver; varying vec3 vP;
-vec3 trk(vec2 p){ return textureLod(uTrk,p/128.,0.).rgb; }
+${CUTG}${CUTS}vec3 trk(vec2 p){ return textureLod(uTrk,p/128.,0.).rgb; }
 uniform vec2 uReed;
 // wind ripples: crests across the way the loose sand streams (down the course), a long gentle back and a short steep face, wandering and breaking off like real ones. Faded out before they get finer than a pixel
 vec2 rip(vec2 p,float stp,out float rc){ rc=0.; vec2 wd=normalize(vec2(uGale.x*.012,1.)); vec2 wn=vec2(-wd.y,wd.x); vec4 n=tx(p*.0061+.17); float ph=dot(p,wd)*.37+(n.r-.5)*4.5+(tx(p*.023+.41).g-.5)*1.3+dot(p,wn)*.03*(n.g-.5);
@@ -145,6 +149,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(wet<.5&&D<900.){ rk=smoothstep(.62,1.05,stp+(md.r-.5)*.55+(big.b-.5)*.3)*smoothstep(900.,500.,D); if(rk>.01){ vec4 a=hid(P+(md.rgb-.5)*9.,N0,.0244140625), b=mix(vec4(.35,.5,.0,.5),hid(P+(big.rgb-.5)*14.,N0,.1220703125),smoothstep(190.,40.,D)); a=mix(a,vec4(.35,.5,.1,.5),smoothstep(260.,850.,D)*.8); float ck=smoothstep(.62,.88,a.b), pl=smoothstep(.0,.16,a.r), ly=smoothstep(.28,.72,tx(vec2(P.y*.019+big.g*.45+md.g*.05,big.r*.30+.13)).r*.62+tx(vec2(P.y*.071+md.g*.22+big.b*.6,md.r*.12+.71)).g*.38); vec3 rc=mix(alb*.62,uStone*.55+alb*.30,.55)*(.62+.55*b.a)*(.72+.5*a.g)*(.76+.40*ly)*(1.-.62*ck)*mix(.55,1.,pl); alb=mix(alb,rc,rk*.88); float rf=rk; if(uCap>.01) rf*=1.-uCap*.85*smoothstep(0.,16.,P.y-14.+(big.g-.5)*50.); rh=ly*.18*rf; rG=(hgr(P+(md.rgb-.5)*9.,N0,.0244140625,vec2(.45,.55)*smoothstep(850.,260.,D))+hgr(P+(big.rgb-.5)*14.,N0,.1220703125,vec2(.18,.0)*smoothstep(190.,40.,D)))*rf; }
     if(D<130.){ vec4 b=texture2D(uHid,p*.2197265625), e=texture2D(uHid,p*.8203125+.31); float nr=smoothstep(130.,25.,D)*(1.-rk), st=smoothstep(.93,.965,b.g)*smoothstep(.09,.30,b.r)*smoothstep(.55,.78,md.r+big.g*.25)*smoothstep(.80,.50,dot(alb,vec3(.3,.6,.1))); alb=mix(alb,uStone*.6+alb*.35,st*nr*.6); alb*=1.+(e.a-.45)*.36*nr; vec4 b1=texture2D(uHig,p*.2197265625)-.50196, e1=texture2D(uHig,p*.8203125+.31)-.50196; vec2 g2=(b1.xy*.17*st*.2197265625+e1.xy*.018*.8203125)*512.*nr; rG+=vec3(g2.x,0.,-g2.y); }
     if(rk>.01||D<130.) N=bumq(N,P,DH(rG,P)+DS(rh),smoothstep(700.,60.,D)*smoothstep(.9,.12,length(fwidth(p)))); }
+  if(uCutA[0].w>0.) ravS(alb,N,P,p,D,sB); // inside a ravine (cut.js)
   if(uCap>.01) alb=mix(alb,vec3(.88,.91,1.),uCap*smoothstep(0.,16.,P.y-14.+(big.g-.5)*50.+(md.r-.5)*34.)*smoothstep(1.25,.70,stp+(grain-.5)*.35));
   float gale=0.; if(D<2600.&&wet<.5){ gale=GALE(p)*smoothstep(2600.,900.,D); alb*=1.+gale*uWave; float sn=tx(vec2(dot(p,vec2(.8,.6))*0.0107421875+tx(p*0.0048828125).g*.35,dot(p,vec2(-.6,.8))*0.0546875)+vec2(uGaleT*.09,0.)).r; blow+=smoothstep(.52,.80,sn)*gale*uSnake*smoothstep(700.,60.,D); }
   alb*=(.88+.24*mix(.5,grain,near))*(.93+.13*rc); alb*=1.-T.r*.44+T.g*.20;

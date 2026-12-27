@@ -8,17 +8,18 @@ import { build, long, pathX, LEN } from './course.js';
 import { newState, step, pilot, FLOAT_G, FALL_G, DT, BEASTS } from './sim.js';
 import { apply, KIT } from './levels.js';
 import { NONE, weights } from './sections.js';
+import { above } from './tide.js'; // water you can not go through, and water that moves: the droplet reads it through sim.js lid
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 // the water holds you up and space lets go a little. The same as Deep.move in deep.js, without the splashes
 export function deep(p, w, k) {
   if (!w.sec) return; const Q = w.sec(p.s), lv = Q[10] > 0.5 ? Q[9] : NONE; weights(w.parts, p.s - amp.s0, k); let gr = 0; w.parts.forEach((q, i) => { gr += q.q.grav * k[i]; });
   const g = p.fall ? FALL_G : FLOAT_G, d = lv - p.y;
-  if (lv > NONE + 1 && d > 0) { const want = p.fall ? 20 : -17 * ss(d / 3.5), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06); }
+  if (lv > NONE + 1 && d > 0) { const want = p.fall ? 20 : -(w.own ? 17 : 30) * ss(d / 3.5), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06); }
   else if (gr < 0.999 && !p.grounded && !p.ride) p.vy += g * (1 - gr) * DT;
 }
 // set the ground to a level, the way the game does when you fly it
 export function ready(l, s0 = MADE * LEN) { const w = apply(l); Object.assign(amp, { a: w.land, b: w.land, s0, w: 900, sec: w.sec }); sea.t = 0; return w; }
-export const start = (w, s0, at = 0) => { const q = newState(s0 + at); q.x = pathX(q.s); q.y = height(q.x, q.s) + 34; q.sky = w.sky ? 1 : 0;
+export const start = (w, s0, at = 0) => { const q = newState(s0 + at); q.x = pathX(q.s); q.y = Math.max(height(q.x, q.s) + 34, above(q.s) + 20); q.sky = w.sky ? 1 : 0;
   if (w.high && !at) { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(q.s + d), q.s + d)); q.y = g + 640; q.vy = -4; q.vs = Math.max(q.vs, 125); q.boost = 1.6; q.water = Math.max(q.water, 0.7); q.grounded = false; } return q; };
 const copy = (o) => JSON.parse(JSON.stringify(o));
 // the autopilot from the title screen: falls when it pays, steers for the next ring and round anything that hurts

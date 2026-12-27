@@ -5,11 +5,14 @@ import * as THREE from './three.module.js';
 import { HEAD, GROUND, UNDER } from './shaders.js';
 import { amp, height, sea, chop } from './terrain.js';
 import { WORLDS, MADE } from './worlds.js';
-import { MELT, NONE, MAXP, weights } from './sections.js';
+import { MELT, NONE, MAXP, weights, SWELL, swell } from './sections.js';
+import { TideFx } from './tidefx.js'; // moving water: tidal waves, wave pools, whirlpools, and the splash where you touch any water
+import { Reef } from './reef.js'; // what grows and lives in open water you can go under
 import { FLOAT_G, FALL_G, DT } from './sim.js';
 import { pathX } from './course.js';
 import { move as fmove } from './fathom.js';
 import { Abyss } from './abyss.js';
+import { Space } from './space.js'; // out in space: worlds, rocks, gas, comets, a black hole and a star
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -19,10 +22,10 @@ const DEEPB = col('#0a3f8a'), NIGHTB = col('#06102e'); // the water's own colour
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
-const sheetVS = `${HEAD}${UNDER}uniform vec3 uC; varying vec3 vP; varying float vL,vK; varying vec2 vG;
+const sheetVS = `${HEAD}${UNDER}uniform vec3 uC,uSwP; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vL=W.y<.02?-1e4:W.x; vK=W.y;
   // a long slow swell on top of the ripples, gone by the time it is far off. vG is which way it leans, for the light
-  float k=uDeep.z*smoothstep(2600.,400.,length(q)); vec2 a=vec2(.031,.017), b=vec2(-.013,.041), c=vec2(.06,-.045); float t=uTime, pa=dot(p,a)+t*.9, pb=dot(p,b)+t*1.25, pc=dot(p,c)+t*1.9;
+  float k=uDeep.z*smoothstep(2600.,400.,length(q)); vec2 a=vec2(.031,.017), b=vec2(-.013,.041), c=vec2(.06,-.045); float pa=dot(p,a)+uSwP.x, pb=dot(p,b)+uSwP.y, pc=dot(p,c)+uSwP.z; // the same swell you ride (sections.js SWELL), its clock and the far origin kept in uSwP
   float h=k*(sin(pa)*.55+sin(pb)*.35+sin(pc)*.15); vG=k*(a*cos(pa)*.55+b*cos(pb)*.35+c*cos(pc)*.15); vP=vec3(p.x,W.x+h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const sheetFS = `${HEAD}${UNDER}uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 vec2 rip(vec2 p,float t){ float c=1.+uWat2.z*1.6; vec2 a=vec2(t*.035,t*.021), b=vec2(-t*.027,t*.034); return (tx(p*.011+a).rg-.5)*.55+(tx(p*.029+b).gb-.5)*.45*c+(tx(p*.083-a*1.9).rb-.5)*.32*c*c; }
@@ -31,7 +34,7 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
   s+=vG*1.5; vec3 N=normalize(vec3(-s.x,1.5,s.y));
   if(cameraPosition.y>vL){
     float nv=max(dot(N,V),0.), fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=max(R.y,.02); vec3 rf=deckRef(skyBase(normalize(R)),vP,R); float sd=max(dot(R,uSun),0.); vec3 sp=uSunC*(pow(sd,300.)*9.+pow(sd,26.)*.22);
-    float fl=land(p).x, dep=max(vL-fl,0.), th=dep/max(V.y,.07), a=1.-exp(-th*mix(.11,.014,uWat.w));
+    float fl=land(p).x, dep=max(vL-fl,0.), th=dep/max(V.y,.07), a=1.-exp(-th*mix(mix(.11,.014,uWat.w),.9,uWat2.w)); // murky water hides what is under it
     vec3 body=uWat.rgb*(uAmb*.6+uSunC*max(uSun.y,0.)*.4)*.55, c=body*a*(1.-fr)+rf*fr+sp; float A=a*(1.-fr)+fr;
     float sh=smoothstep(1.6,0.,dep)*(.55+.45*sin(uTime*1.4-dep*3.+tx(p*.04).r*8.)); c+=(uSunC*.25+uAmb*.6)*sh*.35; A=max(A,sh*.35);
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
@@ -67,7 +70,7 @@ const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varyi
 void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
   if(uK.w<.5) o+=vec3(sin(t*1.7+iR.w*40.)*.4,t*(1.2+iR.w*2.6),cos(t*1.3+iR.w*30.)*.4); else o+=vec3(t*.6,0.,t*1.4)*iR.w;
   vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.65,1.,max(abs(d.x),max(abs(d.y),abs(d.z))));
-  vA=edge*(uK.w<.5?step(P.y,uB.w)*step(cm.y,uB.w+.5)*smoothstep(1.5,5.,length(P-cameraPosition)):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.025+iR.w*.07:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
+  vA=edge*(uK.w<.5?step(P.y,uB.w)*step(cm.y,uB.w+.5)*smoothstep(1.5,5.,length(P-cameraPosition)):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.018+iR.w*.04:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
   v.xy+=position.xy*sz; gl_Position=projectionMatrix*v; }`;
 const dotFS = `uniform vec4 uK; uniform vec3 uCol; uniform float uTime; varying vec2 vU; varying float vA,vT; void main(){ float r=length(vU); if(r>1.) discard;
   float a; vec3 c=uCol; if(uK.w<.5) a=smoothstep(1.,.78,r)*smoothstep(.42,.8,r)*.9+smoothstep(.35,.0,length(vU-vec2(-.35,.35)))*.8; else { a=exp(-r*r*9.)*1.6+exp(-r*r*60.)*3.; c=mix(vec3(.75,.82,1.),vec3(1.,.86,.62),fract(vT*7.))*(.7+.3*sin(uTime*(2.+vT*5.)+vT*90.)); }
@@ -134,13 +137,13 @@ export class Deep {
     const G = shapes(); this.G = G;
     // the surface. A sheet round the camera, fine near you and coarse far off
     { const n = 150, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-      this.sheetU = { uC: v(new V3()), uRip: v(new V4()) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
+      this.sheetU = { uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
     // the reef
     this.corU = { uCor: v(CORAL) }; const cm = mat(coralVS, coralFS, { side: THREE.DoubleSide }, this.corU); this.cor = G.coral.map((geo) => { const [g, A] = inst(geo, 220, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, cm), 1); m.visible = false; return { g, A, m }; });
     { const [g, A] = inst(G.fish, 520, [['iA', 4], ['iB', 4]]); this.fishU = { uFa: v(FISH.map((f) => col(f[0]))), uFb: v(FISH.map((f) => col(f[1]))) }; this.fish = { g, A, m: put(new THREE.Mesh(g, mat(fishVS, fishFS, { side: THREE.DoubleSide }, this.fishU)), 1) }; this.fish.m.visible = false; }
     // bubbles drifting up all round you, and stars out in space: one box of points that wraps round the camera
     const dot = (n, k, c) => { const g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; const u = { uB: v(new V4()), uK: v(k), uCol: v(c), uTime: U.uTime }; const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: dotVS, fragmentShader: dotFS, uniforms: u, ...add })), 12); m.visible = false; return { g, u, m, n }; };
-    this.bub = dot(90, new V4(46, 34, 46, 0), new V3(0.55, 0.75, 0.8)); this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
+    this.bub = dot(34, new V4(46, 34, 46, 0), new V3(0.55, 0.75, 0.8)); /* a few bubbles, small, not a cloud of dots */ this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
     { const n = this.tn = 90, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.tA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.tA); g.instanceCount = n; this.trail = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: trailVS, fragmentShader: trailFS, uniforms: { uCol: v(new V3(0.7, 0.9, 1)) }, ...add })), 12); this.trail.visible = false; this.tp = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, s: 0, t: 0, vy: 0 })); this.ti = 0; }
     { const n = 22, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; this.shaftU = { uB: v(new V4()), uTime: U.uTime, uCol: v(new V3()) }; this.shaft = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: shaftVS, fragmentShader: shaftFS, uniforms: this.shaftU, ...add, side: THREE.DoubleSide })), 12); this.shaft.visible = false; }
     // space: rocks drifting about, and planets close enough to see the weather on
@@ -151,6 +154,8 @@ export class Deep {
     // under the water the sky is the water, all the way round
     this.dome = put(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), mat(domeVS, domeFS, { side: THREE.BackSide, depthWrite: true })), 0); this.dome.visible = false;
     this.abyss = new Abyss(this, V, put); // snow, your own light, and what lives in the deep
+    this.tfx = new TideFx(this, V, put); this.reefK = new Reef(this, V, put);
+    this.cos = new Space(this, V, put); // and what is out in space (space.js)
     this.cell = { cor: null, fish: null, rock: null }; this.wasO = null; this.sub = 0; this.space = 0; this.under = false; this.lp = 1e9; this.top = 0;
   }
   // a new level came in. Make every part's sky once, so flying through them only mixes numbers
@@ -169,6 +174,7 @@ export class Deep {
   // before the sky is worked out: mix the parts' skies, and the sea's clock and chop, for wherever the camera is
   frame(st, dt) {
     const V = this.V, U = V.U, w = WORLDS[V.world]?.own ? WORLDS[V.world] : WORLDS[MADE]; if (w !== this.w) this.setup(w); if (st.p?.s != null && V.world === MADE) this.last = { s: st.p.s, x: st.p.x }; // where the droplet got to, for the maker
+    if (!this.on()) this.cos?.off();
     if (!this.on()) { if (this.was) { this.was = false; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); this.sub = 0; U.uWat2.value.x = 0; U.uDeep.value.set(1, 0, 0, 0); this.abyss?.off(); } if (amp.sec?.own) this.secU(amp.sec, V.O); return; }
     this.was = true; const P = this.parts, c = st.cam, p = st.p, O = V.O, k = this.at(c.s, this.k), kp = this.at(p.s ?? c.s, this.kp), { PAL, LATE, lerpPal } = this.pal;
     // the ground's parts, for the shaders
@@ -181,10 +187,12 @@ export class Deep {
     sea.warp = true; sea.k = wv; chop(ch); const Q = amp.sec(p.s ?? c.s); w.land[8] = Q[8];
     // under the water: the light goes green and close, the sun comes from above through it
     const Qc = amp.sec(c.s), lv = Qc[9], sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;
-    U.uWat.value.set(wl.x, wl.y, wl.z, cl); U.uWat2.value.set(sub, wv, ch, 0);
-    if (sub > 0) { const u = this.wet(A, wl, cl, clamp((lv - c.y) / 60, 0, 1), Math.max(0, lv - c.y)); lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
+    const mk = Qc[10] > 0.5 ? 1 - clamp(Qc[13], 0, 1) : 0; this.murk = mk; // water you can not see into
+    U.uWat.value.set(wl.x, wl.y, wl.z, cl); U.uWat2.value.set(sub, wv, ch, mk);
+    if (sub > 0) { const u = this.wet(A, wl, cl, clamp((lv - c.y) / 60, 0, 1), Math.max(0, lv - c.y)); if (mk > 0) { u.uFog += 0.034 * mk; u.uMist = Math.min(1, u.uMist + 0.5 * mk); u.uSunC.multiplyScalar(1 - 0.45 * mk); } lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
     // for the shaders: how much of the sun's light got down to the camera, how bright the droplet is down here, how big the swell on the top is, and that the deep is on
-    this.dm = sub > 0 ? Math.max(0, lv - c.y) : 0; U.uDeep.value.set(sub > 0 ? 1 + ((this.gC ?? 1) - 1) * sub : 1, (0.12 + 1.15 * ss((this.dm - 25) / 260)) * sub, w.own ? 0.9 : 0.35, 1); U.uDeepC.value.copy(U.uCore.value);
+    this.dm = sub > 0 ? Math.max(0, lv - c.y) : 0; U.uDeep.value.set(sub > 0 ? 1 + ((this.gC ?? 1) - 1) * sub : 1, (0.12 + 1.15 * ss((this.dm - 25) / 260)) * sub, Qc[14] || (w.own ? 0.9 : 0.35), 1);
+    { const T = sea.t, ph = (b, w) => ((b * O + w * T) % TAU + TAU) % TAU; this.sheetU.uSwP.value.set(ph(SWELL[0][1], SWELL[0][2]), ph(SWELL[1][1], SWELL[1][2]), ph(SWELL[2][1], SWELL[2][2])); } // the swell's phase, kept small for the picture U.uDeepC.value.copy(U.uCore.value);
   }
   // the palette under the water, made from the one above it
   wet(A, c, cl, dp, dm = 0) {
@@ -198,7 +206,8 @@ export class Deep {
   }
   // after the sky is worked out: the ground's colour changes where one part meets the next, the same way two worlds meet
   after(st, dt) {
-    if (!this.on()) return; const V = this.V, U = V.U, P = this.parts, c = st.cam, y = c.s - this.b0(); let i = 0; while (i + 1 < P.length && P[i + 1].at <= y) i++;
+    this.tfx.draw(st, dt); // moving water and splashes, in any world
+    if (!this.on()) { this.reefK.off(); return; } const V = this.V, U = V.U, P = this.parts, c = st.cam, y = c.s - this.b0(); let i = 0; while (i + 1 < P.length && P[i + 1].at <= y) i++;
     let b = i; if (i + 1 < P.length && P[i + 1].at - y < y - P[i].at) b = i + 1; const A = P[Math.max(0, b - 1)], B = P[b], at = this.b0() + P[b].at, R = 1e6, pr = this.pr(V.pr);
     if (b === 0) U.uFront.value.set(0, 0, -9999, 0); else U.uFront.value.set(0, at - V.O + R, R, 1);
     const mix = (q, k) => q.late ? q.P[k].clone().lerp(q.L[k], pr) : q.P[k]; for (const [k, n] of [['sa', 'uSand'], ['sb', 'uSand2'], ['sv', 'uVein']]) { U[n + 'A'].value.copy(mix(b === 0 ? B : A, k)); U[n + 'B'].value.copy(mix(B, k)); }
@@ -215,7 +224,9 @@ export class Deep {
     if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.bubbles(st, dt, O); }
     if (wet && this.sub > 0.02) { const gk = U.uDeep.value.x; this.bub.u.uCol.value.set(0.55, 0.75, 0.8).multiplyScalar(Math.max(0.1, gk)); this.trail.material.uniforms.uCol.value.set(0.7, 0.9, 1).multiplyScalar(Math.max(0.35, gk)); this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
     if (sp) this.cosmos(c, O, q);
+    this.cos.draw(st, dt, sp ? this.space : 0);
     if (wet) this.abyss.draw(st, dt); else this.abyss.off();
+    if (wet) this.reefK.draw(st, dt); else this.reefK.off(); // grass, flowercups, coils and mantles (reef.js)
     const R = this.sheetU.uRip.value; if (R.w > 0) { R.z += dt * 9; R.w = Math.max(0, R.w - dt * 0.7); }
   }
   // a patch of reef in every square of ground under the water, the same each time you pass
@@ -250,13 +261,15 @@ export class Deep {
     this.planets.forEach((m, i) => { m.visible = i < np; if (!m.visible) return; const d = new V3(...dirs[i]).normalize(), D = 6800; m.position.copy(cam).addScaledVector(d, D); m.scale.setScalar(size[i]); m.rotation.set(0.3 + i, U.uTime.value * 0.004 * (i + 1), 0.2 * i); const u = m.material.uniforms; u.uA.value.copy(Uc[i % 5]); u.uB.value.copy(Uc[(i + 2) % 5]).lerp(new V3(1, 1, 1), 0.25); u.uK.value.set(i === 1 ? 1 : 0, i * 0.37, sp, 0); });
     this.ring.visible = np > 0; if (np) { const m = this.planets[0]; this.ring.position.copy(m.position); this.ring.scale.setScalar(size[0]); this.ring.rotation.set(-1.15, 0.25, 0.3); const u = this.ring.material.uniforms; u.uA.value.copy(Uc[0]); u.uB.value.copy(Uc[3]); u.uK.value.set(0, 0, sp * 0.85, 0); }
   }
+  // the top of the water at x, s if the droplet is on top of it (not under it), for the camera. Null if there is none
+  camWater(x, s, p) { if (!this.on() || typeof amp.sec !== 'function' || p.uw) return null; const Q = amp.sec(s); if (Q[10] < 0.5) return null; const t = Q[9] + swell(x, s, sea.t, Q[14])[0]; return p.y >= t - 0.5 ? t : null; }
   // the droplet in the water, and in space. Called after each step of the droplet
   move(p) {
     if (!this.on() || typeof amp.sec !== 'function') return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
     const g = p.fall ? FALL_G : FLOAT_G, d = lv - p.y, was = this.under; this.under = lv > NONE + 1 && d > 0;
     if (this.under) { // it floats you up, and lets you dive when you hold
       // deep down the water holds you less and you go slower, the way everything does down there
-      const dk = ss((d - 50) / 450), want = p.fall ? 20 + 6 * dk : -17 * ss(d / 3.5) * (1 - 0.45 * dk), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06);
+      const dk = ss((d - 50) / 450), want = p.fall ? 20 + 6 * dk : -(this.w.own ? 17 : 30) * ss(d / 3.5) * (1 - 0.45 * dk), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06);
       const tv = 41 - 6 * dk; if (p.vs > tv && !(p.boost > 0) && !(p.cur > 0.3)) p.vs += (tv - p.vs) * DT * 2.4;
     } else if (gr < 0.999 && !p.grounded && !p.ride) p.vy += Math.min(g, p.gNow ?? g) * (1 - Math.max(0, gr)) * DT; // out past the sky things weigh less
     if (this.w.own) fmove(p, DT); else p.cur = 0; // the currents, in the deep (fathom.js)
