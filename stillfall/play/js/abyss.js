@@ -16,7 +16,7 @@ const W = WORLDS[DEEP];
 // what the schools are: [body, glow] in the sun, the twilight and the dark
 const SCH = [['#cfe4f2', '#bff4ff'], ['#1c3c78', '#4af0ff'], ['#2a1240', '#ff4ad2']];
 // what the lures glow: cold green, blue, and a violet one now and then
-const LURE = ['#5affc8', '#4ab8ff', '#c47aff'];
+const LURE = ['#5affc8', '#4ab8ff', '#c47aff'], LC = LURE.map((c) => col(c));
 
 // ---- shapes. Every corner knows what it is (aK), how far along it is (aH), and one number for its part (aA)
 function mk(list) {
@@ -163,7 +163,7 @@ export class Abyss {
   plan() {
     if (this.lay) return this.lay; if (amp.sec !== W.sec) return null; const R = rng(2027), sch = [], lur = [], ve = vents(), dr = [];
     for (let s = 250; s < 8450; s += 95 + R() * 130) { const off = (R() < 0.5 ? -1 : 1) * (10 + R() ** 1.5 * 210), x = pathX(BASE + s) + off, g = height(x, BASE + s), top = Math.min(-4, g + 340); if (top - g < 8) continue; const y = g + 6 + R() * (top - g - 8), k = -y < 120 ? 0 : -y < 430 ? 1 : 2;
-      sch.push({ s, x, y, k, n: Math.round((k ? 14 : 22) + R() * 22), r: 3 + R() * 6, sp: (0.25 + R() * 0.35) * (R() < 0.5 ? -1 : 1), big: k === 2 ? 2.4 + R() * 1.6 : k ? 1.6 + R() * 1.2 : 0.8 + R() * 0.8, ph: R() * TAU }); }
+      sch.push({ s, x, y, k, n: Math.round((k ? 14 : 22) + R() * 22), r: 3 + R() * 6, sp: (0.25 + R() * 0.35) * (R() < 0.5 ? -1 : 1), big: k === 2 ? 2.4 + R() * 1.6 : k ? 1.6 + R() * 1.2 : 1.3 + R() * 0.9, ph: R() * TAU }); }
     for (let s = 2950; s < 6950; s += 34 + R() * 70) { if (s > 4150 && s < 4480) continue; const off = (R() < 0.5 ? -1 : 1) * (4 + R() ** 1.6 * 160), x = pathX(BASE + s) + off, g = height(x, BASE + s); lur.push({ s, x, y: g - 0.3, yaw: R() * TAU, sc: 1.1 + R() * 1.4, c: R() < 0.15 ? 2 : R() < 0.5 ? 1 : 0, ph: R() * TAU, rx: 0, cd: 0 }); }
     // the two big ones: each goes slowly round its own spot, far enough off that you only ever see them across the dark
     dr.push({ s: 3550, x: pathX(BASE + 3550) - 380, y: -230, sc: 56, R: 140, T: 420, ph: 0.4 }, { s: 5750, x: pathX(BASE + 5750) + 340, y: -520, sc: 84, R: 120, T: 560, ph: 2.1 });
@@ -202,7 +202,7 @@ export class Abyss {
       if (o.go) { o.rx += (1 - o.rx) * (1 - Math.exp(-dt * 9)); if (o.rx > 0.97) o.go = 0; } else o.rx = Math.max(0, o.rx - dt * 0.28);
       A.iP.array.set([o.x, o.y, -(BASE + o.s - O), o.yaw], n * 4); A.iS.array.set([o.sc, o.rx, o.ph, o.c], n * 4); n++;
       // its lamp as a light that carries: where the shader puts the bulb, swaying the same way
-      const t = T * 0.7 + o.ph, lx = (1.75 + Math.sin(t) * 0.5 - o.rx * 1.6) * o.sc, lz = (0.1 + Math.cos(t * 0.8) * 0.35) * o.sc, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), k = col(LURE[o.c]), br = (0.7 + 0.3 * Math.sin(T * 1.7 + o.ph * 5)) * (1 + 3 * o.rx);
+      const t = T * 0.7 + o.ph, lx = (1.75 + Math.sin(t) * 0.5 - o.rx * 1.6) * o.sc, lz = (0.1 + Math.cos(t * 0.8) * 0.35) * o.sc, cy = Math.cos(o.yaw), sy = Math.sin(o.yaw), k = LC[o.c], br = (0.7 + 0.3 * Math.sin(T * 1.7 + o.ph * 5)) * (1 + 3 * o.rx);
       if (m < 160) { this.spP.array.set([o.x + cy * lx + sy * lz, o.y + (8.45 - o.rx * 0.8) * o.sc, -(BASE + o.s - O) - sy * lx + cy * lz, (2.2 + o.rx * 5) * o.sc], m * 4); this.spC.array.set([k.x, k.y, k.z, 1.1 * br], m * 4); m++; } }
     this.lu.g.instanceCount = n; A.iP.needsUpdate = A.iS.needsUpdate = true; this.lu.m.visible = n > 0;
     for (const o of L.ve) { if (m >= 160 || o.s < y - 400 || o.s > y + 1800) continue; this.spP.array.set([o.x, o.g + o.h + 0.6, -(BASE + o.s - O), 7 + o.r * 2], m * 4); this.spC.array.set([1, 0.38, 0.1, 0.55 * o.hot * (0.85 + 0.15 * Math.sin(T * 7 + o.ph))], m * 4); m++; }
