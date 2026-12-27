@@ -23,6 +23,7 @@ import { Droplet, MCOL } from './skinui.js';
 import { wsound } from './watersnd.js'; import { above } from './tide.js'; // water: what it sounds like, and where its top is (tide.js, tidefx.js)
 import { heal } from './heal.js';
 import { Feats } from './feats.js';
+import { WingTouch } from './wingtouch.js'; // the wings against the ground and the water, tested for real every step
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'stillfall1', def = { open: 0, far: null, end: { w: [], mix: 0 }, amp: [], wb: {}, best2: 0, cip: {}, echo: {}, best: 0, fin: 0, runs: 0, set: { music: 0.7, fx: 0.8, q: touch ? 1 : 2, sway: 1, cine: 0, chill: 0 }, taught: false };
 const NW = ORDER.length, ALL = NW * 3, at = (i) => ORDER.indexOf(i);
@@ -35,6 +36,7 @@ let lc = null, carve = 0, plume = 0, low = 0, hard = 0, lastVx = 0, tipT = 0; co
 const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
+const wt = new WingTouch(V, snd); // wingtouch.js
 V.ward = new WardenView(V, warden);
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
@@ -196,13 +198,13 @@ function spray(n, k) { crown(n, k); n = Math.ceil(n * 0.55); const c = V.sandCol
 let shed = 0;
 // sand that behaves: a steady hiss off the hull, a wall of it thrown wide in a turn, dust that hangs, and a track left behind
 function sand(dt) {
-  const g = p.grounded && !p.dead, sp = clamp((p.vs - 34) / 70, 0, 1.3), want = g ? clamp(Math.abs(input.steer) * 0.75 + Math.abs(p.vx) / 90 + (p.fall ? 0.12 : 0), 0, 1.3) * sp : 0; carve += (want - carve) * (1 - Math.exp(-dt * 9)); const out = -(Math.abs(input.steer) > 0.05 ? Math.sign(input.steer) : -Math.sign(p.vx)) || 1, wet = V.U.uWet.value.x > 0.5;
-  if (g) { const c = V.sandCol(0.9), r = (14 * sp + 70 * carve) * dt, y = height(p.x, p.s) + 0.2; let n = Math.floor(r + Math.random()); shed = Math.min(1, shed + dt * 2);
-    { const S = V.sand, W = wet ? 1 : 0, gc = V.sandCol(wet ? 1.8 : 1.15); S.fan((420 * sp + 2300 * carve) * dt, () => { const side = Math.random() < 0.10 + 0.40 * (1 - Math.min(1, carve)) ? -out : out, u = Math.random(), k = Math.random(), b = Math.random() * dt; S.add(p.x - p.vx * b + side * (0.6 + k * 0.9), y - 0.1, p.s - p.vs * b - 0.6 + Math.random() * 2.2, side * (4 + (9 + 27 * k) * carve) + p.vx * (0.5 + 0.2 * u), 1.5 + (4 + 17 * u * u) * (0.2 + carve), p.vs * (0.42 + 0.42 * u), gc, 0.04 + 0.05 * k, 0.9 + 1.3 * u, W); }); }
-    while (n--) { const k = Math.random(), side = Math.random() < 0.18 + 0.35 * (1 - carve) ? -out : out, u = Math.random(); V.part(p.x + side * (0.5 + u), y, p.s - 1.6 + Math.random() * 2, side * (6 + (12 + 24 * k) * carve) + p.vx * 0.55, 2.5 + (5 + 13 * u) * (0.25 + carve), p.vs * (0.5 + 0.3 * k), c, wet ? 0.35 : 0.34, 0.7 + 1.2 * u + carve * 1.0, 0.45 + 0.75 * k, 22, 2.6); }
-    plume += dt * (5 + 20 * carve) * sp; while (plume > 1) { plume--; V.part(p.x + out * Math.random() * 3 * carve, y + 0.6, p.s - 2.5, out * 6 * carve, 1.6 + Math.random() * 2.4, p.vs * 0.26, c, wet ? 0.10 : 0.17, 3.2 + Math.random() * 2.5, 1.3 + Math.random() * 0.9, -1.0, 2.4); }
-    const v = V.U.uVeinA.value; if (v.x + v.y + v.z > 0.5 && Math.random() < dt * (20 + 90 * carve)) V.part(p.x + out * 0.6, y, p.s - 1, out * (4 + 18 * carve * Math.random()), 5 + Math.random() * 12, p.vs * 0.7, v, 0, 0.45, 0.5 + Math.random() * 0.7, 18);
-    if (lc) V.stamp(lc[0], lc[1], p.x, p.s, 3.0 + carve * 1.5, 0.75 + 0.25 * sp, Math.sign(-out) * Math.min(1, carve * 1.4), Math.min(1, carve)); lc = [p.x, p.s];
+  const g = p.grounded && !p.dead, sp = clamp((p.vs - 34) / 70, 0, 1.3), ck = 0; carve = wt.k; const out = -(Math.abs(input.steer) > 0.05 ? Math.sign(input.steer) : -Math.sign(p.vx)) || 1, wet = V.U.uWet.value.x > 0.5; // carve is what the wings really cut now (wingtouch.js), they throw their own. The hull only throws its own slide here, so ck stays 0
+  if (g) { const c = V.sandCol(0.9), r = (14 * sp + 70 * ck) * dt, y = height(p.x, p.s) + 0.2; let n = Math.floor(r + Math.random()); shed = Math.min(1, shed + dt * 2);
+    { const S = V.sand, W = wet ? 1 : 0, gc = V.sandCol(wet ? 1.8 : 1.15); S.fan((420 * sp + 2300 * ck) * dt, () => { const side = Math.random() < 0.10 + 0.40 * (1 - Math.min(1, ck)) ? -out : out, u = Math.random(), k = Math.random(), b = Math.random() * dt; S.add(p.x - p.vx * b + side * (0.6 + k * 0.9), y - 0.1, p.s - p.vs * b - 0.6 + Math.random() * 2.2, side * (4 + (9 + 27 * k) * ck) + p.vx * (0.5 + 0.2 * u), 1.5 + (4 + 17 * u * u) * (0.2 + ck), p.vs * (0.42 + 0.42 * u), gc, 0.04 + 0.05 * k, 0.9 + 1.3 * u, W); }); }
+    while (n--) { const k = Math.random(), side = Math.random() < 0.18 + 0.35 * (1 - ck) ? -out : out, u = Math.random(); V.part(p.x + side * (0.5 + u), y, p.s - 1.6 + Math.random() * 2, side * (6 + (12 + 24 * k) * ck) + p.vx * 0.55, 2.5 + (5 + 13 * u) * (0.25 + ck), p.vs * (0.5 + 0.3 * k), c, wet ? 0.35 : 0.34, 0.7 + 1.2 * u + ck * 1.0, 0.45 + 0.75 * k, 22, 2.6); }
+    plume += dt * (5 + 20 * ck) * sp; while (plume > 1) { plume--; V.part(p.x + out * Math.random() * 3 * ck, y + 0.6, p.s - 2.5, out * 6 * ck, 1.6 + Math.random() * 2.4, p.vs * 0.26, c, wet ? 0.10 : 0.17, 3.2 + Math.random() * 2.5, 1.3 + Math.random() * 0.9, -1.0, 2.4); }
+    const v = V.U.uVeinA.value; if (v.x + v.y + v.z > 0.5 && Math.random() < dt * (20 + 90 * ck)) V.part(p.x + out * 0.6, y, p.s - 1, out * (4 + 18 * ck * Math.random()), 5 + Math.random() * 12, p.vs * 0.7, v, 0, 0.45, 0.5 + Math.random() * 0.7, 18);
+    if (lc) V.stamp(lc[0], lc[1], p.x, p.s, 3.0 + ck * 1.5, 0.75 + 0.25 * sp, Math.sign(-out) * Math.min(1, ck * 1.4), Math.min(1, ck)); lc = [p.x, p.s];
   } else { lc = null; const h = p.y - height(p.x, p.s); if (shed > 0.01 && !p.dead) { shed *= Math.exp(-dt * 1.7); const S = V.sand, gc = V.sandCol(wet ? 1.8 : 1.1); S.fan(520 * shed * sp * dt, () => { const d = Math.random() * 2 - 1, b = Math.random() * dt; S.add(p.x - p.vx * b + d * 3.4, p.y - p.vy * b - 0.3, p.s - p.vs * b - 0.8, p.vx * 0.8 + d * 3, p.vy * 0.75 - 1, p.vs * (0.72 + 0.2 * Math.random()), gc, 0.045, 1.8, wet ? 1 : 0); }); } rush(dt, h, sp, wet); if (h < 9 && Math.random() < dt * 34 * sp * (1 - h / 9)) { const d = Math.random() < 0.5 ? -1 : 1; V.part(p.x + d * 1.5, p.y - h + 0.4, p.s - 3, d * (7 + Math.random() * 9), 1.5 + Math.random() * 3, p.vs * 0.4, V.sandCol(1), wet ? 0.3 : 0.32, 1.8, 0.8, 4, 2.4); } }
   if (p.lift && Math.random() < dt * 60) { const a = Math.random() * 6.283, q = 4 + Math.random() * 14; V.part(p.x + Math.cos(a) * q, p.y - 12, p.s + Math.sin(a) * q + p.vs * 0.2, -Math.sin(a) * 9, 34 + Math.random() * 20, p.vs * 0.9, V.liftC.value, 0, 0.8, 1); }
 }
@@ -267,6 +269,7 @@ function tick() {
   if (deadT > 0 || mode === 'end' && world === MADE) return;
   if (auto) bud.pilot(p, input); // the autopilot sees a strike coming too
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
+  wt.step(p, WORLDS[world].like ?? world); // where the wings touch, how deep, and how the flight answers it
   if (world === MADE || WORLDS[world].own) V.deep.move(p); // the water holds you up, space lets go a little
   if (world === MADE) V.deep.cos.move(p, ev, chill); // worlds pull you, rocks knock you about (spacelay.js)
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
@@ -344,7 +347,7 @@ export function frame(dt) {
   if (!still) {
     if (riv && mode === 'menu') riv.input(dt);
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
-    if (endT === 0) { sense(dt * slow); sand(dt * slow); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
+    if (endT === 0) { sense(dt * slow); sand(dt * slow); wt.fx(dt * slow, p, world); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
     rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
     snd.p = p; snd.place(WORLDS[world]?.name); snd.sub(V.deep?.sub || 0); // where the ears are: which side things are on, the place's own music and rooms, and the water over your head
   }
@@ -472,3 +475,4 @@ if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; 
 if (new URLSearchParams(location.search).get('see') === 'cyclops') { riv = null; launch(+(new URLSearchParams(location.search).get('w') || 1), { auto: true, at: +(new URLSearchParams(location.search).get('at') || 600) }); show(null); import('./cyclops.js').then((m) => m.seeCyclops(V, window.__sf, { height })); } // ?see=cyclops (and &w= for another world): the soul stage's giant walking on its own, cyclops.js
 window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
 window.__sf.feats = feats; // for the tests of what the later shapes ask for
+window.__sf.wt = wt; // the wings against the ground (wingtouch.js), for the tests
