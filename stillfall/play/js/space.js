@@ -112,6 +112,10 @@ void main(){ vec3 ro=cameraPosition-uC.xyz, rd=normalize(vW-cameraPosition); flo
   gl_FragColor=vec4(c*uK.w,a*uK.w); }`;
 
 // ---- shapes
+// a cloud of gas, laid out once: 56 puffs, some of them dark dust, and three young stars glowing inside
+function puffs(o) { const R2 = rnd(o.seed, 5), out = [];
+  for (let i = 0; i < 56; i++) { const a = R2() * TAU, rr = Math.sqrt(R2()) * o.R, y = (R2() - 0.5) * o.R * 0.55, dk = R2() < 0.2 ? 1 : 0, sz = (dk ? 0.35 : 0.42) * o.R * (0.5 + R2()); out.push([o.x + Math.cos(a) * rr, o.y + y, o.s + Math.sin(a) * rr * 1.4, sz, [clamp(o.hue + (R2() - 0.5) * 0.8, 0, 1), dk ? 0.3 : 0.38 + R2() * 0.3, R2(), dk]]); }
+  for (let i = 0; i < 3; i++) { const a = R2() * TAU, rr = R2() * o.R * 0.7; out.push([o.x + Math.cos(a) * rr, o.y + (R2() - 0.5) * o.R * 0.3, o.s + Math.sin(a) * rr, 9 + R2() * 10, [R2(), 0.5 + R2() * 0.5, R2(), 2]]); } return out; }
 const quad = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); return g; };
 function inst(base, n, attrs) { const g = new THREE.InstancedBufferGeometry(); for (const k in base.attributes) g.setAttribute(k, base.attributes[k]); if (base.index) g.setIndex(base.index); const A = {}; for (const [k, w] of attrs) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; return [g, A]; }
 // value noise in 3D, for sculpting the rocks once at the start
@@ -177,10 +181,9 @@ export class Space {
         u.uCa.value.copy(pal[0]); u.uCb.value.copy(pal[1]); u.uCc.value.copy(pal[2]); u.uAc.value.copy(pal[3]); u.uK.value.set(o.kind, (o.seed % 97) * 0.173, 0, fade); u.uC.value.set(o.x, o.y, Z(o.s), R); u.uAt.value.set(o.A, R, fade * (o.kind === 2 ? 0.6 : 1), 0);
         if (o.ring) { P.r.visible = true; u.uRg.value.set(o.ring[0], o.ring[1], 1, 0); u.uRn.value.set(o.rn[0], o.rn[1], -o.rn[2]); } else { P.r.visible = false; u.uRg.value.z = 0; }
         for (const m of o.moons) { if (nm >= 24) break; moonAt(o, m, t, v); this.moon.A.iP.array.set([v[0], v[1], Z(v[2]), m.r], nm * 4); this.moon.A.iQ.array.set([0.3, 1, 0.2, m.ph + t * 0.02], nm * 4); nm++; } }
-      else if (o.k === 'belt') for (const r of o.rocks) { rockAt(o, r, t, v); if (v[3] < 0.05) continue; const g = this.rk[r.sh]; const i = nr[r.sh]; if (i >= 160) continue; nr[r.sh]++; g.A.iP.array.set([v[0], v[1], Z(v[2]), v[3]], i * 4); g.A.iQ.array.set([r.ax[0], r.ax[1], r.ax[2], r.ph + t * r.w], i * 4); }
-      else if (o.k === 'neb') { const R2 = rnd(o.seed, 5), n = [26, 40, 56][q], hs = o.hue; for (let i = 0; i < n && npf < 220; i++, npf++) { const a = R2() * TAU, rr = Math.sqrt(R2()) * o.R, y = (R2() - 0.5) * o.R * 0.55, dk = R2() < 0.2 ? 1 : 0, sz = (dk ? 0.35 : 0.42) * o.R * (0.5 + R2());
-          puffA.iP.array.set([o.x + Math.cos(a) * rr, o.y + y + Math.sin(t * 0.05 + i) * 3, Z(o.s + Math.sin(a) * rr * 1.4), sz], npf * 4); puffA.iC.array.set([clamp(hs + (R2() - 0.5) * 0.8, 0, 1), (dk ? 0.3 : 0.38 + R2() * 0.3), R2(), dk], npf * 4); }
-        for (let i = 0; i < 3 && ng < 24; i++, ng++) { const a = R2() * TAU, rr = R2() * o.R * 0.7; glowA.iP.array.set([o.x + Math.cos(a) * rr, o.y + (R2() - 0.5) * o.R * 0.3, Z(o.s + Math.sin(a) * rr), 9 + R2() * 10], ng * 4); glowA.iC.array.set([R2(), 0.5 + R2() * 0.5, R2(), 2], ng * 4); } }
+      else if (o.k === 'belt') for (const r of o.rocks) { rockAt(o, r, t, v); if (v[3] < 0.05) continue; const g = this.rk[r.sh], i = nr[r.sh]; if (i >= 160) continue; nr[r.sh]++; const a = g.A.iP.array, b = g.A.iQ.array, j = i * 4; a[j] = v[0]; a[j + 1] = v[1]; a[j + 2] = Z(v[2]); a[j + 3] = v[3]; b[j] = r.ax[0]; b[j + 1] = r.ax[1]; b[j + 2] = r.ax[2]; b[j + 3] = r.ph + t * r.w; }
+      else if (o.k === 'neb') { const P = o.pf || (o.pf = puffs(o)), n = [26, 40, 56][q]; for (let i = 0; i < n && npf < 220; i++, npf++) { const f = P[i], j = npf * 4; puffA.iP.array[j] = f[0]; puffA.iP.array[j + 1] = f[1] + Math.sin(t * 0.05 + i) * 3; puffA.iP.array[j + 2] = Z(f[2]); puffA.iP.array[j + 3] = f[3]; puffA.iC.array.set(f[4], j); }
+        for (let i = 56; i < 59 && ng < 24; i++, ng++) { const f = P[i]; glowA.iP.array.set([f[0], f[1], Z(f[2]), f[3]], ng * 4); glowA.iC.array.set(f[4], ng * 4); } }
       else if (o.k === 'com' && nt < 8) { cometAt(o, t, v); if (v[3] < 0.02) continue; const hx = v[0], hy = v[1], hs = v[2], sn = U.uSun.value, l = o.L, f = v[3];
         // the ion tail points straight away from the sun, the dust tail lags behind where it has been
         const mx = -o.dir[0], my = -o.dir[1], mz = o.dir[2], ax = mx * 0.8 - sn.x * 0.3, ay = my * 0.8 + 0.28, az = mz * 0.8 - sn.z * 0.3, al = Math.hypot(ax, ay, az) || 1; tailA.iH.array.set([hx, hy, Z(hs), f], nt * 4); tailA.iA.array.set([ax / al * l, ay / al * l, az / al * l, o.r * 2.6], nt * 4); tailA.iB.array.set([0, 0, 0, 0], nt * 4); nt++;
@@ -215,7 +218,7 @@ export class Space {
     const V = this.V, S = this.snd; if (k === 'crunch') { const c = new V3(0.62, 0.58, 0.56); V.burst(d.x + d.nx * d.r, d.y + d.ny * d.r, d.s + d.ns * d.r, 22, 9, c, 0.8, 1.3, 1.4, 0, 0, 1.6); V.burst(d.px, d.py, d.ps, 10, 16, new V3(1.6, 1.3, 0.9), 0, 0.3, 0.35, 0, 0); S.ev('crunch', d); }
     else if (k === 'graze') { const o = d.o, c = PK[o.kind][0][3].clone().multiplyScalar(1.2); V.burst(d.x, d.y, d.s, 30, 14, c, 0.4, 1.2, 1.2, 0, 0, 1.2); S.ev('graze', d); }
     else if (k === 'ring') { const c = new V3(1.3, 1.2, 1.05); V.burst(d.x, d.y, d.s, 46, 18, c, 0, 0.35, 1.0, 0, 0); S.ev('ring', d); }
-    else if (k === 'skim') S.ev('skim', d);
+    else if (k === 'skim') { S.ev('skim', d); this.D.kick?.(0.45, 0.08); }
     else if (k === 'fling') { V.burst(d.x, d.y, d.s, 80, 60, new V3(2.2, 1.2, 0.5), 0, 0.8, 1.2, 0, 0); S.ev('fling', d); this.D.kick?.(1.6, 1.0); }
     else if (k === 'burn') { V.burst(d.x, d.y, d.s, 60, 40, new V3(2.6, 1.1, 0.3), 0, 0.9, 0.9, 0, -4); S.ev('burn', d); }
     else if (k === 'tail') { S.ev('tail', d); this.D.kick?.(0.5, 0.2); }
