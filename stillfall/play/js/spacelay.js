@@ -18,11 +18,12 @@ const floor = (x, s, r) => { let g = -1e9; for (let i = -2; i <= 2; i++) for (le
 export const lay = { key: '', B: [], t: 0, fx: null, skim: 0, heat: 0, pull: 0, neb: 0, tail: 0 };
 
 // a world. k 0 gas, 1 ringed, 2 stone, 3 ice, 4 ember. g is how hard it pulls at the top of its air. far ones are only to look at
-function planet(x, y, s, R, k, R2, far) {
+// side: it sits beside the way, so its moons go round over and under it, never out across the way
+function planet(x, y, s, R, k, R2, far, side = false) {
   const ring = k === 1 || (k === 3 && R2() < 0.6) || (far && k === 0 && R2() < 0.4) ? [R * (1.45 + R2() * 0.15), R * (k === 3 ? 1.9 : 2.3 + R2() * 0.25)] : null, tl = (R2() - 0.5) * 0.9, tr = 0.25 + R2() * 0.35;
   const o = { k: 'pl', x, y, s, R, A: R * 1.25 + 8, kind: k, g: far ? 0 : 7, ring, rn: unit(Math.sin(tl) * Math.cos(tr), Math.cos(tl) * Math.cos(tr), Math.sin(tr) * (R2() < 0.5 ? 1 : -1)), seed: Math.floor(R2() * 1e4), far: !!far, moons: [], hue: R2() };
   const nm = far ? (R2() < 0.5 ? 1 : 0) : k === 0 ? 2 : k === 1 ? 0 : R2() < 0.6 ? 1 : 0;
-  for (let i = 0; i < nm; i++) { const ax = unit(R2() - 0.5, 2.5, R2() - 0.5), e1 = unit(...cross(ax, [0.3, 0.1, 0.95])), e2 = cross(ax, e1), d = (ring ? ring[1] : R) * (1.35 + i * 0.45 + R2() * 0.3); o.moons.push({ d, r: R * (0.1 + R2() * 0.09), w: (0.05 + R2() * 0.05) * (R2() < 0.5 ? 1 : -1) * Math.sqrt(R / d), ph: R2() * TAU, e1, e2, hit: -9 }); }
+  for (let i = 0; i < nm; i++) { const ax = side ? unit(1, (R2() - 0.5) * 0.2, (R2() - 0.5) * 0.2) : unit(R2() - 0.5, 2.5, R2() - 0.5), e1 = unit(...cross(ax, [0.3, 0.1, 0.95])), e2 = cross(ax, e1), d = (ring ? ring[1] : R) * (1.35 + i * 0.45 + R2() * 0.3); o.moons.push({ d, r: R * (0.1 + R2() * 0.09), w: (0.05 + R2() * 0.05) * (R2() < 0.5 ? 1 : -1) * Math.sqrt(R / d), ph: R2() * TAU, e1, e2, hit: -9 }); }
   return o;
 }
 // a belt of rocks across the way. W is how wide it reaches to each side, D how deep along the way, H how high. gap keeps the middle clear
@@ -57,7 +58,7 @@ function build(w, s0) {
     const n = q.pl > 0 ? Math.min(q.pl, Math.max(1, Math.floor(len / 1050))) : 0;
     for (let j = 0; j < n; j++) { const R = 46 + R2() * 70, k = [2, 1, 3, 4, 0][Math.floor(R2() * 5)], A = R * 1.25 + 8; let s = s0 + a + len * (j + 0.35 + R2() * 0.3) / n, sd = (j + i) % 2 ? 1 : -1, ok = null;
       for (let tr = 0; tr < 8 && !ok; tr++) { const off = A + 40 + R2() * 50 + tr * 22, x = pathX(s) + sd * off; let y = floor(x, s, R) + R + 30 + R2() * 110; if (clear(x, y, s, A + 30)) ok = [x, y]; else if (tr === 3) sd = -sd; }
-      if (ok) B.push(planet(ok[0], ok[1], s, R, k, R2, false)); }
+      if (ok) B.push(planet(ok[0], ok[1], s, R, k, R2, false, true)); }
     // a cloud of gas over the way, to fly into
     if (len > 1100) { const s = s0 + a + len * (0.45 + R2() * 0.2), x = pathX(s); B.push({ k: 'neb', x, y: height(x, s) + 70 + R2() * 60, s, R: 230 + R2() * 90, seed: Math.floor(R2() * 1e4), hue: R2() }); }
     // a comet far off, crossing the sky

@@ -22,7 +22,7 @@ const PK = [
 const LIGHT = `uniform vec4 uLP; uniform vec3 uLPC,uKL;
 vec3 near(vec3 P,vec3 N){ if(uLP.w<=0.) return vec3(0.); vec3 q=uLP.xyz-P; float d=length(q); return uLPC*uLP.w*max(dot(N,q/d)*.8+.2,0.)/(1.+d*d*.00004); }
 vec4 tri(vec3 p,vec3 n,float k){ vec3 w=pow(abs(n),vec3(4.)); w/=w.x+w.y+w.z; return tx(p.yz*k)*w.x+tx(p.zx*k+.31)*w.y+tx(p.xy*k+.67)*w.z; }
-float ringD(float u,float sd){ float g=ts(vec2(u*1.7+sd,.37)).r*.45+ts(vec2(u*5.3+sd*.3,.71)).g*.35+ts(vec2(u*13.1+sd*.7,.19)).b*.3; g=smoothstep(.25,.85,g); g*=.35+.65*smoothstep(.0,.035,abs(u-.63))+.0; g*=1.-.7*smoothstep(.02,.0,abs(u-.28)); return g*smoothstep(0.,.06,u)*smoothstep(1.,.9,u); }`;
+float ringD(float u,float sd){ float g=ts(vec2(u*1.7+sd,.37)).r*.45+ts(vec2(u*5.3+sd*.3,.71)).g*.35+ts(vec2(u*9.7+sd*.7,.19)).b*.18; g=smoothstep(.25,.85,g); g*=.35+.65*smoothstep(.0,.035,abs(u-.63))+.0; g*=1.-.7*smoothstep(.02,.0,abs(u-.28)); return g*smoothstep(0.,.06,u)*smoothstep(1.,.9,u); }`;
 const plVS = `varying vec3 vW,vO,vN; void main(){ vO=position; vN=normalize(mat3(modelMatrix)*normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const plFS = `${HEAD}${LIGHT}uniform vec3 uCa,uCb,uCc,uAc; uniform vec4 uK,uC,uRg; uniform vec3 uRn; varying vec3 vW,vO,vN;
 void main(){ vec3 N=normalize(vN), rp=vW-cameraPosition; float D=length(rp); vec3 Vd=-rp/D, L=uKL, o=normalize(vO); int k=int(uK.x+.5); float sd=uK.y, fine=smoothstep(uC.w*9.,uC.w*2.,D);
@@ -36,7 +36,7 @@ void main(){ vec3 N=normalize(vN), rp=vW-cameraPosition; float D=length(rp); vec
   // the sun on it, soft where day goes to night, and where the ring is between it and the sun, the ring's shadow
   float nl=dot(N,L), lit=smoothstep(-.06,.5,nl)*(k<=1?mix(.62,1.,pow(max(dot(N,Vd),0.),.35)):1.);
   if(uRg.z>.5){ float dn=dot(L,uRn); if(abs(dn)>.01){ float t=dot(uC.xyz-vW,uRn)/dn; if(t>0.){ float r=length(vW+L*t-uC.xyz); float u=(r-uRg.x)/(uRg.y-uRg.x); if(u>0.&&u<1.) lit*=1.-.72*ringD(u,sd); } } }
-  vec3 c=al*(uSunC*lit*1.05+uAmb*.10+near(vW,N))+uAc*uAmb*.05;
+  vec3 c=al*(uSunC*lit*1.05+uAmb*.10+uAc*.035+near(vW,N))+uAc*uAmb*.05;
   if(k==3){ vec3 H=normalize(L+Vd); c+=uSunC*pow(max(dot(N,H),0.),60.)*.5*lit; }
   if(k==4) c+=uCc*em*(1.6-lit*1.1)*(.7+.3*sin(uTime*.7+a.b*20.));
   // the thin air at the edge, lit where the sun gets round
@@ -47,16 +47,16 @@ const airVS = `varying vec3 vW; void main(){ vec4 w=modelMatrix*vec4(position,1.
 const airFS = `${HEAD}uniform vec4 uC,uAt; uniform vec3 uAc,uKL; varying vec3 vW;
 void main(){ vec3 ro=cameraPosition-uC.xyz, rd=normalize(vW-cameraPosition); float A=uAt.x, R=uC.w, b=dot(ro,rd), h=b*b-dot(ro,ro)+A*A; if(h<0.) discard; h=sqrt(h); float t0=max(-b-h,0.), t1=-b+h;
   float h2=b*b-dot(ro,ro)+R*R; if(h2>0.){ float tp=-b-sqrt(h2); if(tp>0.) t1=min(t1,tp); } if(t1<=t0) discard;
-  float H=(A-R)*.45, sum=0., li=0.; vec3 L=uKL; for(int i=0;i<6;i++){ vec3 p=ro+rd*mix(t0,t1,(float(i)+.5)/6.); float r=length(p), d=exp(-max(r-R,0.)/H); sum+=d; li+=d*(.1+.9*smoothstep(-.42,.42,dot(p/r,L))); }
+  float H=(A-R)*.38, sum=0., li=0., e0=exp(-(A-R)/H); vec3 L=uKL; for(int i=0;i<6;i++){ vec3 p=ro+rd*mix(t0,t1,(float(i)+.5)/6.); float r=length(p), d=max(exp(-max(r-R,0.)/H)-e0,0.)/(1.-e0); sum+=d; li+=d*(.1+.9*smoothstep(-.42,.42,dot(p/r,L))); }
   float seg=(t1-t0)/6., od=sum*seg/(A-R), lk=li/max(sum,1e-4); float mie=1.+pow(max(dot(rd,L),0.),7.)*3.;
   vec3 c=uAc*(uSunC*.9*lk*mie+uAmb*.4)*(1.-exp(-od*1.3))*uAt.z*1.4; gl_FragColor=vec4(c,0.); }`;
 const ringVS = `uniform vec4 uC,uRg; uniform vec3 uRn; varying vec3 vW; varying float vU;
 void main(){ vec3 n=normalize(uRn), e1=normalize(cross(n,abs(n.y)<.9?vec3(0.,1.,0.):vec3(1.,0.,0.))), e2=cross(n,e1); float r=length(position.xy); vec2 d=position.xy/r; float R=mix(uRg.x,uRg.y,r-1.); vU=r-1.;
   vW=uC.xyz+(e1*d.x+e2*d.y)*R; gl_Position=projectionMatrix*viewMatrix*vec4(vW,1.); }`;
 const ringFS = `${HEAD}${LIGHT}uniform vec4 uC,uRg,uK; uniform vec3 uRn,uCa,uCb; varying vec3 vW; varying float vU;
-void main(){ float u=vU, w=fwidth(u)*3.; float g=ringD(u,uK.y); g=mix(g,.4*smoothstep(0.,.06,u)*smoothstep(1.,.9,u),clamp(w*8.,0.,1.)); float a=g*.6; if(a<.004) discard;
+void main(){ float u=vU, w=fwidth(u)*3.; float g=ringD(u,uK.y); g=mix(g,.4*smoothstep(0.,.06,u)*smoothstep(1.,.9,u),clamp(w*8.,0.,1.)); float a=g*.5*smoothstep(12.,90.,length(vW-cameraPosition)); if(a<.004) discard;
   vec3 L=uKL, rp=vW-cameraPosition, rd=normalize(rp), oc=vW-uC.xyz; float b=dot(oc,L), h=b*b-dot(oc,oc)+uC.w*uC.w, sh=(h>0.&&b<0.)?.12:1.; // the world's shadow across it
-  float li=(.30+.70*abs(dot(normalize(uRn),L)))*sh, back=pow(max(dot(rd,L),0.),6.)*1.4*sh; vec3 c=mix(mix(uCa,uCb,ts(vec2(u*9.,.5)).r),vec3(.9,.88,.84),.35)*(uSunC*(li+back)*.55+uAmb*.3+near(vW,normalize(uRn)))*uK.w;
+  float li=(.25+.55*abs(dot(normalize(uRn),L)))*sh, back=pow(max(dot(rd,L),0.),6.)*.8*sh; vec3 c=mix(mix(uCa,uCb,ts(vec2(u*9.,.5)).r),vec3(.9,.88,.84),.35)*(uSunC*(li+back)*.42+uAmb*.3+near(vW,normalize(uRn)))*uK.w; c*=.85+.3*ts(vW.xz*.05).r;
   gl_FragColor=vec4(c*a,a*uK.w); }`;
 // moons and rocks: hard stone in a hard light. Rocks turn as they go
 const rockVS = `${HEAD}attribute vec4 iP,iQ; varying vec3 vW,vN,vL; varying float vT; vec3 rot(vec3 v,vec3 k,float a){ return v*cos(a)+cross(k,v)*sin(a)+k*dot(k,v)*(1.-cos(a)); }
@@ -107,8 +107,8 @@ void main(){ vec3 ro=cameraPosition-uC.xyz, rd=normalize(vW-cameraPosition); flo
   if(h>0.&&b<0.){ vec3 n=normalize(ro+rd*(-b-sqrt(h))); float mu=max(dot(n,-rd),0.); vec3 m=n+vec3(uTime*.004,0.,0.); float gr=tri(m*7.,n,1.).r*.55+tri(m*17.,n,1.).g*.45, sp=smoothstep(.8,.86,tri(m*1.4+uK.y,n,1.).b);
     c=mix(vec3(2.9,1.15,.35),vec3(3.3,2.6,1.7),pow(mu,.6))*(.82+.28*gr)*(.45+.55*pow(mu,.5)); c*=1.-sp*.55; c+=vec3(.6,.3,.1)*smoothstep(.2,.0,mu)*gr; a=1.; }
   else { float e=max(m-1.,0.); float st=ts(vec2(an*.95+uK.y,e*.6-uTime*.03)).r*.7+ts(vec2(an*2.9,e*1.4-uTime*.05)).g*.4; float co=exp(-e*3.2)*(.5+st*.9)+exp(-e*12.)*1.2;
-    float lp=0.; for(int i=0;i<3;i++){ float fi=float(i); float ac=uK.y*3.+fi*2.1+sin(uTime*.05+fi)*.2; vec2 d=vec2(cos(ac),sin(ac)); vec2 q=vec2(dot(cl.xy,d),0.); float rr=abs(e-.18*(1.+.5*sin(uTime*.4+fi*3.))*(1.-pow(abs(sin(an-ac)*3.),2.))); lp+=exp(-rr*rr*900.)*smoothstep(.55,.0,abs(sin(an-ac)))*1.2; }
-    c=vec3(1.6,.62,.2)*co+vec3(2.2,.7,.2)*lp; a=0.; }
+    float lp=exp(-e*40.)*(.6+.8*st); // the thin bright edge just off the face
+    c=vec3(1.5,.6,.2)*co+vec3(2.6,1.2,.5)*lp; a=0.; }
   gl_FragColor=vec4(c*uK.w,a*uK.w); }`;
 
 // ---- shapes
@@ -171,7 +171,7 @@ export class Space {
     let np = 0, nr = [0, 0, 0, 0], nm = 0, npf = 0, ng = 0, nt = 0, hole = null, sun = null, lite = null, ld = 1e9; const puffA = this.puff.A, glowA = this.glow.A, tailA = this.tail.A;
     const PA = D.parts?.[D.top]?.P || {}, n1 = PA.uNeb1 || U.uNeb1.value, n2 = PA.uNeb2 || U.uNeb2.value;
     for (const o of L.B) {
-      const ds = o.s - cs; if (ds < -2200 || ds > (o.far ? 7500 : 5200)) continue;
+      const ds = o.s - cs; if (ds < -2200 || ds > (o.far ? 7500 : o.k === 'belt' ? 3200 : 5200)) continue;
       if (o.k === 'pl' && np < this.pl.length) { const P = this.pl[np++], u = P.u, pal = PK[o.kind][Math.floor(o.hue * PK[o.kind].length)], R = o.R, fade = o.far ? ss((7500 - ds) / 1800) * ss((ds + 2200) / 600) : ss((5200 - ds) / 900);
         P.m.visible = P.a.visible = true; P.m.position.set(o.x, o.y, Z(o.s)); P.m.scale.setScalar(R); P.m.rotation.set(0.2 + o.hue, t * 0.01 * (o.far ? 0.3 : 1) + o.seed, 0.12); P.a.position.copy(P.m.position); P.a.scale.setScalar(o.A);
         u.uCa.value.copy(pal[0]); u.uCb.value.copy(pal[1]); u.uCc.value.copy(pal[2]); u.uAc.value.copy(pal[3]); u.uK.value.set(o.kind, (o.seed % 97) * 0.173, 0, fade); u.uC.value.set(o.x, o.y, Z(o.s), R); u.uAt.value.set(o.A, R, fade * (o.kind === 2 ? 0.6 : 1), 0);
