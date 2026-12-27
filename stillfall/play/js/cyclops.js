@@ -137,7 +137,7 @@ export class Cyclops {
   det() { const q = this.V.q; return q === 0 ? 0.62 : q === 1 ? 0.5 : 0.42; }
   // put it down, home at x s. It wanders round there
   place(x, s, ground) {
-    this.ground = ground || (() => 0); this.home = { x, s, R: 650 }; this.x = x; this.s = s; this.hd = this.hd || Math.random() * TAU; this.w = 0; this.ph = 0.05; this.T = 0; this.v = this.vmax(); this.y = this.ground(x, s); this.goal = null; this.rings = []; this.rings2 = [];
+    this.ground = ground || (() => 0); this.home = { x, s, R: 650 }; this.x = x; this.s = s; this.hd = this.hd || Math.random() * TAU; this.w = 0; this.ph = 0.05; this.T = 0; this.v = this.vmax(); this.y = this.ground(x, s); this.goal = null; this.px = null; this.rings = []; this.rings2 = [];
     for (const t of this.trail) { t.h = []; t.last = null; }
     const f = this.fwd(this.hd), r = this.right(this.hd); this.feet = [0, 1].map((i) => { const sd = i ? -1 : 1, b = (i ? 0.5 : 0) * S * K * 0, fx = x + r.x * sd * 10.8 * K - f.x * b, fs = s + r.s * sd * 10.8 * K - f.s * b; return { x: fx, s: fs, y: this.ground(fx, fs), yaw: this.hd, up: false, a: null, t: null, pitch: 0 }; });
     this.pel = { y: 28.5, vy: 0, sx: 0, dip: 0 }; this.look = { d: new V3(...EYEA).normalize(), hy: 0, hp: 0, t: 0, idle: new V3(0, -0.2, -1).normalize(), lock: 0, nx: 0, bl: 0, bt: 3, cy: 0, ty: 0, tp: 0 }; this.cloth = [0, 0, 0, 0]; this.arm = [0, 0]; this.ok = true;
@@ -168,7 +168,9 @@ export class Cyclops {
   // in the soul stage it walks up the river toward you, one foot either side of it, and times its walk so it meets you at route.meet.
   // route.x(s) is the middle of the river at s. It walks a little faster or slower (never stops) so you pass under it there
   river(dt, p) {
-    const R = this.route, ah = this.s - 420, want = Math.atan2(R.x(ah) - this.x, ah - this.s), e = turn(want - this.hd), wm = this.vmax() / 260; this.w += (clamp(e * 0.3, -wm, wm) - this.w) * ex(dt, 0.4);
+    // as you come near it bends its walk onto your line, slowly, so you go between its feet and not round it
+    const R = this.route, vp = p ? Math.max(35, p.vs || 0) : 35, ah = this.s - (p && p.s < this.s ? clamp((this.s - p.s) * this.v / (this.v + vp), 70, 300) : 300), near = p && p.s < this.s ? clamp(1.3 - (this.s - p.s) / 1700, 0, 1) : 0; const off = p ? p.x - R.x(p.s) : 0; this.px = this.px == null ? off : this.px + (off - this.px) * ex(dt, 0.6); // how far off the river's middle you fly
+    const tx = R.x(ah) + this.px * near, want = Math.atan2(tx - this.x, ah - this.s), e = turn(want - this.hd), wm = this.vmax() / 110; this.w += (clamp(e * 0.5, -wm, wm) - this.w) * ex(dt, 0.6);
     let v = this.vmax(); if (p && p.s < R.meet - 50) { const tp = (R.meet - p.s) / Math.max(35, p.vs || 0); v = clamp((this.s - R.meet) / Math.max(tp, 1), 0.45 * v, 1.15 * v); } this.v += (v - this.v) * ex(dt, 0.4);
   }
   // what of it you can run into: each leg as two fat bones, hip to knee and knee to ankle, in world metres [ax, ay, as, bx, by, bs, r]

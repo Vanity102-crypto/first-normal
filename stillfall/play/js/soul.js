@@ -23,7 +23,7 @@ const HUE = [[0.42, 0.74, 1.0], [0.55, 0.62, 1.0], [0.38, 1.0, 0.86], [0.72, 0.8
 const hue = (u) => { let k = 0; for (; k < HW.length - 1; k++) { if (u < HW[k]) break; u -= HW[k]; } return HUE[k]; };
 // where the creatures are, in metres from the start of the stage and from the path
 // the giant starts on the river at giant and walks up it toward you so you pass under it at meet
-const AT = { head: [900, 58], hand: [2010, -12], eye: [2700, 0], ghost: [3240, 175], hand2: [4170, 12], giant: [3880, 0] }, MEET = 3130;
+const AT = { head: [900, 58], hand: [2010, -12], eye: [2700, 0], ghost: [3240, 175], hand2: [4170, 12], giant: [3540, 0] }, MEET = 3130;
 
 export class Soul {
   constructor(V, g) {
