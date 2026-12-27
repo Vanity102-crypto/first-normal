@@ -35,7 +35,7 @@ export const WORLDS = [
     late: { sun: [5, 17], sunC: ['#ff5038', 2.7], disc: 7, glow: 0.85, zen: '#05060c', mid: '#1c1020', hor: '#8c2a20', amb: ['#40527e', 0.54], cloud: 0.62, cloudC: '#1c1420', star: 0.5, veins: ['#ff7a20', 1.15], mist: 0.36 },
     grade: [1.03, 0.98, 0.97] },
   { name: 'Hush', ice: 1, snake: 2.0, wave: 0.05, calm: 1, giants: [['longneck', 4], ['skywhale', 2]], deck: [96, 58, 0.46, 0.8, '#ffffff', '#c8d8ff', 0.03], line: 'Nothing here has ever fallen', land: [18, 24, 0, 92, 0, 130, 0.8, 80], herds: [['ram', 4, 6], ['puff', 5, 3], ['pip', 5, 6]], rays: 2, beast: ['#ffffff', '#9fb2d8'], danger: 0.4, stones: 0.75, beams: 0,
-    sun: [-30, 21], sunC: ['#ffe2c4', 2.7], disc: 0.8, glow: 0.6, zen: '#4a86c8', mid: '#a4c4e8', hor: '#ffe6da', amb: ['#7c9ce4', 0.60],
+    sun: [-30, 21], sunC: ['#ffe2c4', 2.7], disc: 0.8, glow: 0.6, zen: '#4a86c8', mid: '#a4c4e8', hor: '#ffe6da', amb: ['#92a8dc', 0.66],
     sand: '#e6e9f4', sand2: '#b9c6e4', wet: 0.05, spark: 1.4, veins: ['#a0d0ff', 0], cloud: 0.34, cloudC: '#d2d8ea', star: 0, neb: ['#80a0d0', '#e0c0d0', 0], aur: 0,
     planet: [17, 25, 0.27], pl: ['#ffffff', '#d3dcf2', '#a3b4dc'], ring: [-0.42, 0.82, 0.38, 1], bh: 0, bhd: 30, fog: 0.00030, mist: 0.42,
     reed: [0.12, 1.1], reedC: ['#8fa4c8', '#ffffff', 0.1], stone: '#5f6f92', emis: ['#ffffff', 1.6], air: ['#ffffff', 0.9, 3], music: 4, kit: ['shards', 'pillars', 'steps', 'ruin1'],
