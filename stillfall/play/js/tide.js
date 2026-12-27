@@ -20,10 +20,12 @@ export function tideAt(o, st, T) {
 // the wall's height over the sea at x, s. Its face is the side coming at you, steepest just under the top, and a long back behind it.
 // out: [height, crest here, height of the top here, which side: -1 the face, 1 the back]
 const T4 = [0, 0, 0, 0];
+// the face is short and hollow: flat at its foot, rising ever faster to near upright under the lip (tidefx.js draws the very same curve)
+export const FACE = 1.05, HOL = 2.6;
 export function tideH(o, w, x, s) {
   const dx = x - o.x, cs = w[0] + 0.00011 * dx * dx, e = 1 - Math.pow(Math.abs(dx) / o.W, 4); T4[0] = 0; if (e <= 0) return T4;
-  const Hx = w[1] * e * (0.86 + 0.14 * Math.sin(dx * 0.0093 + o.ph)), F = o.H * 1.5, B = o.H * 3.4, u = s - cs; T4[1] = cs; T4[2] = Hx;
-  if (u < -F || u > B) return T4; if (u <= 0) { const v = (u + F) / F; T4[0] = Hx * (1 - Math.cos(v * Math.PI / 2)); T4[3] = -1; } else { const v = u / B; T4[0] = Hx * (1 - v * v * (3 - 2 * v)); T4[3] = 1; } return T4;
+  const Hx = w[1] * e * (0.86 + 0.14 * Math.sin(dx * 0.0093 + o.ph)), F = o.H * FACE, B = o.H * 3.4, u = s - cs; T4[1] = cs; T4[2] = Hx;
+  if (u < -F || u > B) return T4; if (u <= 0) { const v = (u + F) / F; T4[0] = Hx * Math.pow(v, HOL); T4[3] = -1; } else { const v = u / B; T4[0] = Hx * (1 - v * v * (3 - 2 * v)); T4[3] = 1; } return T4;
 }
 // ---- a wave pool: rows of crests rolling at you over a stretch of water. x, s its middle, L long, Wd half wide, A how tall, k how close together, c how fast
 export function poolH(o, x, s, T) {

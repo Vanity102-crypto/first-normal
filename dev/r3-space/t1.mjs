@@ -1,3 +1,0 @@
-import { fly } from './sim.mjs'; const L = await import('/home/claude/r3-space/stillfall/play/js/levels.js');
-const test = JSON.parse(JSON.stringify(L.STARTS[3])); test.things = [['O', -40, 700, 200, 1.6, 10], ['Q', 0, 1300, 40, 1, 150], ['U', 30, 2000, 120, 1.2, 150], ['V', -60, 2700, 260, 1, 0], ['Z', 0, 3200, 80, 1, 100], ['X', 0, 1700, 60, 1, 0]];
-for (const [n, lv] of [['Starfall', L.LEVELS[2]], ['Space', L.STARTS[3]], ['Everything', L.STARTS[4]], ['test', test]]) for (const bot of ['auto', 'human']) { const t0 = performance.now(); const r = fly(lv, { bot }); console.log(n, bot, JSON.stringify(r), Math.round(performance.now() - t0) + 'ms'); }

@@ -28,7 +28,7 @@ const W = [
 // the soul stage (worlds.js SOUL, like 14): almost nothing in the air, a few cold motes over still water, no wind
 W[14] = { air: [['#b8d4f0', 0.16, 240, 0.03, 0.0, 2, 0.6, [-0.6, 0.5, -0.8]]], roll: ['#0c1422', 0.0, 20, -1, -1], lens: [0, 0, 0], does: {}, gust: 0.1 };
 // under the water: a little drifting plankton, sparse and small so the water itself shows (alive.js W[15], used by deep.js)
-W[15] = { air: [['#cfeaf2', 0.22, 150, 0.018, 0.0, 2, 0.5, [-0.4, 0.3, -0.5]]], roll: ['#0e2a34', 0.0, 20, -1, -1], lens: [0, 0, 0], does: {}, gust: 0.1 };
+W[15] = { air: [['#cfeaf2', 0.16, 60, 0.014, 0.0, 2, 0.5, [-0.4, 0.3, -0.5]]], roll: ['#0e2a34', 0.0, 20, -1, -1], lens: [0, 0, 0], does: {}, gust: 0.1 };
 export class Alive {
   constructor(V, mat, put, pre) {
     this.V = V; this.U = { uGale: { value: new V4() } }; const v = (value) => ({ value }), quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], q = Array.from({ length: 4 * 2700 }, R);
