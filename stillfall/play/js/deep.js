@@ -53,8 +53,8 @@ void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.x
   float sw=iS.z*aH*aH*iS.x; p.x+=sin(uTime*.8+iP.x*.07+iP.z*.05+aH*1.5)*sw; p.z+=cos(uTime*.6+iP.x*.05-aH)*sw*.7;
   vP=iP.xyz+p; vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}${HIDE}uniform vec3 uCor[8],uSandA; varying vec3 vP,vN,vL,vM; varying float vH,vG; varying vec4 vS;
-void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; float D=length(rp); vec3 V=-rp/D; if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(3.5,9.,D)) discard;
-  int k=int(vS.w+.5), ci=int(vS.y); bool wd=k==4; float id=fract(vS.y*.37+vS.x*7.1), nr=smoothstep(90.,14.,D)*(1.-smoothstep(.006,.026,length(fwidth(vL)))); vec3 b=uCor[ci], mn=normalize(vM); b*=1.35; vec3 al, tip=mix(b,vec3(.95,.88,.74),.55); float h=0., pit=1.;
+void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; float D=length(rp); vec3 V=-rp/D; if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.8,4.6,D)) discard;
+  int k=int(vS.w+.5), ci=int(floor(vS.y+.02)); bool wd=k==4; float id=fract(vS.y*.37+vS.x*7.1), nr=smoothstep(90.,14.,D)*(1.-smoothstep(.006,.026,length(fwidth(vL)))); vec3 b=uCor[ci], mn=normalize(vM); b*=1.35; vec3 al, tip=mix(b,vec3(.95,.88,.74),.55); float h=0., pit=1.;
   if(wd){ vec3 g=mix(vec3(.10,.15,.045),vec3(.34,.29,.075),id); al=mix(g*.4,g,smoothstep(0.,1.,vH))*(.70+.60*tx(vP.xz*.35+vP.y*.21).g); }
   else { vec4 A=hid(vL,mn,.34), B=hid(vL,mn,1.15); float mo=tx(vL.xz*.17+vL.y*.13+id).r;
     if(k==2){ float n=tx(vL.xy*.21+vL.z*.17+id).r*.6+tx(vL.zy*.33+vL.x*.11).g*.4, w=abs(fract(n*9.)-.5)*2.; h=smoothstep(.12,.75,w); pit=mix(1.,.34+.66*h,nr); h*=.9; al=mix(b*.62,mix(b,tip,.25),h); } // folds that wander and never cross
@@ -74,7 +74,7 @@ void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*
   vec3 p=position*iB.z; p.x+=(sin(w-aT*3.0)*aT*aT*.16+aH*sin(w*.7-aT*4.-position.y*5.)*.05)*iB.z; vec3 n=normal; n.z+=cos(w-aT*3.)*aT*.5*n.x;
   vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*n.x+up*n.y+f*n.z; vL=position; vB=iB; vH=aH; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const fishFS = `${HEAD}${UNDER}uniform sampler2D uHid; uniform vec3 uFa[8],uFb[8]; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
-void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uFa[i], b=uFb[i]; float D=length(rp), nv=abs(dot(N,V)), bk=max(dot(-V,uSun),0.), fn=smoothstep(.0,.08,vH), nr=smoothstep(60.,8.,D);
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(floor(vB.w+.02)); vec3 a=uFa[i], b=uFb[i]; float D=length(rp), nv=abs(dot(N,V)), bk=max(dot(-V,uSun),0.), fn=smoothstep(.0,.08,vH), nr=smoothstep(60.,8.,D);
   vec4 sc=texture2D(uHid,vL.zy*vec2(1.35,1.6)+vB.x); float ed=smoothstep(.02,.16,sc.r); vec3 al=mix(a*.55,b,smoothstep(.16,-.14,vL.y)); al=mix(al,mix(a,b,.5+.5*sin(vL.z*13.+vL.y*6.+vB.x*9.)),.35)*mix(1.,.55+.55*ed,nr); // dark back, pale belly, small scales
   float nl=max(dot(N,uSun),0.)*.8+.2; vec3 ir=.5+.5*cos(6.283*(nv*.9+sc.g*.25+vec3(0.,.33,.67))); // the skin changes colour with the angle, like oil
   vec3 c=al*(uSunC*nl*.55+uAmb*1.2+.10*uDeep.x)+(uUwU*.9+uSunC*.12)*ir*pow(1.-nv,2.)*.45+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*ed*.35;

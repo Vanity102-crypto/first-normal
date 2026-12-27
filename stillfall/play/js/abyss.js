@@ -71,7 +71,7 @@ void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*
   float t=uTime*(5.+abs(iB.y)*4.)+iA.w*7.; if(aK<.5) p.y+=sin(t)*aH*aH*.22*iB.z; if(aK>1.5){ p.x+=sin(t-aH*3.)*aH*.25*iB.z; p.y+=cos(t*.8-aH*2.6)*aH*.2*iB.z; }
   vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*normal.x+up*normal.y+f*normal.z; vK=aK; vH=aH; vB=iB; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const glintFS = `${HEAD}${UNDER}uniform vec3 uGa[3],uGb[3]; varying vec3 vP,vN; varying float vK,vH; varying vec4 vB;
-void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uGa[i], b=uGb[i];
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(floor(vB.w+.02)); vec3 a=uGa[i], b=uGb[i];
   float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),3.); vec3 c=a*(uSunC*nl*.6+uAmb*1.1)+b*fr*.25*uDeep.x; c=underL(c,vP,N,a);
   c+=b*(vK>.5&&vK<1.5?2.6:vK>1.5?.55*(1.-vH):fr*.35)*(i==0?.35:1.); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const lureVS = `${HEAD}${UNDER}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
@@ -83,7 +83,7 @@ void main(){ vec3 p=position, n=normal; float rx=iS.y, t=uTime*.7+iS.z;
   vP=iP.xyz+p; vN=n; vL=position; vK=aK; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const lureFS = `${HEAD}${UNDER}uniform sampler2D uHid; uniform vec3 uLc[3]; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
 float h3(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453); }
-void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 L=uLc[int(vS.w)]; float rx=vS.y, br=.55+.45*sin(uTime*1.7+vS.z*5.);
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 L=uLc[int(floor(vS.w+.02))]; float rx=vS.y, br=.55+.45*sin(uTime*1.7+vS.z*5.);
   vec3 al=vK<.5?vec3(.16,.05,.09):vK>2.5&&vK<3.5?mix(vec3(.30,.07,.12),vec3(.75,.32,.4),vH):vK>4.5?vec3(.5,.1,.1):vec3(.12,.08,.1);
   float nl=max(dot(N,uSun),0.)*.7+.3; float gr=tx(vL.xy*.31+vL.z*.27).r*.6+tx(vL.zx*.9).g*.4; al*=.55+.9*gr; vec3 c=al*(uSunC*nl*.6+uAmb*1.1)*mix(.5,1.,clamp(vL.y*.6,0.,1.)); c=underL(c,vP,N,al); float rm=pow(1.-abs(dot(N,V)),2.5); c+=(al*1.4+L*.05)*rm*(uUwU*.8+L*.22*br+uDeepC*uDeep.y*.05);
   vec4 pt=texture2D(uHid,vK<.5?vec2(atan(vL.z,vL.x)*.32,vL.y*.21):vec2(vL.x+vL.z,vL.y)*.16); float dots=vK<.5||vK>2.5&&vK<3.5?smoothstep(.16,.50,pt.r)*smoothstep(.70,.80,pt.g)*(.35+.65*pow(.5+.5*sin(uTime*1.6+pt.g*40.),2.))*.8:0.; // little lights all over it, slow
