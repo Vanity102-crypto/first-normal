@@ -19,7 +19,7 @@ export const EYES = [[-0.0350, 0.787, 0.104], [0.0350, 0.787, 0.104], [0, 0.821,
 // a palm of earth. L: from the wrist to the fingertips, in metres. The shape it hits with is the shape you see: the same bones as the sculpture
 export const HL = 0.206, FING = [[-0.0355, -0.0960, -0.17, 0.0760, 0.0118], [-0.0120, -0.1010, -0.055, 0.0885, 0.0126], [0.0120, -0.1000, 0.055, 0.0835, 0.0123], [0.0345, -0.0930, 0.18, 0.0680, 0.0110]];
 const THUMB = [[-0.026, -0.022], [-0.0840, -0.1010], 0.0140];
-export const PALM = { form: 1.1, aim: 1.0, fall: 0.42, stay: 1.3, back: 1.4, high: 460 }; PALM.tell = PALM.form + PALM.aim + PALM.fall;
+export const PALM = { form: 1.1, aim: 1.0, fall: 0.42, stay: 1.3, back: 1.4, high: 250 }; PALM.tell = PALM.form + PALM.aim + PALM.fall;
 const BOLT = 1.2, ROW = 1.8, RB = 21; // how long a mark is on the ground before the lightning comes, and how wide it is
 // is a point (x across, y along, both in the hand's own units, the wrist at 0, fingers down -y) under the hand? m: how much wider than it is
 export function under(x, y, m = 0) { if (y < 0.03 + m && y > -0.105 - m && Math.abs(x) < 0.047 + m) return true;
@@ -56,7 +56,7 @@ export class Mountain {
     for (const o of this.lines) this.line(o, dt, p); this.lines = this.lines.filter((o) => !o.off);
     for (const o of this.marks) this.bolt(o, dt, p); this.marks = this.marks.filter((o) => o.t < o.T + 1.6);
     // the gate waits past the end of all of it
-    if (this.po) { const o = this.po; if (!this.gate) this.gate = { x: o.x, s: o.s }; if (this.st !== 'done') this.gate.s = Math.max(end, p.s + 2400); o.s = this.gate.s; o.x = this.gate.x; o.y = height(o.x, o.s); o.on = true; o.hide = this.st !== 'far' && this.st !== 'done'; this.ext = Math.max(0, this.gate.s - end); }
+    if (this.po) { const o = this.po; if (!this.gate) this.gate = { x: o.x, s: o.s }; if (this.st !== 'done') this.gate.s = Math.max(end, p.s + 2400); o.s = this.gate.s; o.x = this.gate.x; o.y = height(o.x, o.s); o.on = true; o.hide = this.st !== 'done'; this.ext = Math.max(0, this.gate.s - end); }
   }
   wake(w) { this.st = 'wake'; this.T = 0; this.eye = this.from; this.n = 0; this.wound = 0; this.short = this.met; this.met = true; this.want = [0, 0, 0]; for (let i = 0; i < 3; i++) if (i < this.eye) this.want[i] = 0; this.haloW = this.eye > 1 ? 1 : 0;
     for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > w.p.s + 60 && o.t !== 'portal') w.items.splice(i, 1); } this.ev('bm_wake', { ...this.mark(), short: this.short }); }
@@ -106,7 +106,7 @@ export class Mountain {
     else if (t < t4) { o.y = o.g + o.th - 1.5; o.sh = 1; if (o.st !== 'down') { o.st = 'down'; this.ev('bm_slam', { x: o.x, y: o.g, s: o.s - o.L * 0.5, w: o.L * 0.45, l: o.L, yaw: o.yaw }); const dx = p.x - o.x, ds = p.s - (o.s - o.L * 0.5), r = Math.hypot(dx, ds); if (r < 260 && p.y - o.g < 120 && !this.in(o, p, 1.5)) { const f = 1 - r / 260; p.vx += Math.sign(dx || 1) * 26 * f; p.vy += 13 * f; if (r < 150 && p.inv <= 0) { p.boost = Math.max(p.boost, 0.6); p.water = Math.min(1, p.water + 0.2); p.flow++; this.ev('bm_graze', { x: p.x, y: p.y, s: p.s }); } } } }
     else { o.st = 'go'; o.sh = Math.max(0, 1 - (t - t4) / 0.6); o.y = o.g + o.th - 1.5 - o.th * 1.6 * ss((t - t4) / PALM.back); if (!o.ev1) { o.ev1 = 1; this.ev('bm_crumble', { x: o.x, y: o.g + o.th, s: o.s - o.L * 0.5, l: o.L, o }); } return; }
     // under it the air presses you flat
-    if (t < t3 && t > t1 * 0.6 && p.y < o.y && this.in(o, p, 10)) { p.vy -= (34 + 60 * o.sh) * dt; }
+    if (t < t3 && t > t2 - 0.35 && p.y < o.y && this.in(o, p, 10)) { p.vy -= (34 + 60 * o.sh) * dt; }
     // once it lies there it is ground like any other: run at it and it throws you up over its back
     if (o.st === 'down' && t > t3 + 0.12 && !p.dead) { const top = o.y + o.th + 2; if (p.y < top && this.in(o, p, 2)) { p.vy = Math.max(p.vy, 44); p.y += Math.min(top - p.y, 120 * dt); p.grounded = false; if (!o.rode) { o.rode = 1; p.boost = Math.max(p.boost, 0.4); this.ev('bm_graze', { x: p.x, y: p.y, s: p.s }); } } return; }
     if ((o.st === 'fall' || o.st === 'down') && Math.abs(p.y - o.y) < o.th + 1.8 && this.in(o, p, 1.4)) this.strike(p, 'palm', o.x); }
