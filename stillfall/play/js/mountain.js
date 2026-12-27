@@ -13,7 +13,7 @@ const SIT = 8600, WAKE = 9200; // how far past the end of the level he sits, and
 // the ground he sits over is wide and open, so nothing stands between you and him. It lies down while you are being shown him
 export const FLAT = [20, 17, 10, 0, 0, 34, 0, 36];
 export const NEED = [3, 3, 4]; // lines to cut for each eye
-const DIST = [5700, 5000, 4400]; // how far off he is with each eye open
+const DIST = [6400, 6000, 5600]; // how far off he is with each eye open
 // the eyes, in his own units. 0 his right (on your left), 1 his left, 2 the one between the brows
 export const EYES = [[-0.0350, 0.787, 0.104], [0.0350, 0.787, 0.104], [0, 0.821, 0.114]];
 // a palm of earth. L: from the wrist to the fingertips, in metres. The shape it hits with is the shape you see: the same bones as the sculpture
@@ -48,7 +48,7 @@ export class Mountain {
     this.veil += (1 - this.veil) * ex(dt, 0.6);
     if (this.st === 'far') { this.D = B.s - p.s; this.idle(dt, p); if (this.D < WAKE) this.wake(w); }
     else { // however fast you go he is no nearer, until he wants to be
-      const want = this.st === 'wake' ? 6600 : this.st === 'end' || this.st === 'done' ? this.D : DIST[this.eye]; this.D += (want - this.D) * ex(dt, 0.45); B.s = p.s + this.D; B.x += (pathX(p.s) * 0.55 + p.x * 0.25 - B.x) * ex(dt, 0.12);
+      const want = this.st === 'wake' ? 6600 : this.st === 'end' || this.st === 'done' ? 10500 : DIST[this.eye]; this.D += (want - this.D) * ex(dt, 0.45); B.s = p.s + this.D; B.x += (pathX(p.s) * 0.55 + p.x * 0.25 - B.x) * ex(dt, 0.12);
       if (this.st === 'wake') this.waking(dt, p); else if (this.st === 'turn') this.turning(dt, p); else if (this.st === 'fight') this.fight(dt, p); else if (this.st === 'end') this.ending(dt, p, w); else this.after(dt, p, w); }
     this.move(dt, p);
     for (const o of this.palms) this.palm(o, dt, p); this.palms = this.palms.filter((o) => o.t < o.end);
