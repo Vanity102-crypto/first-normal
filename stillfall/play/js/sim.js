@@ -140,7 +140,7 @@ function things(p, items, cursor, ev, steer = 0) {
   for (let i = cursor.i; i < items.length; i++) {
     const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;
-    if (o.w) { meet(p, o, ev, dt, ride); continue; }
+    if (o.wild) { meet(p, o, ev, dt, ride); continue; }
     if (o.t === 'worm') { if (ds <= 0) wake(p, o, ev); continue; }
     if (o.t === 'beam') {
       if (o.fire == null) { if (ds < 430 && ds > 0) { o.fire = 0; ev('aim', o); } }
@@ -174,7 +174,7 @@ function limbs(p, o, B, ev, fresh) {
   if (!hit && B.neck) { const lk = o.lk || 0; for (const [ny, nz, r] of B.neck) { const e = B.nz - nz, f = -B.nz + Math.cos(lk) * e, da = al - f * z, dc = ac - Math.sin(lk) * e * z, dy = (y - ny) * z, R = r * z + 2, d = Math.hypot(da, dc, dy); if (d < R) { hit = [da / d, dc / d, dy / d, R - d, dc]; break; } } }
   if (!hit) return false; const [a, b, n, pen, dc] = hit, nx = a * q + b * c, ns = a * c - b * q; if (n > 0.5 && fresh && !p.ride) toss(p, true, 0, 1); else slide(p, nx, n, ns, pen, dc * c >= 0 ? 1 : -1, fresh ? 0.94 : 1);
   if (fresh) ev('bounce', { ...o, side: n <= 0.5 }); o.hit = p.t; return true; }
-function hurt(p, ev, o, dx) {
+export function hurt(p, ev, o, dx) {
   if (p.inv > 0) return; if (p.k.t || p.chill) { p.inv = 0.8; p.vx = dx > 0 ? -30 : 30; if (!p.k.t) p.vs *= 0.85; ev('nudge', o); return; } p.vio = 0; p.inv = 1.6; p.water *= 0.4; p.flow = 0; p.vs *= 0.6; p.vx = dx > 0 ? -34 : 34; p.boost = 0; ev('hurt', o);
 }
 

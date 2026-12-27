@@ -1,6 +1,6 @@
 // Bodies for the wild ones (see wild.js). Same clay and same parts as creatures.js, which adds these to its list. They face -z.
 import * as THREE from './three.module.js';
-import { E, C, chain } from './sculpt.js';
+import { E, C, H, chain } from './sculpt.js';
 const ball = (rx, ry, rz, x = 0, y = 0, z = 0, a = 16, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz).translate(x, y, z);
 const tube = (pts, r, n = 14, k = 7, end = 1) => { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), g = new THREE.TubeGeometry(c, n, r, k, false); if (end !== 1) { const a = g.attributes.position, uv = g.attributes.uv, q = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { const u = uv.getX(i), s = 1 + (end - 1) * u; c.getPointAt(Math.min(1, u), q); a.setXYZ(i, q.x + (a.getX(i) - q.x) * s, q.y + (a.getY(i) - q.y) * s, q.z + (a.getZ(i) - q.z) * s); } } return g; };
 const cone = (r, h, n = 6) => new THREE.ConeGeometry(r, h, n).toNonIndexed();
@@ -39,4 +39,22 @@ export const MORE = {
       for (let i = 0; i < 3; i++) { const f = [HANG, i + d, 1.2, 0.5, 0.05]; q.push([ball(0.85 - i * 0.12, 0.08, 3.4 - i * 0.5, 0, 0, 0, 12, 6).rotateY(d * (0.5 + i * 0.25)).rotateZ(d * (0.35 - i * 0.3)).translate(d * (2.6 + i * 0.2), 0.6 - i * 0.9, 2.6 + i * 0.7), 0.35, ...f, [0.20, 0.42, 0.34, 0.8]], [tube([[d * 2.2, 0.6 - i * 0.9, 0.6 + i * 0.6], [d * (3.1 + i * 0.3), 0.6 - i * 0.9, 3.2 + i * 0.7], [d * (3.8 + i * 0.4), 0.6 - i * 0.9, 5.6 + i * 0.6]], 0.06, 8, 4, 0.2), 1.2, ...f]); } }
     for (let i = 0; i < 6; i++) q.push([ball(0.18, 0.18, 0.18, 0, 2.3 - i * 0.05, 0.4 - i * -0.65, 6, 5), 1.6, ...h]);
     return [p, 0.2, null, q]; },
+  keeper() { // a frog the size of a house, sitting by a place worth finding, with a long blade held across its mouth. It leaves you alone, unless you hit it
+    const T = [0.16, 0.30, 0.29, 0.85], Bl = [0.78, 0.76, 0.60, 0.8], Wd = [0.24, 0.14, 0.09, 0.9], St = [0.80, 0.84, 0.90, 0.9], p = [E(0, 4.2, 1.6, 4.6, 3.6, 5.2, { k: 1.4, c: T }), E(0, 3.2, -1.2, 3.8, 2.4, 4.0, { k: 1.2, c: Bl }), E(0, 6.9, -3.2, 5.3, 3.0, 4.0, { k: 1.3, c: T }), E(0, 5.3, -5.4, 3.0, 1.6, 1.8, { k: 1.0, c: Bl }), ...both((d) => [E(d * 2.9, 9.2, -3.0, 1.8, 1.7, 1.8, { k: 0.8, c: T }), ...chain([[d * 3.2, 4.0, -3.4], [d * 4.3, 1.8, -5.2], [d * 4.5, 0.5, -6.2]], [1.25, 0.9, 0.7], { k: 0.6, c: T }), ...[-0.5, 0, 0.5].map((a) => C([d * 4.5, 0.4, -6.2], [d * (4.5 + Math.sin(a + d * 0.3) * 1.9), 0.15, -6.2 - Math.cos(a) * 1.9], 0.42, 0.3, { k: 0.3, c: T })), E(d * 4.8, 2.6, 3.4, 2.4, 2.3, 3.6, { k: 1.0, c: T }), E(d * 5.3, 0.45, 0.4, 1.6, 0.45, 2.8, { k: 0.5, c: T })])], q = [];
+    // the eyes, the mouth, and the spots on its back
+    for (const d of [1, -1]) q.push([ball(1.25, 1.25, 0.9, d * 2.95, 9.3, -4.3, 14, 10), -1.4], [ball(0.95, 0.32, 0.4, d * 2.95, 9.3, -5.05, 12, 8), -1], [ball(0.2, 0.2, 0.12, d * 2.75, 9.6, -5.35, 6, 5), -1.8]);
+    q.push([tube([[-4.6, 6.1, -5.6], [-2.4, 5.5, -6.9], [0, 5.35, -7.25], [2.4, 5.5, -6.9], [4.6, 6.1, -5.6]], 0.2, 20, 6), 0, 0, 0, 0, 0, 0, DARK]);
+    for (let i = 0; i < 14; i++) { const a = i * 2.4, rr = 1.2 + (i % 5) * 0.75; q.push([ball(0.55, 0.22, 0.55, Math.cos(a) * rr * 1.1, 7.6 + Math.sin(i) * 0.3 - rr * 0.15, 2.0 + Math.sin(a) * rr * 1.2, 8, 5), 0.9, 0, 0, 0, 0, 0, [0.85, 0.95, 0.55, 0.85]]); }
+    // the blade: a long shaft through the corners of the mouth, a curved edge at one end and a heavy cap at the other
+    q.push([tube([[-15, 5.9, -6.8], [12.4, 5.9, -6.8]], 0.26, 12, 8), 0, 0, 0, 0, 0, 0, Wd], [ball(0.5, 0.5, 0.5, -15.1, 5.9, -6.8, 10, 8), 0.2, 0, 0, 0, 0, 0, St], [new THREE.TorusGeometry(0.75, 0.16, 6, 16).rotateY(Math.PI / 2).translate(12.4, 5.9, -6.8), 0.3, 0, 0, 0, 0, 0, [0.75, 0.6, 0.3, 0.9]]);
+    for (let i = 0; i < 6; i++) q.push([new THREE.TorusGeometry(0.3, 0.07, 5, 10).rotateY(Math.PI / 2).translate(5 + i * 1.1, 5.9, -6.8), 0, 0, 0, 0, 0, 0, [0.6, 0.18, 0.15, 0.9]]);
+    { const g = ball(3.4, 0.62, 0.11, 0, 0, 0, 24, 8), a = g.attributes.position; for (let i = 0; i < a.count; i++) { const x = a.getX(i), u = (x + 3.4) / 6.8; a.setXY(i, x, a.getY(i) * (1.15 - u * 0.85) + u * u * 1.8); } g.computeVertexNormals(); q.push([g.translate(15.8, 6.0, -6.8), 0.35, 0, 0, 0, 0, 0, St]); }
+    return [p, 0.22, null, q]; },
+  twin() { return twin(1); }, twinSad() { return twin(-1); },
+  thread() { return [null, 0, null, [[new THREE.CylinderGeometry(0.3, 0.3, 1, 8, 1, true).rotateX(Math.PI / 2).translate(0, 0, -0.5), 1.8]]]; },
 };
+// two yellow six sided faces with a thread between them. Hit one and every one of them stops smiling
+function twin(m) { const Y = [0.98, 0.78, 0.16, 0.95], p = [H(0, 0, 0, 4.2, 0.55, 0.55, { k: 0.2, c: Y })], q = [[new THREE.TorusGeometry(4.25, 0.12, 6, 6).rotateZ(Math.PI / 6 + Math.PI / 2).translate(0, 0, -0.9), 0.8, 0, 0, 0, 0, 0, [1, 0.9, 0.5, 0.9]]];
+  for (const d of [1, -1]) q.push([new THREE.CapsuleGeometry(0.26, 1.1, 4, 8).translate(d * 1.25, 0.9, -1.12), 0, 0, 0, 0, 0, 0, DARK], [ball(0.32, 0.32, 0.32, d * 4.85, 0, 0, 8, 6), 1.6]);
+  q.push([tube(m > 0 ? [[-1.4, -0.7, -1.15], [-0.6, -1.55, -1.2], [0.6, -1.55, -1.2], [1.4, -0.7, -1.15]] : [[-1.4, -1.75, -1.15], [-0.6, -1.0, -1.2], [0.6, -1.0, -1.2], [1.4, -1.75, -1.15]], 0.17, 14, 5), 0, 0, 0, 0, 0, 0, DARK]);
+  if (m < 0) for (const d of [1, -1]) q.push([tube([[d * 0.7, 2.25, -1.15], [d * 1.8, 1.85, -1.15]], 0.12, 4, 4), 0, 0, 0, 0, 0, 0, DARK]); return [p, 0.14, null, q]; }

@@ -6,7 +6,7 @@ import * as S from './shaders.js';
 import { height, glsl } from './terrain.js';
 import { WORLDS } from './worlds.js';
 import { BEASTS } from './sim.js';
-import { KIN, climbAt, birdAt, twistAt, spin, delveAt, spine, trackAt, SEG, nightLate } from './wild.js';
+import { KIN, climbAt, birdAt, twistAt, spin, delveAt, spine, trackAt, SEG, nightLate, twinAt, sad, keep, BLADE } from './wild.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, R = Math.random, r = (a, b) => a + R() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const NR = 16, NA = 22, NT = 3; // the funnel: rings up it, round each ring, how many at once
 // what the ground is made of, world by world. It decides what a foot throws up
@@ -43,7 +43,7 @@ export class Wild {
   constructor(V, mat, put, pre) {
     this.V = V; this.M = new THREE.Matrix4(); this.a = new V3(); this.b = new V3(); this.c = new V3(); this.t = 0; this.ev = (k, d) => V.alive.ev?.(k, d);
     // the worlds that need these bodies ask for them as soon as the world is chosen
-    const c0 = V.cast.bind(V); V.cast = (i) => { const l = c0(i), w = WORLDS[i]; if (!w) return l; if (w.name === 'Shelf' || w.name === 'Crown') l.push('climber'); if (w.name === 'Squall') l.push('whirl'); if (nightLate(w)) l.push('delverHead'); return [...new Set(l)]; };
+    const c0 = V.cast.bind(V); V.cast = (i) => { const l = c0(i), w = WORLDS[i]; if (!w) return l; if (w.name === 'Shelf' || w.name === 'Crown') l.push('climber'); if (w.name === 'Squall') l.push('whirl'); if (w.name === 'Lull') l.push('twin', 'twinSad', 'thread'); if (w.name === 'Hush') l.push('keeper'); if (nightLate(w)) l.push('delverHead'); return [...new Set(l)]; };
     const v = (value) => ({ value });
     { const P = [], I = []; for (let i = 0; i < NR; i++) for (let j = 0; j <= NA; j++) P.push(i, j / NA * Math.PI * 2); for (let i = 0; i < NR - 1; i++) for (let j = 0; j < NA; j++) { const a = i * (NA + 1) + j; I.push(a, a + 1, a + NA + 1, a + 1, a + NA + 2, a + NA + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('aT', new THREE.Float32BufferAttribute(P, 2)); g.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(P.length / 2 * 3), 3)); g.setIndex(I);
       this.tw = Array.from({ length: NT }, () => { const u = { uC: v(Array.from({ length: NR }, () => new V4())), uTw: v(new V4()) }, m = put(new THREE.Mesh(g, mat(TVS, TFS, { ...pre, side: THREE.DoubleSide }, u)), 11); m.visible = false; m.u = u; return m; }); }
@@ -51,19 +51,24 @@ export class Wild {
       this.du = { uSp: v(Array.from({ length: SEG }, () => new V4())), uSd: v(new V3(1, 0, 0)), uDv: v(new V4(1, 0, 0, 0)) }; this.dm = put(new THREE.Mesh(g, mat(DVS, DFS, {}, this.du)), 1); this.dm.visible = false; }
     { const fs = bulgeFS(); if (fs) { const n = 44, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
       this.bu = { uBlg: v(new V4()) }; try { this.bm = put(new THREE.Mesh(g, mat(BVS, fs, { side: THREE.DoubleSide }, { uOrg: v(new THREE.Vector2()), uCell: v(1.1), ...this.bu })), 2); this.bm.visible = false; } catch { this.bm = null; } } }
+    { const P = [], I = [], n = 96; for (let i = 0; i <= n; i++) P.push(i / n * Math.PI * 2, -1, 0, i / n * Math.PI * 2, 1, 0); for (let i = 0; i < n; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
+      // the keeper's reach, drawn on the ground while it winds up
+      this.ru = { uRg: v(new V4()), uRc: v(new V3(2.4, 0.55, 0.22)) }; this.rm = put(new THREE.Mesh(g, mat(`${S.HEAD}uniform vec4 uRg; varying float vW; void main(){ vec2 p=uRg.xy+vec2(sin(position.x),cos(position.x))*(uRg.z+position.y*1.6); vW=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(p.x,land(p).x+.7,-p.y,1.); }`, `uniform vec4 uRg; uniform vec3 uRc; varying float vW; void main(){ float a=min(1.,(1.-vW*vW)*uRg.w); gl_FragColor=vec4(uRc*a,a*.85); }`, { ...pre, side: THREE.DoubleSide }, this.ru)), 12); this.rm.visible = false; }
     this.sp = []; this.q = [0, 0, 0, 0, 0];
   }
   // one more of a kind, after the herds have been put out for this frame. Its matrix from which way it faces and which way is up
-  put(k, x, y, s, fx, fy, fs, ux, uy, us, sc, g = 0, sq = 0, gl = 0, sd = 0, lk = 0, wv = 0) {
+  put(k, x, y, s, fx, fy, fs, ux, uy, us, sc, g = 0, sq = 0, gl = 0, sd = 0, lk = 0, wv = 0, zs = 1) {
     const V = this.V, m = V.zoo[k]; if (!m || !V.made[k] || m.count >= 64) return; const i = m.count++, Z = this.a.set(-fx, -fy, fs), Y = this.b.set(ux, uy, -us).normalize(), X = this.c.crossVectors(Y, Z).normalize(); Z.crossVectors(X, Y);
-    this.M.makeBasis(X.multiplyScalar(sc), Y.multiplyScalar(sc), Z.multiplyScalar(sc)).setPosition(x, y, -(s - V.O)); m.setMatrixAt(i, this.M); const G = m.geometry.attributes; G.iG.setXYZW(i, g, sq, gl, sd); G.iL.setXY(i, lk, wv); m.visible = true; m.instanceMatrix.needsUpdate = G.iG.needsUpdate = G.iL.needsUpdate = true; }
+    this.M.makeBasis(X.multiplyScalar(sc), Y.multiplyScalar(sc), Z.multiplyScalar(sc * zs)).setPosition(x, y, -(s - V.O)); m.setMatrixAt(i, this.M); const G = m.geometry.attributes; G.iG.setXYZW(i, g, sq, gl, sd); G.iL.setXY(i, lk, wv); m.visible = true; m.instanceMatrix.needsUpdate = G.iG.needsUpdate = G.iL.needsUpdate = true; }
   shadow(x, y, s, rr) { const S_ = this.V.U.uBst?.value; if (!S_) return; let i = 0; while (i < 12 && S_[i].w > 0) i++; if (i >= 12) return; S_[i].set(x, y, -(s - this.V.O), rr); if (i + 1 < 12) S_[i + 1].w = 0; }
   update(st, dt) {
     const V = this.V, p = st.p, c = st.cam; if (!p || !st.items || dt == null) return; const t = p.t || 0; this.t += dt; this.soil = V.skC != null ? 'none' : SOIL[WORLDS[V.to]?.name] || 'sand'; this.wet = V.U.uWet.value.x > 0.5; if (this.wet && this.soil !== 'none') this.soil = 'sea';
-    let nt = 0, dv = null, dd = 1e9; this.bv = 0;
-    for (let i = st.cur || 0; i < st.items.length; i++) { const o = st.items[i]; if (o.s > c.s + 1100) break; if (!o.w || o.s < c.s - 300) continue;
+    let nt = 0, dv = null, dd = 1e9; this.bv = 0; this.rm.visible = false;
+    for (let i = st.cur || 0; i < st.items.length; i++) { const o = st.items[i]; if (o.s > c.s + 1100) break; if (!o.wild || o.s < c.s - 300) continue;
       if (o.t === 'climber') this.climber(o, t, dt, p);
       else if (o.t === 'flock') { if (nt < NT) this.flock(o, t, dt, p, this.tw[nt++]); }
+      else if (o.t === 'twins') this.twins(o, t, dt, p);
+      else if (o.t === 'keeper') this.keeper(o, t, dt, p);
       else if (o.t === 'delver' && o.t0 != null) { const d = Math.abs(o.cs - p.s); if (d < dd) { dd = d; dv = o; } } }
     for (let i = nt; i < NT; i++) this.tw[i].visible = false;
     this.delver(dv, t, dt, p); if (this.bm) { this.bm.visible = this.bv > 0.05; }
@@ -93,6 +98,29 @@ export class Wild {
     if (R() < dt * 3 * k2) V.alive.puff(bx, g + 3, bs, br * 2.4, 0.5 * k2, 2.2, 0, 6, 0, 7); if (R() < dt * 0.9 * k2) V.pulse(bx, bs, 0.4 * k2, 40);
     V.sand.fan(dt * 260 * k2, () => { const a = R() * 6.283, rr = br * r(1, 2.4); V.sand.add(bx + Math.cos(a) * rr, g + 0.5, bs + Math.sin(a) * rr, -Math.sin(a) * 18 * o.dir, r(10, 30) * k, Math.cos(a) * 18 * o.dir, wc, 0.12, 1.6, 1); });
     if (!o.heard && k > 0.3) { o.heard = 1; this.ev('spout', { d }); } }
+  // ---------- the yellow twins. The thread between them shines until somebody spoils it
+  twins(o, t, dt, p) {
+    const V = this.V, d = Math.abs(o.s - p.s); if (d > 1000) return; const S_ = sad(o, t), k = S_ ? 'twinSad' : 'twin', A = twinAt(o, 1, t, this.ta || (this.ta = [0, 0, 0])), B = twinAt(o, -1, t, this.tb || (this.tb = [0, 0, 0])), g = o.got != null ? t - o.got : 9;
+    for (const [q, i] of [[A, 1], [B, -1]]) { const h = o.hit != null && o.hk === i ? t - o.hit : 9, sq = h < 1.6 ? Math.exp(-h * 3.2) * Math.cos(h * 15) : 0, sp = (g < 1.2 ? ss(0, 1.2, g) * 6.2832 : 0) * i + Math.sin(t * 0.7 + o.ph + i) * 0.12, a = o.a + sp, rl = Math.sin(t * 1.1 + o.ph * i) * 0.08;
+      this.put(k, q[0], q[1], q[2], Math.sin(a), 0, -Math.cos(a), Math.sin(rl) * Math.cos(a), Math.cos(rl), Math.sin(rl) * Math.sin(a), o.z, 0, sq, h < 2 ? 2 * Math.exp(-h * 2) : g < 2 ? 1.5 * Math.exp(-g * 1.5) : 0, o.ph + i); }
+    const c = Math.cos(o.a), sn = Math.sin(o.a), e = 4.85 * o.z, ax = A[0] - c * e, as = A[2] - sn * e, bx = B[0] + c * e, bs = B[2] + sn * e, L = Math.hypot(ax - bx, A[1] - B[1], as - bs);
+    this.put('thread', ax, A[1], as, bx - ax, B[1] - A[1], bs - as, 0, 1, 0, 1, 0, 0, S_ ? -1.5 : g < 2 ? 3 * Math.exp(-g * 2) : 0.3 * Math.sin(t * 3 + o.ph), 0, 0, 0, L);
+    if (dt > 0 && !S_ && d < 500 && R() < dt * 14) { const u = R(), em = V.U.uEmis.value; V.part(ax + (bx - ax) * u, A[1] + (B[1] - A[1]) * u, as + (bs - as) * u, r(-1, 1), r(-1, 1), r(-1, 1), em, 0, r(0.15, 0.35), r(0.6, 1.2), 0, 0); }
+    if (d < 400) this.shadow((A[0] + B[0]) / 2, (A[1] + B[1]) / 2, (A[2] + B[2]) / 2, 4 * o.z); }
+  // ---------- the keeper
+  keeper(o, t, dt, p) {
+    const V = this.V, d = Math.hypot(o.x - p.x, o.s - p.s); if (d > 1200) return; const st = keep(o, t), z = o.z, h = o.hit != null ? t - o.hit : 9; let yaw = st.yaw;
+    // when it is calm it watches whatever else is about, the blade turned towards it
+    if (st.k === 'idle' && V.herd) { let best = null, bd = 140; for (const b of V.herd) { if (b.bx == null) continue; const e = Math.hypot(b.bx - o.x, b.bs - o.s); if (e < bd) { bd = e; best = b; } } const want = best ? Math.atan2(best.bx - o.x, best.bs - o.s) : null; o.lw = o.lw ?? yaw; if (want != null) { const df = Math.atan2(Math.sin(want - o.lw), Math.cos(want - o.lw)); o.lw += df * (1 - Math.exp(-dt * 0.8)); } else o.lw += Math.atan2(Math.sin(yaw - o.lw), Math.cos(yaw - o.lw)) * (1 - Math.exp(-dt * 0.8)); yaw = o.lw; } else o.lw = yaw;
+    const sq = (h < 1.6 ? Math.exp(-h * 3.2) * Math.cos(h * 15) * 0.4 : 0) + (st.k === 'wind' ? 0.2 * ss(0, 0.6, st.u) : st.k === 'spin' ? 0.2 * (1 - st.u) - 0.1 * Math.sin(st.u * Math.PI) : 0), gl = st.k === 'wind' ? 2.4 * st.u : st.k === 'spin' ? 2.4 : st.k === 'rest' ? 2.4 * (1 - st.u) : 0;
+    this.put('keeper', o.x, o.gy - 0.3 * z, o.s, Math.sin(yaw), 0, Math.cos(yaw), 0, 1, 0, z, 0, sq, gl, o.ph); if (d < 600) this.shadow(o.x, o.gy + 4 * z, o.s, 7 * z);
+    const bl = BLADE * z, by = o.gy + 6 * z, rk = st.k === 'wind' ? ss(0, 0.35, st.u) * (0.6 + 0.4 * Math.sin(t * 22)) : st.k === 'spin' ? 1 - st.u * 0.5 : st.k === 'rest' ? 0.5 * (1 - st.u) : 0; if (rk > 0.01) { this.rm.visible = true; this.ru.uRg.value.set(o.x, o.s - V.O, bl, rk * 1.6); }
+    if (!(dt > 0) || d > 800) return; const em = this.red || (this.red = new V3(2.4, 0.55, 0.22));
+    // the tell: a ring of light on the ground as far as the blade reaches, and the blade starts to shine
+    if (st.k === 'wind') { if (o.rg !== st.n) { o.rg = st.n; V.pulse(o.x, o.s, 1.2, bl / 1.0); } const n = Math.floor(dt * 160 * V.sand.rate() + R()); for (let i = 0; i < n; i++) { const a = R() * 6.2832, x = o.x + Math.sin(a) * bl, s = o.s + Math.cos(a) * bl; V.part(x, height(x, s) + 0.6, s, 0, r(1, 3), 0, em, 0, r(0.4, 0.8), r(0.35, 0.6), 0, 0); } }
+    if (st.k === 'wind' || st.k === 'spin') for (const e of [1]) { const a = yaw + Math.PI / 2 * e, tip = 15.8 * z; if (R() < dt * 40) V.part(o.x + Math.sin(a) * tip, by, o.s + Math.cos(a) * tip, r(-2, 2), r(-1, 2), r(-2, 2), em, 0, r(0.4, 0.9), r(0.3, 0.6), 0, 0); }
+    // as it spins, the blade cuts the air: a ring of it left behind, and snow thrown off the ground under it
+    if (st.k === 'spin') { const n = Math.floor(dt * 260 * V.sand.rate() + R()); for (let i = 0; i < n; i++) { const a = yaw - r(0, 0.5) + Math.PI / 2 * (R() < 0.5 ? 1 : -1), rr = r(0.3, 1) * bl, x = o.x + Math.sin(a) * rr, s = o.s + Math.cos(a) * rr; V.part(x, by + r(-0.5, 0.5), s, Math.cos(a) * 6, r(-1, 1), -Math.sin(a) * 6, rr > bl * 0.6 ? em : V.sandCol(1.2), rr > bl * 0.6 ? 0 : 0.5, r(0.3, 0.8), r(0.3, 0.6), 0, 1); } if (R() < dt * 30) this.kick(o.x + r(-bl, bl) * 0.7, o.s + r(-bl, bl) * 0.7, 1.4, false, 0.5); } }
   // ---------- the one under the ground
   delver(o, t, dt, p) {
     const V = this.V; this.dm.visible = !!o; if (!o) return; if (p.s > o.s + 55) o.h = (o.h ?? 0) + dt * 42; else delveAt(o, t, p.s); const h = o.h; if (h > o.end + o.len + 20) { this.dm.visible = false; return; }
