@@ -26,6 +26,8 @@ export function River(g) {
   const hook = (m) => { if (!m?.uniforms) return; for (const k of ['uCos', 'uCosP', 'uCosA', 'uCosB']) m.uniforms[k] = U[k]; m.needsUpdate = true; };
   V.scene.traverse((o) => { const m = o.material; Array.isArray(m) ? m.forEach(hook) : hook(m); }); [V.panM, V.skyA, V.skyB, V.dm].forEach(hook);
 
+  // the watchers' ring across every other sky would stand out as black teeth against the galaxy, so the river does without it
+  const arc = V.scene.children.find((m) => m.material?.vertexShader?.includes('attribute vec4 iR'));
   // ---- what stands along the river: every world in story order, then the levels in the game, then the ones made in this browser
   let list = [], C = 0;
   function lay() {
@@ -109,7 +111,7 @@ export function River(g) {
     try { step(dt, cam); } catch (err) { console.error(err); O.off(); g.fallback(); }
   };
   function step(dt, cam) {
-    const here = O.on && g.world === RIVER; U.uCos.value = here ? 1 : 0; body.classList.toggle('riv', O.on && g.mode === 'menu' && g.world === RIVER);
+    const here = O.on && g.world === RIVER; U.uCos.value = here ? 1 : 0; if (arc) arc.visible = !here; body.classList.toggle('riv', O.on && g.mode === 'menu' && g.world === RIVER);
     if (!here) { for (const q of pool) q.veil.visible = q.frame.visible = q.tag.visible = false; for (const o of U.uCosP.value) o.w = 0; lastS = null; going = null; return; }
     if (!list.length) lay();
     const p = g.p, Oo = Math.floor(cam.s / 4096) * 4096, L = gates(p);
@@ -160,7 +162,7 @@ export function River(g) {
     const p = g.p; if (out) { const c = where(e, 0); p.x = c.x - e.side * 8; p.y = Y0 + 4; p.vx = -e.side * 14; p.vs = 70; g.snap(); const q = pool.find((o) => o.e === e); if (q) q.fl = 1; V.burst(p.x, p.y, c.s + 2, 90, 30, e.A.clone().multiplyScalar(1.5), 0, 1.0, 1.4, 40, 4); }
     lastS = null; if (e.i != null) g.select(e.i);
   };
-  O.off = () => { O.on = false; release(); U.uCos.value = 0; for (const q of pool) q.veil.visible = q.frame.visible = q.tag.visible = false; body.classList.remove('riv', 'rc'); };
+  O.off = () => { O.on = false; release(); U.uCos.value = 0; if (arc) arc.visible = true; for (const q of pool) q.veil.visible = q.frame.visible = q.tag.visible = false; body.classList.remove('riv', 'rc'); };
   O.relay = () => { list = []; }; // the levels changed, lay the bank out again next frame
   O.list = () => list;
 
