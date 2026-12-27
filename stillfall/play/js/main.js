@@ -428,7 +428,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
-V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); };
+V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)
 V.alive.ev = (k, d) => {
   if (!auto) snd.near(k, d); if (k === 'impact') shake = Math.max(shake, clamp(1.1 - d.d / 330, 0, 1) * (chill ? 0.3 : 1));
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }

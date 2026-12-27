@@ -22,7 +22,7 @@ export class Sound {
   start() {
     if (this.a) { this.a.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; let a; try { a = this.a = new A(); } catch { return; }
     const g = (v, to) => { const n = a.createGain(); n.gain.value = v; n.connect(to); return n; };
-    const cmp = a.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.ratio.value = 4; cmp.connect(a.destination); this.master = g(0.9, cmp); this.mus = g(this.vol.music, this.master); this.fx = g(this.vol.fx, this.master);
+    const cmp = this.cmp = a.createDynamicsCompressor(); cmp.threshold.value = -16; cmp.ratio.value = 4; cmp.connect(a.destination); this.master = g(0.9, cmp); this.mus = g(this.vol.music, this.master); this.fx = g(this.vol.fx, this.master);
     const len = a.sampleRate * 4.2 | 0, ir = a.createBuffer(2, len, a.sampleRate); for (let c = 0; c < 2; c++) { const d = ir.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { const t = i / len; l += ((Math.random() * 2 - 1) - l) * (0.75 - 0.6 * t); d[i] = l * (1 - t) ** 2.6; } }
     const cv = a.createConvolver(); cv.buffer = ir; const wet = g(0.8, this.master); cv.connect(wet); this.rev = g(1, cv);
     const nb = this.nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }

@@ -9,6 +9,7 @@ import { MELT, NONE, MAXP, weights } from './sections.js';
 import { FLOAT_G, FALL_G, DT } from './sim.js';
 import { pathX } from './course.js';
 import { move as fmove } from './fathom.js';
+import { Abyss } from './abyss.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -18,13 +19,16 @@ const DEEPB = col('#0a3f8a'), NIGHTB = col('#06102e'); // the water's own colour
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
-const sheetVS = `${HEAD}${UNDER}uniform vec3 uC; varying vec3 vP; varying float vL,vK;
-void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vL=W.y<.02?-1e4:W.x; vK=W.y; vP=vec3(p.x,W.x,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const sheetFS = `${HEAD}${UNDER}uniform vec4 uRip; varying vec3 vP; varying float vL,vK;
+const sheetVS = `${HEAD}${UNDER}uniform vec3 uC; varying vec3 vP; varying float vL,vK; varying vec2 vG;
+void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vL=W.y<.02?-1e4:W.x; vK=W.y;
+  // a long slow swell on top of the ripples, gone by the time it is far off. vG is which way it leans, for the light
+  float k=uDeep.z*smoothstep(2600.,400.,length(q)); vec2 a=vec2(.031,.017), b=vec2(-.013,.041), c=vec2(.06,-.045); float t=uTime, pa=dot(p,a)+t*.9, pb=dot(p,b)+t*1.25, pc=dot(p,c)+t*1.9;
+  float h=k*(sin(pa)*.55+sin(pb)*.35+sin(pc)*.15); vG=k*(a*cos(pa)*.55+b*cos(pb)*.35+c*cos(pc)*.15); vP=vec3(p.x,W.x+h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const sheetFS = `${HEAD}${UNDER}uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 vec2 rip(vec2 p,float t){ float c=1.+uWat2.z*1.6; vec2 a=vec2(t*.035,t*.021), b=vec2(-t*.027,t*.034); return (tx(p*.011+a).rg-.5)*.55+(tx(p*.029+b).gb-.5)*.45*c+(tx(p*.083-a*1.9).rb-.5)*.32*c*c; }
 void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(vP.x,-vP.z); float t=uTime*uWat2.y;
   vec2 s=rip(p,t)*mix(1.,.12,smoothstep(60.,1600.,D)); if(uRip.w>0.){ float d=distance(p,uRip.xy), e=d-uRip.z; s+=normalize(p-uRip.xy+.001)*sin(e*1.3)*exp(-e*e*.02)*uRip.w*.7; }
-  vec3 N=normalize(vec3(-s.x,1.5,s.y));
+  s+=vG*1.5; vec3 N=normalize(vec3(-s.x,1.5,s.y));
   if(cameraPosition.y>vL){
     float nv=max(dot(N,V),0.), fr=.02+.98*pow(1.-nv,5.); vec3 R=reflect(-V,N); R.y=max(R.y,.02); vec3 rf=deckRef(skyBase(normalize(R)),vP,R); float sd=max(dot(R,uSun),0.); vec3 sp=uSunC*(pow(sd,300.)*9.+pow(sd,26.)*.22);
     float fl=land(p).x, dep=max(vL-fl,0.), th=dep/max(V.y,.07), a=1.-exp(-th*mix(.11,.014,uWat.w));
@@ -33,7 +37,9 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
   } else {
     vec3 R=refract(-V,-N,1.33); float win=dot(R,R)>.01?1.:0.; vec3 up=skyBase(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*1.3+uSunC*pow(max(dot(R,uSun),0.),40.)*2.;
-    vec3 c=mix(uWat.rgb*(uAmb*.8+uSunC*.3)*1.1,up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(s)*1.4,0.),5.)*.35;
+    // outside the window the top of the water is a mirror, and what it shows is the deep under you. The window's edge burns a little
+    vec3 dn=reflect(-V,-N), tir=skyBase(normalize(vec3(dn.x,0.,dn.z)))*.85+uWat.rgb*uAmb*.25; float e=win*smoothstep(0.,.05,R.y)*smoothstep(.22,.04,R.y);
+    vec3 c=mix(mix(uWat.rgb*(uAmb*.8+uSunC*.3)*1.1,tir,(1.-win)*.6),up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(s)*1.4,0.),5.)*.35+up*e*.35;
     gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
 const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
@@ -144,6 +150,7 @@ export class Deep {
     this.ring = put(new THREE.Mesh(new THREE.RingGeometry(1.4, 2.4, 96, 1), pm(ringFS, ringVS, { side: THREE.DoubleSide })), 6); this.ring.visible = false;
     // under the water the sky is the water, all the way round
     this.dome = put(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), mat(domeVS, domeFS, { side: THREE.BackSide, depthWrite: true })), 0); this.dome.visible = false;
+    this.abyss = new Abyss(this, V, put); // snow, your own light, and what lives in the deep
     this.cell = { cor: null, fish: null, rock: null }; this.wasO = null; this.sub = 0; this.space = 0; this.under = false; this.lp = 1e9; this.top = 0;
   }
   // a new level came in. Make every part's sky once, so flying through them only mixes numbers
@@ -187,7 +194,7 @@ export class Deep {
     // and deeper: the red goes first, then the blue thins out, and past the twilight there is nothing but what makes its own light (abyss.js)
     const g = Math.exp(-dm * 0.0075), t0 = ss(dm / 120), t1 = ss(dm / 230), t2 = ss((dm - 260) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), gz = Math.pow(g, 0.5) * 1.6 + 0.004, gm = Math.pow(g, 0.8);
     u.uZen.lerp(bc.clone().multiplyScalar(gz), t0); u.uMid.lerp(bc.clone().multiplyScalar(0.8 * gm + 0.002), t0); u.uHor.lerp(bc.clone().multiplyScalar(0.34 * g + 0.0012), t0); this.gC = Math.max(0.025, g);
-    u.uSunC.multiplyScalar(this.gC); u.uAmb.lerp(bc.clone().multiplyScalar(0.9 * gm + 0.01), t0).multiplyScalar(Math.max(0.03, gm)); u.uFog += 0.0026 * t1 + 0.0016 * t2; u.uGlow *= g; return u;
+    u.uSunC.multiplyScalar(this.gC); u.uAmb.lerp(bc.clone().multiplyScalar(0.9 * gm + 0.01), t0).multiplyScalar(Math.max(0.03, gm)); u.uFog += 0.0008 * t1; u.uMist *= 1 - 0.5 * t1; u.uGlow *= g; return u;
   }
   // after the sky is worked out: the ground's colour changes where one part meets the next, the same way two worlds meet
   after(st, dt) {
@@ -206,8 +213,9 @@ export class Deep {
     for (const p of P) { const a = p.at - near, b = (P[P.indexOf(p) + 1]?.at ?? 1e9) + near; if (y > a && y < b) { if (p.lake) wet = true; if (p.q.kind === 4) sp = true; } }
     this.show(wet, wet && this.sub > 0.02, sp && this.space > 0.01); this.dome.visible = wet && this.sub > 0.6; if (V.O !== this.wasO) { this.wasO = V.O; this.cell = { cor: null, fish: null, rock: null }; }
     if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.bubbles(st, dt, O); }
-    if (wet && this.sub > 0.02) { this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
+    if (wet && this.sub > 0.02) { const gk = U.uDeep.value.x; this.bub.u.uCol.value.set(0.55, 0.75, 0.8).multiplyScalar(Math.max(0.1, gk)); this.trail.material.uniforms.uCol.value.set(0.7, 0.9, 1).multiplyScalar(Math.max(0.35, gk)); this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
     if (sp) this.cosmos(c, O, q);
+    if (wet) this.abyss.draw(st, dt); else this.abyss.off();
     const R = this.sheetU.uRip.value; if (R.w > 0) { R.z += dt * 9; R.w = Math.max(0, R.w - dt * 0.7); }
   }
   // a patch of reef in every square of ground under the water, the same each time you pass
