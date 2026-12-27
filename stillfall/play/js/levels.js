@@ -22,11 +22,11 @@ export const KIT = {
   D: ['Crystal stone', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'ram'], E: ['Fire bowl', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'crawler'], F: ['Boat flower', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'turtle'],
   G: ['Rib runner', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'serpent'], H: ['Little one', '#ffd27a', 0, 0, [0.6, 1, 6], '', 'pip'], I: ['Moon on legs', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'moa'],
   J: ['Tower mover', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'snail'], K: ['Lantern', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'jelly'],
-  L: ['Walking hill', '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: ['Street lamp', '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'], N: ['Rower', '#ffd27a', 0, 0, [1.5, 4.5, 9], '', 'skywhale'],
+  L: ['Walking hill', '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: ['Street lamp', '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'],
   0: ['Broken gate', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin0'], 1: ['Triangle', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin1'], 2: ['Hourglass', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin2'], 3: ['Tower', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin3'],
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
-export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LMN'], ['Left behind', '0123456789']];
+export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js
 export const LAND = [['Dunes', 40, 0], ['Hills', 60, 1], ['Long swells', 40, 2], ['Mountains', 260, 3], ['Flat tops', 110, 4], ['High sides', 280, 5], ['Deep drops', 140, 7], ['Moving waves', 62, 8]];
 export const SHAPES = [['Dunes', [24, 24, 0, 0, 0, 95, 1, 70, 0]], ['Hills', [8, 48, 10, 0, 0, 80, 0.5, 60, 0]], ['Flat', [3, 5, 5, 0, 0, 30, 0, 20, 0]], ['Mountains', [7, 14, 0, 170, 0, 250, 0.3, 70, 0]], ['Flat tops', [6, 10, 0, 0, 55, 110, 0.5, 60, 0]], ['Big waves', [4, 6, 0, 0, 0, 70, 0, 50, 48]]];
