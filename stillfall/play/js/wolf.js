@@ -161,5 +161,6 @@ export class Warden {
     if (this['s' + k]) this['s' + k](p); }
   // a slow orbit round him, for the page that shows him on his own
   look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 80 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 760) + 90 * Math.sin(a * 0.63), F = this.seeCam;
-    if (F) { const yw = F.a + B.yaw; cam.x = c.x + Math.sin(yw) * F.d * Math.cos(F.e); cam.s = c.s - Math.cos(yw) * F.d * Math.cos(F.e); cam.y = Math.max(c.y + Math.sin(F.e) * F.d + (F.h || 0), height(cam.x, cam.s) + 6); cam.tx = c.x; cam.ty = c.y + (F.ty || 0); cam.ts = c.s; cam.roll = 0; cam.fov = F.fov || 40; return; } // a fixed view, for pictures cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 20 + 50 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 10; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
+    if (F) { const yw = F.a + B.yaw; cam.x = c.x + Math.sin(yw) * F.d * Math.cos(F.e); cam.s = c.s - Math.cos(yw) * F.d * Math.cos(F.e); cam.y = Math.max(c.y + Math.sin(F.e) * F.d + (F.h || 0), height(cam.x, cam.s) + 6); cam.tx = c.x; cam.ty = c.y + (F.ty || 0); cam.ts = c.s; cam.roll = 0; cam.fov = F.fov || 40; return; } // a fixed view, for pictures
+    cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 20 + 50 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 10; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
 }

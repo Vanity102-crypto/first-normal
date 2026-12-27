@@ -27,10 +27,10 @@ void main(){ if(vP.y<uLv) discard;
   float k=floor(vK.x+.5), hd=vK.y, q=vK.z; vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N;
   float eb=hd<-.5?0.:hd<.5?uEye.x:hd<1.5?uEye.y:uEye.z, mw=hd<-.5?0.:hd<.5?uMaw.x:hd<1.5?uMaw.y:uMaw.z; vec3 R=vR, al=vec3(.03), em=vec3(0.); float sp=60., gl=.5, me=0., rim=1.;
   if(k<.5){ vec3 rr; vec2 c=cells(R*vec3(.15,.15,.12), rr); float e=c.x, fw=fwidth(e)+.002;
-    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.03,.12,uCrack)*(.65+.55*hot), seam=1.-smoothstep(w-fw,w+fw,e);
+    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.016,.07,uCrack)*(.6+.5*hot), seam=1.-smoothstep(w-fw,w+fw,e);
     N=normalize(N+(rr-.5)*.42*(1.-seam)); al=vec3(.030,.026,.028)*(.7+.6*rr.x); gl=.45+.35*rr.y; sp=35.+70.*rr.z;
     float flow=.6+.4*sin(uTime*1.6+R.y*.05+R.z*.031+rr.x*6.);
-    em=vec3(2.6,.62,.09)*seam*hot*uHeat*flow+vec3(1.1,.16,.02)*(1.-smoothstep(0.,w*3.2,e))*hot*uHeat*.3;
+    em=vec3(2.2,.5,.07)*seam*hot*uHeat*flow+vec3(.9,.12,.02)*(1.-smoothstep(0.,w*2.4,e))*hot*uHeat*.12;
     vec3 cq=R-vec3(0.,76.,60.); float cm=smoothstep(22.,12.,abs(cq.x))*smoothstep(24.,13.,abs(cq.y))*smoothstep(-8.,6.,R.z-56.), bars=smoothstep(.2,.7,abs(sin(R.x*.34+.4)));
     em+=mix(vec3(3.,.9,.15),vec3(4.,2.6,1.1),bars)*cm*bars*uCore*(.8+.2*sin(uTime*4.7)); al=mix(al,vec3(.02),cm); }
   else if(k<1.5){ al=vec3(.028,.025,.03); gl=1.1; sp=120.; me=.45; em=vec3(2.6,.55,.07)*smoothstep(.5,0.,q)*uHeat*.55*(.3+.7*eb)+vec3(3.4,1.4,.3)*smoothstep(.9,1.,q)*eb*.5; }
