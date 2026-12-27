@@ -48,10 +48,11 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     vec3 c=mix(mix(uWat.rgb*(uAmb*.8+uSunC*.3)*1.1,tir,(1.-win)*.6),up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(s)*1.4,0.),5.)*.35+up*e*.35;
     gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
-const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
+const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; uniform vec4 uDeepS; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
 void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz;
   float sw=iS.z*aH*aH*iS.x; p.x+=sin(uTime*.8+iP.x*.07+iP.z*.05+aH*1.5)*sw; p.z+=cos(uTime*.6+iP.x*.05-aH)*sw*.7;
-  vP=iP.xyz+p; vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+  vP=iP.xyz+p; if((iS.w>.5&&iS.w<1.5)||(iS.w>3.5&&iS.w<4.5)){ vec2 d=vP.xz-uDeepS.xz; float k=smoothstep(4.+4.*iS.x,1.5,length(d))*smoothstep(6.+aH*6.*iS.x,1.,abs(uDeepS.y-vP.y)); vP.xz+=normalize(d+.001)*k*aH*aH*iS.x*2.2; vP.y-=k*aH*aH*iS.x*.6; } // weed and fans bend away as you pass through
+  vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}uniform vec3 uCor[8]; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
 void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float k=vS.w; vec3 b=k>3.5&&k<4.5?mix(vec3(.22,.42,.12),vec3(.62,.52,.16),fract(vS.y*.37)):uCor[int(vS.y)]; // weed is green and gold, coral is anything
   if(k>.5&&k<1.5){ float h=tx(vL.xy*.9+vS.y).r*.6+tx(vL.xy*2.3).g*.4; if(abs(h-.5)>.17&&length(vL.xy-vec2(0.,.5))<.9) discard; } // the fan is lace
