@@ -62,7 +62,7 @@ function floor(p, items) {
   if (p.y <= top + R0) { // touching it
     if (p.uw) { p.uw = 0; p.air = 0; lid.out.push(['wt_up', { x: p.x, y: top, s: p.s, v: p.vy }]); }
     if (!p.grounded && p.air > 0.06 && !p.wetT) lid.out.push(['wt_touch', { x: p.x, y: top, s: p.s, v: -p.vy + OUT[3], vs: p.vs, tide }]);
-    if (hz && !p.grounded && p.air > 0.15 && !(p.inv > 0) && (p.vy - OUT[3] - p.vs * OUT[1]) / Math.hypot(OUT[1], 1) < -28) p.slam = 1; // the wall hit you: you met its face from the air, hard p.wetT = 0.25; p.dove = 0; p.wh = wh;
+    if (hz && !p.grounded && p.air > 0.15 && !(p.inv > 0) && (p.vy - OUT[3] - p.vs * OUT[1]) / Math.hypot(OUT[1], 1) < -28) p.slam = 1; p.wetT = 0.25; p.dove = 0; p.wh = wh; // slam: the wall hit you, you met its face from the air, hard
   }
   return OUT;
 }
