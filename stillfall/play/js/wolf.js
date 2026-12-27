@@ -9,11 +9,11 @@ import { height } from './terrain.js';
 import { pathX } from './course.js';
 export const WARD = 3; // Cinder
 // K: his size, model units to world metres. He sleeps by his gate and wakes when you are AWAKE short of where he lies
-export const K = 1.15;
-const AWAKE = 2000, SEEN = 4300, BACK = 360; // BACK: how far his gate stands behind him
+export const K = 1.6;
+const AWAKE = 2000, SEEN = 4300, BACK = 440; // BACK: how far his gate stands behind him
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 // the rings: how far in front of him each stands, and to which side of his line. Ring 0 feeds his left head, 1 the right, 2 the middle
-export const RING = { d: [520, 370, 230], dx: [0, -40, 40], R: 30, H: 25, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
+export const RING = { d: [740, 580, 430], dx: [0, -40, 40], R: 30, H: 25, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
 // how far ahead of you he likes to stand when he lands, by how many rings are left
 const AHEAD = [1050, 980, 900];
 // each move: how long its warning lasts. Never under 0.8 s, so a 0.25 s reaction still leaves time to steer at full speed
@@ -33,7 +33,7 @@ export class Warden {
     this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
     if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
     const po = this.po, d = p.s - w.s0;
-    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const s = gs - BACK; this.b = { x: gx, s, g: height(gx, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
+    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const q = this.perch(gs - BACK, gx, 200, 0), s = q.s; for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > gs - BACK - AWAKE + 100 && (['beast', 'spire', 'lift', 'beam', 'stone', 'tunnel', 'delver', 'gate', 'worm'].includes(o.t) || o.t === 'ruin' && Math.abs(o.x - gx) < 420)) w.items.splice(i, 1); } /* his ground is bare: nothing stands between you and him, and it is so before you can see it */ this.b = { x: q.x, s, g: this.gnd(q.x, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
     const G = this.gate, B = this.b; this.T += dt; this.aT += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4); this.roar += dt; this.slam = Math.max(0, this.slam - dt * 2);
     if (this.st === 'sleep' && d >= w.base - BACK - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.e('wd_wake', this.mark()); this.clear(w.items, p); }
     // the gate's bars: they fall like a weight and come up slowly
@@ -52,19 +52,23 @@ export class Warden {
   // nothing else in the way once he is awake: no spires, stones or beams between you and him
   clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam' || o.t === 'lift' || o.t === 'tunnel')) items.splice(i, 1); } }
   ringAt(i, down) { const B = this.b, s = B.s - RING.d[i], x = lerp(B.x, pathX(s), 0.6) + RING.dx[i]; return { i, x, s, g: height(x, s), up: down ? 0 : 1, on: true, k: 0, v: 0, gone: 0, burst: 0, miss: 0 }; }
+  // the best place to stand near s: up on a crest, where the ground is fairly even under all four feet, so you see all of him against the sky
+  perch(s0, x0, a = 140, b = 220) { let bs = s0, bx = x0, bv = -1e9; for (let s = s0 - a; s <= s0 + b; s += 20) for (let dx = -60; dx <= 60; dx += 30) { const x = clamp(x0 + dx, -400, 400), g = height(x, s), sl = Math.abs(height(x, s + 100) - height(x, s - 100)), sd = Math.abs(height(x + 55, s) - height(x - 55, s)), fr = Math.max(height(x, s - 180), height(x, s - 300)), v = g - sl * 0.45 - sd * 0.7 - Math.max(0, fr - g) * 1.2 - Math.abs(s - s0) * 0.05 - Math.abs(dx) * 0.12; if (v > bv) { bv = v; bs = s; bx = x; } } return { s: bs, x: bx }; }
+  // the ground under him is the ground under his four feet, not the one spot below his middle
+  gnd(x, s) { return (height(x - 55, s - 90) + height(x + 55, s - 90) + height(x - 55, s + 120) + height(x + 55, s + 120)) / 4; }
   // the body on the ground, or in the air on a bound. He always turns to face you
   body(p, dt) {
     const B = this.b, h = this.hop;
-    if (h) { h.t += dt; const u = clamp(h.t / h.T, 0, 1), e = h.lunge ? u * u * (3 - 2 * u) : u; B.s = lerp(h.s0, h.s1, e); B.x = lerp(h.x0, h.x1, e); B.g = lerp(h.g0, height(B.x, B.s), e); B.h = 4 * h.H * u * (1 - u); B.air = 1;
-      if (u >= 1) { this.hop = null; B.air = 0; B.h = 0; B.g = height(B.x, B.s); this.slam = 1; this.anim = 'land'; this.aT = 0; this.e('wd_boom', { x: B.x, y: B.g, s: B.s, d: Math.hypot(B.x - p.x, B.s - p.s), land: 1 }); if (this.st === 'fight') this.next = Math.min(this.next, 0.35); if (h.then) h.then(); } }
-    else { B.air = 0; B.h += (0 - B.h) * ex(dt, 8); B.g += (height(B.x, B.s) - B.g) * ex(dt, 6); }
+    if (h) { h.t += dt; const u = clamp(h.t / h.T, 0, 1), e = h.lunge ? u * u * (3 - 2 * u) : u; B.s = lerp(h.s0, h.s1, e); B.x = lerp(h.x0, h.x1, e); B.g = lerp(h.g0, this.gnd(h.x1, h.s1), e); B.h = 4 * h.H * u * (1 - u); B.air = 1;
+      if (u >= 1) { this.hop = null; B.air = 0; B.h = 0; B.g = this.gnd(B.x, B.s); this.slam = 1; this.anim = 'land'; this.aT = 0; this.e('wd_boom', { x: B.x, y: B.g, s: B.s, d: Math.hypot(B.x - p.x, B.s - p.s), land: 1 }); if (this.st === 'fight') this.next = Math.min(this.next, 0.35); if (h.then) h.then(); } }
+    else { B.air = 0; B.h += (0 - B.h) * ex(dt, 8); B.g += (this.gnd(B.x, B.s) - B.g) * ex(dt, 6); }
     if (this.st === 'sleep') return; const want = Math.atan2(p.x - B.x, B.s - p.s); let dy = want - B.yaw; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); B.yaw += dy * ex(dt, h ? 3 : 1.6);
   }
   // a bound: from where he is to s1, x1, over hop H high, taking T. then: what to do on landing
   bound(s1, x1, T, H, then, lunge) { const B = this.b; this.hop = { t: 0, T, H, s0: B.s, x0: B.x, g0: B.g, s1, x1, then, lunge }; this.anim = lunge ? 'lunge' : 'bound'; this.aT = 0; this.e(lunge ? 'wd_lunge' : 'wd_leap', this.mark()); }
   // back, out of your reach: one bound or two, to stand AHEAD of where you will be
-  retreat(p, done) { const B = this.b, j = this.rings.findIndex((r) => r.on), far0 = (j < 0 ? 700 : [820, 780, 740][this.stage] + RING.d[j]), v = Math.max(p.vs, 60), n = B.s - p.s > 900 ? 1 : 2, T = 1.25, aim = p.s + v * (T * n + 0.18 * (n - 1)) + far0, far = aim - B.s;
-    const x1 = lerp(pathX(aim), B.x, 0.3), go = (k) => { const s1 = k === n ? aim : B.s + far / n; this.bound(s1, k === n ? x1 : lerp(B.x, x1, 0.5), T, clamp(far / n * 0.2, 60, 160), k < n ? () => { this.wait = { t: 0.18, k: k + 1, go }; } : done); };
+  retreat(p, done) { const B = this.b, j = this.rings.findIndex((r) => r.on), far0 = (j < 0 ? 700 : [820, 780, 740][this.stage] + RING.d[j]), v = Math.max(p.vs, 60), n = B.s - p.s > 900 ? 1 : 2, T = 1.25, aim0 = p.s + v * (T * n + 0.18 * (n - 1)) + far0, q = this.perch(aim0, lerp(pathX(aim0), B.x, 0.3)), aim = q.s, far = aim - B.s;
+    const x1 = q.x, go = (k) => { const s1 = k === n ? aim : B.s + far / n; this.bound(s1, k === n ? x1 : lerp(B.x, x1, 0.5), T, clamp(far / n * 0.2, 60, 160), k < n ? () => { this.wait = { t: 0.18, k: k + 1, go }; } : done); };
     this.act = null; this.crouch = this.rear = 0; go(1); }
   // the gate slams, his heads come up one by one, he gets up and the rings stand up out of the ground
   waking(p, dt) {
@@ -79,7 +83,7 @@ export class Warden {
     if (this.hop || this.wait) return;
     const a = this.act, dw = B.s - p.s;
     // too near, or you are past him: away he goes, unless he is in the middle of bringing something down
-    const nr = this.rings.find((o) => o.on && o.s > p.s - 5), lim = nr ? 175 : 300; if (dw < lim && !this.see && (!a || a.ph === 0 || a.k === 'snap')) { this.retreat(p); return; }
+    const nr = this.rings.find((o) => o.on && o.s > p.s - 5), lim = nr ? 330 : 430; if (dw < lim && !this.see && (!a || a.ph === 0 || a.k === 'snap')) { this.retreat(p); return; }
     if (a) { if (this['u' + a.k](a, p, dt) === true) { this.act = null; this.anim = 'stand'; this.aT = 0; this.next = [0.9, 0.6, 0.4][this.stage] * (this.chill ? 1.6 : 1); } return; }
     if (this.see || this.over) return; this.next -= dt; if (this.next > 0) return;
     // what he can reach you with from here
@@ -160,7 +164,7 @@ export class Warden {
     if (k === 'snap') { const r = this.rings.find((o) => o.on); if (r) this.burst(r, p); return; } if (k === 'bound') { const B = this.b, s = B.s; this.bound(s + 400, B.x, 1.25, 110, () => this.bound(s, B.x, 1.25, 110)); return; }
     if (this['s' + k]) this['s' + k](p); }
   // a slow orbit round him, for the page that shows him on his own
-  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 80 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 760) + 90 * Math.sin(a * 0.63), F = this.seeCam;
+  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 84 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 900) + 90 * Math.sin(a * 0.63), F = this.seeCam;
     if (F) { const yw = F.a + B.yaw; cam.x = c.x + Math.sin(yw) * F.d * Math.cos(F.e); cam.s = c.s - Math.cos(yw) * F.d * Math.cos(F.e); cam.y = Math.max(c.y + Math.sin(F.e) * F.d + (F.h || 0), height(cam.x, cam.s) + 6); cam.tx = c.x; cam.ty = c.y + (F.ty || 0); cam.ts = c.s; cam.roll = 0; cam.fov = F.fov || 40; return; } // a fixed view, for pictures
     cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 20 + 50 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 10; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
 }

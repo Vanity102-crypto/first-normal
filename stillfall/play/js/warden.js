@@ -11,9 +11,9 @@ export { Warden, WARD };
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 
 // ---------- his hide. One mesh: the skin, and the hard parts riding their bones. aK: kind, which head, how far along a horn
-const WVS = `attribute vec3 aR,aK; varying vec3 vP,vN,vR,vK;
+const WVS = `uniform float uTime,uStir; attribute vec3 aR,aK; varying vec3 vP,vN,vR,vK;
 #include <skinning_pars_vertex>
-void main(){ vec3 objectNormal=normal; vec3 transformed=position;
+void main(){ vec3 objectNormal=normal; vec3 transformed=position; if(aK.x>6.5){ float w=aK.z*aK.z*uStir; transformed+=normal*w*(.6+1.6*sin(uTime*(2.1+aK.y*1.7)+aK.y*40.+position.z*.05))+vec3(0.,0.,-1.)*w*.8; }
 #include <skinbase_vertex>
 #include <skinnormal_vertex>
 #include <skinning_vertex>
@@ -27,26 +27,25 @@ void main(){ if(vP.y<uLv) discard;
   float k=floor(vK.x+.5), hd=vK.y, q=vK.z; vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N;
   float eb=hd<-.5?0.:hd<.5?uEye.x:hd<1.5?uEye.y:uEye.z, mw=hd<-.5?0.:hd<.5?uMaw.x:hd<1.5?uMaw.y:uMaw.z; vec3 R=vR, al=vec3(.03), em=vec3(0.); float sp=60., gl=.5, me=0., rim=1.;
   if(k<.5){ vec3 rr; vec2 c=cells(R*vec3(.15,.15,.12), rr); float e=c.x, fw=fwidth(e)+.002;
-    float hot=.3+.7*smoothstep(95.,30.,length(R-vec3(0.,78.,52.)))+.55*smoothstep(78.,48.,R.y)*smoothstep(-100.,-20.,R.z)+.4*smoothstep(118.,135.,R.y)*smoothstep(50.,70.,R.z), w=mix(.016,.07,uCrack)*(.6+.5*hot), seam=(1.-smoothstep(w-fw,w+fw,e))*mix(1.,min(1.,w*3.),smoothstep(.06,.3,fw)); // far off the seams are smaller than a pixel: show their share of the hide, not a solid glow
-    N=normalize(N+(rr-.5)*.42*(1.-seam)); al=vec3(.030,.026,.028)*(.7+.6*rr.x); gl=.45+.35*rr.y; sp=35.+70.*rr.z;
-    float flow=.6+.4*sin(uTime*1.6+R.y*.05+R.z*.031+rr.x*6.);
-    em=vec3(2.2,.5,.07)*seam*hot*uHeat*flow+vec3(.9,.12,.02)*(1.-smoothstep(0.,w*2.4,e))*hot*uHeat*.12;
-    vec3 cq=R-vec3(0.,76.,60.); float cm=smoothstep(22.,12.,abs(cq.x))*smoothstep(24.,13.,abs(cq.y))*smoothstep(-8.,6.,R.z-56.), bars=smoothstep(.2,.7,abs(sin(R.x*.34+.4)));
-    em+=mix(vec3(3.,.9,.15),vec3(4.,2.6,1.1),bars)*cm*bars*uCore*(.8+.2*sin(uTime*4.7)); al=mix(al,vec3(.02),cm); }
-  else if(k<1.5){ al=vec3(.028,.025,.03); gl=1.1; sp=120.; me=.45; em=vec3(2.6,.55,.07)*smoothstep(.5,0.,q)*uHeat*.55*(.3+.7*eb)+vec3(3.4,1.4,.3)*smoothstep(.9,1.,q)*eb*.5; }
-  else if(k<2.5){ if(hd>-.5){ al=vec3(.66,.58,.48); gl=.8; sp=70.; em=vec3(1.4,.3,.05)*mw*.25; } else { al=vec3(.045,.04,.045); gl=1.1; sp=150.; me=.5; } }
-  else if(k<3.5){ float f=pow(max(dot(N,V),0.),2.); em=mix(vec3(3.2,.7,.08),vec3(4.,3.,1.6),f)*eb*(1.05+.15*sin(uTime*6.+hd*2.)); al=vec3(.02); gl=1.6; sp=300.; rim=0.; }
+    float hot=(1.-smoothstep(84.,104.,R.z)*smoothstep(96.,106.,R.y))*(.35+.5*smoothstep(60.,20.,R.y)), w=mix(.014,.05,uCrack), seam=(1.-smoothstep(w-fw,w+fw,e))*mix(1.,min(1.,w*3.),smoothstep(.06,.3,fw));
+    N=normalize(N+(rr-.5)*.3*(1.-seam)); al=vec3(.020,.018,.021)*(.7+.6*rr.x); gl=.4+.3*rr.y; sp=30.+50.*rr.z;
+    em=vec3(1.7,.34,.04)*seam*hot*uHeat*(.6+.4*sin(uTime*1.6+R.y*.05+R.z*.031+rr.x*6.)); }
+  else if(k>6.5){ float id=vK.y, n=tx(vec2(R.z*.006+id*.05,R.y*.008-uTime*.05)).r; al=vec3(.024,.022,.027)*(.45+1.1*id)*(.7+.5*q); gl=.55+.6*id; sp=16.+26.*fract(id*7.3); // a blade of his coat: black glass, embers down between the roots, more of them with every ring you break
+    em=vec3(1.9,.34,.035)*pow(1.-q,5.)*smoothstep(.62-.34*uCrack,.9,n)*uHeat*(.25+1.9*uCrack); }
+  else if(k<1.5){ al=mix(vec3(.07,.062,.066),vec3(.15,.13,.13),q)*(.8+.2*sin(q*70.)); gl=.8; sp=40.; me=.35; em=vec3(1.5,.3,.04)*smoothstep(.16,0.,q)*uHeat*.4*(.3+.7*eb); }
+  else if(k<2.5){ if(hd>-.5){ al=vec3(.66,.58,.48); gl=.8; sp=70.; em=vec3(1.4,.3,.05)*mw*.25; } else { al=mix(vec3(.05,.045,.05),vec3(.42,.38,.37),smoothstep(.05,.7,q)); gl=.9; sp=50.; me=.3; } }
+  else if(k<3.5){ float f=pow(max(dot(N,V),0.),2.); em=mix(vec3(2.4,.42,.04),vec3(3.,1.5,.35),f)*eb; al=vec3(.02); gl=1.6; sp=300.; rim=0.; }
   else if(k<4.5){ al=vec3(.075,.068,.068); gl=.8; sp=55.; me=.85; em=vec3(2.4,.5,.07)*(uTaut*.55+.06); }
-  else if(k<5.5){ al=vec3(.032,.028,.032); gl=1.1; sp=130.; me=.35; em=vec3(2.6,.62,.1)*smoothstep(.45,1.,q)*uHeat*.55; }
-  else { float n=tx(vec2(R.x*.07+uTime*.3,R.z*.05-uTime*.9)).r; em=mix(vec3(1.6,.22,.04),vec3(3.6,1.6,.4),n)*(.08+1.9*mw); al=vec3(.05,.01,.01); rim=0.; }
-  // Cinder's light: a dim sky above, the lava under, the sun low, and his own fire on himself
-  vec3 Lk=normalize(vec3(-.35,.8,.5)), H=normalize(Lk+V), Rf=reflect(-V,N); float dk=max(dot(N,Lk),0.), du=max(-N.y,0.)*.8, ds=max(dot(N,uSun),0.); vec3 env=skyBase(Rf);
-  vec3 c=al*(vec3(.55,.58,.72)*dk*.7+vec3(1.,.36,.1)*(du*1.25+.18)+uSunC*ds*.45+uAmb*.6+uHor*.2);
-  c+=(vec3(.7,.72,.9)*pow(max(dot(N,H),0.),sp)*1.3+uSunC*pow(max(dot(N,normalize(uSun+V)),0.),sp)*.9)*gl*mix(vec3(.05),al+.15,me)+env*al*me*.3+env*.035*gl*(1.-me);
-  vec3 Lb=uCw-vP; float db=length(Lb); Lb/=db; float fa=uCore*2600./(db*db+2600.); c+=(al*max(dot(N,Lb),0.)*3.+pow(max(dot(N,normalize(Lb+V)),0.),sp*.5)*gl*.25)*vec3(2.6,.8,.18)*fa;
-  float fr=pow(1.-max(dot(N,V),0.),3.); c+=(uHor*1.1+vec3(.5,.14,.04)+vec3(1.,.4,.12)*du*.5)*fr*rim*(.5+.5*uLife);
-  float lv=1.-smoothstep(0.,7.,vP.y-uLv); c=mix(c,vec3(3.2,1.,.15),lv*step(-1e4,uLv)); c+=em*(1.-uBurn*.6)+vec3(3.,1.6,.6)*uHit*.7*(.3+fr)+vec3(2.6,.5,.06)*uBurn*smoothstep(.0,.08,1.-abs(fract(R.y*.03+uTime*.4)-.5)*2.)*.4;
-  gl_FragColor=vec4(fogged(c,rp*.42,vP.y+60.),0.); }`;
+  else if(k<5.5){ al=mix(vec3(.03,.027,.03),vec3(.12,.105,.105),q); gl=.9; sp=60.; me=.3; }
+  else { float n=tx(vec2(R.x*.07+uTime*.3,R.z*.05-uTime*.9)).r; em=mix(vec3(1.6,.22,.04),vec3(3.6,1.6,.4),n)*(.10+1.5*mw); al=vec3(.05,.01,.01); rim=0.; }
+  // his light. A cold light high on one side draws the shape of him, the lava lifts his underside a little, and a thin hot edge cuts him out of the sky
+  float hb=smoothstep(-.35,.6,N.y); vec3 Lk=normalize(vec3(-.55,.72,.42)), H=normalize(Lk+V); float dk=max(dot(N,Lk),0.), du=max(-N.y,0.);
+  vec3 c=al*(vec3(1.25,1.2,1.45)*dk+vec3(1.,.30,.08)*(du*1.3+.10)+vec3(.20,.17,.22)*hb);
+  c+=vec3(.62,.60,.78)*pow(max(dot(N,H),0.),sp)*gl*mix(.16,.45,me);
+  vec3 Lb=uCw-vP; float db=length(Lb); Lb/=db; float mL=max(uMaw.x,max(uMaw.y,uMaw.z)); c+=al*max(dot(N,Lb),0.)*vec3(2.6,.7,.14)*2.4*mL*2600./(db*db+2600.); // the fire in his mouths, on his own chest
+  float fr=pow(1.-max(dot(N,V),0.),k>6.5?5.5:4.); c+=vec3(1.5,.30,.045)*fr*rim*(.35+.65*uLife)*(.35+.65*hb+.5*smoothstep(60.,20.,vR.y));
+  float lv=1.-smoothstep(0.,7.,vP.y-uLv); c=mix(c,vec3(3.2,1.,.15),lv*step(-1e4,uLv)); c+=em*(1.-uBurn*.6)+vec3(2.6,.9,.25)*uHit*.5*fr+vec3(2.2,.4,.05)*uBurn*smoothstep(.0,.08,1.-abs(fract(R.y*.03+uTime*.4)-.5)*2.)*.3;
+  gl_FragColor=vec4(fogged(c,rp*.13,vP.y+260.),0.); }`;
 // the rings: spiked iron, glowing on the inside of the ring and at the points. aG: how much of the glow a point gets
 const RVS = `attribute float aG; varying vec3 vP,vN; varying float vG; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vN=normalize(mat3(modelMatrix)*normal); vG=aG; gl_Position=projectionMatrix*viewMatrix*q; }`;
 const RFS = `${HEAD}uniform float uK,uB; varying vec3 vP,vN; varying float vG; void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 Lk=normalize(vec3(-.35,.8,.5));
@@ -123,8 +122,8 @@ export class WardenView {
   }
   // his body is built the first time he is needed (a fraction of a second), not when the game starts
   make() { if (this.made) return; this.made = true; const V = this.V, v = (value) => ({ value }); if (!WolfRig.hide && this.gen) { let r; do r = this.gen.next(); while (!r.done); WolfRig.hide = r.value; }
-    const u = this.u = { uEye: v(new V3()), uMaw: v(new V3()), uCw: v(new V3()), uHeat: v(0.6), uCrack: v(0), uHit: v(0), uCore: v(0.6), uLife: v(0.3), uTaut: v(0), uLv: v(-1e5), uBurn: v(0) };
-    const m = V.mat(WVS, WFS, { side: THREE.FrontSide }, u); this.rig = new WolfRig(m); this.root = new THREE.Group(); this.root.add(this.rig.mesh); V.scene.add(this.root); this.root.visible = false; this.rig.mesh.renderOrder = 1;
+    const u = this.u = { uEye: v(new V3()), uMaw: v(new V3()), uCw: v(new V3()), uHeat: v(0.6), uCrack: v(0), uHit: v(0), uCore: v(0.6), uLife: v(0.3), uTaut: v(0), uLv: v(-1e5), uBurn: v(0), uStir: v(1) };
+    const m = V.mat(WVS, WFS, { side: THREE.DoubleSide }, u); this.rig = new WolfRig(m); this.root = new THREE.Group(); this.root.add(this.rig.mesh); V.scene.add(this.root); this.root.visible = false; this.rig.mesh.renderOrder = 1;
     this.rig.onStep = (k, p, f) => this.step(k, p, f);
     this.fx2 = new WolfFx(V, this.w, this.rig, this.add); this.sg = new SoulGate(V, this.w, this.rig, this.add); }
   hide() { for (const m of [this.grate, this.stake, this.chain, this.sheet, this.wall, this.pit, this.breath, ...this.rings, ...this.balls, ...this.marks]) m.visible = false; if (this.root) this.root.visible = false; this.lg.instanceCount = 0; this.fx2?.hide(); this.sg?.hide(); }
@@ -138,7 +137,7 @@ export class WardenView {
     if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done; if (w.see) V.ship.visible = false;
     const B = w.b, r = this.root, T = V.time, u = this.u; r.visible = true;
     // the cloud opens round him
-    { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 640, 1); U.uHoleN.value = n + 1; } }
+    { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 900, 1); U.uHoleN.value = n + 1; } }
     const sink = w.sink || 0; r.position.set(B.x, B.g + B.h - sink * 150 * K, this.z(B.s)); r.rotation.set(0, B.yaw, 0); r.scale.setScalar(K); r.updateMatrixWorld(true);
     this.pose(w, st.p, dt, T);
     // how hot he burns: the seams open wider with every ring you break, the hit flashes, and the heads that are left glow
@@ -146,6 +145,7 @@ export class WardenView {
     for (let i = 0; i < 3; i++) { this.lit[i] += ((w.heat[i] || 0) - this.lit[i]) * ex(dt, 8); w.heat[i] = Math.max(0, (w.heat[i] || 0) - dt * 1.2); this.mw[i] = Math.max(this.lit[i], this.jw[i] * 0.6) * (1 - w.sl[i] * 0.85); }
     u.uEye.value.set(eye(0), eye(1), eye(2)).multiplyScalar(1 + 0.8 * w.rage / 3); u.uMaw.value.set(...this.mw); u.uHeat.value = (0.25 + 0.75 * life) * (1 + 0.35 * w.rage) * (1 - 0.5 * sink); u.uCrack.value += (w.rage / 3 + 0.25 * (w.st === 'beaten' ? 1 : 0) - u.uCrack.value) * ex(dt, 1.2);
     u.uHit.value = w.hitT * w.hitT; u.uCore.value = (0.35 + 0.65 * life) * (0.85 + 0.15 * Math.sin(T * 4.7)) * (1 + 0.6 * this.lit.reduce((a, b) => a + b, 0) / 3); u.uLife.value = life; u.uTaut.value = w.taut; u.uBurn.value = w.st === 'beaten' ? ease(w.T / 2) : 0;
+    u.uStir.value += ((B.air ? 5 : w.anim === 'roar' || w.anim === 'wake' ? 3 : 1) - u.uStir.value) * ex(dt, 4);
     u.uLv.value = w.pit > 0.05 ? B.g - 6 : -1e5; this.rig.world('chest', this.t3.set(0, 76, 64), u.uCw.value);
     // the gate
     const po = V.po, G = w.gate; this.grate.visible = this.stake.visible = !!po; if (po) { this.grate.position.set(po.x, po.y + 62, this.z(po.s)); this.gu.uLift.value = 1 - G.bars; this.gu.uHot.value = 0.35 + 0.65 * G.bars; }
@@ -164,8 +164,7 @@ export class WardenView {
     for (let i = w.orbs.length; i < 6; i++) this.balls[i].visible = false;
     this.zones(w); this.breathe(w, dt, L); this.lava(w, dt, L); this.pitDraw(w, dt, L);
     // his eyes and mouths
-    for (let i = 0; i < 3; i++) { const e = eye(i); if (e > 0.06) { const q = this.rig.world(`head${i}`, this.t3.copy(HD[i].a).add(new V3(0, 6.1 * HD[i].sc, 19.6 * HD[i].sc)), this.t4); L.push([q.x, q.y, q.z, 26 * K * Math.min(1.4, e), 2.2 * e, 0.6 * e, 0.08 * e, 1], [q.x, q.y, q.z, 80 * K * Math.min(1.4, e), 0.2 * e, 0.05 * e, 0.008 * e, 0]); } if (this.mw[i] > 0.15) { const q = this.rig.world(`jaw${i}`, this.t3.copy(HD[i].a).add(new V3(0, -10, 34 * HD[i].sc)), this.t4); L.push([q.x, q.y, q.z, 60 * K * this.mw[i], 1.6 * this.mw[i], 0.4 * this.mw[i], 0.05 * this.mw[i], 0]); } }
-    { const c = u.uCw.value, k = u.uCore.value; L.push([c.x, c.y, c.z + 10, 150 * K, 0.5 * k, 0.13 * k, 0.02 * k, 0]); }
+    for (let i = 0; i < 3; i++) { const e = eye(i); if (e > 0.06) { const q = this.rig.world(`head${i}`, this.t3.copy(HD[i].a).add(new V3(0, 6.1 * HD[i].sc, 19.6 * HD[i].sc)), this.t4); for (const x of [-1, 1]) { const y = this.rig.world(`head${i}`, this.t3.copy(HD[i].a).add(new V3(x * 9.5 * HD[i].sc, 6 * HD[i].sc, 20 * HD[i].sc)), this.t4); L.push([y.x, y.y, y.z, 15 * K, 0.55 * e, 0.11 * e, 0.012 * e, 0]); } } if (this.mw[i] > 0.15) { const q = this.rig.world(`jaw${i}`, this.t3.copy(HD[i].a).add(new V3(0, -10, 34 * HD[i].sc)), this.t4); L.push([q.x, q.y, q.z, 42 * K * this.mw[i], 1.1 * this.mw[i], 0.26 * this.mw[i], 0.03 * this.mw[i], 0]); } }
     if (po && G.bars > 0.05) L.push([po.x, po.y - 18, this.z(po.s) + 12, 160, 0.30 * G.bars, 0.07 * G.bars, 0.01, 0]);
     this.fx2.update(st, dt, L); this.sg.update(st, dt, G, po, L);
     const n = Math.min(72, L.length); for (let i = 0; i < n; i++) { const q = L[i]; this.la.setXYZW(i, q[0], q[1], q[2], q[3]); this.lc.setXYZW(i, q[4], q[5], q[6], q[7]); } this.lg.instanceCount = n; this.la.needsUpdate = this.lc.needsUpdate = true;
@@ -174,18 +173,18 @@ export class WardenView {
   pose(w, p, dt, T) {
     const I = this.I, r = this.root, a = w.act, an = w.anim, t = w.aT, M = r.matrixWorld, Mi = this._mi || (this._mi = new THREE.Matrix4()); Mi.copy(M).invert();
     const toM = (x, y, s, o = new V3()) => o.set(x, y, this.z(s)).applyMatrix4(Mi), pM = toM(p.x, p.y, p.s), br = Math.sin(T * 1.25);
-    I.pitch = I.roll = I.twist = I.bend = I.air = I.front = I.pawP = 0; I.hip.set(0, br * 1.6 - 3, 0); I.tuckF.set(0, 30, 10); I.tuckH.set(0, 30, -10); I.wide = 1.04; I.wideH = 1; I.stride = 30; I.stepT = 0.42; I.stepH = 14; I.heavy = 0.6; I.slam = 1; I.tail = 0.1; I.tailC = 0.1; I.wag = 0.08; I.wagF = 1.1; I.chest = br * 0.015;
+    I.pitch = I.roll = I.twist = I.bend = I.air = I.front = I.pawP = 0; I.hip.set(0, br * 1.6 - 3, 0); I.tuckF.set(0, 30, 10); I.tuckH.set(0, 30, -10); I.wide = 1.32; I.wideH = 1.14; I.stride = 30; I.stepT = 0.42; I.stepH = 14; I.heavy = 0.6; I.slam = 1; I.tail = 0.1; I.tailC = 0.1; I.wag = 0.08; I.wagF = 1.1; I.chest = br * 0.015;
     const look = [0, 1, 2].map((i) => pM.clone().add(new V3([-1, 0, 1][i] * 20 + Math.sin(T * 0.7 + i * 2) * 14, 10 + Math.sin(T * 0.9 + i) * 8, 0))), jaw = [0.08, 0.08, 0.08], nod = [0, 0, 0], neck = [0, 0, 0], tilt = [Math.sin(T * 0.6) * 0.06, 0, -Math.sin(T * 0.6 + 1) * 0.06];
     for (let i = 0; i < 3; i++) { this.jw[i] = Math.max(0, this.jw[i] - dt * 1.6); if (w.jaw[i]) { this.jw[i] = Math.max(this.jw[i], w.jaw[i]); w.jaw[i] = 0; } }
-    if (an === 'sleep' || an === 'wake') { const e = an === 'sleep' ? 0 : ease((w.T - 1.6) / 2.2); I.hip.set(0, lerp(-56, br * 1.6 - 3, e), lerp(10, 0, e)); I.pitch = lerp(0.06, 0, e); I.wide = lerp(1.2, 1.04, e); I.tail = lerp(-0.45, 0.1, e); I.tailC = lerp(0.3, 0.1, e); I.wag = 0.02;
+    if (an === 'sleep' || an === 'wake') { const e = an === 'sleep' ? 0 : ease((w.T - 1.6) / 2.2); I.hip.set(0, lerp(-56, br * 1.6 - 3, e), lerp(10, 0, e)); I.pitch = lerp(0.06, 0, e); I.wide = lerp(1.4, 1.32, e); I.tail = lerp(-0.45, 0.1, e); I.tailC = lerp(0.3, 0.1, e); I.wag = 0.02;
       for (let i = 0; i < 3; i++) { const h = an === 'sleep' ? 0 : ease(w.aw[i] * 1.2 - 0.1) * 0.6 + 0.4 * e; look[i].lerpVectors(new V3([-1, 0, 1][i] * 70, 6, 150), look[i], h); nod[i] = lerp(0.35 + 0.04 * br, 0, h); jaw[i] = lerp(0, 0.25, h * (1 - e)); } if (an === 'wake' && w.T > 2.6 && w.T < 4.2) for (let i = 0; i < 3; i++) { jaw[i] = 0.85; nod[i] = -0.3; look[i].y += 120; } }
-    else if (an === 'brace') { I.hip.set(0, -12, -10); I.pitch = -0.05; I.wide = 1.12; for (let i = 0; i < 3; i++) jaw[i] = 0.3 + 0.1 * Math.sin(T * 7 + i); }
+    else if (an === 'brace') { I.hip.set(0, -12, -10); I.pitch = -0.05; I.wide = 1.5; for (let i = 0; i < 3; i++) jaw[i] = 0.3 + 0.1 * Math.sin(T * 7 + i); }
     else if (an === 'orbs' && a) { const k = a.ph === 0 ? ease(a.t / a.W) : 1 - ease((a.t - a.t0) / 0.6); for (let i = 0; i < 3; i++) { nod[i] = -0.5 * k; neck[i] = -0.25 * k; look[i].y += 260 * k; jaw[i] = 0.3 * k; } I.hip.y -= 6 * k; I.pitch = -0.06 * k; }
     else if (an === 'breath' && a) { const h = a.h, z = a.z, k = ease(a.t / a.W), tz = toM(z.x, height(z.x, z.s), z.s); look[h].lerp(tz, ease(a.t / 0.4)); neck[h] = 0.3 * k; jaw[h] = a.ph ? 1 : 0.2 * k; I.hip.set(0, -10 * k, 6 * k); I.pitch = 0.05 * k; nod[h] = -0.1 * k; }
     else if (an === 'lash' && a) { const h = a.h, z = a.z, k = ease(a.t / a.W); if (a.ph === 0) { look[h].add(new V3(240 * (h === 0 ? -1 : 1), 320 * k, 0)); tilt[h] = 0.4 * k * (h === 0 ? -1 : 1); neck[h] = -0.3 * k; } else { look[h] = toM(z.x, height(z.x, z.s), (z.s + z.s1) / 2); neck[h] = 0.35; jaw[h] = 0.6; } I.twist = (h === 0 ? -1 : h === 2 ? 1 : 0) * 0.12 * k; }
     else if (an === 'rear') { const k = w.rear; I.front = k; I.pitch = -0.62 * k; I.hip.set(0, 10 * k, -26 * k); I.tuckF.set(0, 62, 34); for (let i = 0; i < 3; i++) { nod[i] = -0.35 * k; jaw[i] = 0.7 * k; look[i].y += 200 * k; } I.tail = 0.1 - 0.4 * k; }
     else if (an === 'slam') { const k = Math.exp(-t * 6); I.slam = 2.2; I.pitch = 0.14 * k; I.hip.set(0, -20 * Math.exp(-t * 4), 6 * k); for (let i = 0; i < 3; i++) { jaw[i] = 0.9 * Math.exp(-t * 2); nod[i] = 0.2 * k; } }
-    else if (an === 'crouch' && a) { const k = w.crouch; I.hip.set(0, -30 * k, -12 * k); I.pitch = 0.1 * k; I.wide = 1.04 + 0.1 * k; I.wideH = 1 + 0.08 * k; I.tail = 0.1 - 0.35 * k; for (let i = 0; i < 3; i++) { jaw[i] = 0.5 * k; nod[i] = 0.12 * k; } }
+    else if (an === 'crouch' && a) { const k = w.crouch; I.hip.set(0, -30 * k, -12 * k); I.pitch = 0.1 * k; I.wide = 1.32 + 0.2 * k; I.wideH = 1.14 + 0.1 * k; I.tail = 0.1 - 0.35 * k; for (let i = 0; i < 3; i++) { jaw[i] = 0.5 * k; nod[i] = 0.12 * k; } }
     else if (an === 'bound' || an === 'lunge') { const h = w.hop, q = h ? clamp(h.t / h.T, 0, 1) : 1, back = an === 'bound'; I.air = h ? 1 : 0;
       if (back) { I.pitch = lerp(-0.3, 0.12, ease(q)); I.tuckF.set(0, lerp(10, 40, ease(q * 2)), lerp(48, 0, ease(q * 1.5))); I.tuckH.set(0, lerp(42, 14, ease((q - 0.4) * 2)), lerp(10, -40, ease((q - 0.5) * 2))); }
       else { I.pitch = lerp(-0.25, 0.3, ease(q)); I.tuckF.set(0, lerp(36, 20, q), lerp(20, 58, ease(q * 1.5))); I.tuckH.set(0, lerp(16, 40, ease(q * 2)), lerp(-46, 0, ease(q * 1.5))); for (let i = 0; i < 3; i++) jaw[i] = 0.9; }
@@ -197,9 +196,11 @@ export class WardenView {
     for (let i = 0; i < 3; i++) { const k = w.sl[i] * (w.st === 'fight' ? 1 : 0); if (k > 0.01) { const hq = this.rig.at(`head${i}`, new V3()).applyMatrix4(Mi); look[i].lerp(hq.add(new V3([-1, 0, 1][i] * 30, -60, 60)), 0.7 * k); nod[i] = lerp(nod[i], 0.45, k); jaw[i] = lerp(jaw[i], 0.22, k); tilt[i] += 0.25 * k * [-1, 0, 1][i]; } }
     for (let i = 0; i < 3; i++) { I.look[i].copy(look[i]); I.jaw[i] = Math.max(jaw[i], this.jw[i]); I.nod[i] = nod[i]; I.neck[i] = neck[i]; I.tilt[i] = tilt[i]; }
     I.vel = null; I.stepT = an === 'sleep' ? 0.6 : 0.42;
+    if (!I.air) { const gz = (z) => (height(...this.sp(M, -34, z)) + height(...this.sp(M, 34, z)) - 2 * r.position.y) / 2 / K, f = gz(56), h = gz(-76), sl = Math.atan2(f - h, 132); this.sl_ = (this.sl_ ?? sl) + (sl - (this.sl_ ?? sl)) * ex(dt, 6); this.lo_ = (this.lo_ ?? 0) + (Math.min(0, Math.min(f, h) + 4) * 0.6 - (this.lo_ ?? 0)) * ex(dt, 6); const k = I.front > 0.02 ? 1 - I.front : 1; I.pitch -= this.sl_ * 0.75 * k; I.hip.y += this.lo_ * k + (f + h) / 2 * 0.5 * k; } // he stands with the slope, not level over it
     const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (height(q.x, this.V.O - q.z) - r.position.y) / K; };
     this.rig.pose(I, Math.min(dt, 0.05), M, gr);
   }
+  sp(M, x, z) { const q = (this._sp || (this._sp = new V3())).set(x, 0, z).applyMatrix4(M); return [q.x, this.V.O - q.z]; }
   // rings: fire licks up off them always
   ringFire(o, cy, dt, b) { const V = this.V; for (let i = 0; i < 3 + b * 6; i++) { if (Math.random() > dt * 30) continue; const a = rnd(0, Math.PI * 2), R = RING.R; V.part(o.x + Math.cos(a) * R, cy + Math.sin(a) * R, o.s + rnd(-2, 2), rnd(-4, 4), rnd(10, 30), rnd(-4, 4), Math.random() < 0.8 ? new V3(2.8, 0.8, 0.12) : new V3(0.2, 0.16, 0.15), Math.random() < 0.8 ? 0 : 0.8, rnd(2, 5), rnd(0.4, 1.0), -12); } }
   burst(o) { if (o.shown) return; o.shown = 1; const V = this.V, cy = o.g + RING.H; V.burst(o.x, cy, o.s, 260, 90, new V3(2.8, 1.2, 0.3), 0, 3.6, 1.6, 0, 20); V.burst(o.x, cy, o.s, 80, 60, new V3(0.12, 0.1, 0.1), 0.9, 6, 2.4, 0, 40); for (let j = 0; j < 18; j++) { const a = j / 18 * Math.PI * 2; V.part(o.x + Math.cos(a) * RING.R, cy + Math.sin(a) * RING.R, o.s, Math.cos(a) * rnd(40, 120), Math.sin(a) * rnd(40, 120) + 30, rnd(-30, 30), new V3(2.6, 0.7, 0.1), 0, rnd(5, 9), rnd(1.2, 2.2), 90); } for (const [k, sp] of [[2.6, 300], [1.6, 170]]) V.pulse(o.x, o.s, k, sp); o.snapT = 0; }
