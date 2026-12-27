@@ -181,14 +181,14 @@ export function buildCoat(H) {
   const P2 = [], Nn = [], K2 = [], RT = [], I = [], cell = 9, G = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`, p = v3(), N = v3(), t = v3(), sde = v3(), q = v3();
   const at = (a, b, c) => p.clone().addScaledVector(sde, a).addScaledVector(t, b).addScaledVector(N, c);
   for (const v of ord) { p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
-    if (g === 'fw' || g === 'hw') continue;
-    if (nm.startsWith('head')) { const i = +nm[4], h = HEAD[i], x = (p.x - h.a.x) / h.sc, y = (p.y - h.a.y) / h.sc, z = (p.z - h.a.z) / h.sc; if (nm.length < 5) continue; const ey = Math.hypot(Math.abs(x) - 8.6, y - 5.8, (z - 18.4) * 0.6);
+    if (g === 'fw' || g === 'hw') { if (N.y < -0.35 || p.y < 5) continue; t.set(0, -0.35, 1); L = 6.5; lift = 0.2; wd = 0.6; }
+    else if (nm.startsWith('head')) { const i = +nm[4], h = HEAD[i], x = (p.x - h.a.x) / h.sc, y = (p.y - h.a.y) / h.sc, z = (p.z - h.a.z) / h.sc; if (nm.length < 5) continue; const ey = Math.hypot(Math.abs(x) - 8.6, y - 5.8, (z - 18.4) * 0.6);
       if (z > 47 || ey < 4.2 || y > 17 || (z > 12 && N.y < -0.45)) continue; const bk = clamp((47 - z) / 42, 0, 1); L = lerp(5.5, y > 6 ? 10 : 15, bk * bk) * h.sc; t.set(Math.sign(x) * 0.35 * bk, z < 8 && y < -2 ? -0.5 : 0.06, -1); lift = lerp(0.1, 0.42, bk * bk); wd = lerp(0.62, 0.36, bk); }
     else if (nm.startsWith('jaw')) { if (N.y > -0.1) continue; t.set(0, -0.35, -1); L = 9; lift = 0.3; }
     else if (g === 'na' || g === 'nb') { const i = +nm[2], [B, , A] = NB[i]; t.copy(B).sub(A).normalize(); const under = N.y < -0.25; if (under) t.y -= 0.5; L = g === 'na' ? 25 : 20; if (under) L *= 0.8; lift = 0.5; }
     else if (g === 't0' || g === 't1' || g === 't2' || g === 't3') { const i = +nm[1]; t.copy(TAIL[i + 1]).sub(TAIL[i]).normalize(); L = 19 - i; lift = 0.45; wd = 0.34; }
-    else if (nm === 'chest') { if (N.y < -0.72) continue; const top = p.y > 100 ? 1 : 0; t.set(0, N.z > 0.45 ? -1.2 : -0.35, N.z > 0.45 ? -0.2 : -1); L = top ? 24 : N.z > 0.45 ? 18 : p.y < 72 ? 8 : 13; lift = top ? 0.42 : 0.24; }
-    else if (nm === 'spine' || nm === 'hips') { if (N.y < -0.45) continue; const top = N.y > 0.55; t.set(0, -0.3, -1); L = top ? 19 : 12; lift = top ? 0.36 : 0.2; }
+    else if (nm === 'chest') { const top = p.y > 100 ? 1 : 0; t.set(0, N.z > 0.45 ? -1.2 : -0.35, N.z > 0.45 ? -0.2 : -1); L = top ? 24 : N.z > 0.45 ? 18 : p.y < 72 ? 11 : 13; lift = top ? 0.42 : 0.24; }
+    else if (nm === 'spine' || nm === 'hips') { const top = N.y > 0.55; t.set(0, -0.3, -1); L = top ? 19 : N.y < -0.45 ? 14 : 12; lift = top ? 0.36 : 0.2; }
     else if (g === 'sc' || g === 'hu') { t.set(0, -0.75, -0.7); L = g === 'sc' ? 17 : 12; lift = 0.26; }
     else if (g === 'th') { t.set(0, -0.8, -0.6); L = 14; lift = 0.26; }
     else if (g === 'fa' || g === 'sh') { if (p.y < 20) continue; const bk = N.z < -0.3; t.set(0, -1, bk ? -0.7 : -0.15); L = bk ? 10 : 6; lift = bk ? 0.42 : 0.14; }

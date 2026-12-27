@@ -11,10 +11,10 @@ import { pathX } from './course.js';
 export const WARD = 3; // Cinder
 // K: his size, model units to world metres. He is about 225 units to the tips of his horns, so this makes him 2,700 metres tall, and you can fly between his legs
 export const K = 12;
-const HOME = 4700, WAKE = 700, NEAR = 1560; // how far past the end of Cinder he lies, how far before its end he wakes, and how close you may get while a ring still stands
+const HOME = 5400, WAKE = 700, NEAR = 2250; // how far past the end of Cinder he lies, how far before its end he wakes, and how close you may get while a ring still stands
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 // the rings: how far in front of him each stands, and to which side of his line. Ring 0 feeds his left head, 1 the right, 2 the middle
-export const RING = { d: [3900, 2900, 1900], dx: [0, -50, 50], R: 50, H: 42, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
+export const RING = { d: [4600, 3600, 2600], dx: [0, -50, 50], R: 50, H: 42, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
 // where his feet stand, in metres from the middle of him: to the side, in front and behind
 export const FEET = { x: 27 * 1.32 * K, f: 58 * K, h: 74 * K };
 // each move: how long its warning lasts. A thing his size takes its time, so they are all well over a second
@@ -51,7 +51,7 @@ export class Warden {
     // his gate stands between his feet and goes where he goes, and the world goes on as far as it
     if (!this.done && this.st !== 'sleep' && this.st !== 'beaten') { G.s += (B.s + 40 - G.s) * ex(dt, B.air ? 2.2 : 4); G.x += (B.x - G.x) * ex(dt, 3); }
     if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
-    this.cut += ((this.st === 'wake' && this.T > 0.8 && this.T < 5 ? 1 : this.st === 'beaten' && this.T < 4 ? 0.8 : this.st === 'fight' ? 0.42 : 0) - this.cut) * ex(dt, this.st === 'fight' ? 1.2 : 2.2); this.ext = Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
+    this.cut += ((this.st === 'wake' && this.T > 0.8 && this.T < 5 ? 1 : this.st === 'beaten' && this.T < 6 ? 1 : this.st === 'fight' ? 0.42 : 0) - this.cut) * ex(dt, this.st === 'fight' ? 1.2 : 3); this.ext = Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
   }
   ringAt(i, down) { const B = this.b, s = B.s - RING.d[i], x = lerp(B.x, pathX(s), 0.6) + RING.dx[i]; return { i, x, s, g: height(x, s), up: down ? 0 : 1, on: true, k: 0, v: 0, gone: 0, burst: 0, miss: 0 }; }
   // the best place to stand near s: up on a crest, where the ground is fairly even under all four feet, so you see all of him against the sky
