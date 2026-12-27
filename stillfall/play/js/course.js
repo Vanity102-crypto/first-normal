@@ -12,6 +12,7 @@ export function build(world, s0, seed, chill = false) { const now = sea.t; sea.t
 function lay(world, s0, seed, chill) {
   const L = long(world), R = rng(seed), r = (a, b) => a + (b - a) * R(), out = [], add = (o) => { o.id = out.length; out.push(o); return o; };
   const end = s0 + L, first = s0 + INTRO, G = world.gates || 0.15, big = world.land[3];
+  if (world.bare) { add({ t: 'portal', x: 0, y: height(0, end), s: end, r: 400, on: true }); return out; } // nothing on it but the way out, see soul.js
   // crests along the path
   const crests = []; let p = height(pathX(s0), s0), q = height(pathX(s0 + 4), s0 + 4);
   for (let s = s0 + 8; s < end - 260; s += 4) { const h = height(pathX(s), s); if (q > p && q >= h) crests.push(s - 4); p = q; q = h; }

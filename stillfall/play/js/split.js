@@ -21,6 +21,7 @@ void main(){ float k=vA.z; if(k<.012) discard; vec3 rp=vP-cameraPosition; float 
     c*=(.62+.62*n1)*(.74+.42*n3)*mix(1.,.66+.60*cl,uSoil.a*.9+.18)*(.80+.28*v); col=c*(sun*(.14+.62*dif+.70*bk*(.25+v))+uAmb*1.35+mix(uHor,uMid,.5)*.10);
     col+=(sun*(.035+.10*bk)+mix(uHor,uMid,.4)*.06)*v*(.5+n1); float gr=smoothstep(.30,.72,n3+(1.-v)*.62-(t*.2)); a=(1.-smoothstep(.44,1.04,e)); a=mix(a,a*a*.6+.4*a,v)*mix(1.,gr,smoothstep(.10,.70,v)); a*=mix(1.,smoothstep(.30,.52,cl+(1.-v)*.75),uSoil.a);
     float vl=max(vn.r,max(vn.g,vn.b)); if(vl>.02) col+=vn*(1.-v)*(1.-v)*smoothstep(.62,.80,n1*.6+n2*.5)*.30; }
+  if(uSoul>.01&&wet>.5) col=soulWall(col,p,v,N,V);
   a*=smoothstep(.012,.20,k)*smoothstep(1.2,4.2,D)*smoothstep(0.,.07,v)*smoothstep(1.,.80,v); if(a<.004) discard; col=fogged(col,rp,30.); gl_FragColor=vec4(col*a,a); }`;
 export class Split {
   constructor(V, mat, put, pre) {

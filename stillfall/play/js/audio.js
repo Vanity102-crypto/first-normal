@@ -15,6 +15,8 @@ const MUSIC = [ // root, scale, chords (scale degrees), bpm, brightness
 ];
 // what each world sounds like when the music is not looking. [low rumble, its pitch, hiss, its pitch, how much the wind swings it, how often something calls, who]
 const AIR = [[0.10, 180, 0.05, 1500, 1.0, 4, 'whistle'], [0.16, 260, 0.09, 900, 0.8, 5, 'glass'], [0.05, 140, 0.018, 5200, 0.3, 1.3, 'cricket'], [0.26, 80, 0.05, 1900, 0.6, 0.35, 'crackle'], [0.12, 240, 0.12, 1100, 1.5, 5, 'whistle'], [0.24, 60, 0.02, 700, 0.5, 6, 'moan'], [0.04, 220, 0.05, 3200, 0.9, 2.4, 'glass'], [0.10, 260, 0.11, 1300, 1.4, 5, 'whistle'], [0.07, 200, 0.05, 1700, 1.0, 5, 'glass'], [0.34, 150, 0.20, 2300, 1.3, 6, 'moan'], [0.14, 120, 0.07, 2100, 1.2, 4.5, 'choir']];
+// the soul stage, like 14 (worlds.js SOUL): slow, low and dark, and the air is a faint choir far off
+MUSIC[14] = { r: 46, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 9], [5, 7, 9, 12], [3, 5, 7, 10], [4, 6, 8, 11]], b: 52, c: 480 }; AIR[14] = [0.05, 70, 0.012, 900, 0.1, 9, 'choir'];
 export class Sound {
   constructor() { this.vol = { music: 0.7, fx: 0.8 }; this.w = 0; this.flow = 0; this.on = false; this.step = 0; }
   start() {

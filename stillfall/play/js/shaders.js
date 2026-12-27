@@ -1,5 +1,6 @@
 import { glsl, seaGlsl } from './terrain.js';
 import { COSH, COSF } from './rivfx.js';
+import { SOULH, SOULF } from './soulfx.js';
 export const HEAD = `
 #define PI 3.14159265
 uniform float uTime; uniform vec3 uSun,uSunC,uZen,uMid,uHor,uAmb; uniform float uGlow,uDisc,uFog,uMist,uFlash;
@@ -32,6 +33,7 @@ vec3 stars(vec3 d){ vec3 a=abs(d); vec2 uv; if(a.z>a.x&&a.z>a.y) uv=d.xy/d.z; el
   for(int i=0;i<2;i++){ float k=i==0?46.:110.; vec2 g=uv*k, id=floor(g), f=fract(g)-.5; float r=h21(id+float(i)*17.), r2=h21(id+91.7); vec2 o=(vec2(r2,fract(r*37.))-.5)*.6; float m=step(.80,r)*(i==0?1.:.5); float q=length(f-o);
     float tw=.7+.3*sin(uTime*(1.+r2*3.)+r*60.); c+=m*tw*(smoothstep(.075,.0,q)*1.6+.02/(q*q*60.+.12))*mix(vec3(.7,.8,1.),vec3(1.,.8,.6),r2)*fract(r*91.); } return c; }
 ${COSH}
+${SOULH}
 #ifdef FULLSKY
 vec4 hole(vec3 d){ // light bent round a black hole: march the ray, watch for the disc
   vec3 D=normalize(vec3(0.,.37,-1.)); float b=dot(d,D); if(b<.62) return vec4(0.,0.,0.,1.);
@@ -74,6 +76,7 @@ export const GROUND = `
 uniform vec3 uSandA,uSandB,uSand2A,uSand2B,uVeinA,uVeinB; uniform vec2 uWet,uSpark; uniform vec4 uFront; uniform vec4 uPulse[6]; uniform vec4 uShip; uniform vec3 uShipL; uniform vec4 uOcc[10]; uniform float uOch[10]; uniform vec4 uBeam; uniform vec4 uBst[12]; uniform float uCap,uBand; uniform vec4 uSv; uniform float uRain; // uSv: which way you are going, how fast, and how close to the ground
 float front(vec2 p){ if(uFront.w<=0.) return 0.; float d=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.; return smoothstep(uFront.z,uFront.z-70.,d); }
 ${COSF}
+${SOULF}
 `;
 // clear water over the ground (sections.js, deep.js). uWat: the water colour and how clear it is. uWat2: x how far under the camera is, y how fast the water moves, z how choppy
 export const UNDER = `uniform vec4 uWat,uWat2;
@@ -160,6 +163,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uBeam.w>0.){ float d=distance(p,uBeam.xy); float k=uBeam.w; if(k<1.){ float r=uBeam.z*(1.+2.2*(1.-k)*(1.-k)); col+=vec3(1.,.35,.12)*(smoothstep(1.4,.0,abs(d-r))*2.5+smoothstep(r,0.,d)*.35*k)*(.6+.4*sin(uTime*(12.+k*30.))); } else col+=vec3(1.,.55,.3)*exp(-d*.028)*3.*(3.-k)*.5; }
   if(uFront.w>0.){ float edge=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.-uFront.z; col+=(uSunC*.5+vec3(.6))*exp(-abs(edge+35.)*.06)*uFront.w*1.6; }
   if(uCos>.01) col=cosmos(col,p,P,V,N,D);
+  if(uSoul>.01) col=soulWater(col,p,P,V,D,T);
   col=under(col,P,N);
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;

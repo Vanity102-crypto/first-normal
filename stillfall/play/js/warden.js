@@ -21,7 +21,7 @@ export class Warden {
     const p = w.p; this.ev = w.ev; this.chill = w.chill;
     if (!w.live) { if (this.st !== 'off') this.reset(); this.hold = false; return; }
     this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
-    if (this.its !== w.items) { this.its = w.items; this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } }
+    if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
     const po = this.po, d = p.s - w.s0;
     if (this.st === 'off') { if (d < w.base - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : 0; this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; this.b = { x: gx, y: 0, s: gs - 170, yaw: 0, lean: 0.34 }; this.park(); this.b.y = this.pk; }
     const G = this.gate, B = this.b; this.T += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4);
@@ -38,7 +38,7 @@ export class Warden {
     B.lean += (this.leanT - B.lean) * ex(dt, 3); if (this.st !== 'sleep') { const yw = clamp(Math.atan2(p.x - B.x, Math.max(60, B.s - p.s)), -0.45, 0.45) * (this.st === 'beaten' ? 0.3 : 1); B.yaw += (yw - B.yaw) * ex(dt, 2); }
     this.fly(p, dt); this.spread(p, dt);
     if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
-    this.ext = this.st === 'sleep' ? 0 : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
+    this.ext = this.st === 'sleep' ? 0 : this.done ? G.s - (w.s0 + w.base) : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s }; // once he is down the world ends at his gate, even if it came back towards you
   }
   // nothing else in the way once he is awake: no spires, stones or beams between you and him
   clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam')) items.splice(i, 1); } }

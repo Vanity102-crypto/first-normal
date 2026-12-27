@@ -107,3 +107,5 @@ export function wormShape() {
   for (const d of [1, -1]) { const g = new THREE.SphereGeometry(1, 12, 10), a = g.attributes.position, v = []; for (let i = 0; i < a.count; i++) v.push([a.getX(i), a.getY(i), 0, 3, d, a.getZ(i), 1]); add(v, g.index.array); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); return g;
 }
+// the soul stage builds its own creatures out of the same clay (soulbeasts.js)
+export { join, ball, tube, cyl, flat, hoop, both };
