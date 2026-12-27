@@ -20,7 +20,7 @@ export const GROUND = {
   water: { drag: 0.55, grip: 0, throw: 1.3, up: 1.5, hang: 0.7, skip: 0.8 },
 };
 // which ground each world is: Amber, Tide, Bloom, Cinder, Hush, Horizon, Lull, Crown, Shelf, Squall, Vigil. The water worlds are found by their look
-const BY = ['sand', 'sand', 'grass', 'ash', 'snow', 'sand', 'grass', 'snow', 'rock', 'sand', 'rock'];
+const BY = ['sand', 'sand', 'sand', 'ash', 'snow', 'sand', 'grass', 'sand', 'rock', 'sand', 'rock', 'sand', 'water', 'water', 'sand']; // and Made, River, Still (its lake), Fathom (its floor)
 // a few points on a wing's own mesh, picked once for each shape: the tip, and at four places along it the front, back, bottom and top
 const PICK = new WeakMap();
 function pick(geo) {

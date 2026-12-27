@@ -270,7 +270,7 @@ function tick() {
   if (deadT > 0 || mode === 'end' && world === MADE) return;
   if (auto) bud.pilot(p, input); // the autopilot sees a strike coming too
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
-  wt.step(p, WORLDS[world].like ?? world, true, items, cur.i); // where the wings touch, how deep, and how the flight answers it
+  wt.step(p, world, true, items, cur.i); // where the wings touch, how deep, and how the flight answers it
   if (world === MADE || WORLDS[world].own) V.deep.move(p); // the water holds you up, space lets go a little
   if (world === MADE) V.deep.cos.move(p, ev, chill); // worlds pull you, rocks knock you about (spacelay.js)
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
