@@ -1,0 +1,3 @@
+__sf.V.r.render=()=>{}; __sf.soul.hatch(); await new Promise(r=>setTimeout(r,12000)); __sf.begin(13,{at:1120}); for(let i=0;i<40&&__sf.s.mode!=='play';i++) __sf.frame(0.05); __sf.auto=true;
+const f=__sf.soul.flow, S=__sf.soul; F(42,0.05); const p=__sf.s.p, c=__sf.s.cam; const o=f.figs.find(o=>o.st!=='wait'&&o.e>0.5); const m=S.mk.figure;
+return JSON.stringify({p:[p.x,p.y,p.s].map(Math.round), cam:[c.x,c.y,c.s].map(Math.round), wl:S.wl, fig:o&&[o.x,o.s,o.e,o.st].map(v=>typeof v==='number'?Math.round(v*10)/10:v), cnt:m.m.count, vis:m.m.visible, el:Array.from(m.m.instanceMatrix.array.slice(0,16)).map(v=>Math.round(v*10)/10), O:__sf.V.O, bb:(m.m.geometry.computeBoundingBox(),m.m.geometry.boundingBox)});

@@ -4,10 +4,18 @@
 
 // in every shader
 export const SOULH = `uniform float uSoul; uniform vec4 uSoulZ; uniform vec4 uSoulL[8]; uniform vec3 uSoulC[8]; uniform vec4 uSoulW[16];
+uniform vec4 uSoulR,uSoulQ; // the river of souls under the mirror (soulriver.js): from, to, how bright, the flow. Its two bends, and how far it has lifted off at the end
 float soulK(vec2 p){ return uSoul*smoothstep(uSoulZ.x,uSoulZ.x+420.,p.y)*smoothstep(uSoulZ.y+160.,uSoulZ.y+10.,p.y); }
 // the world under the lake. It is lit, warm and far away, and you only see it where your wings cut the water open
 vec3 soulUnder(vec3 d,vec2 at){ vec2 w=at+vec2(d.x,-d.z)/max(-d.y,.12)*380.; d.y=-d.y; float y=max(d.y,0.); vec3 c=mix(vec3(1.15,.62,.34),vec3(.95,.55,.62),smoothstep(0.,.22,y)); c=mix(c,vec3(.92,.42,.58),smoothstep(.2,.85,y));
   vec3 S=normalize(vec3(.3,.22,-1.)); float s=max(dot(d,S),0.); c+=vec3(1.6,1.0,.55)*(pow(s,8.)*.5+pow(s,90.)*2.); vec2 q=w*.0021; float n=ts(q+uTime*.003).r*.6+ts(q*2.7-uTime*.005).g*.4; c=mix(c,vec3(1.3,1.0,.9),smoothstep(.5,.78,n)*.7); c*=.8+.35*ts(q*7.).b; return c; }
+// the river of souls, glowing under the mirror along the way: a wide soft band, a bright thread down its middle, streaks that run with it, and souls in it like sparks
+vec3 soulRiver(vec2 p,float D){ float rk=uSoulR.z*smoothstep(uSoulR.x,uSoulR.x+380.,p.y)*smoothstep(uSoulR.y+40.,uSoulR.y-260.,p.y)*(1.-.8*uSoulQ.z*smoothstep(uSoulR.y-1500.,uSoulR.y-900.,p.y)); if(rk<.003) return vec3(0.);
+  float px=92.*sin(p.y/830.+uCt.x)+38.*sin(p.y/337.+uCt.y), wd=28.+10.*sin(p.y/410.+uSoulQ.x)+6.*sin(p.y/173.+uSoulQ.y), rx=(p.x-px)/wd; if(abs(rx)>3.5) return vec3(0.);
+  float fl=uSoulR.w; vec2 fq=vec2(p.x*.0078125+sin(p.y*.015625)*.04,(p.y-fl*70.)*.001953125); float n=ts(fq).r*.6+ts(fq*vec2(2.,4.)+.37).g*.4, band=exp(-rx*rx*.75), core=exp(-rx*rx*4.);
+  vec2 g=vec2(p.x*.25,(p.y-fl*52.)*.125), id=floor(g), f=fract(g)-.5; float h=fract(sin(dot(id,vec2(12.9898,78.233)))*43758.5453); vec2 o=vec2(fract(h*13.13),fract(h*7.77))-.5; float sp=smoothstep(.14,.0,length(f-o*.6))*step(.78,h)*smoothstep(.15,.8,band)*smoothstep(1100.,90.,D);
+  vec3 c=vec3(.10,.24,.62)*band*(.3+.9*smoothstep(.35,.78,n))*.34+vec3(.42,.70,1.)*core*.20*(.45+n)+vec3(.75,.9,1.2)*sp*(.75+.45*sin(uTime*2.7+h*60.));
+  return c*rk; }
 // how the souls light a thing: a soft pool round each one
 vec3 soulLit(vec3 P,vec3 N){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float d2=dot(q,q); c+=uSoulC[i]*L.w*max(dot(N,q*inversesqrt(d2+.01))*.8+.2,0.)*240./(d2+240.); } return c; }
 `;
@@ -27,6 +35,8 @@ vec3 soulWater(vec3 col,vec2 p,vec3 P,vec3 V,float D,vec3 T){ float K=soulK(p); 
   // your own core in it
   { vec3 q=uShip.xyz-P; float t=dot(q,R); if(t>0.){ vec3 m=q-R*t; m.y*=.42; float d2=dot(m,m); c+=uShipL*(exp(-d2*.8)*1.1+.04/(d2+.6))*fr; } }
   c+=(uSunC*.10+uAmb*.25)*fo;
+  // the river of souls, under the water: most of it where you look down into the lake, less where the mirror takes over
+  c+=soulRiver(p,D)*(1.-fr*.6);
   // where your wings cut it open you see down into the world underneath
   float op=smoothstep(.08,.5,T.r*1.2+T.b*.35); if(op>.002){ vec3 dn=refract(-V,vec3(0.,1.,0.),.75); c=mix(c,soulUnder(dn,p)*(.6+.6*smoothstep(.2,.8,T.r)),op*.95); }
   return mix(col,c,K); }
