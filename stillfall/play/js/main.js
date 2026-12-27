@@ -412,7 +412,7 @@ $('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').oncl
 const barCss = () => document.body.style.setProperty('--bar', bars(innerWidth / innerHeight) * 100 + 'vh'); barCss(); addEventListener('resize', () => { V.resize(); barCss(); }); V.onFlash = (d, x, s) => { if (!auto) snd.ev('flash', { d, soft: soft() < 1 }); if (V.U.uWet.value.x < 0.5) V.burst(x, height(x, s) + 1, s, 24, 40, V.U.uFlashC.value.clone().multiplyScalar(0.8), 0, 2.2, 0.9, 0, 40); if (mode === 'play') shake = Math.max(shake, clamp(0.8 - d / 900, 0, 0.6)); };
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('boot').classList.remove('off'); $('bootT').textContent = 'The graphics stopped. Reload the page to fly on.'; });
 // ---------- the level maker
-const maker = Maker({ V, say, show, wake: () => snd.start(), ui: (n) => snd.ev('ui', n), s0: () => s0, busy: () => mode === 'play',
+const maker = Maker({ V, say, show, all: () => items, wake: () => snd.start(), ui: (n) => snd.ev('ui', n), s0: () => s0, busy: () => mode === 'play',
   stage() { show(null); V.remake(); launch(MADE, { auto: true }); V.setHurt(0, true); V.setSky(null); boss.on = false; mode = 'make'; snd.hush(); V.hatch(V.cast(MADE)); fadeTo = 0; },
   items() { items = build(WORLDS[MADE], s0, seed(MADE), false); cur = { i: 0 }; }, land() { amps(MADE, MADE, s0); V.fresh(); }, look() { V.remake(); V.setWorld(MADE); boss.on = false; },
   play(at, x) { row = false; V.remake(); V.hatch(V.cast(MADE)); begin(MADE, at ? { at, x } : {}); }, menu(quiet) { mode = 'menu'; riv?.relay(); if (world === MADE) { riv ? riv.home(sel) : launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } if (!quiet) show('menu'); } });
