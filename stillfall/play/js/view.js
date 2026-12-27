@@ -352,7 +352,7 @@ export class View {
     const r = this.r, P = this.P; r.info.reset(); r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam);
     let pic = this.main.texture; const D = this.U.uDeck.value;
     { const uw = this.U.uUw.value.x > 0.02, cl = uw || D.z * D.w > 0.02, ao = this.q > 0, k = P.comp.uniforms;
-      if (uw) { const u = this.wm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [9, 18, 30][this.q]; u.uJ.value = (u.uJ.value + 1) % 8; this.pass(this.wm, this.cl); }
+      if (uw) { const u = this.wm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [9, 18, 30][this.q]; this.pass(this.wm, this.cl); }
       else if (cl) { const u = this.cm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [14, 24, 40][this.q]; u.uShaft.value = this.q > 0 ? 1 : 0; this.pass(this.cm, this.cl); }
       if (ao) { const u = P.ao.uniforms; u.dep.value = this.dep; u.uIP.value.copy(this.cam.projectionMatrixInverse); u.px.value.set(1 / this.W, 1 / this.H); u.uF.value = 0.5 / Math.tan(this.cam.fov * Math.PI / 360); this.pass(P.ao, this.aoT); }
       if (cl || ao) { k.a.value = pic; k.c.value = this.cl.texture; k.ao.value = this.aoT.texture; k.uC.value = cl ? 1 : 0; k.uA.value = ao ? 1 : 0; k.dep.value = this.dep; const t = cl ? this.cl : this.aoT; k.px.value.set(1 / t.width, 1 / t.height); this.pass(P.comp, this.co); pic = this.co.texture; } }

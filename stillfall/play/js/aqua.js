@@ -38,7 +38,7 @@ void main(){ float z=textureLod(dep,v,0.).r; vec4 w=uInv*vec4(v*2.-1.,z*2.-1.,1.
     if(lamp){ vec3 l=p-uDeepS.xyz; float e=length(l), ca=dot(l,uUwD.xyz)/max(e,.1); if(ca>.8) cn+=smoothstep(.93,.995,ca)*exp(-e*.016)/(1.+e*e*.0009)*smoothstep(1.,7.,e)*(.45+1.1*ts(vec2(p.x+p.y*.7,p.z-p.y*.5)*.013+uTime*.004).r)*dt; } }
   col+=uSunC*mix(uWat.rgb,vec3(1.),.35)*min(a,18.)*uUw.z*(.16+.62*pow(max(mu,0.),2.)+1.2*pow(max(mu,0.),12.));
   if(lamp){ vec3 lc=mix(uDeepC,vec3(.55,.85,1.),.6); col+=lc*uUwD.w*(cn*.0050+glow(so,rd,D,2.2)*.0035); }
-  for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 q=o.xyz-uCam; col+=uDeepQ[i]*exp(-length(q)*uUwE.rgb*.8)*glow(q,rd,D,2.6)*o.w*.10; }
+  for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 q=o.xyz-uCam; col+=uDeepQ[i]*exp(-length(q)*uUwE.rgb*.8)*glow(q,rd,D,3.4)*o.w*.055; }
   gl_FragColor=vec4(min(col,vec3(12.))*uUw.x,1.); }`;
 
 // round shapes get round shading. Every corner that sits in the same place shares one direction, unless the fold there is sharp

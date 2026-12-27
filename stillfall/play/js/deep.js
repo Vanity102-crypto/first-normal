@@ -19,7 +19,7 @@ const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b);
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // reef colours, and the colours a school of fish can be
 const CORAL = ['#ff5d8f', '#ff9a52', '#ffd25e', '#6fe6c4', '#a98bff', '#45c2f0', '#f2367e', '#ff6a5a'].map(col);
-const DEEPB = col('#0a3f8a'), NIGHTB = col('#06102e'); // the water's own colour in the twilight, and in the dark
+const DEEPB = col('#0a3f8a'), NIGHTB = col('#0a2350'); // the water's own colour in the twilight, and in the dark
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
@@ -60,16 +60,21 @@ void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing
   float ao=wd?mix(.45,1.,smoothstep(0.,.35,vH)):mix(.30,1.,smoothstep(-.05,.55,vH)), rim=pow(1.-abs(dot(N,V)),3.); // dark down between things, and the light finds the edges
   float D=length(rp); if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(3.5,9.,D)) discard;
   vec3 c=al*(uSunC*nl*.8+uAmb*1.2+uSunC*(.20-.14*N.y)+.10*uDeep.x)*ao+al*(uSunC*(wd?.55+1.8*bk*bk:.12+.5*bk*bk)+uUwU*(wd?.9:.15))*(1.-nl*.5)*ao*(wd?vec3(1.2,1.1,.45):vec3(1.))+(uUwU*.35+uSunC*.10)*rim*(al+.08)*ao+(wd?vec3(0.):b*pow(vH,5.)*.16*uDeep.x); c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
-const fishVS = `${HEAD}attribute vec4 iA,iB; attribute float aT; varying vec3 vP,vN,vL; varying vec4 vB;
+const fishVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aT,aH; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
 void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.14,-sin(a)*r*.62);
-  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.28,-cos(a)*r*.62)*sign(iB.y)), sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd);
-  vec3 p=position*iB.z; p.x+=sin(uTime*(9.+abs(iB.y)*6.)+iA.w*5.-aT*2.6)*aT*aT*.22*iB.z;
-  vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*normal.x+up*normal.y+f*normal.z; vL=position; vB=iB; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const fishFS = `${HEAD}${UNDER}uniform vec3 uFa[8],uFb[8]; varying vec3 vP,vN,vL; varying vec4 vB;
-void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uFa[i], b=uFb[i];
-  float belly=smoothstep(.05,-.12,vL.y), st=i==2||i==7?smoothstep(.2,.1,abs(fract(vL.z*1.6+.3)-.5)):0.; vec3 al=mix(a,b,max(belly,st*.9));
-  float nl=max(dot(N,uSun),0.)*.75+.25; vec3 V=-normalize(rp); float sp=pow(max(dot(reflect(-uSun,N),V),0.),30.);
-  vec3 c=al*(uSunC*nl*.55+uAmb*1.15+.15*uDeep.x)+uSunC*sp*.4; c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
+  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.28,-cos(a)*r*.62)*sign(iB.y));
+  { vec3 d=c-uDeepS.xyz; float l=length(d), k=max(0.,1.-l/17.); c+=d/max(l,.01)*k*k*22.; f=normalize(f+d/max(l,.01)*k*1.6); vec3 e=c-cameraPosition; l=length(e); c+=e/max(l,.01)*max(0.,9.-l); } // they scatter from you, and come together again behind
+  vec3 sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd); float w=uTime*(6.+abs(iB.y)*5.)+iA.w*5.;
+  vec3 p=position*iB.z; p.x+=(sin(w-aT*3.0)*aT*aT*.16+aH*sin(w*.7-aT*4.-position.y*5.)*.05)*iB.z; vec3 n=normal; n.z+=cos(w-aT*3.)*aT*.5*n.x;
+  vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*n.x+up*n.y+f*n.z; vL=position; vB=iB; vH=aH; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const fishFS = `${HEAD}${UNDER}uniform sampler2D uHid; uniform vec3 uFa[8],uFb[8]; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uFa[i], b=uFb[i]; float D=length(rp), nv=abs(dot(N,V)), bk=max(dot(-V,uSun),0.), fn=smoothstep(.0,.08,vH), nr=smoothstep(60.,8.,D);
+  vec4 sc=texture2D(uHid,vL.zy*vec2(1.35,1.6)+vB.x); float ed=smoothstep(.02,.16,sc.r); vec3 al=mix(a*.55,b,smoothstep(.16,-.14,vL.y)); al=mix(al,mix(a,b,.5+.5*sin(vL.z*13.+vL.y*6.+vB.x*9.)),.35)*mix(1.,.55+.55*ed,nr); // dark back, pale belly, small scales
+  float nl=max(dot(N,uSun),0.)*.8+.2; vec3 ir=.5+.5*cos(6.283*(nv*.9+sc.g*.25+vec3(0.,.33,.67))); // the skin changes colour with the angle, like oil
+  vec3 c=al*(uSunC*nl*.55+uAmb*1.2+.10*uDeep.x)+(uUwU*.9+uSunC*.12)*ir*pow(1.-nv,2.)*.45+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*ed*.35;
+  float ray=.55+.45*sin(vL.y*70.+vL.z*22.); vec3 q=mix(a,b,.35+.5*vH)*(uSunC*(.16+.9*bk*bk)+uAmb*.8+uUwU*.55)*(.55+.45*ray)+b*smoothstep(.80,1.,vH)*uUwU*.5; c=mix(c,q,fn);
+  float ey=length((vL.zy-vec2(.44,.045))*vec2(1.,1.)); if(fn<.5&&abs(vL.x)>.02) c=mix(c,vec3(.01)+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),80.),smoothstep(.050,.038,ey)); // an eye
+  c=underL(c,vP,N,al); float cov=mix(1.,mix(.85,.22,vH)*(.6+.4*ray),fn)*smoothstep(2.5,7.,D); if(cov<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>cov) discard; gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // little lights in a box round the camera: bubbles under the water, stars out in space
 const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varying vec2 vU; varying float vA,vT;
 void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
@@ -117,7 +122,7 @@ function shapes() {
   for (let i = 0; i < 3; i++) { const t = i / 3 * TAU + R(); grow(new V3(Math.cos(t) * 0.25, -0.3, Math.sin(t) * 0.25), new V3(Math.cos(t) * 0.45, 1, Math.sin(t) * 0.45).normalize(), 0.24, 2); } const branch = join(br.map((g) => [g, hy(4.5)]));
   const fan = join([[new THREE.CircleGeometry(1.6, 26).scale(1, 1.15, 1).translate(0, 1.55, 0), hy(3.3)], [limb(new V3(0, -0.3, 0), new V3(0, 0.6, 0), 0.16, 0.12), 0]]);
   const brain = join([[new THREE.IcosahedronGeometry(1.4, 3).scale(1.15, 0.72, 1).translate(0, 0.25, 0), hy(1.3)]]);
-  const tubes = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), d = i ? 0.55 + R() * 0.5 : 0, h = 1.2 + R() * 2.4, r = 0.28 + R() * 0.2, g = new THREE.CylinderGeometry(r, r * 0.8, h, 9, 1, true).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d); tubes.push([g, hy(3.6)]); }
+  const tubes = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), d = i ? 0.55 + R() * 0.5 : 0, h = 1.2 + R() * 2.4, r = 0.28 + R() * 0.2, g = new THREE.LatheGeometry([[0.62, 0], [0.7, 0.2], [0.74, 0.6], [0.86, 0.88], [1.06, 0.97], [1.08, 1], [0.92, 0.99], [0.72, 0.86], [0.6, 0.5]].map(([a, b]) => new V2(a * r, (b - 0.5) * h)), 16).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d); tubes.push([g, hy(3.6)]); }
   const tube = join(tubes);
   // kelp: a few long stems that lean and wander, each with ruffled blades all the way up it, smaller toward the top
   const kelp = []; { const Q = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; }; for (let i = 0; i < 3; i++) { const a0 = i / 3 * TAU + R(), h = 11 + R() * 6, px = R() * 6, at = (y) => new V3(Math.cos(a0) * (0.35 + y * 0.05) + Math.sin(y * 0.42 + px) * 0.4 * Math.min(1, y * 0.3), y - 0.3, Math.sin(a0) * (0.35 + y * 0.05) + Math.cos(y * 0.36 + px) * 0.4 * Math.min(1, y * 0.3));
@@ -125,9 +130,13 @@ function shapes() {
       for (let y = 1.2, k = 0; y < h; y += 0.40 + R() * 0.2, k++) { const c = at(y), an = k * 2.4 + R() * 0.7, up = y / h, L = (2.5 - 1.3 * up) * (0.75 + R() * 0.5), w = 0.19 * (1 - 0.35 * up), P = [], I = [], n = 5, dx = Math.cos(an), dz = Math.sin(an), ph = R() * 6; for (let m = 0; m <= n; m++) { const t = m / n, r = L * t * 0.85, yy = L * (0.55 * t - 0.75 * t * t) + 0.05, wd = w * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.12)) ** 0.7, rf = Math.sin(t * 9 + ph) * 0.09 * t; P.push(c.x + dx * r - dz * wd, c.y + yy + rf + wd * 0.25, c.z + dz * r + dx * wd, c.x + dx * r, c.y + yy, c.z + dz * r, c.x + dx * r + dz * wd, c.y + yy - rf + wd * 0.25, c.z + dz * r - dx * wd); if (m < n) for (const o of [0, 1]) { const u = m * 3 + o; I.push(u, u + 3, u + 1, u + 1, u + 3, u + 4); } } kelp.push([Q(P, I), hy(16)]); } } }
   const weed = join(kelp);
   const table = join([[limb(new V3(0, -0.3, 0), new V3(0, 1.2, 0), 0.35, 0.25, 7), 0.2], [new THREE.CylinderGeometry(2.2, 1.1, 0.4, 16).translate(0, 1.35, 0), 1]]);
-  // a fish, nose forward. aT is how far back along it a vertex is, for the tail
-  const body = new THREE.SphereGeometry(1, 10, 6).scale(0.17, 0.34, 0.62), tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0.3, -0.95, 0, -0.3, -0.95, 0, 0.28, 0.05, 0, 0.55, -0.25, 0, 0.26, -0.35], 3));
-  const fish = join([[body, (x, y, z) => clamp(-z / 0.62, 0, 1) * 0.6], [tail, (x, y, z) => clamp(-z, 0, 1)]]); fish.setAttribute('aT', fish.attributes.aH);
+  // a veilfish, nose forward: a slim body and long sheer fins that trail off it. aT is how far back along it a vertex is, aH is 0 on the body and up to 1 out on a fin
+  const P = [], I = [], T = [], H = [], hh = (u) => 0.27 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.62) * 0.94 + 0.03)), 0.85) + 0.012; { const n = 16, m = 12; for (let i = 0; i <= n; i++) { const u = i / n, r = hh(u), z = 0.62 - u * 1.2; for (let k = 0; k < m; k++) { const a = k / m * TAU; P.push(Math.cos(a) * r * 0.46, Math.sin(a) * r * (Math.sin(a) < 0 ? 0.85 : 1), z); T.push(clamp(u * 0.8, 0, 1)); H.push(0); if (i < n) { const v = i * m + k, w = i * m + (k + 1) % m; I.push(v, v + m, w, w, v + m, w + m); } } } }
+  const fin = (n, m, f) => { const b = P.length / 3; for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) { const [x, y, z] = f(i / n, k / m); P.push(x, y, z); T.push(clamp(0.5 - z * 0.62, 0, 1.6)); H.push(0.05 + 0.95 * k / m); if (i < n && k < m) { const v = b + i * (m + 1) + k; I.push(v, v + 1, v + m + 1, v + 1, v + m + 2, v + m + 1); } } };
+  for (const d of [1, -1]) fin(4, 7, (u, v) => [0, d * (0.03 + v * (0.10 + 0.42 * u)), -0.52 - v * (0.62 + 0.55 * u * u)]); // the tail, two long halves
+  fin(9, 4, (u, v) => { const z = 0.30 - u * 0.72, r = hh((0.62 - z) / 1.2); return [0, r * 0.9 + v * 0.34 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.12)), z - v * (0.18 + 0.42 * u)]; }); fin(8, 4, (u, v) => { const z = 0.08 - u * 0.52, r = hh((0.62 - z) / 1.2); return [0, -r * 0.78 - v * 0.30 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.14)), z - v * (0.16 + 0.40 * u)]; });
+  for (const d of [1, -1]) fin(3, 5, (u, v) => [d * (0.09 + v * 0.30), -0.05 - v * 0.12 - u * 0.05, 0.22 - u * 0.12 - v * (0.16 + 0.22 * u)]);
+  const fish = new THREE.BufferGeometry(); fish.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fish.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); fish.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); fish.setIndex(I); fish.computeVertexNormals();
   const rock = new THREE.IcosahedronGeometry(1, 1); { const p = rock.attributes.position, R2 = hash(5, 9); const seen = new Map(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`; if (!seen.has(k)) seen.set(k, 0.72 + R2() * 0.5); const m = seen.get(k); p.setXYZ(i, p.getX(i) * m * 1.25, p.getY(i) * m * 0.8, p.getZ(i) * m); } rock.computeVertexNormals(); }
   return { coral: [branch, fan, brain, tube, weed, table], fish, rock };
 }
@@ -209,7 +218,7 @@ export class Deep {
     const u = this.up || (this.up = {}), { lerpPal } = this.pal, U = this.V.U; lerpPal(u, A, A, 0); const sl = clamp((A.uSunC.x * 0.3 + A.uSunC.y * 0.6 + A.uSunC.z * 0.1) / 2.4, 0.25, 1.15);
     this.sheetU.uSkZ.value.copy(A.uZen).lerp(A.uMid, 0.35).multiplyScalar(1.5); this.sheetU.uSkH.value.copy(A.uHor).multiplyScalar(1.25); { const S = this.sheetU.uSkS.value.copy(A.uSun); S.y = Math.max(S.y, 0.62); S.normalize(); }
     // the red goes first, then the green, then the blue thins out, and past the twilight there is little but what makes its own light (abyss.js). It never goes quite black: a film lit for night still has a blue in it
-    const g = Math.exp(-dm * 0.0062), t1 = ss(dm / 210), t2 = ss((dm - 230) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), lv = sl * (Math.pow(g, 0.9) * 0.50 + 0.10), up = sl * (Math.pow(g, 0.7) * 1.25 + 0.24), cu = this._cu || (this._cu = new V3());
+    const g = Math.exp(-dm * 0.0062), t1 = ss(dm / 210), t2 = ss((dm - 230) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), lv = sl * (Math.pow(g, 0.9) * 0.50 + 0.10 + 0.22 * t2), up = sl * (Math.pow(g, 0.7) * 1.25 + 0.24 + 0.5 * t2), cu = this._cu || (this._cu = new V3());
     U.uUwC.value.copy(bc).multiplyScalar(lv); cu.copy(bc).lerp(this._sf || (this._sf = new V3(0.42, 0.86, 0.90)), 0.30 * (1 - t1)); U.uUwU.value.copy(cu).multiplyScalar(up); U.uUwE.value.set(0.016 - 0.004 * t1 + (1 - cl) * 0.02, 0.0066 - 0.0014 * t1 + (1 - cl) * 0.012, 0.0054 - 0.0014 * t1 + (1 - cl) * 0.011, 0.012); this.gC = Math.max(0.03, g);
     u.uZen.copy(U.uUwU.value); u.uMid.copy(U.uUwC.value).lerp(U.uUwU.value, 0.35); u.uHor.copy(U.uUwC.value); u.uSunC.multiply(new V3(0.62 - 0.2 * dp, 0.92 - 0.06 * dp, 0.97)).multiplyScalar(0.95 * this.gC); u.uAmb.set(bc.x * 0.8 + 0.035, bc.y * 0.8 + 0.05, bc.z * 0.8 + 0.06).multiplyScalar(sl * (Math.pow(g, 0.8) + 0.02));
     u.uSun.set(A.uSun.x * 0.42, Math.max(0.9, A.uSun.y), A.uSun.z * 0.42); u.uFog = 0.0021 + (1 - cl) * 0.011 + 0.0008 * t1; u.uMist = 0.4 - 0.2 * t1; u.uStar = 0; u.uCloud = 0; u.uAur = 0; u.uBH = 0; u.uGlow = 0; u.uDisc = 0; u.uNebK = 0; u.uPl.w = 0; u.uRing.set(0, 0, 0, 0); u.uDeck.z = 0; if (u.uMoon) u.uMoon.w = 0; return u;
