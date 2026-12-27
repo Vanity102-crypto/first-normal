@@ -51,7 +51,7 @@ export class Soul {
   // the creatures are sculpted off to one side the first time the stage comes near
   hatch() {
     if (this.zoo) return; this.zoo = 1; const got = (k, g) => { const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
-    const L = ['figure', 'farm', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
+    const L = ['figure', 'farm', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel', 'boat', 'ferryman', 'oar'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
     try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
     const plain = () => { const k = L.shift(); if (!k) return; try { got(k, soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
     if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
@@ -259,6 +259,15 @@ export class Soul {
         this.e.set(0, 0, 0); M.compose(this.p3.set(0, 11.2, -3.05), this.q.identity(), this.s3.set(1 + 0.35 * o.mo, 0.25 + 1.55 * o.mo, 1)).premultiply(B); put('ghostMouth', M, o.gl, 0.5);
         this.e.set(-o.wa, 0, 0); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 2.55, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('wheel', M, 0, 0.5); }
     }
+    this.ferry(put, cs);
+  }
+  // the ferryman, rowing his boat slowly down the river toward the gate, off to one side of your way. He never touches you. Each stroke leaves rings
+  ferry(put, cs) {
+    const T = this.T, bs = this.a + 900 + T * 9, bx = pathX(bs) + 78; if (Math.abs(bs - cs) > 3000 || bs > this.b - 260) return; const M = this.M, B = this.B, w = T * 1.15, sc = 2.1;
+    this.e.set(Math.sin(T * 0.8) * 0.02, -0.06 + Math.sin(w) * 0.03, Math.sin(T * 0.6 + 1) * 0.025, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(bx, this.wl + 0.9 + Math.sin(T * 0.8) * 0.25, -bs), this.q, this.s3.setScalar(sc)); B.copy(M); put('boat', M, 0.15, 0.4);
+    const N = this.N2 || (this.N2 = new THREE.Matrix4()), lean = Math.sin(w) * 0.09; this.e.set(lean, Math.sin(w) * 0.05, 0, 'XYZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 1.0, 6.4), this.q, this.s3.setScalar(1)).premultiply(B); N.copy(M); put('ferryman', M, 0.3, 0.5);
+    this.e.set(0.12 + Math.cos(w) * 0.12, Math.sin(w) * 0.42, Math.sin(w) * 0.1, 'XYZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 5.4, -2.3), this.q, this.s3.setScalar(1)).premultiply(N); put('oar', M, 0, 0.5);
+    const k = Math.floor(w / Math.PI); if (k !== this.fk) { this.fk = k; this.ring(bx + Math.sin(w) * 6, bs - 26, 0.6, 6, 0.16, 0.9); }
   }
   // the giant (cyclops.js), if there is one: put down at its place the first time the stage is laid, shown only while the stage is, and left to walk
   giantUp(vis, st, dt) {
