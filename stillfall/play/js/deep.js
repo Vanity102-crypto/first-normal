@@ -54,11 +54,11 @@ void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.x
   vP=iP.xyz+p; vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}${HIDE}uniform vec3 uCor[8],uSandA; varying vec3 vP,vN,vL,vM; varying float vH,vG; varying vec4 vS;
 void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; float D=length(rp); vec3 V=-rp/D; if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(3.5,9.,D)) discard;
-  int k=int(vS.w+.5), ci=int(vS.y); bool wd=k==4; float id=fract(vS.y*.37+vS.x*7.1), nr=smoothstep(90.,14.,D); vec3 b=uCor[ci], mn=normalize(vM); b*=1.35; vec3 al, tip=mix(b,vec3(.95,.88,.74),.55); float h=0., pit=1.;
+  int k=int(vS.w+.5), ci=int(vS.y); bool wd=k==4; float id=fract(vS.y*.37+vS.x*7.1), nr=smoothstep(90.,14.,D)*(1.-smoothstep(.006,.026,length(fwidth(vL)))); vec3 b=uCor[ci], mn=normalize(vM); b*=1.35; vec3 al, tip=mix(b,vec3(.95,.88,.74),.55); float h=0., pit=1.;
   if(wd){ vec3 g=mix(vec3(.10,.15,.045),vec3(.34,.29,.075),id); al=mix(g*.4,g,smoothstep(0.,1.,vH))*(.70+.60*tx(vP.xz*.35+vP.y*.21).g); }
   else { vec4 A=hid(vL,mn,.34), B=hid(vL,mn,1.15); float mo=tx(vL.xz*.17+vL.y*.13+id).r;
     if(k==2){ float n=tx(vL.xy*.21+vL.z*.17+id).r*.6+tx(vL.zy*.33+vL.x*.11).g*.4, w=abs(fract(n*9.)-.5)*2.; h=smoothstep(.12,.75,w); pit=mix(1.,.34+.66*h,nr); h*=.9; al=mix(b*.62,mix(b,tip,.25),h); } // folds that wander and never cross
-    else { pit=mix(1.,mix(.50,1.,smoothstep(.02,.22,B.r)),nr); h=smoothstep(.0,.25,B.r)*.35; al=mix(b*.55,b,smoothstep(.0,.8,vH))*(.80+.5*B.g); al=mix(al,tip,(k==0?smoothstep(.70,1.,vH)*.75:k==5?smoothstep(.45,.9,mn.y)*.25:k==3?smoothstep(.55,1.,vH)*.35:.15)); } // small cups all over it, and pale new growth at the ends
+    else { pit=mix(1.,mix(.64,1.,smoothstep(.02,.22,B.r)),nr); h=smoothstep(.0,.25,B.r)*.35; al=mix(b*.55,b,smoothstep(.0,.8,vH))*(.80+.5*B.g); al=mix(al,tip,(k==0?smoothstep(.70,1.,vH)*.75:k==5?smoothstep(.45,.9,mn.y)*.25:k==3?smoothstep(.55,1.,vH)*.35:.15)); } // small cups all over it, and pale new growth at the ends
     al*=(.85+.60*mo)*pit; al=mix(al,vec3(.30,.32,.20)*(.5+.7*B.a),smoothstep(.62,.85,mo+(.30-vH)*.35)*.5); } // and where it has died back, weed has moved in
   if(!wd&&D<120.){ vec3 g=hgr(vL,mn,1.15,vec2(.018,.0))*nr; g-=mn*dot(g,mn); // the cups tip the surface
     if(k==2){ vec2 e=vec2(dFdx(h),dFdy(h)); vec3 a=dFdx(vP),q=dFdy(vP),r1=cross(q,N),r2=cross(N,a); float dt=dot(a,r1); vec3 g2=sign(dt)*(e.x*r1+e.y*r2); N=normalize(abs(dt)*N-g2*min(1.,abs(dt)*1.2/max(length(g2)*.10*vS.x,1e-9))*.10*vS.x*nr); } N=normalize(N-g); }

@@ -24,7 +24,7 @@ export class Shade {
   mat(m) { let d = this.mats.get(m); if (!d) { d = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', uniforms: m.uniforms, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2.2, polygonOffsetUnits: 6, defines: m.defines }); this.mats.set(m, d); } return d; }
   find() { this.list = []; this.V.scene.traverse((o) => { if (o.castShadow && o.isMesh && o.material?.vertexShader) { o.layers.enable(1); this.list.push(o); } }); }
   draw(st) {
-    const V = this.V, U = V.U, r = V.r; if (!this.n) return; if (this.first) { for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } this.first = false; }
+    const V = this.V, U = V.U, r = V.r; if (this.first) { for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } this.first = false; } if (!this.n) return; // the empty ones have to exist too, or the shader refuses to draw
     const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && U.uUw.value.x < 0.5 ? 1 : 0; U.uShK.value.x = want; if (!want) { this.f = 0; return; }
     if (this.f % 45 === 0) this.find(); const l = this.list, own = l.map((o) => o.material); l.forEach((o, i) => { o.material = this.mat(own[i]); });
     const c = this.cam, p = V.cam.position, D = V.cam.getWorldDirection(this._d || (this._d = new V3())), h = Math.hypot(D.x, D.z) || 1, s = this._s || (this._s = new V3());
