@@ -21,6 +21,8 @@ Short notes from looking at how painterly 3D games (Journey, ABZU, Sky, Alto's O
 - Air motes: tiny cores, lit toward the sun, drawn as streaks of their motion past you.
 - Sparks (glowing particles): streaks along their velocity relative to you, with a hot core and a soft edge.
 - Dither: triangular noise from an integer hash.
+- Landings, boosts and anything else that rings the ground right under you flash the droplet's own light onto the sand round it for a moment.
+- Sand glints fade out (by fwidth) before they get smaller than a pixel.
 
 ## Rules for the next change
 
