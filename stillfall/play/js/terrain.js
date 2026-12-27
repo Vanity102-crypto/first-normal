@@ -3,6 +3,7 @@
 // Every world has its own mix, see `land` in worlds.js: dunes, broad hills, long swells, mountains, mesas,
 // the ranges to either side, how much the canyons pinch, how deep the great descents go, and open sea, which is the one that moves.
 const T = Math.PI * 2;
+import { CUT, cutAt, CUTG } from './cut.js'; // ravines, cut out of whatever the land is
 // every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
 const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
 // group (0 dune, 1 broad, 2 swell), share, x freq, s freq, warp size, warp x freq, warp s freq, phases
@@ -63,6 +64,7 @@ export function height(x, s) {
   const m = 0.55 + 0.45 * sin(r[0] * x + r[1] * s + r[2] + 1.1 * sin(r[3] * x + r[4] * s));
   h = h * wild(s) + e * (m + (0.75 - m) * cn) * K(RNG) * (1 + 0.55 * cn) - K(FALLS) * descent(s);
   if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s); if (Q) h -= Q[11]; // a part of a made level can sit deep under its water
+  if (CUT.L.length) h -= cutAt(x, s); // a ravine, see cut.js
   const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t; if (w8) h += w8 * swell(x, s);
   return h;
 }
@@ -88,12 +90,12 @@ export function glsl() {
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
   for (const w of CREST) C += `r-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
   return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
-  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
+  ${CUTG}  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
     float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
     if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
-    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; }
+    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w-cutH(p); }
   float terrF(vec2 p, float dk){ float r=0.; ${C} return smoothH(p)+r*dk; }
   float terrH(vec2 p){ return smoothH(p)-1.6; }
   `;

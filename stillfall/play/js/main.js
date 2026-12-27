@@ -8,6 +8,8 @@ import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim.js';
 import { Sound } from './audio.js';
 import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
+import { ravStep } from './ravine.js'; import { hurt } from './sim.js'; // the bridge across the ravine in Lull
+import { Seated } from './buddha.js'; import { BudView } from './budfx.js'; import { budSound } from './budsnd.js'; // the one that sits in Hush and strikes
 import { Boss } from './boss.js';
 import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
@@ -34,6 +36,7 @@ const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 V.ward = new WardenView(V, warden);
+const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
 { const f = soul.sfx.bind(soul); soul.sfx = (k, d) => snd.wrap('s_' + k, d, () => f(k, d)); } // the soul stage's sounds get their level and side like the rest (audio.js wrap)
@@ -119,6 +122,7 @@ function teach(dt) {
 }
 // ---------- what the flight reports
 function ev(n, d) {
+  if (n.startsWith('bd_') || n.startsWith('rv_')) { const k = n[0] === 'b' ? V.bud.fx(n, d, p, chill) : n === 'rv_under' ? [0.35, 0.3, -5, 0] : n === 'rv_in' ? [0.2, 0.35, -6, 0] : [0, 0, 0, 0]; shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('b_' + n, d, () => budSound(snd, n, d)); } return; } // the seated one and the ravines (budsnd.js)
   const live = mode === 'play';
   if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
   feats.on(n, d);
@@ -261,12 +265,15 @@ function tick() {
   ps.x = p.x; ps.y = p.y; ps.s = p.s;
   if (auto) { if (autoN++ % 12 === 0) { input.fall = pilot(p) && !p.lift; input.aim = 0; if (p.water >= 1 && !p.fall && !p.ride && autoN % 1500 < 12 || p.ride && autoN % 900 < 12) input.boost = true; let t = null; for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 170) break; if (o.on && o.s > p.s + 14 && (o.t === 'gate' || o.t === 'lift' && WORLDS[world].land[3] > 40) && Math.abs(o.x - p.x) < 80) { t = o; break; } } input.steer = t ? clamp((t.x - p.x) / 14, -1, 1) : clamp((pathX(p.s + 60) - p.x) / 20, -1, 1); for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 110) break; if (o.on && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam') && o.s > p.s && Math.abs(o.x - p.x) < o.r + 6) input.steer = o.x > p.x ? -1 : 1; } } }
   if (deadT > 0 || mode === 'end' && world === MADE) return;
+  if (auto) bud.pilot(p, input); // the autopilot sees a strike coming too
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
   if (world === MADE || WORLDS[world].own) V.deep.move(p); // the water holds you up, space lets go a little
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
+  ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
+  bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
   medalTick();
   feats.tick(DT);
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
@@ -461,5 +468,5 @@ V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
 if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
 if (new URLSearchParams(location.search).get('see') === 'cyclops') { riv = null; launch(+(new URLSearchParams(location.search).get('w') || 1), { auto: true, at: +(new URLSearchParams(location.search).get('at') || 600) }); show(null); import('./cyclops.js').then((m) => m.seeCyclops(V, window.__sf, { height })); } // ?see=cyclops (and &w= for another world): the soul stage's giant walking on its own, cyclops.js
-window.__sf.warden = warden; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
+window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
 window.__sf.feats = feats; // for the tests of what the later shapes ask for
