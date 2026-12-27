@@ -107,3 +107,12 @@ export const ECHOES = [
   [['The Anchor', 'They did drop it. The sea moved instead.'], ['The Three Lights', 'Two of them are lighthouses.'], ['The Cage', 'It kept one wave, for study.']],
   [['The Chair', 'Made for something that never sat down.'], ['The Long Stair', 'It goes up. Everything here goes up.'], ['The Other One', 'This one is still asleep. Best to leave it.']],
 ];
+
+// The river of time. It is where you pick where to fly: a river of light across space, with a gate into every world along its banks. See river.js
+// It sits after the spare place, so nothing anybody saved moves. cos turns on the river and the galaxy, len is so long the river never ends
+export const RIVER = WORLDS.length; WORLDS.push({ name: 'River', line: 'Every world it ever passed', like: 2, len: 1e9, cos: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0.24], herds: [], rays: 0, beast: ['#cfd8ff', '#2a2a5a'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [-24, 21], sunC: ['#ffe0c0', 0.9], disc: 0, glow: 0.2, zen: '#010109', mid: '#05061c', hor: '#170f30', amb: ['#4c4ca8', 0.42],
+  sand: '#0a0d2a', sand2: '#03041a', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#101020', star: 1.7, neb: ['#2a3ab8', '#c4469a', 0.9], aur: 0,
+  planet: [44, 8, 0.075], pl: ['#e8d8ff', '#9a84d8', '#4a3a8a'], ring: [0.42, 0.86, 0.3, 1], bh: 0, bhd: 30, fog: 0.00011, mist: 0.12,
+  reed: [0, 1], reedC: ['#101020', '#ffffff', 0], stone: '#0c0a1a', emis: ['#bcd0ff', 2.2], air: ['#cfe0ff', 0.7, 1], music: 2, kit: [],
+  late: {}, grade: [1.0, 0.99, 1.03] });
