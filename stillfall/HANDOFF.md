@@ -32,6 +32,17 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
 - Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
 
+## Light and looks (live from cache 47, last changed in cache 50)
+- **Under water:** aqua.js draws one patch of waves into a light map each frame. Everything reads it: the net of light on the floor (`underK`, `underL` in shaders.js), the shafts and lamp glow (`uwFS`), the surface from below (deep.js). `soften()` gives smooth normals. Corals and kelp are in deep.js, glowing life in abyss.js, the giant shapes in abyssbig.js.
+- **Cast shadows:** shade.js, two maps from the sun (62 m and 400 m either side). A mesh throws one with `mesh.castShadow = true`, and takes them if its shader multiplies sunlight by `cloudSh(P)`. Off at the lowest quality, off on phones below the highest quality, and the first thing `adapt()` drops when a machine is slow (`V.shade.set`, picture scale under 0.84). The old painted shadows come back by themselves. Cost: about 15 to 20 draws and 50 to 120 thousand triangles a frame.
+- **Dune shade:** the slow sun march in `bakeFS`, 44 short steps. Fewer steps bring back round dark patches.
+- **Worlds:** each palette in worlds.js has one key light (`sunC`), a cooler `amb`, and haze (`fog`, `mist`, `hor`). `ice` puts bare ice in Hush and Crown, `cap` is snow and is lit for snow, so keep its colour near .5.
+- **Stone (`objFS`):** wet from rain and near the sea, sea light thrown up it, a thin edge of sky light.
+- **Cinematic:** grade and focus in `finalFS` and `dofFS`, small camera sway in main.js.
+- **Watch out for:** a whole number passed as a varying has to be read with `floor(x+.02)`, or pixels flicker between two values. Empty shadow maps must be cleared once or nothing draws at the lowest quality. shaders.js and view.js have very long lines, so merge conflicts there need both sides kept by hand.
+- **Testing:** dev/r4-light. `tour.py PORT OUT WxH w6@900,w14@1500ds5h9` takes pictures (`d` dive, `c` cinematic, `q0` to `q2`), `cost.py WORLD AT QUALITY` counts what the shadows add. On a real machine, `?mp=8.3` draws 4K worth of pixels and `?sh=0` leaves the shadows out.
+- **Not done:** frame rate on a real graphics card or phone has not been measured since this work.
+
 ## Branches
 r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one helper's work with its test scripts in dev/r3-*/ (dodge proofs, renders). Main has all but r3-wolf merged. r3-int is the merged branch that main was pushed from.
 

@@ -24,6 +24,14 @@ Short notes from looking at how painterly 3D games (Journey, ABZU, Sky, Alto's O
 - Landings, boosts and anything else that rings the ground right under you flash the droplet's own light onto the sand round it for a moment.
 - Sand glints fade out (by fwidth) before they get smaller than a pixel.
 
+## What was changed in round four (light)
+
+- Under water, light comes from the waves: caustics made by bending a fine net of rays through one patch of water (Evan Wallace's method), read by the floor, the shafts and the surface. Colour goes red first with depth.
+- Real cast shadows in two maps, moved by whole texels so edges do not crawl.
+- Snow is exposed for the snow: a mid grey base with a strong blue fill, so the sunny side keeps its ripples instead of burning out.
+- Grass is lit through its tips when the sun is low. Stone gets a thin edge of sky light so it stands off a dark background.
+- Any repeating picture laid on a steep slope shows its grid. Turn it, warp it by a slower noise, or mix two sizes that never line up.
+
 ## Rules for the next change
 
 - Measure before and after: JavaScript time per frame (`JS()` in the test helper stubs the renderer), and count texture reads and loop steps per pixel for any shader change.
