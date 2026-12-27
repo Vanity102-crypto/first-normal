@@ -120,7 +120,7 @@ export class Warden {
     if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.gate.hold = false; }
     if (this.st !== 'fight') return; this.act = null; this.horn = 0; if (k === 'fire') this.sFire(p); else if (k === 'flood') this.sFlood(p); else if (k === 'lunge') this.sLunge(p); }
   // a slow orbit round him, for the page that shows him on his own
-  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const c = this.at(0, 40, 0), a = this.seeA, y = Math.sin(a) * 1.05, d = (this.seeD || 520) + 70 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 30 + 40 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 12; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
+  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const G = this.gate, c = this.seeG && G ? { x: G.x, y: height(G.x, G.s) + 70, s: G.s } : this.at(0, 40, 0), a = this.seeA, y = Math.sin(a) * 1.05, d = (this.seeD || 520) + 70 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 30 + 40 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 12; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
 }
 
 // ---------- how he is made. Everything is built from a few shapes, cut flat so the light catches every face
@@ -220,7 +220,7 @@ void main(){ float k=floor(vS+.5); if(k>9.5&&length(vO.xy)>29.4) discard;
   else if(k<1.5){ float w=tx(vO.xy*.021+vO.z*.013).r; al=vec3(.50,.55,.66)*(.80+.32*w); gl=1.; sp=150.; me=1.; }
   else if(k<2.5){ al=vec3(.02,.03,.05); float f=nv*nv; em=mix(vec3(.10,.42,1.9),vec3(.75,1.25,3.1),f*f)*(1.+1.3*f)*eb*(1.+.12*sin(uTime*3.1+vH*2.)); gl=1.3; sp=300.; rim=.15; }
   else if(k<3.5){ al=mix(vec3(.76,.74,.72),vec3(.18,.17,.20),smoothstep(.2,1.,vQ)); gl=.9; sp=90.; me=.6; float h=uHorn*1.06, on=step(.01,uHorn)*mix(.15,1.,eb), fl=tx(vec2(vQ*3.-uTime*1.7,vO.x*.05+vO.z*.05)).r, lit=smoothstep(h,h-.08,vQ)*on; em=mix(vec3(2.4,.5,.07),vec3(3.2,2.1,.9),vQ*.6+fl*.4)*lit*(.65+.6*fl); em+=vec3(3.5,2.6,1.6)*exp(-pow((vQ-h)*15.,2.))*on*step(vQ,1.02); }
-  else if(k<4.5){ float r=length(vO.xy)/29.6, a=atan(vO.y,vO.x), n=tx(vec2(a*.48+uTime*.05,r*.6-uTime*.22)).r*.6+tx(vec2(a*1.1-uTime*.08,r*1.4-uTime*.4)).g*.4, h=.8+1.6*uOpen+.7*uWarn; em=mix(vec3(2.8,.55,.06),vec3(3.5,1.7,.4),smoothstep(.9,.1,r)*.7+n*.3)*(.35+.9*n)*h; al=vec3(.04,.015,.01); rim=0.; }
+  else if(k<4.5){ float r=length(vO.xy)/29.6, a=atan(vO.y,vO.x), n=tx(vec2(a*.48+uTime*.05,r*.6-uTime*.22)).r*.6+tx(vec2(a*1.1-uTime*.08,r*1.4-uTime*.4)).g*.4, h=.8+.9*uOpen+.6*uWarn, sw=smoothstep(.25,.75,tx(vec2(a*.8-r*1.6+uTime*.3,r*.9-uTime*.5)).b); em=mix(vec3(2.8,.5,.05),vec3(3.4,1.6,.35),smoothstep(.9,.1,r)*.7+n*.3)*mix(.35+.9*n,.12+1.3*n*(.5+.8*sw),uOpen)*h; al=vec3(.04,.015,.01); rim=0.; }
   else if(k<5.5||k>9.5){ al=vec3(.05,.047,.05); gl=.55; sp=50.; me=.3; float hot=k>9.5?uWarn*(.65+.35*sin(uTime*13.))+.3*uOpen:uTaut*.7; em=vec3(2.2,.42,.06)*hot*(.7+.3*smoothstep(10.,-20.,vO.y)); }
   else if(k<7.5){ al=mix(vec3(.07,.07,.09),vec3(.84,.86,.92),smoothstep(.35,1.,vQ)); gl=1.; sp=140.; me=.8; }
   else { em=vec3(.16,.52,1.7)*(.75+.25*sin(uTime*2.+vO.y*.05))*(.25+1.1*uLife); al=vec3(.02,.04,.08); rim=.3; }
