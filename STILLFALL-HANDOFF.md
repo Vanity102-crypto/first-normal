@@ -11,10 +11,17 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
   - Space: planets you skim with rims, rings, moons and pull, rock belts, gas clouds, comets, a black hole and a star (space.js, spacelay.js, spacekit.js, spacesnd.js). Also maker parts.
   - Soul stage remade as a river of souls with a ferryman (soulriver.js), and it is its own level in the river once seen.
   - Walking cyclops in the soul stage (cyclops.js, cyclopsbody.js, viewer play/?see=cyclops).
-  - The seated stone giant in Hush that strikes with its palms (buddha.js, budsculpt.js, budfx.js, budsnd.js), and ravines in Lull (ravine.js, ravfx.js, cut.js). Maker parts "Seated giant" (letter W) and "Ravine" (letter Y).
+  - Ravines in Lull (ravine.js, ravfx.js, cut.js). Maker parts "Seated giant" (letter W, buddha.js, budfx.js, budsnd.js) and "Ravine" (letter Y).
   - Shelf at night under a blood moon (bloodmoon.js), damage heals at every new world (heal.js), wing sparks only from wings you have, ten new droplet shapes with harder unlocks (forms2.js, feats.js).
 
 ## Not live, half done
+- **The Mountain That Sits, the Buddha boss: LIVE from cache 51.** He is 7,000 m tall (`MH` in mountain.js), sits past the end of Hush and is on the skyline from the start of the level. He never moves from his place. Once he wakes he keeps a set distance ahead of you (`DIST`), and the level grows (`ext`) until he is at rest.
+  - How it goes: silk lines run from his open eye to the snow with stone monks climbing down them. Fly through a line to cut it; when all of an eye's lines are cut (`NEED` 3, 3, 4) it closes. Eye two brings a storm and lightning, eye three opens a thousand arms at sunset. Palms of earth stand up out of the snow and slap down. At the end the ground is his open hand: it carries you, he bows, the gate opens. Three hits and you start again at the eye you were on.
+  - mountain.js is the fight (`PLAN` is what he does and when), mountfx.js draws him, his palms, monks, silk, lightning, the skies of each phase (`mood`) and the camera (`camera`), mountsnd.js his sounds and music, mounthud.js the three eyes on screen, mountskin.js unpacks buddata.js.
+  - The sculpture is made offline in C in dev/bud2: `bash dev/bud2/bake.sh out ../../stillfall/play/js/buddata.js` (3 to 10 minutes). Never edit buddata.js by hand. The maker's Seated giant uses the same carving.
+  - Checks: `node dev/bud2/dodge.mjs 8` flies whole fights with a 0.25 s reaction, `solo` tries each attack alone, `way 0` to `way 3` looks for a way out of every attack (found in all tries). `node dev/bud2/run.mjs script.js W H` takes pictures of the real game.
+  - What he brings down is sized by how fast you can get to one side (`reach`), so a slow flyer is never trapped.
+  - Not checked: a real graphics card or phone, and the sound by ear (only measured).
 - **Three-headed wolf boss: LIVE from cache 48.** He is about 2,700 m tall (`K` in wolf.js), stands over Cinder's last gate and is on the horizon from the start of the level.
   - wolf.js is the fight: three burning rings on chains, fly through each one. Ring one gone: his chest opens (`schest`, `lava`, `seaStep`) and lava floods the land, the heat lifts you unless you dive. Ring two gone: he pounces over you (`spounce`), fly out between his legs. Ring three gone: he howls, burns apart, and a wind carries you to the gate and the soul stage. Distances are the constants at the top (`HOME`, `NEAR`, `RING.d`); attack warnings are in `TELL`.
   - wolfbody.js is his body (skin, blades of fur, bones), warden.js draws him and his attacks, wolfair.js is the haze, smoke banks, ruins and falling lumps of lava, wardfx.js is what he does to the ground and sky, wolfsnd.js and wolfmus.js are his sounds and music, wardhud.js his health bar, soulgate.js the portal after him.
@@ -27,7 +34,6 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - The Stillfall page pictures on the site still show the old game.
 
 ## Last pass (cache 45)
-- The seated giant now reads as a calm Buddha (closed lids, long ears, topknot, no cowl, smoother stone, upright). Its palm strikes still pass the dodge test. Its eyes light up as a warning but strike no lightning, and the monks on silk lines were never built.
 - The ferryman has a warm lamp, but his hood and robe are still mostly dark. Next: stronger or longer reaching light, and check his robe material takes the soul lights.
 - The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
 - Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
