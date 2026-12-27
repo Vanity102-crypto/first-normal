@@ -373,7 +373,7 @@ $('bPl').onclick = () => { prev = 'menu'; drawPlaces(); show('plcs'); }; $('bBk3
 // ---------- medals and shapes. The clock starts where a world starts. The fight with the Warden does not count on the Cinder clock
 const drop = Droplet({ V, save, store, medals, FINISHES, snd, WORLDS, ORDER, $, redraw: () => medalMarks() });
 function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done)) run.wd += DT; }
-const fair = () => !chill && !daily && !drift && run && run.ms != null && run.ms <= s0 + 40;
+const fair = () => !auto && !chill && !daily && !drift && run && run.ms != null && run.ms <= s0 + 40;
 function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
 function earn(k) { medals.earn(k); }
 // a medal as you pass through the portal: a disc in its color and the time, for a moment. No words

@@ -25,15 +25,15 @@ export class Medals {
     this.save = save; this.store = store; this.changed = changed; save.md ||= {}; save.won ||= {}; save.seen ||= ['drop'];
     let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch { /* none kept */ } this.ref = { ...REF, ...(c?.t || {}) }; this.sig = c?.sig || '';
     this.fromBest();
-    try { const w = new Worker(new URL('./medalw.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); if (data.same || !data.t) return; this.ref = { ...REF, ...data.t }; this.sig = data.sig; try { localStorage.setItem(KEY, JSON.stringify({ sig: data.sig, t: data.t })); } catch { /* fine */ } this.fromBest(); this.changed?.(); }; w.onerror = () => w.terminate(); setTimeout(() => w.postMessage({ sig: this.sig }), 4000); } catch { /* the table above will do */ }
+    try { const w = new Worker(new URL('./medalw.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); if (data.same || !data.t) return; this.ref = { ...REF, ...data.t }; this._t = null; this.sig = data.sig; try { localStorage.setItem(KEY, JSON.stringify({ sig: data.sig, t: data.t })); } catch { /* fine */ } this.fromBest(); this.changed?.(); }; w.onerror = () => w.terminate(); setTimeout(() => w.postMessage({ sig: this.sig }), 4000); } catch { /* the table above will do */ }
   }
   // gold, silver, bronze in whole seconds for a world, or null if it has none
-  times(w) { const r = this.ref[WORLDS[w]?.name]; return r ? MED.map(([, k]) => Math.ceil(r * k)) : null; }
+  times(w) { const c = this._t || (this._t = {}); if (w in c) return c[w]; const r = this.ref[WORLDS[w]?.name]; return (c[w] = r ? MED.map(([, k]) => Math.ceil(r * k)) : null); }
   of(w, t) { const m = this.times(w); if (!m || !(t > 0)) return 0; return t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; }
   // a finished world. Gives back the medal and whether it is better than before
   award(w, t) { const m = this.of(w, t), was = this.save.md[w] || 0; if (m > was) { this.save.md[w] = m; this.store(); } return { m, up: m > was }; }
   // fastest times kept from before there were medals count too
-  fromBest() { for (const w of ORDER) { const t = this.save.wb?.[w]; if (t) { const m = this.of(w, t); if (m > (this.save.md[w] || 0)) this.save.md[w] = m; } } }
+  fromBest() { for (const w of ORDER) { const t = Math.min(this.save.wb?.[w] || 1e9, this.save.mt?.[w] || 1e9); if (t < 1e9) { const m = this.of(w, t); if (m > (this.save.md[w] || 0)) this.save.md[w] = m; } } }
   earn(k) { if (this.save.won[k]) return false; this.save.won[k] = 1; this.store(); return true; }
   got(f) { const s = this.save; if (f.won) return !!s.won[f.won]; if (f.all) return ORDER.every((w) => (s.md[w] || 0) >= f.all); return f.w == null || (s.md[f.w] || 0) >= f.need; }
   // how far along you are, in a few words, and as 0 to 1
@@ -41,7 +41,7 @@ export class Medals {
     const s = this.save; if (this.got(f)) return ['', 1];
     if (f.all) { const n = ORDER.filter((w) => (s.md[w] || 0) >= f.all).length; return [`${n} of ${ORDER.length} golds`, n / ORDER.length]; }
     if (f.won) return [f.won === 'soul' ? 'Somewhere past the worlds' : 'Not yet', 0];
-    const m = this.times(f.w), aim = m ? m[3 - f.need] : 0, b = s.wb?.[f.w]; if (!m) return ['', 0];
+    const m = this.times(f.w), aim = m ? m[3 - f.need] : 0, b = s.mt?.[f.w] ?? s.wb?.[f.w]; if (!m) return ['', 0];
     return b ? [`Best ${clock(b)}. ${MNAME[f.need]} is ${clock(aim)}`, Math.min(0.97, aim / b)] : [`${MNAME[f.need]} is ${clock(aim)}`, 0];
   }
   unlocked() { return FORMS.filter((f) => this.got(f)).map((f) => f.id); }
