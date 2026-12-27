@@ -96,7 +96,7 @@ export class Warden {
   belly(p, c) { this.hits++; this.stage = Math.min(2, this.hits); this.slT[[0, 2, 1][this.hits - 1]] = 1; this.hitT = 1; this.ev('wd_hit', { n: this.hits, x: c.x, y: c.y, s: c.s }); p.inv = Math.max(p.inv, 2.4); p.vy = Math.max(p.vy, 34); p.water = 1; p.boost = Math.max(p.boost || 0, 1.4); this.q = []; if (this.hits >= 3) this.win(p); else this.reel(true); }
   // back he goes to the gate, on the chain. Harder when it hurt
   reel(hit, quiet) { this.act = { k: 'reel', t: 0, hit }; if (this.flood) this.flood.cut = 1; this.pour = 0; this.lowY = false; this.gate.hold = false; if (!quiet) this.ev('wd_snap', { ...this.mark(), hit: hit ? 1 : 0 }); }
-  ureel(a, p, dt) { a.t += dt; const G = this.gate, B = this.b; this.taut = Math.max(this.taut, 1 - a.t / 1.5); this.bars = Math.max(0, this.bars - dt * 2); this.open = Math.max(0, this.open - dt * 2); this.warn = 0; this.leanT = a.t < 0.7 ? (a.hit ? -0.55 : -0.3) : 0.05; this.arm += ((a.t < 0.8 ? -0.3 : 0.1) - this.arm) * ex(dt, 4);
+  ureel(a, p, dt) { if (a.hit && a.t < 0.45 && a.t + dt >= 0.45) this.ev('wd_roar', this.mark()); a.t += dt; const G = this.gate, B = this.b; this.taut = Math.max(this.taut, 1 - a.t / 1.5); this.bars = Math.max(0, this.bars - dt * 2); this.open = Math.max(0, this.open - dt * 2); this.warn = 0; this.leanT = a.t < 0.7 ? (a.hit ? -0.55 : -0.3) : 0.05; this.arm += ((a.t < 0.8 ? -0.3 : 0.1) - this.arm) * ex(dt, 4);
     if (a.t < 0.8) { const H = this.home(p); H.s = Math.max(H.s, G.s - (a.hit ? 120 : 260)); this.go(H, dt, 5, 1.2, 1.5); return a.t > 0.8 ? true : 'own'; } return a.t > (a.hit ? 2.8 : 1.7); }
   // he rears back on the chain, then throws himself at where you are going to be, and the chain hauls him home
   sLunge() { this.act = { k: 'lunge', t: 0, ph: 0, W: (this.chill ? 1.9 : 1.45) - 0.1 * this.stage }; this.ev('wd_rear', this.mark()); }
@@ -270,6 +270,7 @@ export class WardenView {
     if (n === 'wd_lunge') return [0.8, 0.45]; if (n === 'wd_snap') return [d.hit ? 0.9 : 0.5, 0.2];
     if (n === 'wd_hit') { V.burst(d.x, d.y, d.s, 160, 70, new V3(2.8, 1.4, 0.4), 0, 3.4, 1.4, p.vs * 0.4, 10); V.burst(d.x, d.y, d.s, 90, 60, new V3(0.5, 1.0, 2.8), 0, 3, 1.6, p.vs * 0.4, 0); for (const [k, v] of [[2.4, 260], [1.6, 160]]) V.pulse(d.x, d.s, k, v); return [2.2, 1.8]; }
     if (n === 'wd_sleep') { V.burst(d.x, d.y, d.s, 120, 50, new V3(0.5, 1.0, 2.8), 0, 3, 2.4, 0, -4); for (const [k, v] of [[2.8, 320], [1.8, 200]]) V.pulse(d.x, d.s, k, v); return [1.6, 1.4]; }
+    if (n === 'wd_roar') return [0.9, 0.35];
     if (n === 'wd_open') { V.burst(d.x, d.y + 30, d.s, 60, 20, new V3(2.2, 1.0, 0.3), 0, 2.4, 2.4, 0, -10); return [0.3, 0.3]; }
     void w; return [0, 0];
   }

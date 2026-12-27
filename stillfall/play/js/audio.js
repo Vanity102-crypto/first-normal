@@ -103,6 +103,7 @@ export class Sound {
     else if (n === 'wd_snap') { this.clang(t, 120, 0.04, 1.2); for (let i = 0; i < 8; i++) this.hit(t + i * 0.05, 0.05, 2600 + Math.random() * 2000, 8, 0.1); this.deep(t, d.hit ? 0.5 : 0.3, 70, 28, 1.2, 0.004); }
     else if (n === 'wd_hit') { this.bell(t, [49, 44, 41][Math.min(2, (d.n || 1) - 1)], 0.08, 8); this.deep(t, 0.6, 70, 20, 2.6, 0.004); this.hit(t, 0.5, 260, 0.4, 2.2, 'lowpass'); this.breath(t, 0.3, 2400, 200, 2.4, 0.02, 0.5); }
     else if (n === 'wd_sleep') { this.bell(t, 36.7, 0.1, 11); this.bell(t + 1.4, 55, 0.05, 9); this.glow(t + 1.2, [-7, 0, 4, 7], 0.03, 8, 0.4, 0.5); this.breath(t, 0.16, 300, 70, 6, 0.1, 1.2); }
+    else if (n === 'wd_roar') { this.breath(t, 0.32, 150, 900, 2.1, 0.22, 0.8); this.deep(t, 0.42, 52, 30, 2.3, 0.12); const o = this.osc('sawtooth', 58, t, 0.25, 2.0, 0.028, [this.fx, this.rev]); o.frequency.setValueAtTime(58, t); o.frequency.linearRampToValueAtTime(74, t + 0.5); o.frequency.exponentialRampToValueAtTime(40, t + 2); } // the heads he has left roar when you have hurt him
     else if (n === 'wd_open') { this.breath(t, 0.14, 240, 520, 3.2, 0.5, 5); for (let i = 0; i < 18; i++) this.hit(t + i * 0.16 + Math.random() * 0.05, 0.035, 1800 + Math.random() * 1800, 8, 0.1); this.clang(t + 2.9, 82, 0.04, 2.4); }
   }
   ev(n, d) {

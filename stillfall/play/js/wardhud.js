@@ -20,7 +20,7 @@ const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-t
 @keyframes wdF{0%{background:#fff;box-shadow:0 0 22px #fff,0 0 44px #ffd2a0}40%{background:#ffd9b0}100%{}}
 @keyframes wdK{0%{transform:translate(0,0)}15%{transform:translate(-7px,2px)}30%{transform:translate(6px,-2px)}45%{transform:translate(-4px,1px)}60%{transform:translate(3px,0)}80%{transform:translate(-1px,0)}100%{transform:translate(0,0)}}
 @keyframes wdP{0%,100%{opacity:1}50%{opacity:.55}}
-@media(max-width:640px){#wdHp{width:72vw}#wdHp b{font-size:10px;letter-spacing:.34em;margin-right:-.34em;margin-bottom:5px}#wdHp .r{height:4px;gap:5px}}
+@media(max-width:640px){#wdHp{width:72vw}body:not(.cine) #wdHp{top:calc(64px + env(safe-area-inset-top))}#wdHp b{font-size:10px;letter-spacing:.34em;margin-right:-.34em;margin-bottom:5px}#wdHp .r{height:4px;gap:5px}}
 body.wdf #prog{opacity:0}`;
 
 // which part of the bar goes with which head: left, middle, right. Heads sleep 0 then 2 then 1
