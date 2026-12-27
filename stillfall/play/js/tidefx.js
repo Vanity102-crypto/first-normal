@@ -27,9 +27,11 @@ void main(){ if(vK<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
   float thin=smoothstep(.55,1.,vH)*(1.-fo), back=pow(max(dot(-V,uSun),0.),3.)*.8+.25; vec3 body=uBody*(uAmb*.7+uSunC*max(uSun.y,0.)*.35);
   body+=uBody*vec3(.5,1.4,1.2)*uSunC*thin*back*.9; // light through the top of it, green as glass
   body+=uBody*vec3(.35,1.1,1.)*(uAmb*.8+uSunC*.3)*smoothstep(.35,.9,vH)*(1.-fo)*.55; // and the light caught in the water of its upper face whatever the sun does, so the wall is never one flat dark band
+  body*=mix(.5,1.3,smoothstep(.0,.95,vH))*(.85+.3*tx(vec2(q.x*.012,vH*.8-t*.05)).g); // dark at its foot, brighter up the face, never one even colour
   vec3 c=mix(body,sky,fr*.8)+sp; vec3 foam=(uSunC*max(dot(N,uSun),0.)*.6+uAmb*1.1)*vec3(.92,.97,1.); c=mix(c,foam,fo);
   c*=1.-.25*uT3.x*(1.-vH); // in its shadow before it breaks
-  gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*vK,vK); }`;
+  float k=vK*smoothstep(3.,16.,D); if(k<.03) discard; // close to the camera it thins to spray, so riding up its face never puts the view inside a solid wall
+  gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*k,k); }`;
 // ---- the draw back: a dark glassy band sucked out in front of the wave, with foam lines rushing toward it
 const drawVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uT,uT2; uniform float uDB; varying vec3 vP; varying float vA,vV;
 void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*1.05, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
@@ -62,7 +64,7 @@ void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(
   // the water darkens down the throat to a near black eye, and the light glances off the turning wall
   vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.06,1.,smoothstep(.02,.55,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.45,wall)); c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;
   float st=smoothstep(.7,.95,tx(vec2(sp*.08,r*5.-t*.4)).g)*wall*.35; c=mix(c,(uSunC*.5+uAmb*1.1)*.95,clamp(fo+st,0.,1.)); c*=mix(.35,1.,smoothstep(.0,.13,r)); // streaks on the wall, and the eye
-  float a=smoothstep(1.25,1.02,r)*mix(.75+.25*fo,1.,uW2.y*uW2.w); // from under the water it stays the thin skin it was gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
+  float a=smoothstep(1.25,1.02,r)*mix(.75+.25*fo,1.,uW2.y*uW2.w); /* from under the water it stays the thin skin it was */ gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
 // ---- rings on the water where you touched it, and where you skim it
 const ringVS = `attribute vec4 iA,iB; varying vec2 vU; varying float vA; void main(){ vU=position.xy; float s=iB.x*(.4+iB.y*2.); vA=iB.z; vec3 P=iA.xyz+vec3(position.x*s,0.,position.y*s*iB.w); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
 const ringFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(.72,.9,r)*smoothstep(1.,.92,r)+smoothstep(.5,.62,r)*smoothstep(.7,.62,r)*.4; gl_FragColor=vec4(uCol*a*vA,a*vA*.0); }`;
