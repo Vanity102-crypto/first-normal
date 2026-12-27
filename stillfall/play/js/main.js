@@ -18,6 +18,7 @@ import { DEEP } from './worlds.js';
 import { Soul } from './soul.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
+import { wsound } from './watersnd.js'; import { above } from './tide.js'; // water: what it sounds like, and where its top is (tide.js, tidefx.js)
 import { heal } from './heal.js';
 import { Feats } from './feats.js';
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -77,7 +78,7 @@ function launch(i, o = {}) {
   warden.reset();
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
-  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
+  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
   feats.enter(i);
 }
 function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(p.s + d), p.s + d)); p.y = g + (auto ? 220 : 640); p.vy = -4; p.vs = Math.max(p.vs, 125); p.boost = 1.6; p.water = Math.max(p.water, 0.7); p.grounded = false; p.ride = null; p.inv = 2; ps = { ...p }; }
@@ -118,6 +119,7 @@ function teach(dt) {
 // ---------- what the flight reports
 function ev(n, d) {
   const live = mode === 'play';
+  if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
   feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
   if (n === 'wd_sleep' && mode === 'play' && !auto && warden.hits >= 3) earn('warden');
@@ -281,6 +283,7 @@ function camera(dt, q) {
   cam.dv = (cam.dv ?? 0) + (-(cam.dip ?? 0) * 150 - (cam.dv ?? 0) * 15) * dt; cam.dip = clamp((cam.dip ?? 0) + cam.dv * dt, -2, 1);
   cam.h = (cam.h ?? up) + (up - (cam.h ?? up)) * k(3); cam.yy = (cam.yy ?? q.y) + (q.y - (cam.yy ?? q.y)) * k(9) + p.vy * dt * 0.72; cam.yy = clamp(cam.yy, q.y - 5, q.y + 9); cam.y = cam.yy + cam.h + cam.dip;
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
+  { const wt = V.deep.camWater(cam.x, cam.s, p); if (wt != null && cam.y < wt + 1.4) cam.y = wt + 1.4; } // water you are on top of is a floor to the camera too
   const ly = q.y * 0.5 + cam.y * 0.5 + 0.7 - hi * 5 + clamp(p.vy, -50, 40) * 0.09; aimK += ((p.fall && !p.grounded ? input.aim : 0) - aimK) * k(5); cam.ty += (ly + aimK * 5.5 - cam.ty) * k(8) + p.vy * dt * 0.6; cam.ty = clamp(cam.ty, cam.y - 16, cam.y + 6); cam.tx = cam.x - cam.o * (auto ? 1.2 : 0.4) + Math.sin(Y2) * (34 + cam.b) + p.vx * 0.10; cam.ts = cam.s + Math.cos(Y2) * (34 + cam.b);
   cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
 }
@@ -444,6 +447,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
 V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)
+{ const f = V.deep.ev; V.deep.ev = (k, d) => k.startsWith('wt_') ? (!auto && snd.wrap('w_' + k, d, () => wsound(snd, k, d))) : f(k, d); } // what lives in the water has its own (watersnd.js)
 V.alive.ev = (k, d) => {
   if (!auto) snd.near(k, d); if (k === 'impact') shake = Math.max(shake, clamp(1.1 - d.d / 330, 0, 1) * (chill ? 0.3 : 1));
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
