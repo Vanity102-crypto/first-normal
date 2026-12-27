@@ -1,6 +1,7 @@
 // The flight. Suspended, the droplet floats. Drop suspension and it falls; a fall down a slope becomes speed.
 import { height, slope, crest, rise, sea, water } from './terrain.js';
 import { meet } from './wild.js'; // the ones that do not walk in herds
+import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
 export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, hi: 0, maxAir: 0, vio: 0, sup: 0, ride: null, rideV: 0, rideY: 0, roof: 0, touch: -9, worms: [], k: amps([]), chill: false, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
 // what you can bring along, two at a time
@@ -141,6 +142,7 @@ function things(p, items, cursor, ev, steer = 0) {
     const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;
     if (o.wild) { meet(p, o, ev, dt, ride); continue; }
+    if (o.foe) { foe(p, o, ev, dt, ride); continue; }
     if (o.t === 'worm') { if (ds <= 0) wake(p, o, ev); continue; }
     if (o.t === 'beam') {
       if (o.fire == null) { if (ds < 430 && ds > 0) { o.fire = 0; ev('aim', o); } }
