@@ -75,6 +75,15 @@ uniform vec3 uSandA,uSandB,uSand2A,uSand2B,uVeinA,uVeinB; uniform vec2 uWet,uSpa
 float front(vec2 p){ if(uFront.w<=0.) return 0.; float d=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.; return smoothstep(uFront.z,uFront.z-70.,d); }
 ${COSF}
 `;
+// clear water over the ground (sections.js, deep.js). uWat: the water colour and how clear it is. uWat2: x how far under the camera is, y how fast the water moves, z how choppy
+export const UNDER = `uniform vec4 uWat,uWat2;
+vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c); return c.yz; }
+float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }
+float caus(vec2 p,float t){ vec2 q=p*.05; float a=tx(q+vec2(t*.021,t*.013)).r, b=tx(q*1.37+vec2(-t*.017,t*.024)+.5).g, c=1.-abs(a-b)*2.6; return pow(clamp(c,0.,1.),4.)*(.6+.8*tx(q*.3+t*.005).b); }
+vec3 under(vec3 col,vec3 P,vec3 N){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
+  float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),k*.6)*(.5+.5*k); // the light that gets down this far, bluer the deeper
+  col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3; return mix(c0,col,smoothstep(.0,.6,W.y)); }
+`;
 // skin, horn, bone and rock. uHid: r how far to the edge of a plate, g a number for each plate, b cracks, a fine grain
 const HIDE = `uniform sampler2D uHid;
 vec4 hid(vec3 p,vec3 n,float s){ vec3 w=pow(abs(n)+.001,vec3(5.)); w/=w.x+w.y+w.z; return texture2D(uHid,p.zy*s)*w.x+texture2D(uHid,p.xz*s+.37)*w.y+texture2D(uHid,p.xy*s+.71)*w.z; }
@@ -102,7 +111,7 @@ export const trkVS = `uniform vec2 uA,uB,uOff; uniform float uW; varying vec2 v;
 export const trkFS = `varying vec2 v; uniform vec4 uKind; void main(){ if(uKind.x>.5){ float r=length(v); if(r>1.) discard; gl_FragColor=vec4(smoothstep(.66,.1,r)*uKind.y,exp(-pow((r-.76)*8.,2.))*uKind.y,smoothstep(1.,.5,r)*uKind.y,0.); } else { float x=v.x+uKind.z*.12, a=abs(x); gl_FragColor=vec4(smoothstep(.34,.08,a)*uKind.y,(exp(-pow((a-.46)*8.5,2.))+uKind.w*exp(-pow((v.x*sign(uKind.z)-.72)*7.,2.))*.6)*uKind.y,smoothstep(1.,.2,a)*uKind.y,0.); } }`;
 export const terrainVS = `${HEAD}${glsl()}uniform vec2 uOrg; uniform float uCell; varying vec3 vP;
 void main(){ vec2 g=position.xy; float e=max(abs(g.x),abs(g.y))/64.; float k=smoothstep(.70,.92,e); vec2 f=fract((g+64.)*.5)*2.; vec2 p=(g-f*k)*uCell+uOrg; float h=uCell<2.5?terrF(p,1.)+seaF(p).x:land(p).x; vP=vec3(p.x,h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-export const terrainFS = `${HEAD}${GROUND}${HIDE}uniform vec3 uStone; uniform vec3 uEmis; uniform float uWave,uSnake,uRiver; varying vec3 vP;
+export const terrainFS = `${HEAD}${GROUND}${HIDE}${UNDER}uniform vec3 uStone; uniform vec3 uEmis; uniform float uWave,uSnake,uRiver; varying vec3 vP;
 vec3 trk(vec2 p){ return textureLod(uTrk,p/128.,0.).rgb; }
 void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(P.x,-P.z); float near=smoothstep(420.,40.,D);
   vec4 m=land(p); vec2 g=m.yz; float sh=clamp(m.w,0.,1.)*cloudSh(P), w=front(p), wet=mix(uWet.x,uWet.y,w); vec4 big=tx(p*0.001220703125), md=tx(p*0.00634765625);
@@ -151,6 +160,7 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uBeam.w>0.){ float d=distance(p,uBeam.xy); float k=uBeam.w; if(k<1.){ float r=uBeam.z*(1.+2.2*(1.-k)*(1.-k)); col+=vec3(1.,.35,.12)*(smoothstep(1.4,.0,abs(d-r))*2.5+smoothstep(r,0.,d)*.35*k)*(.6+.4*sin(uTime*(12.+k*30.))); } else col+=vec3(1.,.55,.3)*exp(-d*.028)*3.*(3.-k)*.5; }
   if(uFront.w>0.){ float edge=distance(p,uFront.xy)+(tx(p*0.00390625).r-.5)*60.-uFront.z; col+=(uSunC*.5+vec3(.6))*exp(-abs(edge+35.)*.06)*uFront.w*1.6; }
   if(uCos>.01) col=cosmos(col,p,P,V,N,D);
+  col=under(col,P,N);
   col=fogged(col,rp,P.y+38.-big.g*46.);
   gl_FragColor=vec4(clamp(col,0.,60.),0.); }`;
 export const skyVS = `varying vec3 vD; void main(){ vec4 p=vec4(position.xy,1.,1.); vec4 v=inverse(projectionMatrix)*p; vD=transpose(mat3(viewMatrix))*(v.xyz/v.w); gl_Position=vec4(position.xy,1.,1.); }`;

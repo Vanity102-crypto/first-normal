@@ -31,6 +31,9 @@ const iE0 = reg(ME.s, 2.2), iE1 = reg(ME.ws, 0.5), iE2 = reg(ME.qs, 1.6);
 // the sea. Real waves, long ones quicker than short ones, with sharp tops and wide troughs. wave length, heading, share, speed
 const SEA = [[390, 0.10, 0.60, -0.9], [214, -0.42, 0.24, -1], [118, 0.62, 0.095, 1.25], [71, 2.75, 0.045, 1.25], [41, -0.9, 0.02, 1.25]].map(([l, a, k, v]) => { const n = T / l; return [n * Math.sin(a), n * Math.cos(a), k, Math.sqrt(9.8 * n) * v]; }), SK = 0.95, S0 = Math.exp(-2 * SK), SN = 2 / (1 - S0);
 export const sea = { t: 0 }, NSEA = SEA.length;
+// how choppy the sea is: the short waves grow and the long ones calm a little. x is what each wave is multiplied by, for the picture
+const SEA0 = SEA.map((w) => w[2]); sea.x = new Float32Array(SEA.length).fill(1);
+export function chop(c) { const m = [1 - 0.15 * c, 1 + 0.7 * c, 1 + 1.7 * c, 1 + 2.5 * c, 1 + 3.4 * c]; SEA.forEach((w, i) => { w[2] = SEA0[i] * m[i]; sea.x[i] = m[i]; }); }
 const iW0 = reg(T / 1730, 1.1), iW1 = reg(T / 690, 0), iC = reg(T / 2350, 0.6), iD = REG.length;
 export const SIDE = 440;
 export const DUNE = 0, BROAD = 1, SWELL = 2, MOUNT = 3, MESA = 4, RNG = 5, CANYON = 6, FALLS = 7, WATER = 8;
@@ -51,15 +54,15 @@ export function mesa(x, s) {
 }
 export function swell(x, s) { let h = 0; for (const w of SEA) h += w[2] * ((Math.exp(SK * (Math.sin(w[0] * x + w[1] * s - w[3] * sea.t) - 1)) - S0) * SN - 1); return h; }
 // how much sea there is here, and how fast its surface is coming up at you
-export const water = (s) => { const a = amp.a[8] || 0, b = amp.b[8] || 0; return a === b ? a : a + (b - a) * ss((s - amp.s0) / amp.w); };
+export const water = (s) => { if (amp.sec) return amp.sec(s)[8]; const a = amp.a[8] || 0, b = amp.b[8] || 0; return a === b ? a : a + (b - a) * ss((s - amp.s0) / amp.w); };
 export function rise(x, s) { const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
 export function height(x, s) {
-  const t = ss((s - amp.s0) / amp.w), A = amp.a, B = amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
+  const Q = amp.sec && amp.sec(s), t = Q ? 0 : ss((s - amp.s0) / amp.w), A = Q || amp.a, B = Q || amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
   for (const w of WAVES) { const k = K(w[0]); if (k) h += k * w[1] * sin(w[2] * x + w[3] * s + w[7] + w[4] * sin(w[5] * x + w[6] * s + w[8])); }
   const cn = canyon(s) * K(CANYON), W = SIDE - 200 * cn, e = 1 - Math.exp(-(x * x) / (W * W)), r = RANGE, mt = K(MOUNT), me = K(MESA);
   const m = 0.55 + 0.45 * sin(r[0] * x + r[1] * s + r[2] + 1.1 * sin(r[3] * x + r[4] * s));
   h = h * wild(s) + e * (m + (0.75 - m) * cn) * K(RNG) * (1 + 0.55 * cn) - K(FALLS) * descent(s);
-  if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s);
+  if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s); if (Q) h -= Q[11]; // a part of a made level can sit deep under its water
   const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t; if (w8) h += w8 * swell(x, s);
   return h;
 }
@@ -73,20 +76,24 @@ export const NPH = REG.length + 1;
 export function phases(s0) { const m = (v) => ((v % T) + T) % T, o = REG.map(([f, p]) => m(f * s0 + p)); o.push(frac(s0 / 2600 + 0.62)); return o; }
 const f = (n) => n.toFixed(8);
 export function seaPh(s0) { return SEA.map((w) => { const v = w[1] * s0 - w[3] * sea.t; return ((v % T) + T) % T; }); }
+// a made level in parts (sections.js). Each part's land, water and sea melt into the next over uSecW metres. uSecS: where each part starts, from the floating origin
+export const SECG = `uniform float uSecN,uSecW; uniform float uSecS[8]; uniform vec4 uSecL[24];
+void secK(float y,out vec4 a,out vec4 b,out vec4 c){ a=uSecL[0]; b=uSecL[1]; c=uSecL[2]; for(int i=1;i<8;i++){ if(float(i)>=uSecN) break; float t=smoothstep(0.,1.,(y-uSecS[i])/uSecW+.5); if(t<=0.) break; a=mix(a,uSecL[i*3],t); b=mix(b,uSecL[i*3+1],t); c=mix(c,uSecL[i*3+2],t); } }
+`;
 // x height, yz slope, w how sharp the top is right here
-export function seaGlsl() { let H = ''; SEA.forEach((w, i) => { H += `q=${f(w[0])}*p.x+${f(w[1])}*p.y+uSeaP[${i}]; e=exp(${f(SK)}*(sin(q)-1.)); r.x+=${f(w[2])}*((e-${f(S0)})*${f(SN)}-1.); d=${f(w[2] * SK * SN)}*cos(q)*e; r.y+=d*${f(w[0])}; r.z+=d*${f(w[1])}; r.w+=${f(w[2])}*e*e*e;\n`; });
-  return `uniform float uSeaP[${NSEA}]; uniform vec4 uSeaA; vec4 seaF(vec2 p){ float k=clamp((p.y-uSeaA.z)/uSeaA.w,0.,1.); k=mix(uSeaA.x,uSeaA.y,k*k*(3.-2.*k)); vec4 r=vec4(0.); if(k<.01) return r; float q,e,d; ${H} return vec4(r.xyz*k,r.w); }\n`; }
+export function seaGlsl() { let H = ''; SEA.forEach((w, i) => { H += `q=${f(w[0])}*p.x+${f(w[1])}*p.y+uSeaP[${i}]; e=exp(${f(SK)}*(sin(q)-1.)); r.x+=${f(w[2])}*uSeaX[${i}]*((e-${f(S0)})*${f(SN)}-1.); d=${f(w[2] * SK * SN)}*uSeaX[${i}]*cos(q)*e; r.y+=d*${f(w[0])}; r.z+=d*${f(w[1])}; r.w+=${f(w[2])}*min(uSeaX[${i}],1.25)*e*e*e;\n`; });
+  return `uniform float uSeaP[${NSEA}]; uniform vec4 uSeaA; uniform float uSeaX[${NSEA}]; ${SECG} vec4 seaF(vec2 p){ float k=clamp((p.y-uSeaA.z)/uSeaA.w,0.,1.); k=mix(uSeaA.x,uSeaA.y,k*k*(3.-2.*k)); if(uSecN>.5){ vec4 a,b,c; secK(p.y,a,b,c); k=c.x; } vec4 r=vec4(0.); if(k<.01) return r; float q,e,d; ${H} return vec4(r.xyz*k,r.w); }\n`; }
 export function glsl() {
   const arg = (x, i, s = REG[i][0]) => `${f(x)}*p.x+${f(s)}*p.y+uPh[${i}]`; let H = '', C = '';
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
   for (const w of CREST) C += `r-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
   return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
-  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
+  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
     float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
     if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
-    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9)); }
+    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; }
   float terrF(vec2 p, float dk){ float r=0.; ${C} return smoothH(p)+r*dk; }
   float terrH(vec2 p){ return smoothH(p)-1.6; }
   `;

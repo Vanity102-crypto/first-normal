@@ -39,7 +39,7 @@ let mode = 'menu', screen = 'menu', prev = 'menu', sel = 0, world = 0, drift = f
 const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {}, ptr = { on: false, x0: 0, x: 0, y0: 0, y: 0, mouse: null, my: 0, id: null };
 // chill mode keeps the size of everything and takes the edge off
 let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
-const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900 });
+const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900, sec: i === MADE ? WORLDS[MADE].sec : null });
 let daily = null; // today's fall: one world, the same course for everybody, and the autopilot's own score to beat
 const len = () => long(WORLDS[world]) + warden.ext;
 const seed = (i) => i === MADE ? 5000 + (WORLDS[i].seed || 1) * 13 : 1000 + i * 77 + (daily ? daily.n : lap) * 7919;
@@ -65,7 +65,7 @@ function launch(i, o = {}) {
   warden.reset();
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
-  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
+  p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
 }
 function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(p.s + d), p.s + d)); p.y = g + (auto ? 220 : 640); p.vy = -4; p.vs = Math.max(p.vs, 125); p.boost = 1.6; p.water = Math.max(p.water, 0.7); p.grounded = false; p.ride = null; p.inv = 2; ps = { ...p }; }
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
@@ -237,6 +237,7 @@ function tick() {
   if (auto) { if (autoN++ % 12 === 0) { input.fall = pilot(p) && !p.lift; input.aim = 0; if (p.water >= 1 && !p.fall && !p.ride && autoN % 1500 < 12 || p.ride && autoN % 900 < 12) input.boost = true; let t = null; for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 170) break; if (o.on && o.s > p.s + 14 && (o.t === 'gate' || o.t === 'lift' && WORLDS[world].land[3] > 40) && Math.abs(o.x - p.x) < 80) { t = o; break; } } input.steer = t ? clamp((t.x - p.x) / 14, -1, 1) : clamp((pathX(p.s + 60) - p.x) / 20, -1, 1); for (let i = cur.i; i < items.length; i++) { const o = items[i]; if (o.s > p.s + 110) break; if (o.on && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam') && o.s > p.s && Math.abs(o.x - p.x) < o.r + 6) input.steer = o.x > p.x ? -1 : 1; } } }
   if (deadT > 0 || mode === 'end' && world === MADE) return;
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
+  if (world === MADE) V.deep.move(p); // the water holds you up, space lets go a little
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
@@ -387,7 +388,7 @@ cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('boot').c
 const maker = Maker({ V, say, show, wake: () => snd.start(), ui: (n) => snd.ev('ui', n), s0: () => s0, busy: () => mode === 'play',
   stage() { show(null); V.remake(); launch(MADE, { auto: true }); V.setHurt(0, true); V.setSky(null); boss.on = false; mode = 'make'; snd.hush(); V.hatch(V.cast(MADE)); fadeTo = 0; },
   items() { items = build(WORLDS[MADE], s0, seed(MADE), false); cur = { i: 0 }; }, land() { amps(MADE, MADE, s0); V.fresh(); }, look() { V.remake(); V.setWorld(MADE); boss.on = false; },
-  play(at) { row = false; V.remake(); V.hatch(V.cast(MADE)); begin(MADE, at ? { at } : {}); }, menu(quiet) { mode = 'menu'; riv?.relay(); if (world === MADE) { riv ? riv.home(sel) : launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } if (!quiet) show('menu'); } });
+  play(at, x) { row = false; V.remake(); V.hatch(V.cast(MADE)); begin(MADE, at ? { at, x } : {}); }, menu(quiet) { mode = 'menu'; riv?.relay(); if (world === MADE) { riv ? riv.home(sel) : launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } if (!quiet) show('menu'); } });
 $('bMk').onclick = () => { snd.start(); maker.list(); };
 // ---------- the river of time: the start screen is a place you fly through, with a gate into every world. See river.js
 // If it can not start, or stops working, everything above still makes the old start screen
@@ -399,6 +400,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 V.setQuality(save.set.q); V.setFinish(save.fin); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
+V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); };
 V.alive.ev = (k, d) => {
   if (!auto) snd.near(k, d); if (k === 'impact') shake = Math.max(shake, clamp(1.1 - d.d / 330, 0, 1) * (chill ? 0.3 : 1));
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
