@@ -3,6 +3,8 @@ import { height, slope, crest, rise, sea, water } from './terrain.js';
 import { meet } from './wild.js'; // the ones that do not walk in herds
 import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
+// water you can not go through, and water that moves (tide.js fills these in). f: the top of the water where you are, if it is a floor to you now. after: once a step. h, no, hz: for the autopilot
+export const lid = { f: null, after: null, h: null, no: null, hz: 0 };
 export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, hi: 0, maxAir: 0, vio: 0, sup: 0, ride: null, rideV: 0, rideY: 0, roof: 0, touch: -9, worms: [], k: amps([]), chill: false, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
 // what you can bring along, two at a time
 export const AMPS = [
@@ -101,9 +103,9 @@ export function step(p, input, items, cursor, ev, opt) {
   if (p.boost > 0) { p.boost -= dt; a += (p.sup > 0 ? 62 : 46) * F; }
   p.vs += a * dt; if (p.vs < 12) p.vs = 12;
   p.x += p.vx * dt; p.y += p.vy * dt; p.s += p.vs * dt;
-  const gh = height(p.x, p.s) + R0;
+  const Lw = lid.f ? lid.f(p, items) : null, gh = (Lw ? Lw[2] : height(p.x, p.s)) + R0; // on water you can not go through, its top is the ground
   if (p.y <= gh) {
-    const [mx, ms] = slope(p.x, p.s), up = rise(p.x, p.s), n = 1 / Math.hypot(ms, 1), vn = (p.vy - up - p.vs * ms) * n;
+    const [mx, ms] = Lw || slope(p.x, p.s), up = Lw ? Lw[3] : rise(p.x, p.s), n = 1 / Math.hypot(ms, 1), vn = (p.vy - up - p.vs * ms) * n;
     const sp = Math.hypot(p.vs, p.vy);
     if (vn < 0) p.vs += vn * ms * n * (p.grounded ? 1 : 0.6); // the suspension core takes some of the blow
     p.vy = p.vs * ms + up; p.y = gh; p.vx -= mx * g * 0.42 * dt;
@@ -126,6 +128,7 @@ export function step(p, input, items, cursor, ev, opt) {
   p.inv = Math.max(0, p.inv - dt);
   p.lastS = p.s; if (p.worms.length) worms(p, ev);
   p.lift = 0; things(p, items, cursor, ev, input.steer);
+  if (lid.after) lid.after(p, items, ev);
 }
 // things on the way
 // have you run into this animal, and which way is out if you have
@@ -189,13 +192,14 @@ export function pilot(p) {
   const now = sea.t; try { return look(p, now); } finally { sea.t = now; }
 }
 function look(p, now) {
-  const wet = water(p.s) > 0;
+  if (lid.no && lid.no(p)) return false; const wet = water(p.s) > 0, lw = !!lid.h;
   let best = -1e9, act = false; const h = 1 / 20;
   for (let mode = 0; mode < 2; mode++) for (let sw = mode ? 0.07 : 0; sw < 1.9; sw += 0.3) {
     let y = p.y, s = p.s, vy = p.vy, vs = p.vs, air = p.grounded ? 0 : p.air + 0.01, val = 0;
     for (let t = 0; t < 2.8; t += h) {
       const f = mode ? t < sw : t >= sw; if (wet) sea.t = now + t; vy -= (f ? FALL_G : FLOAT_G) * h; vs -= 0.00068 * (vs * vs + vy * vy) * h; if (vs < 56) vs += (56 - vs) * 0.9 * h; y += vy * h; s += vs * h;
-      const g = height(p.x, s) + R0; if (y <= g) { const m = slope(p.x, s)[1], n = 1 / Math.hypot(m, 1), r = wet ? rise(p.x, s) : 0, vn = (vy - r - vs * m) * n; if (air > 0.35) { const q = -vn / Math.hypot(vs, vy); val += m < -0.06 && q < 0.34 ? 14 + (q < 0.15 ? 8 : 0) : q > 0.55 ? -10 : 0; } if (vn < 0) vs += vn * m * n * (air ? 0.6 : 1); vy = vs * m + r; y = g; air = 0; } else if (y > g + 0.35) air += h;
+      let g = height(p.x, s) + R0, m = null, r = null; if (lw) { const w = lid.h(p, p.x, s, t) + R0; if (w > g) { g = w; m = (lid.h(p, p.x, s + 0.5, t) - lid.h(p, p.x, s - 0.5, t)); r = (lid.h(p, p.x, s, t + 0.02) + R0 - g) / 0.02; if (air > 0.3 && y <= g && (lid.h(p, p.x, s, t), lid.hz)) val -= 60; } } // water it can not go through is ground too, and the face of a wave coming is no place to come down
+      if (y <= g) { m ??= slope(p.x, s)[1]; const n = 1 / Math.hypot(m, 1); r ??= wet ? rise(p.x, s) : 0; const vn = (vy - r - vs * m) * n; if (air > 0.35) { const q = -vn / Math.hypot(vs, vy); val += m < -0.06 && q < 0.34 ? 14 + (q < 0.15 ? 8 : 0) : q > 0.55 ? -10 : 0; } if (vn < 0) vs += vn * m * n * (air ? 0.6 : 1); vy = vs * m + r; y = g; air = 0; } else if (y > g + 0.35) air += h;
     }
     val += Math.sqrt(vs * vs + vy * vy + 2 * 30 * (y - height(p.x, s))) + (s - p.s) * 0.12;
     if (val > best) { best = val; act = !!mode; }
