@@ -32,6 +32,6 @@ export function foeSound(S, n, d, far = 0) {
   else if (n === 'fo_burn') { S.breath(t, 0.24, 2400, 500, 1.2, 0.03, 0.4); S.deep(t, 0.35, 70, 30, 0.8, 0.004); }
   // the ice: a glassy tick as you touch it, ticks as it cracks, a groan when it has had enough, and then it goes
   else if (n === 'fo_ice') S.osc('sine', 2300, t, 0.005, 0.5, 0.02, o);
-  else if (n === 'fo_crack') { const k = d?.k || 0; S.hit(t, 0.05 + k * 0.08 + (d?.hard ? 0.12 : 0), 2600 + R() * 2200, 6, 0.06); if (k > 0.45 || d?.hard) { const c = S.osc('sawtooth', 130 + R() * 40, t, 0.05, 0.45, 0.012 + k * 0.012, S.fx); c.frequency.exponentialRampToValueAtTime(70, t + 0.4); } }
+  else if (n === 'fo_crack') { const k = typeof d?.k === 'number' ? Math.min(1, d.k) : 0; S.hit(t, 0.05 + k * 0.08 + (d?.hard ? 0.12 : 0), 2600 + R() * 2200, 6, 0.06); if (k > 0.45 || d?.hard) { const c = S.osc('sawtooth', 130 + R() * 40, t, 0.05, 0.45, 0.012 + k * 0.012, S.fx); c.frequency.exponentialRampToValueAtTime(70, t + 0.4); } }
   else if (n === 'fo_break') { for (let i = 0; i < 24; i++) S.hit(t + R() * 0.4, 0.06, 2500 + R() * 5000, 5, 0.09); S.clang(t, 820, 0.02, 1.0); S.breath(t + 0.05, 0.3, 300, 1200, 1.3, 0.1, 0.4); S.deep(t, 0.45, 60, 24, 1.2, 0.004); }
 }

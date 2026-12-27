@@ -105,11 +105,12 @@ export class Foes {
   fx(n, d, p, chill) {
     const V = this.V; if (!d) return Z; const near = d.x != null ? clamp(1 - Math.hypot(d.x - p.x, d.s - p.s) / 500, 0, 1) : 1, em = V.U.uEmis.value, g = chill ? 0.6 : 1;
     if (n === 'bounce' || n === 'hurt') return this.impact(n, d, p, chill);
+    if (n === 'fo_wake') { V.pulse(d.x, d.s, 0.7, 26); return Z; }
     if (n === 'fo_snap') { V.pulse(d.x, d.s, 1.1, 70); const c = V.sandCol(1.05); for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = r(6, 18); V.part(d.x + Math.cos(a) * MAW.R * d.z, d.y + 1, d.s + Math.sin(a) * MAW.R * d.z, Math.cos(a) * v, r(8, 22), Math.sin(a) * v, c, 0.6, r(0.6, 1.4), r(0.8, 1.6), 20, 1.2); } return [0.35 * near, 0, 0, 0]; }
     if (n === 'fo_bite') { this.spray('bone', p, d, 1.6); this.spray('earth', p, d, 1); V.burst(p.x, p.y, p.s, 30, 26, em.clone().multiplyScalar(0.7), 0, 0.5, 0.6, p.vs * 0.9, 10); V.pulse(d.x, d.s, 1.6, 110); return [1.3 * g, 0.7, 12, 0.1 * g]; }
     if (n === 'fo_graze') { const c = d.k === 'ice' ? new V3(0.9, 1.1, 1.3) : d.k === 'ember' ? new V3(2.0, 0.9, 0.3) : d.k === 'fin' ? new V3(0.6, 1.4, 1.3) : em.clone();
       for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; V.part(p.x + Math.cos(a) * 1.6, p.y + Math.sin(a) * 1.6, p.s, Math.cos(a) * 9, Math.sin(a) * 9, p.vs * 0.85, c, 0, r(0.15, 0.3), r(0.4, 0.7), 0, 0); } return [0.12, 0.55, -7, 0]; }
-    if (n === 'fo_out') { if (near > 0) V.burst(d.x, d.y - 4, d.s, 50, 26, new V3(0.9, 0.88, 0.95), 0.3, 1.6, 1.4, 0, -2, 1.4); return [0.25 * near, 0, 0, 0]; }
+    if (n === 'fo_out') { if (near > 0) V.burst(d.x, d.y - 4, d.s, 50, 26, new V3(0.9, 0.88, 0.95), 0.3, 1.6, 1.4, 0, -2, 1.4); return [0.25 * near * near, 0, 0, 0]; }
     if (n === 'fo_lift') { V.burst(p.x, p.y, p.s, 40, 24, new V3(0.95, 0.92, 1), 0.3, 1.0, 0.7, p.vs * 0.9, -6, 1.2); V.burst(p.x, p.y, p.s, 24, 20, em.clone().multiplyScalar(0.8), 0, 0.4, 0.7, p.vs * 0.9, -4); return [0.45, 0.9, -14, 0.04]; }
     if (n === 'fo_damp') { this.spray('vapor', p, d, 1.4); return [0.55 * g, 0.3, 6, 0.06 * g]; }
     if (n === 'fo_fin') { this.spray('glass', p, d, 1.8); this.spray('water', p, d, 1.2); return [1.1 * g, 0.6, 9, 0.09 * g]; }
