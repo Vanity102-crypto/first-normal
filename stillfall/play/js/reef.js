@@ -44,7 +44,7 @@ void main(){ float t=uTime, ph=iS.z, sz=iS.x, R=6.+fract(ph*3.1)*8., w=.07+fract
   p.y+=sk*(sin(a*5.-t*2.4+ph)*.16+sin(a*9.+t*3.1)*.05)+sk*sk*k*.9; p.xz*=1.+sk*k*.12; p.y*=1.+(1.-sk)*k*.15; // the skirt ripples, and lifts when you pass
   float c=cos(hd), s=sin(hd); vec3 q=p*sz; q.xz=mat2(c,-s,s,c)*q.xz; vec3 n=normal; n.xz=mat2(c,-s,s,c)*n.xz; vP=vec3(o.x,0.,o.z)+q; vP.y+=iP.y+.15*sz; vN=n; vH=1.-sk; vC=vec2(iS.y,k); vU=aM; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const FS = (body) => `${HEAD}${UNDER}uniform vec3 uA[4],uB[4]; varying vec3 vP,vN; varying float vH; varying vec2 vC; ${body.includes('vU') ? 'varying vec2 vU;' : ''}
-void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=-normalize(rp); int i=int(vC.x); vec3 a=uA[i], b=uB[i]; vec3 al, gl=vec3(0.); ${body}
+void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=-normalize(rp); int i=int(floor(vC.x+.02)); vec3 a=uA[i], b=uB[i]; vec3 al, gl=vec3(0.); ${body}
   float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),2.5); vec3 c=al*(uSunC*nl*.6+uAmb*1.15+.15*uDeep.x)+b*fr*.18; c=underL(c,vP,N,al); c+=gl*(.35+uDeep.y*1.8); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const grassFS = FS(`al=mix(a*.45,b,smoothstep(0.,1.,vH)); al*=.85+.3*tx(vP.xz*.7).r;`);
 const cupFS = FS(`al=mix(a*.6,mix(a,b,.6),smoothstep(.3,1.,vH)); gl=b*smoothstep(.85,1.,vH)*(1.-vC.y*.7)*.8+a*vC.y*.25;`); // the tips glow, and dim as it closes
