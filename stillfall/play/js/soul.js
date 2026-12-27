@@ -17,7 +17,7 @@ import { Flow, CLIMB } from './soulriver.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, turn = (a) => a - Math.round(a / TAU) * TAU, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
 const SHELF = ORDER[ORDER.indexOf(3) + 1]; // the world after Cinder
 // souls on the way, the ones that make the gate, the most drawn at once, how close you pass to wake one, the gate's size (the veil is 166 from middle to corner)
-const NS = 2300, NE = 520, MAX = 4800, WAKE = 24, RT = 166;
+const NS = 2000, NE = 520, MAX = 4800, WAKE = 24, RT = 166;
 // what a soul looks like: cold, mostly. A few are warmer, as if they remember a sun
 const HUE = [[0.42, 0.74, 1.0], [0.55, 0.62, 1.0], [0.38, 1.0, 0.86], [0.72, 0.86, 1.0], [0.70, 0.52, 1.0], [1.0, 0.72, 0.46]], HW = [0.34, 0.22, 0.16, 0.14, 0.09, 0.05];
 const hue = (u) => { let k = 0; for (; k < HW.length - 1; k++) { if (u < HW[k]) break; u -= HW[k]; } return HUE[k]; };
@@ -45,13 +45,13 @@ export class Soul {
     // water thrown up here is dark silver, not the bright spray of a sunlit sea
     { const f = V.sandCol.bind(V); V.sandCol = (k) => { const c = f(k); return this.on > 0.02 && this.a != null && this.g.p && this.g.p.s > this.from ? c.lerp(new V3(0.13, 0.16, 0.22).multiplyScalar(k), this.on * 0.8) : c; }; }
     this.mk = {}; this.M = new THREE.Matrix4(); this.N = new THREE.Matrix4(); this.B = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); this.t3 = new V3();
-    for (const k of SOULKINDS) { const n = k === 'neck' ? 4 : k === 'hand' ? 2 : k === 'figure' ? 18 : k === 'farm' ? 56 : 1, geo = () => { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); return g; }, gi = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), li = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+    for (const k of SOULKINDS) { const n = k === 'neck' ? 4 : k === 'hand' ? 2 : k === 'figure' ? 18 : k === 'farm' ? 40 : k === 'arm' ? 28 : 1, geo = () => { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); return g; }, gi = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), li = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
       const m = put(new THREE.InstancedMesh(geo(), this.bm, n), 1), r = put(new THREE.InstancedMesh(geo(), this.bmm, n), 2); for (const o of [m, r]) { o.geometry.setAttribute('iG', gi); o.geometry.setAttribute('iL', li); o.count = 0; } this.mk[k] = { m, r, n, i: 0, gi, ready: false }; }
   }
   // the creatures are sculpted off to one side the first time the stage comes near
   hatch() {
     if (this.zoo) return; this.zoo = 1; const got = (k, g) => { const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
-    const L = ['figure', 'farm', 'head', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
+    const L = ['figure', 'farm', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
     try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
     const plain = () => { const k = L.shift(); if (!k) return; try { got(k, soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
     if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
@@ -211,10 +211,12 @@ export class Soul {
     if (this.g.world === SOUL && st.p.s < this.b - 1100) { for (const k in V.inst) { V.inst[k].count = 0; V.inst[k].visible = false; } for (const k in V.zoo) { V.zoo[k].count = 0; V.zoo[k].visible = false; } for (const m of [...V.lifts, ...V.beacons]) m.visible = false; }
     U.uSoulZ.value.set(this.from - O, this.b - O, this.wl, 0); const c = st.cam, p = st.p; this.lit = [];
     // the souls that keep to the creatures, then the gate's, then the rest of them, nearest first: lift, glow, let go
-    const P = this.iP.array, Cc = this.iC.array; let n = 0; const T = this.T, lo = c.s - 600, hi = c.s + 3000, best = [];
-    const bob = (o) => { let b = 0; for (const r of this.rings) if (r.v > 20 && r.k > 0.05) { const e = Math.hypot(o.x - r.x, o.s - r.s) - r.r; if (Math.abs(e) < 30) b += Math.sin(e * 0.2) * r.k * 1.4; } return b; };
+    const P = this.iP.array, Cc = this.iC.array; let n = 0; const T = this.T, lo = c.s - 300, hi = c.s + 3000, best = [];
+    const RB = this.rings.filter((r) => r.v > 20 && r.k > 0.05), bob = (o) => { let b = 0; for (const r of RB) { const e = Math.hypot(o.x - r.x, o.s - r.s) - r.r; if (Math.abs(e) < 30) b += Math.sin(e * 0.2) * r.k * 1.4; } return b; };
     for (const q of this.keep) { const o = q.o; if (Math.abs(o.s - c.s) > 2600) continue; const big = false, a = q.ph + T * q.w, cx = big ? o.wx ?? o.x : o.x, cs = big ? o.ws ?? o.s : o.s, cy = big ? o.wh ?? this.wl + 400 : (o.k === 'head' ? o.yb ?? o.y : this.wl + 6), x = cx + Math.cos(a) * q.r, s = cs + Math.sin(a) * q.r, y = Math.max(this.wl + 1.5, cy + q.h + Math.sin(T * 0.5 + q.ph) * 2), b = q.k * (0.62 + 0.2 * Math.sin(T * 1.7 + q.ph * 4)), k = n * 4;
       P[k] = x; P[k + 1] = y; P[k + 2] = -(s - O); P[k + 3] = (0.6 + b * 0.8) * (big ? 9 : 1.2); Cc[k] = q.c[0]; Cc[k + 1] = q.c[1]; Cc[k + 2] = q.c[2]; Cc[k + 3] = b * (big ? 1.6 : 1.1); n++; if (!big) best.push({ x, y, s, b: b * 0.9, c: q.c }); }
+    // the head lights up inside as it drinks the souls in
+    for (const o of this.beasts) if (o.k === 'head' && o.dk > 0.02 && Math.abs(o.s - c.s) < 1500) best.push({ x: o.x, y: o.yb - 4, s: o.s - 6, b: 1.8 * ease(o.dk), c: [0.55, 0.8, 1.0] });
     // the river of souls: its streams, the warnings on the water, the gates of light and the column over the gate (soulriver.js)
     n = this.flow.sprites(P, Cc, n, MAX - 900, c, O, best); this.flow.water(U, O);
     // the gate: when the souls rise for it they come from everywhere and line up on it
@@ -225,7 +227,7 @@ export class Soul {
     else for (const o of this.end) { if (n >= MAX || o.s < lo || o.s > hi) continue; const b = 0.12 + 0.05 * Math.sin(T * 1.1 + o.ph), k = n * 4; P[k] = o.x; P[k + 1] = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25; P[k + 2] = -(o.s - O); P[k + 3] = 0.6; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.2; n++; }
     let i0 = 0, i1 = this.souls.length; while (i0 < i1) { const m = (i0 + i1) >> 1; if (this.souls[m].s < lo) i0 = m + 1; else i1 = m; }
     for (let i = i0; i < this.souls.length && n < MAX; i++) {
-      const o = this.souls[i]; if (o.s > hi) break; if (o.t > 9) continue; let y = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25, b = 0.13 + 0.05 * Math.sin(T * 1.3 + o.ph * 3), z = o.z;
+      const o = this.souls[i]; if (o.s > c.s + 2000) break; if (o.t > 9) continue; let y = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25, b = 0.13 + 0.05 * Math.sin(T * 1.3 + o.ph * 3), z = o.z;
       if (o.t < 0 && Math.abs(p.s - o.s) < WAKE && Math.hypot(p.x - o.x, p.s - o.s) < WAKE && p.y - this.wl < 70) { o.t = 0.001; }
       if (o.t >= 0) { if (o.t < 0.01) { this.ring(o.x, o.s, 0.3, 3.5, 0.10, 1.4); if (this.chime <= 0) { this.chime = 0.08; this.sfx('wake', { n: Math.floor(o.ph * 3) % 10 }); } } o.t += dt; const t = o.t, up = ease(t / 2.4) * (7 + 6 * o.k), go = Math.max(0, t - 3.6); y += up + go * go * 2.6; b = lerp(b, 1.15 * o.k, ease(t / 0.5)) * (1 - ease(go / 2.4)); z *= 1 + 0.5 * ease(t / 0.8); o.dx = Math.sin(o.ph + t * 0.5) * 1.6 * ease(t / 2); }
       else y += bob(o) * 0.5;

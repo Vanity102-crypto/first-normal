@@ -62,6 +62,15 @@ const MAKE = {
     for (let i = 0; i < 4; i++) { const x = -0.36 + i * 0.24, l = [1.2, 1.5, 1.45, 1.1][i]; p.push(...chain([[x, -8.1, -0.05], [x * 1.1, -8.1 - l * 0.55, -0.22], [x * 1.15, -8.1 - l, -0.55]], [0.11, 0.1, 0.085], { k: 0.08, ...o })); }
     return [p, 0.1, []];
   },
+  // a bare arm reaching up out of the lake at the end, drowned pale: shoulder, a long upper arm, the knot of the elbow, a forearm that thins to the wrist,
+  // and a hand with its fingers half closed, as if it meant to catch something. Hanging down from the shoulder like farm, turned over it reaches up
+  arm() {
+    const K = [0.60, 0.63, 0.70, 0.9], o = { c: K, e: 0.302 }, p = [E(0, -0.1, 0.05, 1.0, 1.15, 0.95, { k: 0.6, ...o }), C([0, -0.4, 0.05], [0, -4.25, 0.15], 0.78, 0.5, { k: 0.6, ...o }), E(0, -2.1, -0.28, 0.58, 1.3, 0.52, { k: 0.6, ...o }),
+      E(0, -4.35, 0.32, 0.46, 0.42, 0.42, { k: 0.4, ...o }), C([0, -4.4, 0.1], [0, -7.55, -0.02], 0.6, 0.33, { k: 0.5, ...o }), E(0.08, -5.15, -0.04, 0.6, 1.05, 0.52, { k: 0.5, ...o }), E(0, -7.7, 0, 0.36, 0.2, 0.27, { k: 0.2, ...o }),
+      E(0, -8.45, -0.05, 0.5, 0.72, 0.21, { k: 0.3, ...o }), ...chain([[0.44, -8.15, -0.12], [0.78, -8.75, -0.48], [0.8, -9.35, -0.82]], [0.15, 0.13, 0.11], { k: 0.1, ...o })];
+    for (let i = 0; i < 4; i++) { const x = -0.36 + i * 0.24, l = [1.15, 1.45, 1.4, 1.05][i]; p.push(...chain([[x, -9.05, -0.04], [x * 1.08, -9.05 - l * 0.5, -0.36], [x * 1.1, -9.05 - l * 0.78, -0.95], [x * 1.1, -9.05 - l * 0.86, -1.35]], [0.12, 0.11, 0.095, 0.08], { k: 0.07, ...o })); }
+    return [p, 0.1, []];
+  },
   // a head with nothing under it. It stares at whatever is closest
   head() {
     const F = SKIN, p = [E(0, 0.6, 0, 7.4, 8.6, 7.6, { k: 2, c: F }), E(0, -5, -1.6, 5.8, 3.6, 5.6, { k: 2.2, c: F }), ...both((d) => [E(d * 4.6, -2.2, -3.6, 2.8, 2.6, 2.8, { k: 1.5, c: F }), E(d * 7.6, 0, 0.2, 1.1, 2.4, 1.7, { k: 0.8, c: F })]), E(0, 3.5, -6.0, 5.8, 1.3, 2.0, { k: 1.2, c: F }),
