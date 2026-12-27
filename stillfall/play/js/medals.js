@@ -27,7 +27,7 @@ export const FORMS = [
   { id: 'blood', name: 'Blood Moon', rule: 'Gold in Shelf', w: 8, need: 3 },
   { id: 'orrery', name: 'Orrery', rule: 'Roll through 10 rings in a row', st: 'rolls', need: 10, say: (v) => `Best ${v} of 10 in a row` },
   { id: 'obsidian', name: 'Obsidian', rule: 'Finish a world without touching the ground', st: 'air', need: 1, say: (v, s) => `Best ${Math.floor((s.st?.airF || 0) * 100)}% of a world in the air` },
-  { id: 'hound', name: 'Hound', rule: 'Put the Cinder wolf to sleep without being hit', won: 'unhurt' },
+  { id: 'hound', name: 'Hound', rule: 'Beat the guardian of Cinder without being hit', won: 'unhurt' },
   { id: 'cipher', name: 'Cipher', rule: 'Find every cipher', cip: 1 }
 ];
 // how many ciphers are found, in the main worlds
