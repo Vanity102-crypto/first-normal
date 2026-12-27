@@ -19,6 +19,7 @@ import { Soul } from './soul.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
 import { heal } from './heal.js';
+import { Feats } from './feats.js';
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'stillfall1', def = { open: 0, far: null, end: { w: [], mix: 0 }, amp: [], wb: {}, best2: 0, cip: {}, echo: {}, best: 0, fin: 0, runs: 0, set: { music: 0.7, fx: 0.8, q: touch ? 1 : 2, sway: 1, cine: 0, chill: 0 }, taught: false };
 const NW = ORDER.length, ALL = NW * 3, at = (i) => ORDER.indexOf(i);
@@ -77,6 +78,7 @@ function launch(i, o = {}) {
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
+  feats.enter(i);
 }
 function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(p.s + d), p.s + d)); p.y = g + (auto ? 220 : 640); p.vy = -4; p.vs = Math.max(p.vs, 125); p.boost = 1.6; p.water = Math.max(p.water, 0.7); p.grounded = false; p.ride = null; p.inv = 2; ps = { ...p }; }
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
@@ -116,6 +118,7 @@ function teach(dt) {
 // ---------- what the flight reports
 function ev(n, d) {
   const live = mode === 'play';
+  feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
   if (n === 'wd_sleep' && mode === 'play' && !auto && warden.hits >= 3) earn('warden');
   if (n.startsWith('wd')) { snd.at = p.s; const k = V.ward.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (auto && warden.see) snd.ev(n, d); }
@@ -241,10 +244,12 @@ function portal() {
   if (WORLDS[world].boss !== WORLDS[nxt].boss && !(mode === 'play' && world === LAST)) { boss.reset(); boss.on = !!WORLDS[nxt].boss; p.sky = WORLDS[nxt].sky ? 1 : 0; V.setHurt(0, false); V.setSky(null); skyIn = boss.on; if (boss.on && !auto) { riseT = 0.3; fadeC.set(1, 0.97, 0.88); fadeTo = 1; } }
   const L = mode === 'play' && run ? leg() : null, was = world;
   if (L) medalLeg(was, L);
+  if (L) feats.done(was);
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
   s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
   if (world !== WARD) warden.ext = 0;
   if (world !== was) heal({ V, p, snd, boss, warden, live: mode === 'play' && !auto }); // every world starts you whole (heal.js)
+  if (world !== was) feats.enter(world);
   if (world === SOUL && mode === 'play' && !save.soul) { save.soul = 1; store(); earn('soul'); } // the soul stage, reached once, opens its gate on the river of time
   if (mode === 'play') { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
 }
@@ -259,6 +264,7 @@ function tick() {
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
   medalTick();
+  feats.tick(DT);
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
 // ---------- camera
@@ -387,10 +393,11 @@ function drawPlaces() { $('pT').textContent = `${places()} of ${ALL} found. Each
 $('bPl').onclick = () => { prev = 'menu'; drawPlaces(); show('plcs'); }; $('bBk3').onclick = () => back();
 // ---------- medals and shapes. The clock starts where a world starts. The fight with the Warden does not count on the Cinder clock
 const skinUI = Droplet({ V, save, store, medals, FINISHES, snd, WORLDS, ORDER, $, redraw: () => medalMarks() });
+const feats = new Feats(save, store, medals, () => ({ p, world, mode, auto, drift, run, s0, len: len(), items, cur })); // what the later shapes ask for (feats.js)
 function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done)) run.wd += DT; }
 const fair = () => !auto && !chill && !daily && !drift && run && run.ms != null && run.ms <= s0 + 40;
 function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
-function earn(k) { medals.earn(k); }
+function earn(k) { medals.earn(k); feats.won(k); }
 // a medal as you pass through the portal: a disc in its color and the time, for a moment. No words
 function badge(m, t) { let e = $('mdl'); if (!e) { e = document.createElement('div'); e.id = 'mdl'; e.setAttribute('role', 'status'); e.innerHTML = '<i></i><b></b>'; $('hud').append(e); } e.style.setProperty('--m', MCOL[m]); e.querySelector('b').textContent = mclock(t); e.setAttribute('aria-label', `${MNAME[m]}, ${mclock(t)}`); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(badge.t); badge.t = setTimeout(() => e.classList.remove('on'), 3600); }
 // the clock in the corner takes the color of the medal you are still on pace for

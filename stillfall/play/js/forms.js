@@ -4,6 +4,7 @@
 import * as THREE from './three.module.js';
 import { HEAD, GROUND, trailVS } from './shaders.js';
 import { merged, frame } from './landmarks.js';
+import { MORE } from './forms2.js'; // the later shapes, and what they look like
 const V2 = THREE.Vector2, V3 = THREE.Vector3, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new THREE.Color(h); return new V3(c.r * k, c.g * k, c.b * k); };
 
@@ -152,7 +153,7 @@ const TRAIL = {
 };
 const trailFS = (k) => `varying vec4 vT; uniform vec3 uCol; uniform float uTime; float th(float x){ return fract(sin(x*91.7)*4375.85); } void main(){ float e=1.-abs(vT.y), a=vT.x*vT.x*vT.z; vec3 c; ${TRAIL[k]} gl_FragColor=vec4(c,0.); }`;
 export const fragment = (id, studio) => (studio ? STUDIO : GAME) + COMMON + LOOK[id];
-export const vertex = (id) => VS(id === 'wisp');
+export const vertex = (id) => VS(id === 'wisp' || MORE.wavy.includes(id));
 
 // one shape on its own, posed with its wings open, for a picture. mats: { look, halo }
 export function shape(id, look, halo) {
@@ -195,3 +196,6 @@ export class Skin {
     while (this.acc > 1) { this.acc--; const T = V.trails[on[Math.random() * on.length | 0]], h = T.h[0]; if (!h) break; const k = 0.6 + Math.random() * 0.6; c.set(S.c[0] * k, S.c[1] * k, S.c[2] * k); V.part(h[0], h[1], h[2], (Math.random() - 0.5) * 5, (Math.random() - 0.3) * 4, (p.vs || 0) * 0.86, c, 0, S.size * (0.6 + Math.random() * 0.6), S.life * (0.6 + Math.random() * 0.6), S.grav || 0); }
   }
 }
+// the later shapes (forms2.js) build from the same tools
+export const kit = { V2, V3, TAU, col, dropPts, lathe, tris, join, loft, tube, bez, shard, strip, blade, tri, ring, rough };
+Object.assign(SHAPES, MORE.shapes); Object.assign(LOOK, MORE.look); Object.assign(TRAIL, MORE.trail);
