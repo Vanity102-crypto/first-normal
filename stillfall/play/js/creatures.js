@@ -2,6 +2,7 @@
 import * as THREE from './three.module.js';
 import { sculpt, E, C, H, B, chain } from './sculpt.js';
 import { MORE } from './kin.js'; // the wild ones
+import { FOES } from './foebody.js'; // the ones out to get you
 const ball = (rx, ry, rz, x = 0, y = 0, z = 0, a = 18, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz).translate(x, y, z);
 const tube = (pts, r, n = 14, k = 8, end = 1) => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), n, r, k, false); if (end !== 1) { const c = new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p))), a = g.attributes.position, uv = g.attributes.uv, q = new THREE.Vector3(); for (let i = 0; i < a.count; i++) { const u = uv.getX(i), s = 1 + (end - 1) * u; c.getPointAt(Math.min(1, u), q); a.setXYZ(i, q.x + (a.getX(i) - q.x) * s, q.y + (a.getY(i) - q.y) * s, q.z + (a.getZ(i) - q.z) * s); } } return g; };
 const cyl = (r0, r1, h, x, y, z, n = 12) => new THREE.CylinderGeometry(r1, r0, h, n, 1).translate(x, y + h / 2, z);
@@ -101,6 +102,7 @@ function person({ y, R, leg, hat }) {
   return [p, 0.115, null, q];
 }
 Object.assign(MAKE, MORE);
+Object.assign(MAKE, FOES);
 export const KINDS = Object.keys(MAKE);
 export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null); }
 // the arch the long ones are bent into. See wormVS for what the numbers mean
