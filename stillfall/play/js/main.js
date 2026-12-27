@@ -8,6 +8,7 @@ import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim.js';
 import { Sound } from './audio.js';
 import { Boss } from './boss.js';
+import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'stillfall1', def = { open: 0, far: null, end: { w: [], mix: 0 }, amp: [], wb: {}, best2: 0, cip: {}, echo: {}, best: 0, fin: 0, runs: 0, set: { music: 0.7, fx: 0.8, q: touch ? 1 : 2, sway: 1, cine: 0, chill: 0 }, taught: false };
@@ -16,8 +17,10 @@ let save = def; try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) sa
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* play on without it */ } };
 const ciphers = () => Object.values(save.cip).reduce((n, a) => n + a.filter(Boolean).length, 0);
 let lc = null, carve = 0, plume = 0, low = 0, hard = 0, lastVx = 0, tipT = 0; const places = () => Object.values(save.echo).reduce((n, a) => n + a.filter(Boolean).length, 0);
+const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
+V.ward = new WardenView(V, warden);
 
 // ---------- three things a night. the same three for everybody, new ones tomorrow
 const WANT = [['clean', 12, 'Land clean, 12 times'], ['perfect', 4, 'Land perfectly, 4 times'], ['bounce', 6, 'Bounce off 6 creatures'], ['gate', 5, 'Go through 5 gates'], ['roll', 8, 'Roll 8 times'], ['flow', 6, 'Keep 6 going in a row'], ['echo', 1, 'Find a place under a beam'], ['cipher', 1, 'Touch a cipher, up high'], ['far', 4000, 'Fly 4,000 meters'], ['daily', 1, 'Finish today\u2019s fall'], ['drift', 60, 'Fly endless for a minute'], ['boost', 5, 'Boost with a full orb, 5 times'], ['up', 90, 'Get 90 meters off the ground']];
@@ -36,7 +39,7 @@ const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {
 let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
 const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900 });
 let daily = null; // today's fall: one world, the same course for everybody, and the autopilot's own score to beat
-const len = () => long(WORLDS[world]);
+const len = () => long(WORLDS[world]) + warden.ext;
 const seed = (i) => i === MADE ? 5000 + (WORLDS[i].seed || 1) * 13 : 1000 + i * 77 + (daily ? daily.n : lap) * 7919;
 const today = () => { const d = new Date(), n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return { n, w: FREE[n % FREE.length] }; };
 function par() { // fly it once without drawing it
@@ -57,6 +60,7 @@ function dailyEnd() {
   show('end'); snd.hush?.();
 }
 function launch(i, o = {}) {
+  warden.reset();
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = pathX(p.s); p.y = height(p.x, p.s) + (auto ? 24 : 34); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
@@ -65,7 +69,7 @@ function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
 function begin(i, o = {}) { snd.start(); fadeOut(() => { launch(i, o); mode = 'play'; run = { from: i, full: !o.at, t0: p.t, T: 0, sum: 0, legs: 0, hi: 0, w: {}, t: 0, perfect: 0, clean: 0, bounce: 0, boosts: 0, top: 0 }; show(null); $('hud').classList.add('on'); $('hud').classList.toggle('chill', chill); card(daily ? 'Today: ' + WORLDS[i].name : WORLDS[i].name, daily ? `Gold is ${Math.ceil(daily.par * MED[0][1]).toLocaleString('en-US')}` : WORLDS[i].line); hint = save.taught === 2 ? 0 : save.taught ? 5 : i === ORDER[0] || daily ? 1 : 0; hintT = 0; $('c').focus({ preventScroll: true }); }); }
 // three times is all you get. Back to the start of this one, with everything you did before it kept
-function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
+function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, at: warden.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
 // a missed ring. Everything under you is swapped while the light is too bright to see
 let warpTo = 0; function warp() {
   const k = SKIES[warpTo], land = k.land || WORLDS[world].land, L = items.filter((o) => o.s > p.s - 700 && o.t !== 'ruin' && o.t !== 'worm'), g = items.map((o) => height(o.x, o.s)); Object.assign(amp, { a: land, b: land, s0, w: 900 });
@@ -99,6 +103,7 @@ function teach(dt) {
 // ---------- what the flight reports
 function ev(n, d) {
   const live = mode === 'play';
+  if (n.startsWith('wd')) { snd.at = p.s; const k = V.ward.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (auto && warden.see) snd.ev(n, d); }
   if (n === 'clean' || n === 'land' || n === 'thud') { const h = d.hit || 0; V.stamp(p.x, p.s, p.x, p.s + 0.01, 5 + h * 9, 0.9, 0, 0, 1); cam.dv = -(5 + h * 26) * save.set.sway; lc = null; }
   if (n === 'clean') { V.pulse(p.x, p.s, d.perfect ? 1.25 : 0.8, 70 + p.vs * 0.9); spray(d.perfect ? 64 : 38, 1.15); if (d.perfect) V.burst(p.x, p.y, p.s, 26, 26, V.core.clone().multiplyScalar(1.3), 0, 0.7, 0.9, p.vs * 0.9, 12); if (live) { run.clean++; did('clean'); did('flow', Math.min(p.flow, 99), 1); if (d.perfect) { run.perfect++; did('perfect'); } say(d.perfect ? 'Perfect' : 'Clean', 0.8); shake = Math.max(shake, 0.18); } }
   else if (n === 'land') spray(26, 0.8); else if (n === 'thud') { spray(70, 1.4); shake = 0.7; }
@@ -221,6 +226,7 @@ function portal() {
   const L = mode === 'play' && run ? leg() : null, was = world;
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
   s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
+  if (world !== WARD) warden.ext = 0;
   if (mode === 'play') { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
 }
 const nextWorld = () => nxt;
@@ -230,7 +236,8 @@ function tick() {
   if (deadT > 0 || mode === 'end' && world === MADE) return;
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
-  if (!nextBuilt && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
+  warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
+  if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;
@@ -298,6 +305,7 @@ export function frame(dt) {
     rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }
+  if (warden.see && !still) warden.look(cam, dt);
   let mk = null; if (mode === 'make') { mk = maker.tick(dt); [q.x, q.y, q.s] = mk.at; p.x = q.x; p.y = q.y; p.s = q.s; p.t += dt; sea.t = p.t; cur.i = 0; while (cur.i < items.length && items[cur.i].s < mk.s - 900) cur.i++; }
   const c = mk || (mode === 'photo' ? photoCam(q) : { ...cam }); if (!still) { const j = shake * save.set.sway * (chill ? 0.2 : 0.5); if (cine > 0.01) { const T = V.time, h = 0.05 * cine * save.set.sway; c.x += Math.sin(T * 1.1) * h; c.y += Math.sin(T * 1.7 + 1) * h; c.ty += Math.sin(T * 1.3 + 2) * h * 2; } c.x += (Math.random() - 0.5) * j; c.y += (Math.random() - 0.5) * j; }
   V.render({ live: mode === 'photo', pr: (p.s - s0) / len(), steer: still ? 0 : input.steer, p: { ...p, ...q }, items, cur: cur.i, cam: c, open: !p.fall, next: nextWorld(), beam, low: still ? 0 : low * save.set.sway, hard, rad: still ? 0 : rad * 0.8 + clamp((p.vs - (p.sky ? 190 : 95)) / (p.sky ? 160 : 80), 0, p.sky ? 0.3 : 0.5) * save.set.sway, dark, fade, fadeC, exp: mode === 'photo' ? photo.e : 1, soft: soft(), boss: boss.on ? boss : null, cine, bars: barK, foc: mk ? 400 : mode === 'photo' ? photo.d : cam.b ?? 14, vio: mode !== 'play' ? 0 : p.sup > 0 ? Math.min(1, p.sup) * 0.75 : p.vio >= 1 ? 0.30 + 0.14 * Math.sin(V.time * 5) : 0, hide: mode === 'photo' && photo.hide || deadT > 0 || !!mk }, mk ? dt : still ? 0 : dt * slow); sea.t = p.t; if (mk) maker.after();
@@ -386,3 +394,6 @@ V.alive.ev = (k, d) => {
 };
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
 V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); V.warm(); await Promise.race([V.hatch(V.cast(sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
+// ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
+if (new URLSearchParams(location.search).get('see') === 'warden') { warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
+window.__sf.warden = warden;

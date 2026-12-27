@@ -77,8 +77,35 @@ export class Sound {
     if (!this.a || this.a.state !== 'running') return; const a = this.a, t = a.currentTime + 0.01 + Math.min(0.9, d / 700), v = big * Math.max(0, 1 - d / 950) ** 1.7; if (v < 0.01) return; let out = this.fx; if (a.createStereoPanner) { out = a.createStereoPanner(); out.pan.value = pan * 0.7; out.connect(this.fx); out.connect(this.rev); setTimeout(() => out.disconnect(), 5000); }
     const k = this.osc('sine', 54, t, 0.012, 1.5, 0.75 * v, out); k.frequency.exponentialRampToValueAtTime(23, t + 0.8); this.hit(t, 0.55 * v, 130 + 160 * v, 0.4, 1.1, 'lowpass', out); this.hit(t + 0.07, 0.16 * v * v, 1500, 0.4, 0.9, 'bandpass', out);
   }
+  // iron that rings. f: the lowest partial, v: how loud, dur: how long it hangs
+  clang(t, f, v, dur = 2.6) { for (const [m, g, k] of [[1, 1, 1], [2.76, 0.6, 0.7], [5.4, 0.35, 0.45], [8.93, 0.2, 0.3], [1.5, 0.3, 0.8]]) this.osc('sine', f * m, t, 0.002, dur * k, v * g, [this.fx, this.rev], (Math.random() - 0.5) * 14); this.hit(t, v * 1.6, 2400, 0.7, 0.25); this.hit(t, v * 1.2, 300, 0.5, 0.6, 'lowpass'); }
+  // a bell the size of a house
+  bell(t, f, v, dur = 7) { for (const [m, g] of [[0.5, 0.8], [1, 1], [1.19, 0.5], [1.5, 0.45], [2, 0.4], [2.52, 0.25], [3.01, 0.18]]) this.osc('sine', f * m, t, 0.004, dur * (1.1 - m * 0.18), v * g, [this.fx, this.rev], (Math.random() - 0.5) * 6); this.deep(t, v * 2.2, f * 0.5, f * 0.32, dur * 0.4, 0.01); }
+  // the warden of Cinder. Low and heavy, more felt than heard
+  ward(n, d, t) {
+    const near = d.s != null && this.at ? Math.max(0.3, 1 - Math.abs(d.s - this.at) / 1600) : 0.8;
+    if (n === 'wd_wake') { this.breath(t, 0.16, 70, 190, 4.2, 0.5, 2.2); this.deep(t, 0.32, 34, 27, 4.4, 0.6); this.osc('sawtooth', 41, t + 0.3, 1.4, 3.6, 0.025, [this.fx, this.rev]); }
+    else if (n === 'wd_lock') { this.clang(t, 62, 0.075 * near, 3.4); this.deep(t, 0.55 * near, 70, 24, 1.8, 0.004); this.hit(t + 0.05, 0.25 * near, 160, 0.4, 2.6, 'lowpass'); }
+    else if (n === 'wd_eye') { this.glow(t, [[0, 4, 7][d.i] - 7], 0.03, 2.6, 0.2); this.breath(t, 0.05, 900, 2200, 1.2, 0.15, 3); }
+    else if (n === 'wd_leap') { for (let i = 0; i < 12; i++) this.hit(t + i * 0.07 + Math.random() * 0.03, 0.05, 2200 + Math.random() * 2600, 9, 0.12); this.breath(t, 0.26, 140, 900, 1.6, 0.4, 0.6); this.deep(t + 1.1, 0.4, 60, 26, 1.4, 0.01); }
+    else if (n === 'wd_charge') { const T = d.T || 1.6; this.breath(t, 0.20, 110, 1100, T + 0.6, 0.86, 0.9); this.deep(t, 0.26, 36, 72, T + 0.5, 0.85); this.osc('sawtooth', 55, t, T * 0.9, T + 0.5, 0.018, [this.fx, this.rev]).frequency.exponentialRampToValueAtTime(110, t + T); }
+    else if (n === 'wd_fire') { this.breath(t, 0.30, 1500, 180, 1.6, 0.04, 0.5); this.deep(t, 0.30, 80, 40, 0.9, 0.01); }
+    else if (n === 'wd_boom') { const v = Math.max(0.15, 1 - (d.d || 0) / 900); this.deep(t, 0.6 * v, 82, 24, 1.8, 0.005); this.hit(t, 0.35 * v, 520, 0.4, 1.4, 'lowpass'); this.breath(t, 0.16 * v, 1600, 260, 1.4, 0.02, 0.6); }
+    else if (n === 'wd_warn') { for (let i = 0; i < 4; i++) this.clang(t + i * 0.32, 96 + i * 3, 0.026, 0.9); this.hit(t, 0.12, 220, 0.5, 2, 'lowpass'); }
+    else if (n === 'wd_bars') { this.clang(t, 74, 0.07, 2.8); this.deep(t, 0.4, 64, 26, 1.4, 0.004); }
+    else if (n === 'wd_pour') { this.hit(t, 0.24, 140, 0.5, 4.2, 'lowpass'); this.breath(t, 0.16, 300, 900, 3.6, 0.3, 0.6); }
+    else if (n === 'wd_flood') { this.hit(t, 0.32, 110, 0.4, 5, 'lowpass'); this.deep(t, 0.34, 30, 44, 4.6, 0.6); for (let i = 0; i < 10; i++) this.hit(t + Math.random() * 3, 0.06, 1400 + Math.random() * 3000, 2, 0.04); }
+    else if (n === 'wd_wave') { this.breath(t, d.near ? 0.34 : 0.14, 200, 1300, 1.3, 0.2, 0.6); this.hit(t, d.near ? 0.3 : 0.12, 180, 0.5, 1.6, 'lowpass'); }
+    else if (n === 'wd_rear') { for (let i = 0; i < 16; i++) this.hit(t + i * 0.08 + Math.random() * 0.04, 0.045, 2000 + Math.random() * 2500, 8, 0.1); this.breath(t, 0.14, 80, 260, 1.6, 0.8, 2); this.deep(t, 0.24, 32, 44, 1.7, 0.8); }
+    else if (n === 'wd_lunge') { this.breath(t, 0.42, 220, 1800, 1.0, 0.3, 0.5); this.deep(t, 0.4, 50, 30, 1.0, 0.05); }
+    else if (n === 'wd_snap') { this.clang(t, 120, 0.04, 1.2); for (let i = 0; i < 8; i++) this.hit(t + i * 0.05, 0.05, 2600 + Math.random() * 2000, 8, 0.1); this.deep(t, d.hit ? 0.5 : 0.3, 70, 28, 1.2, 0.004); }
+    else if (n === 'wd_hit') { this.bell(t, [49, 44, 41][Math.min(2, (d.n || 1) - 1)], 0.09, 8); this.deep(t, 0.8, 70, 20, 2.6, 0.004); this.hit(t, 0.5, 260, 0.4, 2.2, 'lowpass'); this.breath(t, 0.3, 2400, 200, 2.4, 0.02, 0.5); }
+    else if (n === 'wd_sleep') { this.bell(t, 36.7, 0.1, 11); this.bell(t + 1.4, 55, 0.05, 9); this.glow(t + 1.2, [-7, 0, 4, 7], 0.03, 8, 0.4, 0.5); this.breath(t, 0.16, 300, 70, 6, 0.1, 1.2); }
+    else if (n === 'wd_open') { this.breath(t, 0.14, 240, 520, 3.2, 0.5, 5); for (let i = 0; i < 18; i++) this.hit(t + i * 0.16 + Math.random() * 0.05, 0.035, 1800 + Math.random() * 1800, 8, 0.1); this.clang(t + 2.9, 82, 0.04, 2.4); }
+  }
   ev(n, d) {
     if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime + 0.005;
+    if (n.startsWith('wd')) { this.ward(n, d || {}, t); return; }
     if (n === 'jet' && d.sup) { this.breath(t, 0.34, 160, 1500, 3.6, 0.22, 0.4); this.deep(t, 0.42, 40, 62, 2.6, 0.18); this.glow(t + 0.1, [0, 4, 7, 11, 14], 0.045, 4.5, 0.22, 0.05); }
     else if (n === 'jet') { const k = d.k; this.breath(t, 0.07 + 0.15 * k, 170, 520 + 620 * k, 1.1 + 1.1 * k, 0.24, 0.45); this.deep(t, 0.10 + 0.14 * k, 46, 66, 1.0 + 0.6 * k, 0.10); if (k > 0.6) this.glow(t + 0.05, [0, 7], 0.022, 2.4, 0.3); }
     else if (n === 'split') { const v = d.v; if (d.wet) { this.breath(t, 0.10 * v, 300, 1300, 1.5, 0.12, 0.35); this.breath(t + 0.05, 0.07 * v, 160, 380, 1.9, 0.2, 0.3); } else { this.breath(t, 0.09 * v, 190, 620, 1.3, 0.12, 0.35); this.deep(t, 0.07 * v, 44, 58, 0.9, 0.08); } }
