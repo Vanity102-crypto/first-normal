@@ -74,6 +74,7 @@ export class Ravines {
   }
   update(st, dt) {
     const V = this.V, p = st.p, O = V.O, U = this.rm.uniforms.uRs.value; this.t += dt; let inside = 0;
+    if (CUT.v !== this.v) { this.v = CUT.v; V.fresh(); for (const [c, o] of this.done) if (!CUT.L.includes(c)) { V.scene.remove(o.g); o.g.traverse((m) => m.geometry?.dispose()); this.done.delete(c); } } // the maker changed one: the ground is drawn again
     for (const c of CUT.L) { const near = p.s > c.a - 3200 && p.s < c.b + 300; let o = this.done.get(c); if (!near) { if (o) { o.g.visible = false; if (p.s > c.b + 2000) { V.scene.remove(o.g); o.g.traverse((m) => m.geometry?.dispose()); this.done.delete(c); } } continue; }
       if (!o) o = this.make(c); o.g.visible = true; o.g.position.set(0, 0, -(c.a - O)); }
     // the roots lean away from you as you pass

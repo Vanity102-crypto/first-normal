@@ -61,6 +61,8 @@ export class Seated {
   dirW(o, l) { const [fx, fs] = o.F; return [-fs * l[0] + fx * l[2], l[1], fx * l[0] + fs * l[2]]; }
   // the one near you, if there is one
   find(items, p) { if (items !== this.list || !(this.n-- > 0)) { this.list = items; this.n = 60; this.c = items.filter((o) => o.t === 'buddha'); } for (const o of this.c) if (o.s > p.s - 2600 && o.s < p.s + 4200) return o; return null; }
+  // for the level maker, where nothing moves: the one in view, sat as it sits
+  peek(items, p) { const o = this.find(items, p); if (o && !o.h) this.reset(o); return o; }
   reset(o) { const R0 = (i) => { const sd = i ? -1 : 1; return { W: [sd * 0.075, 0.205 - i * 0.016, 0.205], D: nrm([-sd, -0.05, 0.18]), N: [0, 1, 0], act: null, free: 0 }; };
     Object.assign(o, { st: 'sleep', T: 0, eye: 0, look: [0, -0.25], pit: 0.07, yaw: 0, rol: 0, tp: 0.07, ty: 0, tr: 0, h: [R0(0), R0(1)], q: null, done: 0, flash: 0, hum: 0 }); this.pose(o); }
   // what it does. live: someone is flying, not just watching

@@ -14,9 +14,10 @@ let seedR = 0; const R1 = (n) => { const x = Math.sin(n * 127.1 + seedR * 311.7)
 // put the cuts in before anything else is laid out, so everything after stands on the ground with the ravine already in it
 export function ravines(world, s0, L, seed) {
   trimCuts(s0); seedR = seed % 997; const r = RAV[world.name], out = [];
+  if (world.made) { const n = CUT.L.length; CUT.L = CUT.L.filter((o) => o.a < s0 - 1 || o.a > s0 + (world.len || 5200) + 1); if (CUT.L.length !== n) CUT.v = (CUT.v || 0) + 1; } // a level being made: the ravines it had a moment ago go
   if (r && !world.made) out.push(addCut(s0 + L * (r.at + (R1(1) - 0.5) * 0.04), r.len, (R1(2) - 0.5) * 10, r.D, r.F, r.W, R1(3) * 6.283));
   // a level out of the maker: [V, x off the path, where, -, size, how long]
-  if (world.made) for (const [c, x, at, , z, a] of world.made.things) if (c === 'V' && at < (world.len || 5200)) out.push(addCut(s0 + at, 700 + a * 7, x, 76 * z, 22 * Math.sqrt(z), 13 * z, (at * 0.37) % 6.283));
+  if (world.made) for (const [c, x, at, , z, a] of world.made.things) if (c === 'V' && at < (world.len || 5200)) { out.push(addCut(s0 + at, 700 + a * 7, x, 76 * z, 22 * Math.sqrt(z), 13 * z, (at * 0.37) % 6.283)); CUT.v = (CUT.v || 0) + 1; }
   return out;
 }
 // how high the floor is in the middle, and the lip on either side of it

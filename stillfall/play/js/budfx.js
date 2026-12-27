@@ -65,7 +65,7 @@ export class BudView {
   // a piece hung from p, pointing down along d, its front toward f. mirror for the other hand
   hang(o, p, d, f, sc, mir) { const Y = new V3(-d[0], -d[1], -d[2]).normalize(), Z = new V3(...f), X = new V3(); Z.addScaledVector(Y, -Z.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z); Z.normalize(); X.crossVectors(Y, Z); if (mir) X.negate(); o.matrix.makeBasis(X, Y, Z); o.matrix.setPosition(p[0] * sc, p[1] * sc, p[2] * sc); }
   update(st, dt) {
-    const V = this.V, b = this.bud, o = b.o, p = st.p; this.t += dt; for (const d of this.dec) d.visible = false;
+    const V = this.V, b = this.bud, p = st.p, o = b.o || (st.items && b.peek(st.items, p)); this.t += dt; for (const d of this.dec) d.visible = false;
     if (!o || !o.h) { if (this.g) this.g.visible = false; return; } this.ask(); if (!this.g) return;
     const G = this.g, H = o.H, sc = BH, [fx, fs] = o.F; G.visible = true; G.position.set(o.x, o.y, -(o.s - V.O)); G.matrix.makeBasis(new V3(-fs, 0, -fx), new V3(0, 1, 0), new V3(fx, 0, -fs)).scale(new V3(H / BH, H / BH, H / BH)).setPosition(G.position); G.matrixAutoUpdate = false; G.matrixWorldNeedsUpdate = true;
     this.bd.rotation.set(o.pit, o.yaw, o.rol, 'YZX'); this.hd.rotation.set(o.look[1] + 0.08, o.look[0], 0, 'YXZ');

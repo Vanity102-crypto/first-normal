@@ -39,6 +39,9 @@ export const KIT = {
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
 export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
+// the land itself: a ravine to drop into (ravine.js, the last slider is how long it runs), and the mountain that sits and strikes (buddha.js). It sits on whichever side of the path you put it
+KIT.V = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.X = ['Seated giant', '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
+GROUPS[1][1] += 'X'; GROUPS.push(['The land', 'V']);
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js
 export const LAND = [['Dunes', 40, 0], ['Hills', 60, 1], ['Long swells', 40, 2], ['Mountains', 260, 3], ['Flat tops', 110, 4], ['High sides', 280, 5], ['Deep drops', 140, 7], ['Moving waves', 62, 8]];
 export const SHAPES = [['Dunes', [24, 24, 0, 0, 0, 95, 1, 70, 0]], ['Hills', [8, 48, 10, 0, 0, 80, 0.5, 60, 0]], ['Flat', [3, 5, 5, 0, 0, 30, 0, 20, 0]], ['Mountains', [7, 14, 0, 170, 0, 250, 0.3, 70, 0]], ['Flat tops', [6, 10, 0, 0, 55, 110, 0.5, 60, 0]], ['Big waves', [4, 6, 0, 0, 0, 70, 0, 50, 48]]];
