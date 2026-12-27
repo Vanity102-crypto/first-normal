@@ -9,11 +9,11 @@ import { height } from './terrain.js';
 import { pathX } from './course.js';
 export const WARD = 3; // Cinder
 // K: his size, model units to world metres. He sleeps by his gate and wakes when you are AWAKE short of where he lies
-export const K = 1.6;
-const AWAKE = 2000, SEEN = 4300, BACK = 440; // BACK: how far his gate stands behind him
+export const K = 2;
+const AWAKE = 2000, SEEN = 4300, BACK = 540; // BACK: how far his gate stands behind him
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 // the rings: how far in front of him each stands, and to which side of his line. Ring 0 feeds his left head, 1 the right, 2 the middle
-export const RING = { d: [740, 580, 430], dx: [0, -40, 40], R: 30, H: 25, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
+export const RING = { d: [650, 550, 450], dx: [0, -40, 40], R: 30, H: 25, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
 // how far ahead of you he likes to stand when he lands, by how many rings are left
 const AHEAD = [1050, 980, 900];
 // each move: how long its warning lasts. Never under 0.8 s, so a 0.25 s reaction still leaves time to steer at full speed
@@ -21,7 +21,7 @@ const TELL = { orbs: 0.85, breath: 1.0, lash: 1.05, slam: 1.15, lunge: 1.05 };
 
 export class Warden {
   constructor() { this.see = false; this.force = false; this.reset(); }
-  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.seeA = this.seeA || 0; this.log = []; }
+  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.shed = 0; this.seeA = this.seeA || 0; this.log = []; }
   // where to come back to after three hits: a little before he wakes, if he was already awake
   back() { return (this.st === 'wake' || this.st === 'fight' || this.st === 'beaten' && !this.done) && this.base ? this.base - BACK - AWAKE - 260 : undefined; }
   // a point a little above his back, for sounds and flashes
@@ -33,7 +33,7 @@ export class Warden {
     this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
     if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
     const po = this.po, d = p.s - w.s0;
-    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const q = this.perch(gs - BACK, gx, 200, 0), s = q.s; for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > gs - BACK - AWAKE + 100 && (['beast', 'spire', 'lift', 'beam', 'stone', 'tunnel', 'delver', 'gate', 'worm'].includes(o.t) || o.t === 'ruin' && Math.abs(o.x - gx) < 420)) w.items.splice(i, 1); } /* his ground is bare: nothing stands between you and him, and it is so before you can see it */ this.b = { x: q.x, s, g: this.gnd(q.x, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
+    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const q = this.perch(gs - BACK, gx, 200, 0), s = q.s; for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > gs - BACK - AWAKE + 100 && (['beast', 'spire', 'lift', 'beam', 'stone', 'tunnel', 'delver', 'gate', 'worm'].includes(o.t) || o.t === 'ruin' && Math.abs(o.x - gx) < 420)) w.items.splice(i, 1); } if (p.worms) p.worms = p.worms.filter((o) => o.cs < gs - BACK - AWAKE - 200); /* his ground is bare: nothing stands between you and him, and it is so before you can see it */ this.b = { x: q.x, s, g: this.gnd(q.x, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
     const G = this.gate, B = this.b; this.T += dt; this.aT += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4); this.roar += dt; this.slam = Math.max(0, this.slam - dt * 2);
     if (this.st === 'sleep' && d >= w.base - BACK - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.e('wd_wake', this.mark()); this.clear(w.items, p); }
     // the gate's bars: they fall like a weight and come up slowly
@@ -67,7 +67,7 @@ export class Warden {
   // a bound: from where he is to s1, x1, over hop H high, taking T. then: what to do on landing
   bound(s1, x1, T, H, then, lunge) { const B = this.b; this.hop = { t: 0, T, H, s0: B.s, x0: B.x, g0: B.g, s1, x1, then, lunge }; this.anim = lunge ? 'lunge' : 'bound'; this.aT = 0; this.e(lunge ? 'wd_lunge' : 'wd_leap', this.mark()); }
   // back, out of your reach: one bound or two, to stand AHEAD of where you will be
-  retreat(p, done) { const B = this.b, j = this.rings.findIndex((r) => r.on), far0 = (j < 0 ? 700 : [820, 780, 740][this.stage] + RING.d[j]), v = Math.max(p.vs, 60), n = B.s - p.s > 900 ? 1 : 2, T = 1.25, aim0 = p.s + v * (T * n + 0.18 * (n - 1)) + far0, q = this.perch(aim0, lerp(pathX(aim0), B.x, 0.3)), aim = q.s, far = aim - B.s;
+  retreat(p, done) { const B = this.b, j = this.rings.findIndex((r) => r.on), far0 = (j < 0 ? 700 : [700, 660, 620][this.stage] + RING.d[j]), v = Math.max(p.vs, 60), n = B.s - p.s > 900 ? 1 : 2, T = 1.25, aim0 = p.s + v * (T * n + 0.18 * (n - 1)) + far0, q = this.perch(aim0, lerp(pathX(aim0), B.x, 0.3)), aim = q.s, far = aim - B.s;
     const x1 = q.x, go = (k) => { const s1 = k === n ? aim : B.s + far / n; this.bound(s1, k === n ? x1 : lerp(B.x, x1, 0.5), T, clamp(far / n * 0.2, 60, 160), k < n ? () => { this.wait = { t: 0.18, k: k + 1, go }; } : done); };
     this.act = null; this.crouch = this.rear = 0; go(1); }
   // the gate slams, his heads come up one by one, he gets up and the rings stand up out of the ground
@@ -83,12 +83,12 @@ export class Warden {
     if (this.hop || this.wait) return;
     const a = this.act, dw = B.s - p.s;
     // too near, or you are past him: away he goes, unless he is in the middle of bringing something down
-    const nr = this.rings.find((o) => o.on && o.s > p.s - 5), lim = nr ? 330 : 430; if (dw < lim && !this.see && (!a || a.ph === 0 || a.k === 'snap')) { this.retreat(p); return; }
+    const nr = this.rings.find((o) => o.on && o.s > p.s - 5), lim = nr ? 390 : 520; if (!this.see && (dw < lim && (!a || a.ph === 0 || a.k === 'snap') || dw < 300)) { this.zones.forEach((z) => { if (z.k !== 'orb') { z.on = 0; z.dead = 1; } }); this.retreat(p); return; }
     if (a) { if (this['u' + a.k](a, p, dt) === true) { this.act = null; this.anim = 'stand'; this.aT = 0; this.next = [0.9, 0.6, 0.4][this.stage] * (this.chill ? 1.6 : 1); } return; }
     if (this.see || this.over) return; this.next -= dt; if (this.next > 0) return;
     // what he can reach you with from here
     const r = this.rings.find((o) => o.on), rd = r ? r.s - p.s : 1e9, can = [];
-    if (dw > 520 && dw < 1900) can.push('orbs'); if (dw > 380 && dw < 1250) can.push('breath'); if (dw > 450 && dw < 1250) can.push('slam'); if (dw > 300 && dw < 1100 && this.stage > 0) can.push('lash'); if (dw > 360 && dw < 820 && rd > 470 && this.stage > 0) can.push('lunge');
+    if (dw > 520 && dw < 1900) can.push('orbs'); if (dw > 380 && dw < 1500) can.push('breath'); if (dw > 450 && dw < 1500) can.push('slam', 'tri'); if (this.stage === 2 && dw > 450 && dw < 1500) can.push('tri'); if (dw > 300 && dw < 1200 && this.stage > 0) can.push('lash'); if (dw > 420 && dw < 1150 && rd > 470 && this.stage > 0) can.push('lunge');
     if (rd < 320 && rd > -40) { this.next = 0.2; this.anim = 'brace'; return; } // the last stretch to a ring is yours: he braces on his chains and the ring burns brighter
     if (!can.length) { this.next = 0.2; return; } const last = this.lastK; let k = can[Math.floor(Math.random() * can.length)]; if (k === last && can.length > 1) k = can.find((x) => x !== last); this.lastK = k; this['s' + k](p);
   }
@@ -105,12 +105,19 @@ export class Warden {
   // breath: one head drops, its throat lights, the ground where the fire will fall lights, then it pours out for a while
   sbreath(p) { const lit = this.heads(), h = lit[Math.floor(Math.random() * lit.length)], W = TELL.breath * (this.chill ? 1.3 : 1), v = Math.max(p.vs, 40), L = this.lead(p, W + 1.2), z = { k: 'fire', x: L.x, s: L.s, r: this.chill ? 20 : 24, ls: Math.min(110, v * 0.5), on: 0, t0: 0, life: W + 1.6, warm: W }; this.zones.push(z); this.act = { k: 'breath', t: 0, ph: 0, h, W, z }; this.anim = 'breath'; this.aT = 0; this.bh = h; this.e('wd_rear', { ...this.mark(140), W }); }
   ubreath(a, p, dt) { a.z.s = Math.max(a.z.s, a.ph ? a.z.s : 0); a.t += dt; this.heat[a.h] = Math.max(this.heat[a.h], ease(a.t / a.W)); this.jaw[a.h] = a.ph ? 1 : 0.25 * ease(a.t / a.W); if (a.ph === 0) { if (a.t >= a.W) { a.ph = 1; a.z.on = 1; this.e('wd_breath', { ...this.mark(140), h: a.h, x: a.z.x, s: a.z.s }); } return false; } if (a.t > a.W + 1.5) { a.z.on = 0; return true; } return false; }
+  // all the heads he has left at once: each lights a lane of ground from him to you, then rakes it with fire. Between two lanes you are clear.
+  // When there is only one head it does it three times running, each time where you will be
+  lane(p, x, W, h) { const z = { k: 'line', fire: 1, h, x: clamp(x, -430, 430), s: p.s + Math.max(p.vs, 40) * 0.35, s1: this.b.s - 120, r: 12, on: 0, t0: 0, life: W + 0.75, warm: W }; this.zones.push(z); return z; }
+  stri(p) { const lit = this.heads(), W = (lit.length > 1 ? 1.25 : 1.1) * (this.chill ? 1.3 : 1), L = this.lead(p, W), sd = Math.random() < 0.5 ? -1 : 1, D = 66; this.act = { k: 'tri', t: 0, ph: 0, W, n: lit.length > 1 ? 1 : 3, i: 1, h: lit[0], zs: lit.length > 1 ? [...lit].sort((a, b) => a - b).map((h, i, l) => this.lane(p, L.x + (l.length === 3 ? (i - 1) * D : i ? D * sd * (l[0] < l[1] ? 1 : -1) : 0), W, h)) : [this.lane(p, L.x, W, lit[0])] };
+    this.anim = 'tri'; this.aT = 0; this.e('wd_tri', { ...this.mark(140), W }); }
+  utri(a, p, dt) { a.t += dt; if (a.i < a.n && a.t >= a.i * 0.95) { a.i++; a.zs.push(this.lane(p, this.lead(p, a.W).x, a.W, a.h)); this.e('wd_rear', { ...this.mark(140), W: a.W }); }
+    let live = a.i < a.n; for (const z of a.zs) { if (z.t0 < z.warm) { this.heat[z.h] = Math.max(this.heat[z.h], ease(z.t0 / z.warm)); live = true; } else if (z.t0 < z.warm + 0.6) { if (!z.lit) { z.lit = 1; z.on = 1; a.ph = 1; if (z === a.zs[0] || a.n > 1) this.e('wd_breath', { ...this.mark(140), h: z.h, x: z.x, s: z.s }); } this.heat[z.h] = 1; this.jaw[z.h] = 1; live = true; } else z.on = 0; } return !live && a.t > a.W + 0.9; }
   // the chain: lifted and brought down along your line. Where it will fall glows first
   slash(p) { const lit = this.heads(), h = lit[Math.floor(Math.random() * lit.length)], W = TELL.lash * (this.chill ? 1.3 : 1), L = this.lead(p, W), z = { k: 'line', x: L.x, s: p.s + Math.max(p.vs, 40) * 0.5, s1: this.b.s - 60, r: 11, on: 0, t0: 0, life: W + 0.9, warm: W }; this.zones.push(z); this.act = { k: 'lash', t: 0, ph: 0, h, W, z }; this.anim = 'lash'; this.aT = 0; this.e('wd_warn', this.mark(140)); }
   ulash(a, p, dt) { a.t += dt; this.taut = Math.max(this.taut, ease(a.t / a.W)); if (a.ph === 0) { if (a.t >= a.W) { a.ph = 1; a.z.on = 1; this.e('wd_lash', { x: a.z.x, s: (a.z.s + a.z.s1) / 2, y: height(a.z.x, a.z.s), len: a.z.s1 - a.z.s }); } return false; } if (a.t > a.W + 0.7) { a.z.on = 0; return true; } return false; }
   // up on his hind legs, forepaws lit, then down: the ground breaks and lava rolls at you. It is only so wide, and only so tall
   sslam(p) { const W = TELL.slam * (this.chill ? 1.3 : 1); this.act = { k: 'slam', t: 0, ph: 0, W }; this.anim = 'rear'; this.aT = 0; this.e('wd_warn', this.mark(140)); }
-  uslam(a, p, dt) { a.t += dt; const B = this.b; if (a.ph === 0) { this.rear = ease(a.t / a.W); if (a.t >= a.W) { a.ph = 1; this.rear = 0; this.slam = 1; this.anim = 'slam'; this.aT = 0; const s = B.s - 70 * K, H = this.chill ? 15 : 21 + 3 * this.stage; this.flood = { x: B.x, src: s, f: s, w: 40, W: this.chill ? 85 : 95, v: (this.chill ? 130 : 165) + 15 * this.stage, H, t: 0, k: 1, cut: 0, by: false }; this.e('wd_slam', { x: B.x, s, y: height(B.x, s) }); } return false; } return a.t > a.W + 1.2; }
+  uslam(a, p, dt) { a.t += dt; const B = this.b; if (a.ph === 0) { this.rear = ease(a.t / a.W); if (a.t >= a.W) { a.ph = 1; this.rear = 0; this.slam = 1; this.anim = 'slam'; this.aT = 0; const s = B.s - 70 * K, H = this.chill ? 15 : 21 + 3 * this.stage; this.flood = { x: B.x, src: s, f: s, w: 40, W: this.chill ? 90 : 112, v: (this.chill ? 130 : 165) + 15 * this.stage, H, t: 0, k: 1, cut: 0, by: false }; this.e('wd_slam', { x: B.x, s, y: height(B.x, s) }); } return false; } return a.t > a.W + 1.2; }
   // the lunge: he crouches, the ground where he will land goes dark under his shadow, then he comes. Out of the shadow and you are clear
   slunge(p) { const W = TELL.lunge * (this.chill ? 1.3 : 1), F = 0.9, L = this.lead(p, W + F), z = { k: 'paw', x: L.x, s: L.s, r: this.chill ? 46 : 52, on: 0, t0: 0, life: W + F + 0.2, warm: W + F }; this.zones.push(z); this.act = { k: 'lunge', t: 0, ph: 0, W, F, z }; this.anim = 'crouch'; this.aT = 0; this.e('wd_crouch', { ...this.mark(140), W }); }
   ulunge(a, p, dt) { a.t += dt; this.crouch = ease(a.t / a.W); if (a.ph === 0) { if (a.t >= a.W) { a.ph = 1; this.crouch = 0; const z = a.z; this.bound(z.s, z.x, a.F, 95, () => { z.on = 1; a.ph = 2; a.t2 = 0; this.e('wd_crash', { x: z.x, s: z.s, y: height(z.x, z.s) }); }, true); } return false; }
@@ -134,11 +141,11 @@ export class Warden {
   burst(r, p) { r.on = false; r.burst = 1; const h = RING.head[r.i]; this.hits++; this.stage = Math.min(2, this.hits); this.slT[h] = 1; this.hitT = 1; this.rage = this.hits; p.inv = Math.max(p.inv, 1.6); p.boost = Math.max(p.boost || 0, 1.2); p.water = Math.min(1, (p.water || 0) + 0.4);
     this.e('wd_hit', { n: this.hits, x: r.x, y: r.g + RING.H, s: r.s, h }); this.log.push(['ring', r.i, +p.t?.toFixed?.(2)]); if (this.hits >= 3) this.win(p); else this.ssnap(p, r); }
   // three rings gone: the last head goes dark, and the chain to his gate drags him down into the ground, which opens under him
-  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.hop = null; this.wait = null; this.orbs.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.zones.forEach((z) => { z.on = 0; z.dead = 1; }); this.slT = [1, 1, 1]; this.anim = 'fall'; this.aT = 0; this.e('wd_sleep', this.mark(140)); }
-  beaten(p, dt) { const t = this.T, B = this.b, G = this.gate; this.life += (0.1 - this.life) * ex(dt, 0.8); this.aw = this.aw.map((v) => v * Math.exp(-dt * 0.6)); this.pit = ease((t - 0.6) / 1.2); this.taut = t > 0.9 && t < 4 ? 1 : Math.max(0, this.taut - dt);
-    if (t > 1.2) { this.sink = ease((t - 1.2) / 3.2); B.s += (G.s - 140 - B.s) * ex(dt, 0.5) * (t < 3.5 ? 1 : 0); if (t - dt <= 1.2) this.e('wd_drag', this.mark()); }
-    if (t > 4.4 && !this.done) { this.done = true; G.want = 0; G.hold = true; this.e('wd_open', { x: G.x, s: G.s, y: height(G.x, G.s) }); }
-    if (t > 4.6 && this.see) { /* the viewer keeps him under */ } }
+  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.hop = null; this.wait = null; this.orbs.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.zones.forEach((z) => { z.on = 0; z.dead = 1; }); this.slT = [0, 0, 0]; this.sl = [0, 0, 0]; this.aw = [1, 1, 1]; this.anim = 'fall'; this.aT = 0; this.e('wd_sleep', this.mark(140)); }
+  beaten(p, dt) { const t = this.T, B = this.b, G = this.gate; this.life += (0.1 - this.life) * ex(dt, 0.8); if (t > 2.4) this.aw = this.aw.map((v) => v * Math.exp(-dt * 1.1)); this.pit = ease((t - 1.3) / 1.2); this.taut = t > 1.5 && t < 5 ? 1 : Math.max(0, this.taut - dt); this.shed = clamp((t - 2.1) / 3.4, 0, 1); if (t > 0.35 && t - dt <= 0.35) { this.roar = 0; this.e('wd_howl', this.mark(140)); }
+    if (t > 2) { this.sink = ease((t - 2) / 3.4); B.s += (G.s - 160 - B.s) * ex(dt, 0.45) * (t < 4.4 ? 1 : 0); if (t - dt <= 2) this.e('wd_drag', this.mark()); }
+    if (t > 5.2 && !this.done) { this.done = true; G.want = 0; G.hold = true; this.e('wd_open', { x: G.x, s: G.s, y: height(G.x, G.s) }); }
+    if (t > 5.4 && this.see) { /* the viewer keeps him under */ } }
   // fire balls in flight. Each lands on its own ring of light
   orbStep(p, dt) { this.orbs = this.orbs.filter((o) => { if (o.boom) { o.boom += dt; return o.boom < 1.3; } o.t += dt; if (o.t >= o.T) { o.boom = 0.001; const dx = p.x - o.x, ds = p.s - o.s, hit = dx * dx + ds * ds < o.R * o.R && p.y - o.g < 45; this.e('wd_boom', { x: o.x, y: o.g, s: o.s, d: Math.hypot(dx, ds), near: hit ? 1 : 0 }); if (hit) this.strike(p, 'orb', o.x, o); } return true; }); }
   // the lava from his forepaws. It runs at you along the ground; over it or round its ends and you are clear
@@ -159,7 +166,7 @@ export class Warden {
   cmd(k, p) { if (this.st === 'off') return; if (this.st === 'sleep') { if (k !== 'sleep') { this.st = 'wake'; this.T = 0; this.gate.want = 1; this.e('wd_wake', this.mark()); } return; }
     if (k === 'lock') { this.gate.want = 1; this.gate.bv = 0; this.gate.bars = Math.min(this.gate.bars, 0.02); return; } if (k === 'open') { this.gate.want = 0; this.e('wd_open', { x: this.gate.x, s: this.gate.s, y: 0 }); return; }
     if (k === 'sleep') { if (this.st !== 'beaten') this.win(p); return; }
-    if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.sink = 0; this.pit = 0; this.done = false; this.gate.want = 1; this.rings = [0, 1, 2].map((i) => this.ringAt(i)); this.hits = 0; this.stage = 0; }
+    if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.sink = 0; this.pit = 0; this.shed = 0; this.done = false; this.gate.want = 1; this.rings = [0, 1, 2].map((i) => this.ringAt(i)); this.hits = 0; this.stage = 0; }
     if (this.st !== 'fight') return; this.act = null; this.hop = null; this.wait = null; this.crouch = this.rear = 0;
     if (k === 'snap') { const r = this.rings.find((o) => o.on); if (r) this.burst(r, p); return; } if (k === 'bound') { const B = this.b, s = B.s; this.bound(s + 400, B.x, 1.25, 110, () => this.bound(s, B.x, 1.25, 110)); return; }
     if (this['s' + k]) this['s' + k](p); }

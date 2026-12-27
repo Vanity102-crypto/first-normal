@@ -18,7 +18,7 @@ import { RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
 import { DEEP } from './worlds.js';
 import { Soul } from './soul.js';
-import { WardHud } from './wardhud.js';
+import { WardHud } from './wardhud.js'; import { WolfMusic } from './wolfmus.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
 import { wsound } from './watersnd.js'; import { above } from './tide.js'; // water: what it sounds like, and where its top is (tide.js, tidefx.js)
@@ -37,7 +37,7 @@ const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 V.ward = new WardenView(V, warden);
-const wdHud = WardHud(warden); // his name and health across the top while you fight him
+const wolfMus = new WolfMusic(snd), wdHud = WardHud(warden); // his name and health across the top while you fight him
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
@@ -274,7 +274,7 @@ function tick() {
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
-  wdHud.tick(DT, mode === 'play' && !auto);
+  wdHud.tick(DT, mode === 'play' && !auto); wolfMus.tick(warden, world === WARD && (mode === 'play' && !auto || warden.see));
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)

@@ -1,19 +1,19 @@
 // The warden's health, across the top of the screen while you fight him. His name, then a thin white bar in three parts, one for each head.
-// Each time you go through his belly a head sleeps and its part goes dark: it flashes, shakes, then drains, with a warm ghost of it trailing behind.
-// Left head first, then the right, then the middle, the same order his heads go to sleep in (warden.js belly()).
+// Each time you break one of his rings a head goes out and its part goes dark: it flashes, shakes, then drains, with a warm ghost of it trailing behind.
+// Left head first, then the right, then the middle, the same order his heads go to sleep in (wolf.js burst()).
 // Shown only from the moment he wakes until a little after he sleeps. Under the cinematic bars when they are on. Callum asked for it, so it has words: his name.
 const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,64vw);z-index:6;pointer-events:none;opacity:0;transition:opacity .9s,top .6s;font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif;color:#fff;text-align:center}
 .cine #wdHp{top:calc(var(--bar,0vh) + 14px)}
 #wdHp.on{opacity:1}
-#wdHp b{display:block;font-weight:500;font-size:12px;letter-spacing:.42em;margin-right:-.42em;text-transform:uppercase;opacity:.86;text-shadow:0 0 10px rgba(0,0,0,.6),0 0 22px rgba(120,170,255,.25);margin-bottom:7px;white-space:nowrap}
+#wdHp b{display:block;font-weight:500;font-size:12px;letter-spacing:.42em;margin-right:-.42em;text-transform:uppercase;opacity:.86;text-shadow:0 0 10px rgba(0,0,0,.6),0 0 22px rgba(255,110,40,.3);margin-bottom:7px;white-space:nowrap}
 #wdHp .r{display:flex;gap:7px;height:5px}
 #wdHp .s{position:relative;flex:1;background:rgba(255,255,255,.13);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 1px 8px rgba(0,0,0,.35)}
 #wdHp .s i,#wdHp .s u{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;transition:transform .9s cubic-bezier(.6,0,.3,1) .28s}
 #wdHp .s u{background:#ffb27a;box-shadow:0 0 10px #ff7a2a;transition-duration:1.7s;transition-delay:.5s}
-#wdHp .s i{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.65),0 0 18px rgba(150,190,255,.35)}
-#wdHp .s em{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;transform:rotate(45deg) scale(1.25,1.25);background:#bfe0ff;box-shadow:0 0 8px #6fb2ff,0 0 16px #3f86ff;transition:opacity .8s .3s,background .8s .3s}
+#wdHp .s i{background:#fff;box-shadow:0 0 8px rgba(255,255,255,.65),0 0 18px rgba(255,110,40,.45)}
+#wdHp .s em{position:absolute;left:50%;top:50%;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;transform:rotate(45deg) scale(1.25,1.25);background:#ffb36a;box-shadow:0 0 8px #ff7a2a,0 0 16px #ff3d10;transition:opacity .8s .3s,background .8s .3s}
 #wdHp .s.d i,#wdHp .s.d u{transform:scaleX(0)}
-#wdHp .s.d em{background:#2b3346;box-shadow:none;opacity:.7}
+#wdHp .s.d em{background:#3a211b;box-shadow:none;opacity:.7}
 #wdHp .s.f{animation:wdF .55s ease-out}
 #wdHp.k .r{animation:wdK .5s ease-out}
 #wdHp.e .s:not(.d) i{animation:wdP 1.4s ease-in-out infinite}

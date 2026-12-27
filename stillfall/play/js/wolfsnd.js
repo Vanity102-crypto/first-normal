@@ -34,6 +34,12 @@ export function wolfSound(S, n, d, t) {
   // breath: one throat lit for a long second, then a roar of fire that pours for a second and a half
   if (n === 'wd_rear') { const W = d.W || 1; growl(S, t, 0.11, 50, 74, W + 0.2, 26, 520, W * 0.9); S.breath(t, 0.10, 200, 900, W, 0.95, 1.4); S.tick(t, W, 10, 0.03, 600, 1600); return true; }
   if (n === 'wd_breath') { S.breath(t, 0.34, 400, 1100, 1.7, 0.06, 0.5); S.breath(t, 0.16, 2200, 3400, 1.6, 0.1, 1.2); S.deep(t, 0.3, 60, 40, 1.6, 0.05); growl(S, t, 0.08, 70, 60, 1.6, 36, 1400, 0.05); return true; }
+  // three throats filling one after another, so the ear counts them, then all three let go together (wd_breath)
+  if (n === 'wd_tri') { const W = d.W || 1.2; for (let i = 0; i < 3; i++) { growl(S, t + i * W * 0.22, 0.09, 62 * [1, 1.26, 1.5][i], 84 * [1, 1.26, 1.5][i], W * (1 - i * 0.2) + 0.15, 30, 800, 0.1); S.breath(t + i * W * 0.22, 0.09, 700, 2200, W * 0.5, 0.8, 1.6); } S.tick(t, W, 14, 0.035, 700, 2600); return true; }
+  // the last howl, every head at once, up and up, then broken off as the chain takes him
+  if (n === 'wd_howl') { for (let i = 0; i < 3; i++) { const f = 196 * [1, 1.189, 1.498][i], o = S.osc('sawtooth', f, t + i * 0.18, 0.5, 3.4, 0.0, [S.fx, S.rev]), fl = S.a.createBiquadFilter(), g = S.a.createGain(); fl.type = 'bandpass'; fl.frequency.value = 760; fl.Q.value = 2.2; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(0.16, t + 0.6 + i * 0.18); g.gain.setValueAtTime(0.16, t + 1.5); g.gain.exponentialRampToValueAtTime(0.0004, t + 3.4); o.connect(fl); fl.connect(g); g.connect(S.fx); g.connect(S.rev); o.frequency.setValueAtTime(f * 0.7, t); o.frequency.linearRampToValueAtTime(f * 1.5, t + 0.9 + i * 0.1); o.frequency.setValueAtTime(f * 1.5, t + 1.5); o.frequency.exponentialRampToValueAtTime(f * 0.6, t + 3.3); } three(S, t + 0.1, 0.12, 70, 110, 2.2, 34, 1100, 0.3); S.deep(t, 0.4, 50, 28, 3, 0.2); return true; }
+  // a fountain of lava going up somewhere off to the side
+  if (n === 'wd_vent') { S.deep(t, 0.2 * near, 60, 30, 1.6, 0.03); S.breath(t, 0.10 * near, 300, 900, 1.8, 0.12, 0.6); return true; }
   // the chain lifted: a whirl that climbs, then a crack along the ground
   if (n === 'wd_warn') { chain(S, t, 1.0, 22, 0.05); S.swell('sawtooth', 60, 120, t, 0.9, 1.2, 0.035, 300, 1600); S.tick(t, 1.0, 14, 0.04, 1400, 3600); return true; }
   if (n === 'wd_lash') { S.hit(t, 0.4, 2400, 0.7, 0.25); S.hit(t, 0.32, 420, 0.6, 0.8, 'lowpass'); S.deep(t, 0.4, 80, 30, 1.1, 0.004); chain(S, t, 0.5, 20, 0.07); S.clang(t, 140, 0.03, 0.9); return true; }
