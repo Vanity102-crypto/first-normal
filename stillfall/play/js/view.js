@@ -18,6 +18,7 @@ import { Deep } from './deep.js';
 import { Skin } from './forms.js';
 import { regrow } from './heal.js';
 import { Aqua, aquaU } from './aqua.js'; // the light under water
+import { Shade, shadeU } from './shade.js'; // real shadows
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, C = THREE.Color, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new C(h); return new V3(c.r * k, c.g * k, c.b * k); };
 const FIX = 'float ssx(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\n';
@@ -92,6 +93,7 @@ export class View {
     Object.assign(U, Deep.uniforms(v)); // a made level in parts, clear water and space (deep.js)
     Object.assign(U, cutUni(v, V4)); // ravines (cut.js)
     Object.assign(U, aquaU(v)); // under water (aqua.js)
+    Object.assign(U, shadeU(v)); // shadows (shade.js)
     const mat = (vs, fs, o = {}, own = {}) => { const m = new THREE.ShaderMaterial({ vertexShader: fx(vs), fragmentShader: fx(fs), uniforms: { ...U, ...own }, ...o }); return m; };
     const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
@@ -126,7 +128,8 @@ export class View {
     { const mx = { transparent: true, depthTest: false, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendEquation: THREE.MaxEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor }; this.tm = new THREE.ShaderMaterial({ vertexShader: S.trkVS, fragmentShader: fx(S.trkFS), uniforms: { uA: v(new V2()), uB: v(new V2()), uOff: v(new V2()), uW: v(3), uKind: v(new V4()) }, ...mx }); this.tq = new THREE.Mesh(quad, this.tm); this.tq.frustumCulled = false; this.ts = new THREE.Scene(); this.ts.add(this.tq); }
     this.maps = [{ rt: this.near, n: NN, tx: NS / NN, ahead: 178, dk: 1, x: null, s: null, roll: 0 }, { rt: this.far, n: FN, tx: FS_ / FN, ahead: 1580, dk: 0.4, x: null, s: null, roll: 0 }]; this.items = []; this.stamps = []; this.panN = 0; this.panI = 0; this.cur = {};
     this.aqua = new Aqua(this); this.deep = new Deep(this, put, { PAL, LATE, SAND, palette, lerpPal });
-    this.pulses = []; this.setWorld(0, 0); this.resize();
+    for (const k in this.inst) this.inst[k].castShadow = true; for (const k in this.zoo) this.zoo[k].castShadow = true; for (const m of [this.portal, this.array, ...this.spots, ...this.wormM]) m.castShadow = true; this.ship.traverse((o) => { if (o.isMesh && o.material === this.dm) o.castShadow = true; });
+    this.pulses = []; this.setWorld(0, 0); this.resize(); this.shade = new Shade(this);
   }
   buildDrop(mat, add) {
     // round at the nose, drawn out to a needle behind
@@ -187,7 +190,7 @@ export class View {
     const cd = this.q ? 2 : 3; this.cl = T(Math.round(W / cd), Math.round(H / cd)); this.co = T(W, H); this.aoT = T(W >> 1, H >> 1); this.df = T(W, H); this.stT = T(W >> 3, H >> 3); this.main = T(W, H, { depthBuffer: true, depthTexture: this.dep, samples: [0, 2, pr > 1.4 ? 2 : 4][this.q] }); this.dn = []; this.upT = []; let a = W, b = H; for (let i = 0; i < 6; i++) { a = a >> 1; b = b >> 1; this.dn.push(T(a, b)); if (i < 5) this.upT.push(T(a, b)); }
     this.rayT = T(W >> 2, H >> 2); this.ray2 = T(W >> 2, H >> 2); this.cam.aspect = W / H; this.cam.updateProjectionMatrix();
   }
-  setQuality(q) { this.q = q; this.reedG.instanceCount = [11000, 28000, 60000][q]; this.turfG.instanceCount = [0, 26000, 64000][q]; this.mkPan(); this.panFull = true; this.resize(this.w, this.h); }
+  setQuality(q) { this.q = q; this.reedG.instanceCount = [11000, 28000, 60000][q]; this.turfG.instanceCount = [0, 26000, 64000][q]; this.mkPan(); this.panFull = true; this.maps.forEach((m) => { m.x = null; }); this.resize(this.w, this.h); this.shade?.make(); }
   // --- worlds
   // each world has two skies: the one you arrive under and the one it turns into
   tone(dt) { const U = this.U, C0 = this.cur, a = lerpPal(this._a || (this._a = {}), PAL[this.world], LATE[this.world], prog(this.tr >= 0 ? 1 : this.pr)), t = this.tr >= 0 ? Math.min(1, this.tr) : 0, e = t * t * (3 - 2 * t); if (this.skC != null) { this.skT = Math.min(1, this.skT + dt / 4.2); const q = this.skT, P = SKYP[this.skP] || a, N = SKYP[this.skC] || a; if (P !== a || N !== a) { const b = lerpPal(this._b || (this._b = {}), P, N, q * q * (3 - 2 * q)); lerpPal(a, b, b, 0); } } { const k = [0, 0.58, 0.86, 1][this.hurt || 0]; this.wound += (k - this.wound) * (1 - Math.exp(-dt * 1.8)); if (this.wound > 0.004) lerpPal(a, a, RED, this.wound); }
@@ -349,7 +352,7 @@ export class View {
     this.rs.forEach((r, i) => { if (r.s < c.s - 6 || r.s > c.s + 260) { r.s = c.s + 30 + Math.random() * 200; const side = (Math.random() < 0.5 ? -1 : 1) * (2.5 + Math.random() * Math.random() * 46); r.x = p.x + p.vx / p.vs * (r.s - p.s) + side; r.h = 0.4 + Math.random() * Math.random() * 7; r.l = 3 + Math.random() * 9; r.a = 0; } r.a = Math.min(1, r.a + dt * 5); A[i * 4] = r.x; A[i * 4 + 1] = height(r.x, r.s) + r.h; A[i * 4 + 2] = -(r.s - this.O); A[i * 4 + 3] = r.a * this.rk; this.rL.array[i] = r.l * (0.5 + p.vs / 110); }); this.rP.needsUpdate = this.rL.needsUpdate = true; }
   pass(m, t) { this.fsq.material = m; this.r.setRenderTarget(t); this.r.render(this.ps, this.pc); }
   post(st) {
-    const r = this.r, P = this.P; r.info.reset(); r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam);
+    const r = this.r, P = this.P; r.info.reset(); this.shade?.draw(st); r.setRenderTarget(this.main); r.clear(true, true, false); r.render(this.scene, this.cam);
     let pic = this.main.texture; const D = this.U.uDeck.value;
     { const uw = this.U.uUw.value.x > 0.02, cl = uw || D.z * D.w > 0.02, ao = this.q > 0, k = P.comp.uniforms;
       if (uw) { const u = this.wm.uniforms; u.dep.value = this.dep; u.uInv.value.multiplyMatrices(this.cam.matrixWorld, this.cam.projectionMatrixInverse); u.uCam.value.copy(this.cam.position); u.uSteps.value = [9, 18, 30][this.q]; this.pass(this.wm, this.cl); }
