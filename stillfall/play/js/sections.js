@@ -5,11 +5,11 @@ export const MELT = 520, NONE = -320, MAXP = 8;
 const ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // how far into each melt a place is. k[i] is how much of part i there is at s, once the parts before it are mixed in
 export function weights(P, y, k) { k.length = P.length; k[0] = 1; for (let i = 1; i < P.length; i++) { const t = ss((y - P[i].at) / MELT + 0.5); k[i] = t; if (t > 0) for (let j = 0; j < i; j++) k[j] *= 1 - t; } return k; }
-// the land under a part, as 9 numbers, then the water level and how much water there is (1 a lake, 0 dry). One shared answer, so asking costs nothing
+// the land under a part, as 9 numbers, then the water level, how much water there is (1 a lake, 0 dry), and how far the floor sinks under it. One shared answer, so asking costs nothing
 export function profile(P) {
-  const Q = new Float64Array(11), L = P.map((p) => [...p.q.land, p.wat, p.lake ? 1 : 0]); let last = NaN, base = NaN;
-  const f = (s) => { if (s === last && amp.s0 === base) return Q; last = s; base = amp.s0; const y = s - amp.s0, a = L[0]; for (let k = 0; k < 11; k++) Q[k] = a[k];
-    for (let i = 1; i < L.length; i++) { const t = ss((y - P[i].at) / MELT + 0.5); if (t <= 0) break; const b = L[i]; for (let k = 0; k < 11; k++) Q[k] += (b[k] - Q[k]) * t; } return Q; };
+  const Q = new Float64Array(12), L = P.map((p) => [...p.q.land, p.wat, p.lake ? 1 : 0, p.lake ? p.q.dep : 0]); let last = NaN, base = NaN;
+  const f = (s) => { if (s === last && amp.s0 === base) return Q; last = s; base = amp.s0; const y = s - amp.s0, a = L[0]; for (let k = 0; k < 12; k++) Q[k] = a[k];
+    for (let i = 1; i < L.length; i++) { const t = ss((y - P[i].at) / MELT + 0.5); if (t <= 0) break; const b = L[i]; for (let k = 0; k < 12; k++) Q[k] += (b[k] - Q[k]) * t; } return Q; };
   f.L = L; f.P = P; return f;
 }
 // the water level at s, or NONE when there is no clear water there

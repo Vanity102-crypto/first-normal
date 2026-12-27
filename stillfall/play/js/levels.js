@@ -47,17 +47,17 @@ const top9 = [40, 60, 40, 260, 110, 280, 1, 140, 62], d9 = [24, 24, 0, 0, 0, 95,
 function look(o) { const L = Array.isArray(o.land) ? o.land : d9, k = Math.round(num(o.look, 0, 10, 0)); return { look: k, day: Math.round(num(o.day, 0, 2, 2)), cloud: num(o.cloud, 0, 2, 1), lay: Math.round(num(o.lay, 1, 5, 1)), rays: Math.round(num(o.rays, 0, 10, WORLDS[k].rays || 0)), storm: num(o.storm, 0, 1, 0), sand: hex(o.sand), sky: hex(o.sky), sun: hex(o.sun), land: top9.map((m, i) => num(L[i], 0, m, d9[i])) }; }
 // what is new in a part: what kind of place it is (0 land, 1 sea, 2 clear water, 3 under the sea, 4 space), the water and the sky out there
 export const KINDS = ['Land', 'Sea', 'Clear water', 'Under the sea', 'Space'];
-function part(o, l) { const k = Math.round(num(o.kind, 0, 4, 0)), sp = k === 4; return { kind: k, wat: Math.round(num(o.wat, 0, 200, k === 3 ? 120 : 14)), wcol: hex(o.wcol), cl: num(o.cl, 0, 1, 0.7), fish: Math.round(num(o.fish, 0, 10, 5)), cor: num(o.cor, 0, 1, 0.7), wv: num(o.wv, 0.25, 3, 1), ch: num(o.ch, 0, 1, 0), grav: num(o.grav, 0.2, 1, sp ? 0.45 : 1), pl: Math.round(num(o.pl, 0, 3, sp ? 2 : 0)), rk: num(o.rk, 0, 1, sp ? 0.6 : 0), st: num(o.st, 0, 1, sp ? 0.8 : 0) }; }
+function part(o, l) { const k = Math.round(num(o.kind, 0, 4, 0)), sp = k === 4; return { kind: k, wat: Math.round(num(o.wat, 0, 200, 14)), dep: Math.round(num(o.dep, 0, 220, k === 3 ? 110 : 0)), wcol: hex(o.wcol), cl: num(o.cl, 0, 1, 0.7), fish: Math.round(num(o.fish, 0, 10, 5)), cor: num(o.cor, 0, 1, 0.7), wv: num(o.wv, 0.25, 3, 1), ch: num(o.ch, 0, 1, 0), grav: num(o.grav, 0.2, 1, sp ? 0.45 : 1), pl: Math.round(num(o.pl, 0, 3, sp ? 2 : 0)), rk: num(o.rk, 0, 1, sp ? 0.6 : 0), st: num(o.st, 0, 1, sp ? 0.8 : 0) }; }
 // a part is never shorter than this, so one melt is over before the next begins
 export const GAP = MELT + 260;
-export const PARTF = ['look', 'day', 'cloud', 'lay', 'rays', 'storm', 'sand', 'sky', 'sun', 'land', 'kind', 'wat', 'wcol', 'cl', 'fish', 'cor', 'wv', 'ch', 'grav', 'pl', 'rk', 'st'];
+export const PARTF = ['look', 'day', 'cloud', 'lay', 'rays', 'storm', 'sand', 'sky', 'sun', 'land', 'kind', 'wat', 'dep', 'wcol', 'cl', 'fish', 'cor', 'wv', 'ch', 'grav', 'pl', 'rk', 'st'];
 const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 // turn one into a world the rest of the game can read. It always lives in the same spare place at the end of the list
 export function apply(l) {
   const T = l.fill.t, w = face(l, { made: { fill: l.fill, things: l.things }, name: l.name, line: l.line, len: l.len, seed: l.seed, high: l.high || l.eye, boss: l.eye, sky: l.eye, red: null,
     danger: T * 0.7, stones: T * 0.6, beams: T > 0.55 ? (T - 0.4) : 0, gates: Math.max(0.3, WORLDS[l.look].gates || 0), worm: null, herds: WORLDS[l.look].herds.length ? WORLDS[l.look].herds : WORLDS[0].herds, zoo: l.things.map((t) => KIT[t[0]][6]).filter(Boolean) }, l.eye);
   // the parts. One plain part of land or sea is how levels always were, and goes the old way
-  const P = [{ ...l, at: 0 }, ...(l.sec || [])]; const lake = (q) => q && (q.kind === 2 || q.kind === 3); w.parts = P.map((q, i) => ({ at: q.at, q, lake: lake(q), w: q === P[0] ? w : face(q, {}, 0), wat: lake(q) ? q.wat : lake(P[i - 1]) ? P[i - 1].wat : lake(P[i + 1]) ? P[i + 1].wat : NONE, wc: q.wcol || mix('#1aa0a0', WORLDS[q.look].mid, 0.3) })); // dry land next to water keeps its level, and the water thins out to nothing on the way in
+  const P = [{ ...l, at: 0 }, ...(l.sec || [])]; const lake = (q) => q && (q.kind === 2 || q.kind === 3); w.parts = P.map((q, i) => ({ at: q.at, q, lake: lake(q), w: q === P[0] ? w : face(q, {}, 0), wat: lake(q) ? q.wat : lake(P[i - 1]) ? P[i - 1].wat : lake(P[i + 1]) ? P[i + 1].wat : NONE, wc: q.wcol || mix('#1a92b4', WORLDS[q.look].mid, 0.25) })); // dry land next to water keeps its level, and the water thins out to nothing on the way in
   w.sec = P.length > 1 || P.some((q) => q.kind > 1 || q.wv !== 1 || q.ch) ? profile(w.parts) : null;
   WORLDS[MADE] = w; return w;
 }

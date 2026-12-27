@@ -7,6 +7,7 @@ import { amp, height, sea, chop } from './terrain.js';
 import { WORLDS, MADE } from './worlds.js';
 import { MELT, NONE, MAXP, weights } from './sections.js';
 import { FLOAT_G, FALL_G, DT } from './sim.js';
+import { pathX } from './course.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -30,7 +31,7 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
   } else {
     vec3 R=refract(-V,-N,1.33); float win=dot(R,R)>.01?1.:0.; vec3 up=skyBase(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*1.3+uSunC*pow(max(dot(R,uSun),0.),40.)*2.;
-    vec3 c=mix(uWat.rgb*(uAmb*.5+uSunC*.12)*.8,up,win*smoothstep(0.,.25,R.y))+uSunC*uWat.rgb*pow(max(1.-length(s)*1.6,0.),6.)*.25;
+    vec3 c=mix(uWat.rgb*(uAmb*.8+uSunC*.3)*1.1,up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(s)*1.4,0.),5.)*.35;
     gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
 const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
@@ -38,7 +39,7 @@ void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.x
   float sw=iS.z*aH*aH*iS.x; p.x+=sin(uTime*.8+iP.x*.07+iP.z*.05+aH*1.5)*sw; p.z+=cos(uTime*.6+iP.x*.05-aH)*sw*.7;
   vP=iP.xyz+p; vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}uniform vec3 uCor[8]; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
-void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 b=uCor[int(vS.y)]; float k=vS.w;
+void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float k=vS.w; vec3 b=k>3.5&&k<4.5?mix(vec3(.22,.42,.12),vec3(.62,.52,.16),fract(vS.y*.37)):uCor[int(vS.y)]; // weed is green and gold, coral is anything
   if(k>.5&&k<1.5){ float h=tx(vL.xy*.9+vS.y).r*.6+tx(vL.xy*2.3).g*.4; if(abs(h-.5)>.17&&length(vL.xy-vec2(0.,.5))<.9) discard; } // the fan is lace
   float g=k>1.5&&k<2.5?smoothstep(.04,.0,abs(tx(vL.xz*.7+vL.y*.3).r-.5))*.6:0.; // the brain has its folds
   vec3 al=mix(b*.38,b,smoothstep(0.,1.,vH))*(1.-g)+b*.15*g; float nl=max(dot(N,uSun),0.)*.8+.2;
@@ -96,8 +97,8 @@ function limb(a, b, r0, r1, n = 5) { const d = new V3().subVectors(b, a), L = d.
 function shapes() {
   const R = hash(7, 3), hy = (top) => (x, y) => clamp(y / top, 0, 1);
   // branches, forking as they climb
-  const br = [], grow = (a, d, r, n) => { const L = 0.9 + R() * 0.8, b = a.clone().addScaledVector(d, L * (n + 1) * 0.55); br.push(limb(a, b, r, r * 0.72)); if (n <= 0) { br.push(new THREE.SphereGeometry(r * 0.9, 5, 4).translate(b.x, b.y, b.z)); return; } const k = n > 1 ? 3 : 2; for (let i = 0; i < k; i++) { const e = new V3(d.x + (R() - 0.5) * 1.3, d.y + 0.2, d.z + (R() - 0.5) * 1.3).normalize(); grow(b, e, r * 0.72, n - 1); } };
-  grow(new V3(0, -0.3, 0), new V3(0, 1, 0), 0.32, 3); const branch = join(br.map((g) => [g, hy(4.5)]));
+  const br = [], grow = (a, d, r, n) => { const L = 0.8 + R() * 0.7, b = a.clone().addScaledVector(d, L * (n + 1.4) * 0.42); br.push(limb(a, b, r, r * 0.72)); if (n <= 0) { br.push(new THREE.SphereGeometry(r * 0.9, 5, 4).translate(b.x, b.y, b.z)); return; } const k = n > 1 ? 3 : 2; for (let i = 0; i < k; i++) { const e = new V3(d.x + (R() - 0.5) * 1.3, d.y + 0.2, d.z + (R() - 0.5) * 1.3).normalize(); grow(b, e, r * 0.72, n - 1); } };
+  for (let i = 0; i < 3; i++) { const t = i / 3 * TAU + R(); grow(new V3(Math.cos(t) * 0.25, -0.3, Math.sin(t) * 0.25), new V3(Math.cos(t) * 0.45, 1, Math.sin(t) * 0.45).normalize(), 0.24, 2); } const branch = join(br.map((g) => [g, hy(4.5)]));
   const fan = join([[new THREE.CircleGeometry(1.6, 26).scale(1, 1.15, 1).translate(0, 1.55, 0), hy(3.3)], [limb(new V3(0, -0.3, 0), new V3(0, 0.6, 0), 0.16, 0.12), 0]]);
   const brain = join([[new THREE.IcosahedronGeometry(1.4, 3).scale(1.15, 0.72, 1).translate(0, 0.25, 0), hy(1.3)]]);
   const tubes = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), d = i ? 0.55 + R() * 0.5 : 0, h = 1.2 + R() * 2.4, r = 0.28 + R() * 0.2, g = new THREE.CylinderGeometry(r, r * 0.8, h, 9, 1, true).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d); tubes.push([g, hy(3.6)]); }
@@ -157,7 +158,7 @@ export class Deep {
     if (!this.on()) { if (this.was) { this.was = false; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); } return; }
     this.was = true; const P = this.parts, c = st.cam, p = st.p, O = V.O, k = this.at(c.s, this.k), kp = this.at(p.s ?? c.s, this.kp), { PAL, LATE, lerpPal } = this.pal;
     // the ground's parts, for the shaders
-    U.uSecN.value = P.length; U.uSecW.value = MELT; const L = amp.sec.L; for (let i = 0; i < MAXP; i++) { const j = Math.min(i, P.length - 1), l = L[j]; U.uSecS.value[i] = amp.s0 + P[j].at - O; U.uSecL.value[i * 3].set(l[0], l[1], l[2], l[3]); U.uSecL.value[i * 3 + 1].set(l[4], l[5], l[6], l[7]); U.uSecL.value[i * 3 + 2].set(l[8], l[9], l[10], 0); }
+    U.uSecN.value = P.length; U.uSecW.value = MELT; const L = amp.sec.L; for (let i = 0; i < MAXP; i++) { const j = Math.min(i, P.length - 1), l = L[j]; U.uSecS.value[i] = amp.s0 + P[j].at - O; U.uSecL.value[i * 3].set(l[0], l[1], l[2], l[3]); U.uSecL.value[i * 3 + 1].set(l[4], l[5], l[6], l[7]); U.uSecL.value[i * 3 + 2].set(l[8], l[9], l[10], l[11]); }
     // the sky: each part's, by how much of it there is round the camera
     const A = PAL[MADE], B = LATE[MADE]; lerpPal(A, P[0].P, P[0].P, 0); lerpPal(B, P[0].L, P[0].L, 0); let f = 1; for (let i = 1; i < P.length; i++) { const t = ss((c.s - amp.s0 - P[i].at) / MELT + 0.5); if (t <= 0) break; lerpPal(A, A, P[i].P, t); lerpPal(B, B, P[i].L, t); }
     // the weather follows the part you are in
@@ -167,12 +168,12 @@ export class Deep {
     // under the water: the light goes green and close, the sun comes from above through it
     const Qc = amp.sec(c.s), lv = Qc[9], sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;
     U.uWat.value.set(wl.x, wl.y, wl.z, cl); U.uWat2.value.set(sub, wv, ch, 0);
-    if (sub > 0) { const u = this.wet(A, wl, cl); lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
+    if (sub > 0) { const u = this.wet(A, wl, cl, clamp((lv - c.y) / 60, 0, 1)); lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
   }
   // the palette under the water, made from the one above it
-  wet(A, c, cl) {
+  wet(A, c, cl, dp) {
     const u = this.up || (this.up = {}), { lerpPal } = this.pal; lerpPal(u, A, A, 0); const W = (x, k) => x.clone().set(c.x * k, c.y * k, c.z * k);
-    u.uZen.set(c.x * 1.5 + 0.12, c.y * 1.5 + 0.16, c.z * 1.5 + 0.18); u.uMid = W(c, 0.75); u.uHor = W(c, 0.32); u.uAmb.set(c.x * 0.9 + 0.08, c.y * 0.9 + 0.1, c.z * 0.9 + 0.12); u.uSunC.multiply(new V3(0.55, 0.85, 0.95)).multiplyScalar(0.55);
+    u.uZen.set(c.x * 1.5 + 0.12, c.y * 1.5 + 0.16, c.z * 1.5 + 0.18); u.uMid = W(c, 0.75); u.uHor = W(c, 0.32); u.uAmb.set(c.x * 0.9 + 0.08, c.y * 0.9 + 0.1, c.z * 0.9 + 0.12); u.uSunC.multiply(new V3(0.6 - 0.15 * dp, 0.9 - 0.08 * dp, 0.97)).multiplyScalar(0.85 - 0.35 * dp); u.uAmb.multiplyScalar(1.25 - 0.35 * dp);
     u.uSun.set(A.uSun.x * 0.3, Math.max(0.9, A.uSun.y), A.uSun.z * 0.3); u.uFog = 0.0021 + (1 - cl) * 0.011; u.uMist = 0.4; u.uStar = 0; u.uCloud = 0; u.uAur = 0; u.uBH = 0; u.uGlow = 0.25; u.uDisc = 0; u.uNebK = 0; u.uPl.w = 0; u.uRing.set(0, 0, 0, 0); u.uDeck.z = 0; return u;
   }
   // after the sky is worked out: the ground's colour changes where one part meets the next, the same way two worlds meet
@@ -192,7 +193,7 @@ export class Deep {
     for (const p of P) { const a = p.at - near, b = (P[P.indexOf(p) + 1]?.at ?? 1e9) + near; if (y > a && y < b) { if (p.lake) wet = true; if (p.q.kind === 4) sp = true; } }
     this.show(wet, wet && this.sub > 0.02, sp && this.space > 0.01); this.dome.visible = wet && this.sub > 0.6; if (V.O !== this.wasO) { this.wasO = V.O; this.cell = { cor: null, fish: null, rock: null }; }
     if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.bubbles(st, dt, O); }
-    if (wet && this.sub > 0.02) { this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.05 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
+    if (wet && this.sub > 0.02) { this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
     if (sp) this.cosmos(c, O, q);
     const R = this.sheetU.uRip.value; if (R.w > 0) { R.z += dt * 9; R.w = Math.max(0, R.w - dt * 0.7); }
   }
@@ -208,7 +209,7 @@ export class Deep {
   school(c, O, q) {
     const S = 80, cs = Math.floor(c.s / S), key = cs + ',' + q; if (this.cell.fish === key) return; this.cell.fish = key; const cap = [220, 380, 520][q], A = this.fish.A; let n = 0;
     for (const j of [0, 1, -1, 2, 3, -2, 4, 5, -3, 6, 7, -4, 8, 9]) { if (n >= cap) break; const Z = cs + j, R = hash(Z, 77), s0 = (Z + 0.5) * S, kk = this.at(s0, this.kp), fd = this.parts.reduce((a, p, m) => a + p.q.fish * (p.lake ? 1 : 0) * kk[m], 0), m = Math.floor(R() * 2 + fd * 0.35);
-      for (let t = 0; t < m && n < cap; t++) { const x = (R() - 0.5) * 760, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; const kind = Math.floor(R() * FISH.length), many = 8 + Math.floor(R() * 22), big = 0.8 + R() * 1.4, rr = 3 + R() * 6, sp = (0.25 + R() * 0.35) * (R() < 0.5 ? -1 : 1), yy = g + 2 + R() * Math.max(0, d - 6); if (d < 5) continue;
+      for (let t = 0; t < m && n < cap; t++) { const s = (Z + R()) * S, x = pathX(s) + (R() - 0.5) * R() * 640, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; const kind = Math.floor(R() * FISH.length), many = 8 + Math.floor(R() * 22), big = 0.8 + R() * 1.4, rr = 3 + R() * 6, sp = (0.25 + R() * 0.35) * (R() < 0.5 ? -1 : 1), yy = g + 2 + R() * Math.max(0, d - 6); if (d < 5) continue;
         for (let f = 0; f < many && n < cap; f++, n++) { A.iA.array.set([x + (R() - 0.5) * 3, yy + (R() - 0.5) * rr * 0.5, -(s - O) + (R() - 0.5) * 3, R() * TAU], n * 4); A.iB.array.set([rr * (0.55 + R() * 0.6), sp * (0.9 + R() * 0.2), big * (0.8 + R() * 0.4), kind], n * 4); } } }
     this.fish.g.instanceCount = n; A.iA.needsUpdate = A.iB.needsUpdate = true; this.fish.m.visible = n > 0;
   }

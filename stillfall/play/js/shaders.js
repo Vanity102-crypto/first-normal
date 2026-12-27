@@ -77,7 +77,7 @@ vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c
 float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }
 float caus(vec2 p,float t){ vec2 q=p*.05; float a=tx(q+vec2(t*.021,t*.013)).r, b=tx(q*1.37+vec2(-t*.017,t*.024)+.5).g, c=1.-abs(a-b)*2.6; return pow(clamp(c,0.,1.),4.)*(.6+.8*tx(q*.3+t*.005).b); }
 vec3 under(vec3 col,vec3 P,vec3 N){ vec2 W=wlev2(-P.z); if(W.y<.02) return col; vec3 c0=col; float L=W.x, d=L-P.y; if(d<0.) return col*(1.-.3*smoothstep(1.5,0.,-d));
-  float k=exp(-d*mix(.07,.014,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col=mix(uWat.rgb*(uAmb*.7+uSunC*.22)*.55,col*mix(tn,vec3(1.),k*k*.5),k*.8+.2);
+  float k=exp(-d*mix(.022,.006,uWat.w)); vec3 tn=clamp(mix(vec3(dot(uWat.rgb,vec3(.33))),uWat.rgb,1.35)*1.5,.05,1.6); col*=mix(tn,vec3(1.),k*.6)*(.5+.5*k); // the light that gets down this far, bluer the deeper
   col+=(uSunC*.6+vec3(.25))*mix(uWat.rgb,vec3(1.),.7)*caus(vec2(P.x,-P.z),uTime*uWat2.y)*max(N.y,0.)*(k*.6+.06)*smoothstep(0.,2.5,d)*.3; return mix(c0,col,smoothstep(.0,.6,W.y)); }
 `;
 // skin, horn, bone and rock. uHid: r how far to the edge of a plate, g a number for each plate, b cracks, a fine grain
