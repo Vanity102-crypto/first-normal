@@ -60,6 +60,6 @@ export class Monks {
   // one jagged path from the eyes to the mark, and two short forks off it, as ribbons turned to face you
   strike(E, T) { const V = this.V, c = V.cam.position, P = this.bP; let n = 0; const seg = (a, bb, wdt) => { const A = new V3(a[0], a[1], -(a[2] - V.O)), B = new V3(bb[0], bb[1], -(bb[2] - V.O)), d = B.clone().sub(A), side = d.clone().cross(c.clone().sub(A)).normalize().multiplyScalar(wdt), q = [A.clone().sub(side), A.clone().add(side), B.clone().add(side), B.clone().sub(side)]; for (const i of [0, 1, 2, 0, 2, 3]) { if (n >= P.length / 3) return; P.set([q[i].x, q[i].y, q[i].z], n * 3); n++; } };
     const path = (a, bb, k, wd, rough) => { const pts = []; for (let i = 0; i <= k; i++) { const t = i / k, j = i && i < k ? rough * (1 - Math.abs(t - 0.5)) : 0; pts.push([a[0] + (bb[0] - a[0]) * t + r(-j, j), a[1] + (bb[1] - a[1]) * t + r(-j, j) * 0.5, a[2] + (bb[2] - a[2]) * t + r(-j, j)]); } for (let i = 0; i < k; i++) seg(pts[i], pts[i + 1], wd * (1 - i / k * 0.5)); return pts; };
-    const main = path(E, T, 18, 2.6, 34); for (const f of [6, 11]) { const a = main[f], dd = [r(-60, 60), -r(40, 90), r(-60, 60)]; path(a, [a[0] + dd[0], a[1] + dd[1], a[2] + dd[2]], 5, 1.1, 12); }
+    const main = path(E, T, 18, 6.5, 34); for (const f of [6, 11]) { const a = main[f], dd = [r(-60, 60), -r(40, 90), r(-60, 60)]; path(a, [a[0] + dd[0], a[1] + dd[1], a[2] + dd[2]], 5, 2.6, 12); }
     this.bolt.geometry.attributes.position.needsUpdate = true; this.bolt.geometry.setDrawRange(0, n); this.bt = 0; }
 }
