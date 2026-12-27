@@ -31,6 +31,7 @@ let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').te
 V.ward = new WardenView(V, warden);
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
+{ const f = soul.sfx.bind(soul); soul.sfx = (k, d) => snd.wrap('s_' + k, d, () => f(k, d)); } // the soul stage's sounds get their level and side like the rest (audio.js wrap)
 
 // ---------- three things a night. the same three for everybody, new ones tomorrow
 const WANT = [['clean', 12, 'Land clean, 12 times'], ['perfect', 4, 'Land perfectly, 4 times'], ['bounce', 6, 'Bounce off 6 creatures'], ['gate', 5, 'Go through 5 gates'], ['roll', 8, 'Roll 8 times'], ['flow', 6, 'Keep 6 going in a row'], ['echo', 1, 'Find a place under a beam'], ['cipher', 1, 'Touch a cipher, up high'], ['far', 4000, 'Fly 4,000 meters'], ['daily', 1, 'Finish today\u2019s fall'], ['drift', 60, 'Fly endless for a minute'], ['boost', 5, 'Boost with a full orb, 5 times'], ['up', 90, 'Get 90 meters off the ground']];
@@ -320,6 +321,7 @@ export function frame(dt) {
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
     if (endT === 0) { sense(dt * slow); sand(dt * slow); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
     rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
+    snd.p = p; snd.place(WORLDS[world]?.name); snd.sub(V.deep?.sub || 0); // where the ears are: which side things are on, the place's own music and rooms, and the water over your head
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }
   if (warden.see && !still) warden.look(cam, dt);
@@ -434,6 +436,7 @@ V.alive.ev = (k, d) => {
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
 };
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
+window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });
 V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); V.warm(); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
