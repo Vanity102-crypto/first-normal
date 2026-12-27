@@ -36,7 +36,10 @@ void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!g
   c+=uUwU*al*(up*1.3+pow(1.-abs(dot(N,V)),3.)*(.5+.5*N.y)*2.4); // the last of the blue from above catches the top edges
   // cold life in the cracks, thicker near the floor
   float lf=smoothstep(.70,.95,a.b)*smoothstep(.45,.70,tx(vL.xy*.004+vS.w).g)*exp(-max(vG,0.)*.009)*(.6+.4*sin(uTime*.5+vL.y*.05+vS.w*9.)); c+=mix(vec3(.05,.8,.68),vec3(.22,.35,1.),fract(vS.w*5.3))*lf*smoothstep(120.,300.,wlev(-vP.z)-vP.y)*mix(.55,.22,bone);
-  gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
+  // colonies that light the stone they sit on, in drifts up the sides, and a slow wave of brightness that climbs through them
+  float dk=smoothstep(110.,260.,wlev(-vP.z)-vP.y); vec3 gl=vec3(0.); if(dk>.01){ vec2 q=vec2(vL.x+vL.z*.7,vL.y)*.0052+vS.w; float n=tx(q).r*.6+tx(q*2.7+.3).b*.4, co=smoothstep(.50,.66,n)*(1.-.6*bone), w=.45+.55*pow(.5+.5*sin(uTime*.55-vL.y*.045+n*9.+vS.w*6.),3.);
+    float px=length(fwidth(vL)), cell=smoothstep(.10,.55,hid(vL,nn,.105).r)*smoothstep(.35,.85,tx(vL.xz*.07+vL.y*.09).g+.15), dots=mix(.30,cell,smoothstep(3.,.8,px)); vec3 gc=mix(vec3(.04,.85,.75),mix(vec3(.16,.30,1.),vec3(.75,.18,.95),step(.5,fract(vS.w*7.7))),smoothstep(.35,.65,tx(q*.61+.7).g)); gl=gc*co*w*(dots*.75+.26)*(.55+.45*a.g)*dk; }
+  gl_FragColor=vec4(fogged(c,rp,vP.y+30.)+gl*exp(-D*vec3(.0085,.0046,.0040)),0.); }`;
 // the great one. position.z runs along it, 0 at the head to 1. aF: 0 body, 1 a fin (y how far out, w which side), 2 its lights
 const LVS = `${HEAD}${UNDER}attribute vec4 aF; uniform vec4 uLv,uLd; varying vec3 vP,vN; varying vec4 vF; varying float vU;
 void main(){ float u=position.z, t=uTime*.23, L=uLv.w; vec3 f=vec3(uLd.x,0.,uLd.y), s=vec3(-uLd.y,0.,uLd.x), p=position, n=normal;

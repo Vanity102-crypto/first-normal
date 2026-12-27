@@ -22,7 +22,8 @@ const NS = 2000, NE = 520, MAX = 4800, WAKE = 24, RT = 166;
 const HUE = [[0.42, 0.74, 1.0], [0.55, 0.62, 1.0], [0.38, 1.0, 0.86], [0.72, 0.86, 1.0], [0.70, 0.52, 1.0], [1.0, 0.72, 0.46]], HW = [0.34, 0.22, 0.16, 0.14, 0.09, 0.05];
 const hue = (u) => { let k = 0; for (; k < HW.length - 1; k++) { if (u < HW[k]) break; u -= HW[k]; } return HUE[k]; };
 // where the creatures are, in metres from the start of the stage and from the path
-const AT = { head: [900, 58], hand: [2010, -12], eye: [2700, 0], ghost: [3240, 175], hand2: [4170, 12], giant: [3560, 330] };
+// the giant starts on the river at giant and walks up it toward you so you pass under it at meet
+const AT = { head: [900, 58], hand: [2010, -12], eye: [2700, 0], ghost: [3240, 175], hand2: [4170, 12], giant: [3540, 0] }, MEET = 3130;
 
 export class Soul {
   constructor(V, g) {
@@ -197,6 +198,7 @@ export class Soul {
     else if (k === 'slam') { const c = n.osc('sine', 62, t, 0.006, 1.4, 0.55 * v, o); c.frequency.exponentialRampToValueAtTime(30, t + 0.9); n.hit(t, 0.5 * v, 260, 0.5, 1.2, 'lowpass'); n.hit(t + 0.03, 0.22 * v, 1800, 0.4, 1.6, 'bandpass', n.rev); }
     else if (k === 'gong') { const c = n.osc('sine', 96, t, 0.004, 2.4, 0.32 * d.k * v, o); c.frequency.exponentialRampToValueAtTime(58, t + 1.6); n.osc('sine', 241, t, 0.004, 1.2, 0.06 * d.k * v, o); }
     else if (k === 'moan') { for (const det of [-7, 6]) { const c = n.osc('triangle', 98, t, 0.4, 2.2, 0.06 * v, [n.rev], det); c.frequency.linearRampToValueAtTime(142, t + 1.1); } }
+    else if (k === 'stomp') { const c = n.osc('sine', 44, t, 0.02, 2.6, 0.6 * v, o); c.frequency.exponentialRampToValueAtTime(26, t + 1.8); n.hit(t, 0.45 * v, 180, 0.4, 1.8, 'lowpass', n.rev); n.hit(t + 0.08, 0.16 * v, 900, 0.6, 1.4, 'bandpass', n.rev); }
     else if (k === 'breath') n.hit(t, 0.22 * v, 700, 0.35, 2.0, 'bandpass', n.rev);
     else if (k === 'gate') { for (const [m, dl] of [[0, 0], [4, 0.6], [7, 1.2], [11, 1.8], [14, 2.4]]) n.osc('triangle', hz(n.note(m) + 12), t + dl, 2.2, 8, 0.03, [n.rev]); }
     else this.flow.sfx(n, k, d, t, v, hz, o);
@@ -234,11 +236,11 @@ export class Soul {
       if (b < 0.004) continue; const x = o.x + (o.dx || 0), k = n * 4; P[k] = x; P[k + 1] = y; P[k + 2] = -(o.s - O); P[k + 3] = (0.55 + b * 0.75) * z; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 1.25; n++;
       if (b > 0.3) best.push({ x, y, s: o.s, b, c: o.c });
     }
-    if (this.lant2 && n < MAX) { const k = n * 4, L = this.lant2, f = 1 + 0.08 * Math.sin(T * 7.3) * Math.sin(T * 3.1); P[k] = L[0]; P[k + 1] = L[1]; P[k + 2] = -(L[2] - O); P[k + 3] = 3.6 * f; Cc[k] = 1.0; Cc[k + 1] = 0.72; Cc[k + 2] = 0.4; Cc[k + 3] = 3.2 * f; n++; } // the flame of his lamp, flickering
+    if (this.lant2 && n < MAX) { const k = n * 4, L = this.lant2, f = 1 + 0.08 * Math.sin(T * 7.3) * Math.sin(T * 3.1); P[k] = L[0]; P[k + 1] = L[1]; P[k + 2] = -(L[2] - O); P[k + 3] = 3.6 * f; Cc[k] = 1.0; Cc[k + 1] = 0.72; Cc[k + 2] = 0.4; Cc[k + 3] = 3.2 * f; n++;if (n < MAX) { const j = n * 4; P[j] = L[0]; P[j + 1] = L[1]; P[j + 2] = -(L[2] - O); P[j + 3] = 15 * f; Cc[j] = 1.0; Cc[j + 1] = 0.6; Cc[j + 2] = 0.3; Cc[j + 3] = 0.32 * f; n++; } } // and a soft warm haze round it, so you see him from far down the river // the flame of his lamp, flickering
     this.sq.instanceCount = n; this.iP.needsUpdate = this.iC.needsUpdate = true; this.chime -= dt;
     // the brightest near you light the water and the creatures
     if (this.lant && Math.abs(this.lant[2] - c.s) < 1500) best.push({ x: this.lant[0], y: this.lant[1], s: this.lant[2], b: 2.4, c: [0.7, 0.88, 1.0] }); // the ferryman's lantern
-    if (this.lant2 && Math.abs(this.lant2[2] - c.s) < 1500) best.push({ x: this.lant2[0], y: this.lant2[1], s: this.lant2[2], b: 4.2, c: [1.0, 0.7, 0.38], pri: 4 }); // the small warm lamp he holds by his hands, so you see his hood, robe, oar and boat
+    if (this.lant2 && Math.abs(this.lant2[2] - c.s) < 1500) best.push({ x: this.lant2[0], y: this.lant2[1], s: this.lant2[2], b: 5.4, c: [1.0, 0.7, 0.38], pri: 4 }); // the small warm lamp he holds by his hands, so you see his hood, robe, oar and boat
     for (const o of best) o.w = o.b * (o.pri || 1) / (1 + Math.hypot(o.x - c.x, o.y - c.y, o.s - c.s) / 70); best.sort((a, b) => b.w - a.w); this.lit = best.slice(0, 8);
     for (let i = 0; i < 8; i++) { const o = this.lit[i], L = U.uSoulL.value[i]; if (!o) { L.w = 0; continue; } L.set(o.x, o.y, -(o.s - O), o.b * 1.6); U.uSoulC.value[i].set(o.c[0], o.c[1], o.c[2]); }
     // rings: run out, fade, and the strongest near you go to the water
@@ -266,20 +268,31 @@ export class Soul {
   }
   // the ferryman, rowing his boat slowly down the river toward the gate, off to one side of your way. He never touches you. Each stroke leaves rings
   ferry(put, cs) {
-    const T = this.T, w = T * 1.15, bs = this.a + 900 + T * 9 + 2.2 * Math.sin(w - 0.6); if (Math.abs(bs - cs) > 3000 || bs > this.b - 260) { this.lant = this.lant2 = null; return; } const M = this.M, B = this.B, sc = 2.1; // he surges a little on each pull
+    const T = this.T, w = T * 1.15, bs = this.a + 900 + T * 9 + 2.2 * Math.sin(w - 2.9); if (Math.abs(bs - cs) > 3000 || bs > this.b - 260) { this.lant = this.lant2 = null; return; } const M = this.M, B = this.B, sc = 2.1; // he surges a little on each pull
     // his lane keeps clear of whatever rises out of the water: he eases round it, never through it
     let tx = pathX(bs) + 78; for (const o of this.beasts) { const r = (o.r || 14) * (o.sc || 1) + 30; if (Math.abs(o.s - bs) < 160 + r && Math.abs(o.x - tx) < r) tx = o.x + (tx >= o.x ? r : -r); }
     const dT = clamp(T - (this.fT ?? T), 0, 0.2); this.fT = T; this.fx = this.fx == null || dT === 0 && Math.abs(this.fx - tx) > 400 ? tx : this.fx + (tx - this.fx) * ex(dT, 0.5); const bx = this.fx, head = Math.atan2(-((tx - bx) * 0.08 + pathX(bs + 40) - pathX(bs)), 40);
-    this.e.set(Math.sin(T * 0.8) * 0.02 - Math.cos(w - 0.6) * 0.015, head + Math.sin(w) * 0.03, Math.sin(T * 0.6 + 1) * 0.025, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(bx, this.wl + 0.9 + Math.sin(T * 0.8) * 0.25, -bs), this.q, this.s3.setScalar(sc)); B.copy(M); put('boat', M, 0.15, 0.4); { const h = (this.h3 || (this.h3 = new THREE.Vector3())).set(0, 3.2, -12.6).applyMatrix4(B); this.lant = [h.x, h.y, -h.z]; }
+    this.e.set(Math.sin(T * 0.8) * 0.02 - Math.cos(w - 2.9) * 0.015, head + Math.sin(w) * 0.03, Math.sin(T * 0.6 + 1) * 0.025, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(bx, this.wl + 0.9 + Math.sin(T * 0.8) * 0.25, -bs), this.q, this.s3.setScalar(sc)); B.copy(M); put('boat', M, 0.15, 0.4); { const h = (this.h3 || (this.h3 = new THREE.Vector3())).set(0, 3.2, -12.6).applyMatrix4(B); this.lant = [h.x, h.y, -h.z]; }
     const N = this.N2 || (this.N2 = new THREE.Matrix4()), lean = Math.sin(w) * 0.09; this.e.set(lean, Math.sin(w) * 0.05, 0, 'XYZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 1.0, 6.4), this.q, this.s3.setScalar(1)).premultiply(B); N.copy(M); put('ferryman', M, 0.3, 0.5);
     { const h = this.h3.set(0, 4.45, -2.45).applyMatrix4(N); this.lant2 = [h.x, h.y, -h.z]; } // his lamp, where it hangs from his hands
-    this.e.set(0.12 + Math.cos(w) * 0.12, Math.sin(w) * 0.42, Math.sin(w) * 0.1, 'XYZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 5.4, -2.3), this.q, this.s3.setScalar(1)).premultiply(N); put('oar', M, 0, 0.5);
-    const k = Math.floor((w + 0.6) / Math.PI); if (k !== this.fk) { this.fk = k; const h = this.h3.set(0, -7.2, 8.7).applyMatrix4(M); this.ring(h.x, -h.z, 0.6, 6, 0.2, 0.9); } // rings where the blade dips
+    // the oar goes out over his right side, clear of his robe. Each stroke the blade dips in, pulls back through the water and lifts out dripping, and comes forward through the air
+    this.e.set(0.27 * Math.cos(w), 1.1 + Math.sin(w) * 0.28, Math.sin(w) * 0.1, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 5.4, -2.3), this.q, this.s3.setScalar(1)).premultiply(N); put('oar', M, 0, 0.5);
+    { const h = this.h3.set(0, -7.2, 8.7).applyMatrix4(M), y = h.y - this.wl, was = this.by ?? y, V = this.V; this.by = y; const x = h.x, s = -h.z;
+      if (was > 0.5 && y <= 0.5) { this.ring(x, s, 0.8, 9, 0.32, 0.8); this.ring(x, s, 0.4, 4, 0.18, 1.2); if (V.part) for (let j = 0; j < 10; j++) { const a = Math.random() * TAU; V.part(x + Math.cos(a) * 1.5, this.wl + 0.4, s + Math.sin(a) * 1.5, Math.cos(a) * 4, 5 + Math.random() * 6, Math.sin(a) * 4, this.spray(0.9), 0.3, 1 + Math.random(), 0.8 + Math.random() * 0.5, 20, 0.6); } } // the blade goes in
+      else if (was < 2 && y >= 2) { this.ring(x, s, 0.6, 6, 0.16, 1.0); if (V.part) for (let j = 0; j < 8; j++) V.part(x + (Math.random() - 0.5) * 2, h.y - 2.5 + Math.random() * 4, s + (Math.random() - 0.5) * 2, 0, -1 - Math.random() * 3, 0, this.spray(0.9), 0.3, 0.8 + Math.random() * 0.8, 0.7 + Math.random() * 0.4, 20, 0.5); } } // and comes out, running with water
   }
   // the giant (cyclops.js), if there is one: put down at its place the first time the stage is laid, shown only while the stage is, and left to walk
   giantUp(vis, st, dt) {
-    const c = this.cy; if (!c) return; try { if (c.obj) c.obj.visible = vis; if (!vis || !this.giant) return; if (this.cyAt !== this.lays) { this.cyAt = this.lays; const [x, s] = this.giant; c.place(x, s, () => this.wl); } c.update(dt, this.T, st.p); }
+    const c = this.cy; if (!c) return; try { if (c.obj) c.obj.visible = vis; if (!vis || !this.giant) return; if (this.cyAt !== this.lays) { this.cyAt = this.lays; const [x, s] = this.giant; c.route = { meet: this.a + MEET, x: pathX }; c.hd = Math.PI; c.place(x, s, () => this.wl); c.on = (k, d) => this.giantStep(k, d); } c.update(dt, this.T, st.p);
+    // you can not fly through its legs, only between them: you slide round them, or come off one if you hit it from above
+    if (c.ready && this.g.mode === 'play' && c.home) { const p = st.p; for (const [ax, ay, as, bx, by, bs, r] of c.legs()) { const X = bx - ax, Y = by - ay, Sd = bs - as, l2 = X * X + Y * Y + Sd * Sd, u = clamp(((p.x - ax) * X + (p.y - ay) * Y + (p.s - as) * Sd) / l2, 0, 1); this.touch(c, p, ax + X * u, ay + Y * u, as + Sd * u, r, true, 'giant'); } } }
     catch (e) { console.warn('cyclops', e); if (c.obj) { c.obj.visible = false; this.V.scene.remove(c.obj); } this.cy = null; }
+  }
+  // each step of the giant: the mirror rings out from its foot, the souls near it wake, you feel it in the camera if you are near, and you hear it a long way off
+  giantStep(k, d) {
+    if (k !== 'step') return; const p = this.g.p, dist = Math.hypot(d.x - p.x, d.s - p.s);
+    this.ring(d.x, d.s, 10, 95, 0.95, 0.32); this.ring(d.x, d.s, 4, 55, 0.55, 0.5); this.stir(d.x, d.s, 260);
+    if (this.g.mode === 'play' && dist < 1400) this.g.ev('cy_step', { k: 0.55 * clamp(1 - dist / 1400, 0, 1) ** 1.5 }); this.sfx('stomp', { x: d.x, s: d.s, d: dist * 0.45 });
   }
   // where the autopilot steers here: round whatever is coming up out of the water, and through the gates of light. null when it has no opinion
   steer(p) { return this.a != null && p.s > this.a && p.s < this.b ? this.flow.steer(p) : null; }
