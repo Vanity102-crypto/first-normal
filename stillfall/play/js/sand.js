@@ -18,8 +18,10 @@ export class Sand {
     const i = this.k; this.k = (i + 1) % this.n; const j = (0.5 + Math.random() * 0.55) * (!wet && Math.random() < 0.05 ? 2.4 : 1), m = (c.x * 0.4 + c.y * 0.45 + c.z * 0.15) * 1.05; this.x[i] = x; this.y[i] = y; this.s[i] = s - this.V.O; this.vx[i] = vx; this.vy[i] = vy; this.vs[i] = vs; this.t[i] = this.T[i] = life; this.z[i] = size * (0.85 + Math.random() * 1.0); this.r[i] = Math.random(); this.b[i] = wet;
     this.c[i * 3] = (c.x * 0.62 + m * 0.40) * j; this.c[i * 3 + 1] = (c.y * 0.62 + m * 0.38) * j; this.c[i * 3 + 2] = (c.z * 0.62 + m * 0.33) * j; this.on[i] = 1; this.look(i);
   }
-  look(i) { const O = this.V.O, x = this.x[i], s = this.s[i] + O, h = height(x, s); this.h[i] = h; this.hx[i] = (height(x + 0.8, s) - h) / 0.8; this.hs[i] = (height(x, s + 0.8) - h) / 0.8; this.px[i] = x; this.ps[i] = this.s[i]; }
+  look(i, far) { const O = this.V.O, x = this.x[i], s = this.s[i] + O, h = height(x, s); this.h[i] = h; if (!far) { this.hx[i] = (height(x + 0.8, s) - h) / 0.8; this.hs[i] = (height(x, s + 0.8) - h) / 0.8; } this.px[i] = x; this.ps[i] = this.s[i]; } // far: well up in the air, the old slope will do
   rate() { return [0.35, 0.7, 1][this.V.q]; }
+  // how much of a big continuous spray to throw now, so the pool never fills and starts eating grains that are still in the air
+  room(n) { return Math.min(n, Math.max(0, this.n * 0.8 - this.live) * 0.3); }
   // a fan of it, thrown the way a plough throws it
   fan(N, f) { let n = N * this.rate(); n = Math.floor(n + Math.random()); while (n-- > 0) f(); }
   update(dt, wx, ws, cv) {
@@ -27,8 +29,10 @@ export class Sand {
     const P = this.P.array, W = this.W.array, C = this.C.array, G = 30, fr = this.f++; let m = 0;
     for (let i = 0; i < this.n; i++) {
       if (!this.on[i]) continue; this.t[i] -= dt; if (this.t[i] <= 0) { this.on[i] = 0; continue; }
-      if (this.on[i] < 3 && ((i + fr) & 3) === 0) this.look(i);
-      const hx = this.hx[i], hs = this.hs[i], gy = this.h[i] + (this.x[i] - this.px[i]) * hx + (this.s[i] - this.ps[i]) * hs;
+      let gy = this.h[i] + (this.x[i] - this.px[i]) * this.hx[i] + (this.s[i] - this.ps[i]) * this.hs[i];
+      // the ground under it is looked up again every few frames, once it has moved far enough for the slope it last saw to be wrong. High up, only now and then
+      if (this.on[i] < 3 && ((i + fr) & 3) === 0) { const d = Math.abs(this.x[i] - this.px[i]) + Math.abs(this.s[i] - this.ps[i]); if (d > 16 || (this.on[i] === 2 || this.y[i] - gy < 6 + Math.abs(this.vy[i]) * 0.3) && d > 1.2) { this.look(i, this.on[i] === 1 && this.y[i] - gy > 3 + Math.abs(this.vy[i]) * 0.12); gy = this.h[i]; } }
+      const hx = this.hx[i], hs = this.hs[i];
       if (this.on[i] === 1) { // in the air. Small ones feel the wind more
         const d = Math.exp(-dt * (0.5 + this.r[i] * 0.9)); this.vy[i] -= G * dt; this.vx[i] = wx + (this.vx[i] - wx) * d; this.vs[i] = ws + (this.vs[i] - ws) * d; this.vy[i] *= Math.exp(-dt * 0.35); this.x[i] += this.vx[i] * dt; this.y[i] += this.vy[i] * dt; this.s[i] += this.vs[i] * dt;
         if (this.y[i] < gy && this.vy[i] < hx * this.vx[i] + hs * this.vs[i]) { this.y[i] = gy + 0.03; if (this.b[i]) { this.t[i] = Math.min(this.t[i], 0.06); this.vx[i] *= 0.3; this.vs[i] *= 0.3; this.vy[i] = 2; continue; }
