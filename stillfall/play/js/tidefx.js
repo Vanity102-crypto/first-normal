@@ -5,7 +5,7 @@
 import * as THREE from './three.module.js';
 import { HEAD, GROUND, UNDER } from './shaders.js';
 import { amp, height } from './terrain.js';
-import { wetOf, tideAt, tideH, TIDE } from './tide.js';
+import { wetOf, tideAt, tideH, TIDE, FACE, HOL } from './tide.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const NR = 46; // rows in the wave's profile
 // the water's base under anything: the lake's top with its swell, or the sea, or the ground
@@ -30,7 +30,7 @@ void main(){ if(vK<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*vK,vK); }`;
 // ---- the draw back: a dark glassy band sucked out in front of the wave, with foam lines rushing toward it
 const drawVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uT,uT2; uniform float uDB; varying vec3 vP; varying float vA,vV;
-void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*1.5, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
+void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*1.05, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
   vP=vec3(x,y,-s); vA=e*smoothstep(0.,.12,position.y)*smoothstep(1.,.55,position.y); vV=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const drawFS = `${HEAD}uniform vec4 uT3; uniform vec3 uBody; varying vec3 vP; varying float vA,vV;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec2 q=vec2(vP.x,-vP.z); float t=uTime;
@@ -110,12 +110,13 @@ export class TideFx {
   }
   // the wave's profile for this moment: [along, up, foam, strip] for each row, along in units of its full height
   prof(W, o, w) {
-    const P = W.u.uP.value, br = w[2], F = 1.5, B = 3.4, Hs = w[1] / o.H || 1e-3, th = 1.3 + 1.6 * br; let i = 0;
+    const P = W.u.uP.value, br = w[2], F = FACE, B = 3.4, Hs = w[1] / o.H || 1e-3, gr = ss((w[3] - TIDE.lead + 2.5) / 2.5), th = 1.2 + 0.9 * gr + 0.9 * br; let i = 0;
     const put = (u, h, f, k = 1) => P[i++].set(u, h, f, k);
-    // the face, from its foot to the top: steepest just under the top
-    for (let j = 0; j < 24; j++) { const v = j / 23, q = v * Math.PI / 2; put(-F + F * v, 1 - Math.cos(q), ss((v - 0.7) / 0.3) * 0.9, j ? 1 : 0); } // the same face the droplet rides (tide.js tideH)
-    // the lip, thrown forward and falling as it breaks. h is in units of the wave's height now, u of its full height
-    for (let j = 1; j <= 8; j++) { const a = j / 8 * th, Lr = 0.26 + 0.42 * br; put(-Math.sin(a) * Lr * 1.3 * Hs, 1 + Math.sin(a) * 0.14 - (1 - Math.cos(a)) * Lr, 1, j === 8 ? 0.6 : 1); } // the lip curls over the face even before it breaks
+    // the face, from its foot to the top: rows closer together up high where it turns upright
+    for (let j = 0; j < 24; j++) { const v = 1 - Math.pow(1 - j / 23, 1.6); put(-F + F * v, Math.pow(v, HOL), ss((v - 0.75) / 0.25) * 0.9, j ? 1 : 0); } // the same face the droplet rides (tide.js tideH)
+    // the lip: thrown up and forward off the top, curling over the hollow face, and when it breaks it falls to the foot. h in units of the height now, u of the full height
+    const Lr = 0.12 + 0.16 * gr + 0.3 * br;
+    for (let j = 1; j <= 8; j++) { const a = j / 8 * th, f = j / 8; put(-(Math.sin(a) * Lr * 1.5 + f * 0.06 * gr) * Hs, 1 + Math.sin(Math.min(a, 1.6)) * 0.12 * (1 - br) - (1 - Math.cos(a)) * Lr - f * f * 0.5 * br, 1, j === 8 ? 0.6 : 1); }
     // the back, from the top down to the sea behind it
     for (let j = 0; j < NR - 32; j++) { const v = j / (NR - 33); put(B * v * v, 1 - ss(v), 0.15 * (1 - v), j === NR - 33 ? 0 : 1); }
   }
