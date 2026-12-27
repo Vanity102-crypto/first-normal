@@ -80,8 +80,8 @@ export const FINISHES = [
 ];
 export const bars = (as) => as > 1 ? Math.max(0.055, Math.min(0.13, (1 - as / 2.39) / 2)) : 0.085;
 export class View {
-  constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', alpha: false, depth: false, stencil: false });
+  constructor(canvas, o = {}) {
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: o.pp || 'high-performance', alpha: false, depth: false, stencil: false });
     r.outputColorSpace = THREE.LinearSRGBColorSpace; r.toneMapping = THREE.NoToneMapping; r.autoClear = false; r.info.autoReset = false;
     this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(64, 1, 0.5, 9000); this.O = 0; this.time = 0; this.q = 2; this.scale = 1;
     const v = (value) => ({ value }), rt = (a, b, o) => new THREE.WebGLRenderTarget(a, b, { type: THREE.HalfFloatType, depthBuffer: false, generateMipmaps: false, ...o }), rep = { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping };
@@ -263,7 +263,8 @@ export class View {
   // build the next landmarks while nothing else is happening, never in the middle of a turn
   prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
   // draw everything once behind the loading screen so no shader is met for the first time in flight
-  warm(st) { const l = []; this.herd = []; this.placeG.set(-1, null); this.placeG.delete(-1); this.scene.traverse((o) => { if (o.isMesh || o.isPoints) { l.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh) o.count = 1; } }); this.cam.position.set(0, 60, 0); this.r.setRenderTarget(this.main); this.r.render(this.scene, this.cam); for (const [o, v, c] of l) { o.visible = v; if (o.isInstancedMesh) o.count = c; } const t = new THREE.Scene(); t.add(new THREE.Mesh(this.sky.geometry, this.skyB)); this.r.compileAsync?.(t, this.cam).catch(() => {}); }
+  // every shader is built before the first flight. compileAsync lets the driver build them side by side and without freezing (one long stall here can make a graphics driver give up), then one draw finishes the job
+  async warm(st) { const l = []; this.herd = []; this.placeG.set(-1, null); this.placeG.delete(-1); this.scene.traverse((o) => { if (o.isMesh || o.isPoints) { l.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh) o.count = 1; } }); this.cam.position.set(0, 60, 0); try { await Promise.race([this.r.compileAsync(this.scene, this.cam, this.scene), new Promise((y) => setTimeout(y, 20000))]); } catch { /* the draw below still builds them */ } this.r.setRenderTarget(this.main); this.r.render(this.scene, this.cam); for (const [o, v, c] of l) { o.visible = v; if (o.isInstancedMesh) o.count = c; } const t = new THREE.Scene(); t.add(new THREE.Mesh(this.sky.geometry, this.skyB)); this.r.compileAsync?.(t, this.cam).catch(() => {}); }
   // --- the baked land. Only the strips that scroll into view are drawn, plus a few rows a frame to follow the light
   strip(m, x0, x1, s0, s1) { // absolute texel ranges
     const r = this.r, n = m.n, U = this.bm.uniforms, Or = this.O / m.tx; U.uTexel.value = m.tx; U.uSt.value = m.tx < 2 ? [28, 36, 44][this.q] : [18, 24, 30][this.q]; U.uDk.value = m.dk;
