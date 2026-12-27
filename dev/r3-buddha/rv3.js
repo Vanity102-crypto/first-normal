@@ -1,0 +1,4 @@
+__sf.V.setQuality(0); __sf.begin(6,{at:1700}); for(let i=0;i<60&&__sf.s.mode!=='play';i++) __sf.frame(0.05);
+window.S=__sf.s; window.P=S.p; window.C=S.items.find(o=>o.t==='ravine').cut; window.goto=(u)=>{ const q=S.p; q.s=C.a+u; q.x=C.off+92*Math.sin(u/830+C.p1)+38*Math.sin(u/337+C.p2); q.vx=0; q.vy=0; q.vs=40; };
+goto(560); P.y=-78; F(14); P.vs=40; F(4); return [P.s-C.a, P.y];
+//SHOT rv_slow
