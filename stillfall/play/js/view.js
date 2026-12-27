@@ -293,6 +293,7 @@ export class View {
     this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
     this.deep.after(st, dt);
+    this.bak?.tone(); // the Bakunawa takes the moon out of the sky (bakview.js)
     this.bake(c.x, c.s); this.paint(st.live); this.track(p);
     this.pulses.forEach((u) => { u.r += u.sp * dt; u.k *= Math.exp(-dt * 0.95); }); this.pulses = this.pulses.filter((u) => u.k > 0.02); for (let i = 0; i < 6; i++) { const u = this.pulses[i]; if (u) U.uPulse.value[i].set(u.x, u.s - O, u.r, u.k); else U.uPulse.value[i].w = 0; }
     this.camY = c.y; this.cam.position.set(c.x, c.y, -(c.s - O)); this.cam.up.set(Math.sin(c.roll || 0), Math.cos(c.roll || 0), 0); this.cam.lookAt(c.tx, c.ty, -(c.ts - O)); this.cam.fov = c.fov * (this.cam.aspect < 1 ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
@@ -301,6 +302,7 @@ export class View {
     this.ward?.update(st, dt); // the warden of Cinder, his gate and his chain
     this.bud?.update(st, dt); // the seated one in Hush (budfx.js)
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
+    this.bak?.update(st, dt); // the Bakunawa, its sea and its moon (bakview.js)
     this.wild.update(st, dt);
     this.foes.update(st, dt);
     this.rav.update(st, dt);
