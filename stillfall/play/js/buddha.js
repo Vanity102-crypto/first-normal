@@ -72,7 +72,7 @@ export class Seated {
     if (o.st === 'sleep' && d < WAKE && d > -o.H) { o.st = 'wake'; o.T = 0; this.ev('bd_wake', this.mark(o, [0, 0.8, 0.12])); o.q = w.chill ? ['slam0', 'slam1'] : ['slam0', 'sweep1', 'slam1']; } // the near hand, the far hand low across, the far hand again as you go
     if (o.st === 'wake' || o.st === 'fight') { o.eye = Math.min(1, o.eye + dt / 1.2); if (o.st === 'wake' && o.T > 1.0) o.st = 'fight'; }
     if (o.st === 'fight') this.fight(o, p, dt);
-    if (o.st === 'rest') { o.eye = Math.max(0, o.eye - dt / 3); o.tp = 0.07; o.ty = 0; o.tr = 0; }
+    if (o.st === 'rest') { o.eye = Math.max(0, o.eye - dt / 3); o.tp = 0.02; o.ty = 0; o.tr = 0; }
     // the head turns to watch you go by, as far as a neck that size turns
     if (o.st !== 'sleep') { const l = this.local(o, [p.x, p.y, p.s]), nk = rot(sub(BODY.NK, BODY.WP), o.pit, o.yaw, o.rol), q = sub(l, add(BODY.WP, nk)), yw = clamp(Math.atan2(q[0], Math.max(0.05, q[2])) - o.yaw, -0.75, 0.75), pt = clamp(-Math.atan2(q[1], Math.hypot(q[0], q[2])) - o.pit, -0.2, 0.55);
       const k = o.st === 'rest' ? 0 : 1; o.look[0] += (yw * k - o.look[0]) * ex(dt, 2.2); o.look[1] += ((k ? pt : 0.25) - o.look[1]) * ex(dt, 1.6); }
@@ -92,7 +92,7 @@ export class Seated {
   floor(s, x, slam, o) { if (slam) { let g = -1e9; for (const [a, b] of [[0, 0], [-16, -30], [16, -30], [-16, 30], [16, 30], [0, 40], [0, -40]]) g = Math.max(g, height(x + a, s + b)); return g; } let g = -1e9; for (let e = -110; e <= 110; e += 22) g = Math.max(g, height(x + e, s), height(x + e, s - 18), height(x + e, s + 18)); return g; }
   // where each hand wants to be, and how it gets there
   hands(o, p, dt) {
-    const B = BODY; let lean = [0.07, 0, 0];
+    const B = BODY; let lean = [0.02, 0, 0];
     o.h.forEach((H, i) => { const sd = i ? -1 : 1, rest = { W: [sd * 0.075, 0.205 - i * 0.016, 0.205], D: nrm([-sd, -0.05, 0.18]), N: [0, 1, 0] }, a = H.act; let W = rest.W, D = rest.D, N = rest.N, sp = 3;
       if (a) { a.t += dt; const t = a.t, up = [0, 1, 0], fwd = nrm(this.dirL(o, [0, 0, 1])), aside = nrm(this.dirL(o, [1, 0, 0]));
         if (a.k === 'slam') { const R = SLAM, cT = this.local(o, [a.x, a.gy, a.at]), Df = nrm([fwd[0], -0.04, fwd[2]]), pc = add(cT, mul(Df, -B.PC)), hov = 0.46 * (o.chill ? 1.1 : 1), r1 = R.rise * (o.chill ? 1.25 : 1), r2 = r1 + R.aim * (o.chill ? 1.25 : 1), r3 = r2 + R.fall;

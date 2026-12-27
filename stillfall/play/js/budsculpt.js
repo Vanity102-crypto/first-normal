@@ -20,7 +20,7 @@ const smax = (a, b, k) => -smin(-a, -b, k);
 // a rounded slab, half sizes, for palms and the like
 const slab = (x, y, z, cx, cy, cz, hx, hy, hz, r) => { const qx = Math.abs(x - cx) - hx + r, qy = Math.abs(y - cy) - hy + r, qz = Math.abs(z - cz) - hz + r; return Math.hypot(Math.max(qx, 0), Math.max(qy, 0), Math.max(qz, 0)) + Math.min(Math.max(qx, qy, qz), 0) - r; };
 // weather: lumps and wear everywhere, deeper low down and on the rock it sits on, gentle on the face
-const wear = (x, y, z, k) => fbm(x * 9 + 11.3, y * 9, z * 9 - 4.1) * 0.010 * k + noise(x * 31, y * 31 + 2.7, z * 31) * 0.0022 * k;
+const wear = (x, y, z, k) => fbm(x * 9 + 11.3, y * 9, z * 9 - 4.1) * 0.010 * k + noise(x * 31, y * 31 + 2.7, z * 31) * 0.0008 * k;
 // ---------- the pieces. Each is a distance, in its own units, from a point in the frame the piece is built in
 const legs = (x, y, z) => { const s = Math.sign(x) || 1;
   let d = ell(x, y, z, 0, -0.1, 0.03, 0.7, 0.13, 0.55); // the rock it grew out of, under the snow
@@ -42,8 +42,8 @@ const body = (x, y, z) => { const X = Math.abs(x);
   d = smin(d, limb(x, y, z, [0, 0.56, -0.04], [0, 0.69, -0.005], 0.075, 0.062), 0.05); // neck
   // the hood and the cape: a heavy cowl over the head, open in front, that falls over the shoulders and down the back like the sides of a mountain
   const ho = ell(x, y, z, 0, 0.765, -0.025, 0.148, 0.17, 0.158), hi = ell(x, y, z, 0, 0.758, -0.012, 0.122, 0.148, 0.135), op = ell(x, y, z, 0, 0.75, 0.13, 0.1, 0.15, 0.13);
-  let hood = smax(smax(ho, -hi, 0.012), -op, 0.025); const a = Math.atan2(x, -(z + 0.04)), cape = limb(x, y, (z + 0.05) * 1.4, [0, 0.74, 0], [0, 0.34, 0], 0.1, 0.38) + Math.sin(a * 9 + y * 6) * 0.007 * clamp((0.72 - y) * 5, 0, 1); // folds run down it
-  hood = smin(hood, smax(cape, -(z - 0.02 - (0.74 - y) * 0.12), 0.03), 0.05); hood = smax(hood, -(y - 0.3), 0.04); d = smin(d, hood, 0.03);
+  let hood = 1e9; const a = Math.atan2(x, -(z + 0.04)), cape = limb(x, y, (z + 0.05) * 1.4, [0, 0.74, 0], [0, 0.34, 0], 0.1, 0.38) + Math.sin(a * 9 + y * 6) * 0.007 * clamp((0.72 - y) * 5, 0, 1); // folds run down it
+  hood = smin(hood, smax(cape, -(z - 0.02 - (0.74 - y) * 0.12), 0.03), 0.05); hood = smax(hood, -(y - 0.3), 0.04); hood = smax(hood, y - 0.6, 0.05); // no cowl now, only the robe over the back and shoulders d = smin(d, hood, 0.03);
   // the robe across the front: a heavy fold from one shoulder down to the other hip, and the hem lying at the waist
   { const t = clamp(((x + 0.2) * 0.5 + (0.6 - y) * 0.6) / 0.62, 0, 1), cx = mix(-0.2, 0.22, t), cy = mix(0.6, 0.24, t), dd = Math.hypot(x - cx, (y - cy) * 0.9) - 0.03; d += (-0.012 * Math.exp(-dd * dd * 900) - 0.004 * Math.sin(t * 40) * Math.exp(-dd * dd * 300)) * (z > -0.05 ? 1 : 0.5); }
   d += -0.006 * Math.exp(-((y - 0.24) ** 2) * 2500) * (1 + 0.5 * Math.sin(Math.atan2(x, z) * 18));
@@ -60,6 +60,9 @@ const head = (x, y, z) => { const c = Math.cos(0.12), s = Math.sin(0.12), yy = (
   d = smax(d, -limb(X, y, z, [0, 0.724, 0.114], [0.026, 0.727, 0.105], 0.0033, 0.003), 0.004); // mouth, a line that is nearly a smile
   d = smin(d, ell(x, y, z, 0, 0.714, 0.113, 0.019, 0.0075, 0.0075), 0.006); // the lower lip
   d = smin(d, limb(x, y, z, [0, 0.6, -0.03], [0, 0.71, -0.005], 0.07, 0.06), 0.03); // the top of the neck, inside the body's
+  d = smin(d, limb(X, y, z, [0.086, 0.79, 0.0], [0.094, 0.67, 0.012], 0.018, 0.022), 0.014); d = smax(d, -ell(X, y, z, 0.1, 0.75, 0.018, 0.008, 0.05, 0.012), 0.006); // long ears, the lobes hanging nearly to the jaw
+  d = smin(d, ell(x, y, z, 0, 0.8, -0.004, 0.094, 0.1, 0.1) + noise(x * 140, y * 140, z * 140) * 0.0025, 0.012); // close curls of hair over the crown
+  d = smin(d, ell(x, y, z, 0, 0.905, -0.008, 0.05, 0.05, 0.05), 0.03); // the topknot
   const face = clamp((z - 0.07) * 20, 0, 1) * clamp(1 - (y - 0.82) * 20, 0, 1); return d + wear(x, y, z, mix(0.7, 0.2, face)); };
 // the arm pieces hang down -y from their hinge, the front of the arm is +z. Upper arm from the shoulder, forearm from the elbow
 const upper = (x, y, z) => { let d = limb(x, y, z, [0, 0, 0], [0, -0.32, 0], 0.066, 0.054); d = smin(d, ell(x, y, z, 0.004, -0.05, 0, 0.072, 0.1, 0.07), 0.04); d = smin(d, ell(x, y, z, 0, -0.16, 0.016, 0.06, 0.09, 0.06), 0.03); d = smin(d, ell(x, y, z, 0, -0.32, 0, 0.055, 0.055, 0.055), 0.02); return d + wear(x, y, z, 0.8); };
@@ -73,7 +76,7 @@ const hand = (x, y, z) => { const cup = 0.012 * ((x / 0.05) ** 2);
 export const PIECES = {
   legs: { f: legs, lo: [-0.72, -0.12, -0.32], hi: [0.72, 0.3, 0.6], c: 0.0085 },
   body: { f: body, lo: [-0.36, 0.08, -0.32], hi: [0.36, 0.96, 0.18], c: 0.0062 },
-  head: { f: head, lo: [-0.11, 0.58, -0.11], hi: [0.11, 0.9, 0.16], c: 0.0034 },
+  head: { f: head, lo: [-0.13, 0.58, -0.12], hi: [0.13, 0.98, 0.16], c: 0.0036 },
   upper: { f: upper, lo: [-0.1, -0.39, -0.1], hi: [0.1, 0.09, 0.1], c: 0.0048 },
   fore: { f: fore, lo: [-0.075, -0.34, -0.075], hi: [0.075, 0.07, 0.07], c: 0.004 },
   hand: { f: hand, lo: [-0.07, -0.205, -0.04], hi: [0.09, 0.04, 0.05], c: 0.0024 },

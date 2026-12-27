@@ -25,7 +25,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=norm
   float n1=tri(q*.0041,w), n2=tri(q*.019,w), n3=tri(q*.083,w), n4=tri(q*.31,w), cl=smoothstep(600.,60.,D);
   // grit that catches the light: the surface tips by the slope of the noise
   vec3 g=vec3(tri((q+vec3(.6,0.,0.))*.083,w)-n3,tri((q+vec3(0.,.6,0.))*.083,w)-n3,tri((q+vec3(0.,0.,.6))*.083,w)-n3)*3.+vec3(tri((q+vec3(.15,0.,0.))*.31,w)-n4,tri((q+vec3(0.,.15,0.))*.31,w)-n4,tri((q+vec3(0.,0.,.15))*.31,w)-n4)*1.6*cl;
-  N=normalize(N-mat3(vX,vY,vZ)*g*.9*smoothstep(1600.,200.,D));
+  N=normalize(N-mat3(vX,vY,vZ)*g*.4*smoothstep(1600.,200.,D));
   float ly=tx(vec2(q.y*.011+n1*.25,.37+n2*.05)).r, run=tx(vec2(q.x*.021+q.z*.021,q.y*.0018)).g;
   vec3 al=uStone*mix(.62,1.18,ly)*(.80+.40*n2)*(.85+.3*n4*cl); al*=mix(1.,.72,smoothstep(.5,.8,run)*(1.-abs(N.y)));
   float li=smoothstep(.62,.8,n2+(1.-vO)*.25)*smoothstep(.0,.5,N.y+.3); al=mix(al,mix(uSand2A,vec3(.42,.48,.36),.5)*.9,li*.35);
@@ -37,7 +37,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=norm
   vec3 am=(uAmb*(.55+.45*N.y)+uHor*.16*(1.-N.y)+uMid*.08)*vO*1.05+uSandA*uSunC*.10*max(-N.y,0.)*vO;
   vec3 c=al*(uSunC*dif+am); float fr=pow(1.-max(dot(N,V),0.),4.); c+=skyBase(reflect(-V,N))*fr*.18*vO*(.4+sn);
   c+=al*uSunC*bk*sh*fr*.9; c+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*(.04+sn*.22)*sh;
-  if(sn>.4&&D<900.){ vec3 cq=floor(q*1.4); float r0=fract(sin(dot(cq,vec3(12.9,78.2,37.7)))*43758.5); if(r0>.93) c+=uSunC*sh*pow(max(dot(N,normalize(V+uSun)),0.),12.)*smoothstep(900.,80.,D)*1.4; }
+  if(sn>.4&&D<900.){ vec3 cq=floor(q*1.4); float r0=fract(sin(dot(cq,vec3(12.9,78.2,37.7)))*43758.5); if(r0>.985) c+=uSunC*sh*pow(max(dot(N,normalize(V+uSun)),0.),12.)*smoothstep(900.,80.,D)*1.4; }
   c+=uEmC*vE*uLit*(.85+.15*sin(uTime*2.3+q.y*.04));
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const mul = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide };
