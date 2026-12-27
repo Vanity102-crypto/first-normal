@@ -6,7 +6,7 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - Round one: river of time start screen, level maker, soul stage, new creatures, droplet shapes and medals, Cinder Warden boss.
 - Rower (sky whale) back, far fewer and smaller water dots (cache 42).
 - Part one of round two (cache 43): Fathom (way deep water, world 14), sharper visuals (VISUALS.md is the research), better levels, maker and level checker, new sound mix (soundmix.js), enemies in Shelf, Crown, Tide, Cinder and Hush.
-- Part two of round two (this publish, cache 44 if the publish below landed):
+- Part two of round two (main f1c6856, cache 44, then 9ed223f, cache 45, both checked live):
   - Water: one kind with two switches, See through and Can go under. Hold to dive, let go to rise. Old saved levels map onto the switches. Tidal waves in Tide and Squall, whirlpools, wave pools, reef life (tide.js, tidefx.js, reef.js, watersnd.js).
   - Space: planets you skim with rims, rings, moons and pull, rock belts, gas clouds, comets, a black hole and a star (space.js, spacelay.js, spacekit.js, spacesnd.js). Also maker parts.
   - Soul stage remade as a river of souls with a ferryman (soulriver.js), and it is its own level in the river once seen.
@@ -22,8 +22,15 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - Nothing was tested on a real graphics card or phone, and no sound was heard by ear (only rendered and measured).
 - The Stillfall page pictures on the site still show the old game.
 
+## Last pass (cache 45)
+- The seated giant now reads as a calm Buddha (closed lids, long ears, topknot, no cowl, smoother stone, upright). Its palm strikes still pass the dodge test. Its eyes light up as a warning but strike no lightning, and the monks on silk lines were never built.
+- The ferryman has a warm lamp, but his hood and robe are still mostly dark. Next: stronger or longer reaching light, and check his robe material takes the soul lights.
+- The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
+- Wolf: /tmp patch hide-dark.patch (in this folder) darkens the hide cracks, halves the chest light and thins the rim. Unchecked on screen. Render from about 4950 to 5000 m into Cinder to see him.
+- Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
+
 ## Branches
-r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one helper's work with its test scripts in dev/r3-*/ (dodge proofs, renders). Main has all but r3-wolf merged.
+r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one helper's work with its test scripts in dev/r3-*/ (dodge proofs, renders). Main has all but r3-wolf merged. r3-int is the merged branch that main was pushed from.
 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
