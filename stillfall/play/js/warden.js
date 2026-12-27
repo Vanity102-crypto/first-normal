@@ -120,7 +120,7 @@ export class Warden {
     if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.gate.hold = false; }
     if (this.st !== 'fight') return; this.act = null; this.horn = 0; if (k === 'fire') this.sFire(p); else if (k === 'flood') this.sFlood(p); else if (k === 'lunge') this.sLunge(p); }
   // a slow orbit round him, for the page that shows him on his own
-  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const c = this.at(0, 40, 0), a = this.seeA, y = Math.sin(a) * 1.05, d = (this.seeD || 520) + 70 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 30 + 40 * Math.sin(a * 0.41), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 12; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
+  look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const c = this.at(0, 40, 0), a = this.seeA, y = Math.sin(a) * 1.05, d = (this.seeD || 520) + 70 * Math.sin(a * 0.63); cam.x = c.x + Math.sin(y) * d; cam.s = c.s - Math.cos(y) * d; cam.y = Math.max(c.y - 30 + 40 * Math.sin(a * 0.41) + (this.seeH || 0), height(cam.x, cam.s) + 10); cam.tx = c.x; cam.ty = c.y + 12; cam.ts = c.s; cam.roll = 0; cam.fov = 50; }
 }
 
 // ---------- how he is made. Everything is built from a few shapes, cut flat so the light catches every face
@@ -142,8 +142,8 @@ const ico = (r, p, d = 0, s = [1, 1, 1]) => new THREE.IcosahedronGeometry(r, d).
 function mk(parts, piv) { const P = [], N = [], S = [], E = [], Hh = [], Q = []; for (const [g0, k, h = -1] of parts) { const g = g0.index ? g0.toNonIndexed() : g0; if (piv) g.translate(-piv.x, -piv.y, -piv.z); g.computeVertexNormals(); const a = g.attributes.position.array, n = g.attributes.normal.array, q = g.attributes.aP ? g.attributes.aP.array : null; for (let i = 0; i < a.length; i++) { P.push(a[i]); N.push(n[i]); } for (let i = 0; i < a.length / 3; i++) { S.push(k); E.push(0); Hh.push(h); Q.push(q ? q[i] : 0); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 1)); g.setAttribute('aH', new THREE.Float32BufferAttribute(Hh, 1)); g.setAttribute('aP', new THREE.Float32BufferAttribute(Q, 1)); return g; }
 // where his parts hang from
-const PIV = { head: [v3(-48, 92, 4), v3(0, 104, 6), v3(48, 92, 4)], arm: [v3(-76, 68, -8), v3(76, 68, -8)], low: v3(0, -28, -12) };
-const HEADS = [{ c: v3(-62, 114, 14), w: 42, h: 64, d: 34, i: 0 }, { c: v3(0, 138, 18), w: 52, h: 80, d: 38, i: 1 }, { c: v3(62, 114, 14), w: 42, h: 64, d: 34, i: 2 }];
+const PIV = { head: [v3(-48, 92, 4), v3(0, 104, 6), v3(48, 92, 4)], arm: [v3(-76, 68, -8), v3(76, 68, -8)], low: v3(0, -28, -12), fan: [v3(-24, 86, -44), v3(24, 86, -44)] };
+const HEADS = [{ c: v3(-62, 114, 14), w: 42, h: 64, d: 44, i: 0 }, { c: v3(0, 138, 18), w: 52, h: 80, d: 48, i: 1 }, { c: v3(62, 114, 14), w: 42, h: 64, d: 44, i: 2 }];
 // the horns, in his own frame. Side heads have a crescent each that curls in to the crown, the middle one a tall spike and two short ones
 const HORNS = [[[-70, 136, 8], [-88, 156, 4], [-94, 180, 2], [-82, 202, 5], [-54, 216, 7], [-15, 222, 8]], [[0, 172, 14], [0, 196, 12], [0, 220, 9]], [[-15, 168, 10], [-32, 178, 8], [-41, 195, 8], [-36, 210, 9]], [[15, 168, 10], [32, 178, 8], [41, 195, 8], [36, 210, 9]], [[70, 136, 8], [88, 156, 4], [94, 180, 2], [82, 202, 5], [54, 216, 7], [15, 222, 8]]], HORNH = [0, 1, 1, 1, 2];
 function headParts(o) {
@@ -161,7 +161,7 @@ function headParts(o) {
   return P;
 }
 function build() {
-  const torso = [], low = [], bars = [], arms = [[], []], heads = [[], [], []];
+  const torso = [], low = [], bars = [], arms = [[], []], heads = [[], [], []], fans = [[], []];
   // the furnace: a round black body with a silver rim, a glowing bowl inside it and the bars across it
   torso.push([ico(1, v3(0, -2, -30), 2, [50, 46, 30]), 0]);
   torso.push([new THREE.TorusGeometry(32, 5.4, 6, 32).translate(0, 0, 13), 1]);
@@ -184,7 +184,7 @@ function build() {
     torso.push([bladeAt(v3(sd * 96, 98, -10), v3(sd * 0.55, 1, -0.25), 52, 16, 6), 1]);
     torso.push([seg(v3(sd * 32, 80, -4), v3(sd * 48, 94, 4), 17, 14, 6), 0], [dia(22, 13, 10, 1).rotateZ(sd * 0.7).translate(sd * 42, 88, 14), 1]);
     // blades fanned out behind his shoulders, each with a blue line through it
-    for (const [an, L] of [[0.78, 150], [1.22, 168], [1.68, 132]]) { const d = v3(sd * Math.sin(an), Math.cos(an), -0.3), b = v3(sd * Math.sin(an) * 30, 82 + Math.cos(an) * 12, -44); torso.push([bladeAt(b, d, L, 24, 5.5, 0.26), 1], [bladeAt(b.clone().add(d.clone().normalize().multiplyScalar(8)), d, L * 0.76, 3.4, 6.8, 0.4), 8]); }
+    for (const [an, L] of [[0.78, 150], [1.22, 168], [1.68, 132]]) { const d = v3(sd * Math.sin(an), Math.cos(an), -0.3), b = v3(sd * Math.sin(an) * 30, 82 + Math.cos(an) * 12, -44); fans[(sd + 1) / 2].push([bladeAt(b, d, L, 24, 5.5, 0.26), 1], [bladeAt(b.clone().add(d.clone().normalize().multiplyScalar(8)), d, L * 0.76, 3.4, 6.8, 0.4), 8]); }
     torso.push([dia(34, 16, 24, 2).rotateZ(sd * 0.5).translate(sd * 32, -28, -6), 1]);
   }
   torso.push([seg(v3(0, 82, -6), v3(0, 106, 6), 19, 15, 6), 0], [dia(16, 50, 8, 1).translate(0, 60, 36), 1], [dia(4, 38, 2).translate(0, 60, 40.2), 8], [dia(32, 16, 12, 1.5).translate(0, 102, 20), 1]);
@@ -207,7 +207,7 @@ function build() {
   }
   for (const o of HEADS) heads[o.i].push(...headParts(o));
   HORNS.forEach((h, j) => heads[HORNH[j]].push([sweep(h, j === 1 ? 8 : j === 0 || j === 4 ? 6.8 : 4.6, 0.5, 5, 26, 1.1), 3, HORNH[j]]));
-  return { torso: mk(torso), bars: mk(bars), low: mk(low, PIV.low), arms: arms.map((a, i) => mk(a, PIV.arm[i])), heads: heads.map((a, i) => mk(a, PIV.head[i])) };
+  return { fans: fans.map((a, i) => mk(a, PIV.fan[i])), torso: mk(torso), bars: mk(bars), low: mk(low, PIV.low), arms: arms.map((a, i) => mk(a, PIV.arm[i])), heads: heads.map((a, i) => mk(a, PIV.head[i])) };
 }
 
 // ---------- how he is drawn
@@ -217,19 +217,19 @@ void main(){ float k=floor(vS+.5); if(k>9.5&&length(vO.xy)>29.4) discard;
   vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(dot(N,V)<0.) N=-N; float nv=max(dot(N,V),0.);
   float eb=vH<-.5?1.:vH<.5?uEye.x:vH<1.5?uEye.y:uEye.z; vec3 al=vec3(.03), em=vec3(0.); float sp=70., gl=.45, me=0., rim=1.;
   if(k<.5){ vec2 q=vO.xy*.034+vO.z*.021; float n=tx(q).r*.62+tx(q*2.7+.37).g*.38, cr=smoothstep(.026,.0,abs(n-.5))*smoothstep(.35,.75,tx(vO.zy*.013+.2).b); al=vec3(.030,.029,.042); em=vec3(1.,.30,.05)*cr*(.55+.45*sin(uTime*1.1+vO.y*.04))*(.2+1.1*uLife); gl=.65; sp=120.; }
-  else if(k<1.5){ float w=tx(vO.xy*.021+vO.z*.013).r; al=vec3(.54,.58,.68)*(.80+.32*w); gl=1.; sp=150.; me=1.; }
-  else if(k<2.5){ al=vec3(.02,.03,.05); float f=nv*nv; em=mix(vec3(.12,.45,1.8),vec3(1.,1.45,3.),f*f)*(1.+1.3*f)*eb*(1.+.12*sin(uTime*3.1+vH*2.)); gl=1.3; sp=300.; rim=.15; }
+  else if(k<1.5){ float w=tx(vO.xy*.021+vO.z*.013).r; al=vec3(.50,.55,.66)*(.80+.32*w); gl=1.; sp=150.; me=1.; }
+  else if(k<2.5){ al=vec3(.02,.03,.05); float f=nv*nv; em=mix(vec3(.10,.42,1.9),vec3(.75,1.25,3.1),f*f)*(1.+1.3*f)*eb*(1.+.12*sin(uTime*3.1+vH*2.)); gl=1.3; sp=300.; rim=.15; }
   else if(k<3.5){ al=mix(vec3(.76,.74,.72),vec3(.18,.17,.20),smoothstep(.2,1.,vQ)); gl=.9; sp=90.; me=.6; float h=uHorn*1.06, on=step(.01,uHorn)*mix(.15,1.,eb), fl=tx(vec2(vQ*3.-uTime*1.7,vO.x*.05+vO.z*.05)).r, lit=smoothstep(h,h-.08,vQ)*on; em=mix(vec3(2.4,.5,.07),vec3(3.2,2.1,.9),vQ*.6+fl*.4)*lit*(.65+.6*fl); em+=vec3(3.5,2.6,1.6)*exp(-pow((vQ-h)*15.,2.))*on*step(vQ,1.02); }
-  else if(k<4.5){ float r=length(vO.xy)/29.6, a=atan(vO.y,vO.x), n=tx(vec2(a*.48+uTime*.05,r*.6-uTime*.22)).r*.6+tx(vec2(a*1.1-uTime*.08,r*1.4-uTime*.4)).g*.4, h=.8+1.6*uOpen+.7*uWarn; em=mix(vec3(2.6,.75,.12),vec3(3.4,2.5,1.2),smoothstep(.9,.1,r)*.7+n*.3)*(.35+.9*n)*h; al=vec3(.04,.015,.01); rim=0.; }
-  else if(k<5.5||k>9.5){ al=vec3(.085,.08,.08); gl=.55; sp=50.; me=.3; float hot=k>9.5?uWarn*(.65+.35*sin(uTime*13.))+.3*uOpen:uTaut*.7; em=vec3(2.2,.42,.06)*hot*(.7+.3*smoothstep(10.,-20.,vO.y)); }
+  else if(k<4.5){ float r=length(vO.xy)/29.6, a=atan(vO.y,vO.x), n=tx(vec2(a*.48+uTime*.05,r*.6-uTime*.22)).r*.6+tx(vec2(a*1.1-uTime*.08,r*1.4-uTime*.4)).g*.4, h=.8+1.6*uOpen+.7*uWarn; em=mix(vec3(2.8,.55,.06),vec3(3.5,1.7,.4),smoothstep(.9,.1,r)*.7+n*.3)*(.35+.9*n)*h; al=vec3(.04,.015,.01); rim=0.; }
+  else if(k<5.5||k>9.5){ al=vec3(.05,.047,.05); gl=.55; sp=50.; me=.3; float hot=k>9.5?uWarn*(.65+.35*sin(uTime*13.))+.3*uOpen:uTaut*.7; em=vec3(2.2,.42,.06)*hot*(.7+.3*smoothstep(10.,-20.,vO.y)); }
   else if(k<7.5){ al=mix(vec3(.07,.07,.09),vec3(.84,.86,.92),smoothstep(.35,1.,vQ)); gl=1.; sp=140.; me=.8; }
   else { em=vec3(.16,.52,1.7)*(.75+.25*sin(uTime*2.+vO.y*.05))*(.25+1.1*uLife); al=vec3(.02,.04,.08); rim=.3; }
   vec3 Lk=normalize(vec3(-.40,.78,.48)), Ck=vec3(.62,.75,1.15), H=normalize(Lk+V), R=reflect(-V,N); float dk=max(dot(N,Lk),0.), du=max(-N.y,0.), ds=max(dot(N,uSun),0.); vec3 env=skyBase(R);
   vec3 c=al*(Ck*dk*.95+vec3(1.,.38,.12)*du*.85+uSunC*ds*.22+uAmb*.55+uHor*.12);
-  c+=(Ck*pow(max(dot(N,H),0.),sp)*2.+uSunC*pow(max(dot(N,normalize(uSun+V)),0.),sp)*.5)*gl*mix(vec3(.05),al+.15,me)+env*al*me*.32+env*.035*gl*(1.-me);
+  c+=(Ck*pow(max(dot(N,H),0.),sp)*2.+uSunC*pow(max(dot(N,normalize(uSun+V)),0.),sp)*.5)*gl*mix(vec3(.05),al+.15,me)+env*al*me*.2+env*.03*gl*(1.-me);
   float fr=pow(1.-nv,3.); c+=(vec3(.25,.52,1.15)*(.45+.55*uLife)*1.3+vec3(1.,.42,.15)*du*.5)*fr*rim;
   c+=em+vec3(.6,.85,1.6)*uHit*.8*(.3+fr);
-  gl_FragColor=vec4(fogged(c,rp*.55,vP.y+60.),0.); }`;
+  gl_FragColor=vec4(fogged(c,rp*.45,vP.y+60.),0.); }`;
 // the gate's bars: heavy iron, hot at the bottom like an old furnace. Only what is inside the triangle is drawn
 const GVS = `uniform float uLift; varying vec3 vP,vN,vO; void main(){ vec3 p=position; p.y+=uLift*272.; vO=p; vec4 q=modelMatrix*vec4(p,1.); vP=q.xyz; vN=mat3(modelMatrix)*normal; gl_Position=projectionMatrix*viewMatrix*q; }`;
 const GFS = `${HEAD}uniform float uHot; varying vec3 vP,vN,vO; void main(){ vec2 o=vO.xy; float R=163.; if(o.y<-R*.5||dot(o,vec2(.866,.5))>R*.5||dot(o,vec2(-.866,.5))>R*.5) discard;
@@ -247,7 +247,7 @@ const FFS = `${HEAD}uniform float uK; varying vec3 vP,vN,vO; void main(){ vec3 o
 const LVS = `attribute vec4 iA,iC; varying vec4 vC; varying vec2 vU; varying float vF; uniform float uFog; void main(){ vec3 r=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), u=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 p=iA.xyz+(r*position.x+u*position.y)*iA.w; vU=position.xy; vC=iC; float D=distance(iA.xyz,cameraPosition); vF=exp(-pow(D*uFog,1.35)*.8); vec4 v=viewMatrix*vec4(p,1.); v.z+=iA.w*.5; gl_Position=projectionMatrix*v; }`;
 const LFS = `varying vec4 vC; varying vec2 vU; varying float vF; void main(){ float d=length(vU); if(d>1.) discard; float a=vC.w>.5?exp(-d*d*9.)*1.6+exp(-d*3.)*.25:exp(-d*d*4.)*(1.-d); gl_FragColor=vec4(vC.rgb*a*vF,0.); }`;
 // the flood. A sheet on the ground with a rolling front. uF: x, where it comes from and where its front is, half its width. uG: age, how hot, how tall the front, its length
-const DVS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float u=position.x, v=position.y, z=mix(uF.y,uF.z,v), w=uF.w*(.22+.78*smoothstep(0.,.45,v))*(1.+.06*sin(v*31.+uG.x*1.3)); float x=uF.x+u*w; float g=land(vec2(x,-z)).x; float dF=(1.-v)*uG.w; float th=1.8+uG.z*exp(-dF/20.)*smoothstep(0.,5.,dF)*(1.-pow(abs(u),6.)); vP=vec3(x,g+th*uG.y+.9,z); vU=vec2(u,v); vD=dF; vR=v*uG.w; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const DVS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float u=position.x, v=position.y, z=mix(uF.y,uF.z,v), w=uF.w*(.22+.78*smoothstep(0.,.45,v))*(1.+.06*sin(v*31.+uG.x*1.3)); float x=uF.x+u*w; float g=land(vec2(x,-z)).x; float dF=(1.-v)*uG.w; float th=1.8+uG.z*exp(-dF/20.)*smoothstep(0.,5.,dF)*(1.-pow(abs(u),6.)); float D=distance(vec3(x,g,z),cameraPosition); vP=vec3(x,g+th*uG.y+.9+clamp((D-80.)*.03,0.,26.),z); vU=vec2(u,v); vD=dF; vR=v*uG.w; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const DFS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varying float vD,vR; void main(){ float e=tx(vec2(vP.x*.013,vR*.011)).r; if(abs(vU.x)>.80+.2*e) discard; if(e*.9+.1<1.-uG.y) discard;
   vec2 q=vec2(vP.x*.020,vR*.018-uTime*.55); float n=tx(q).r*.6+tx(q*2.3+.3).g*.4, cr=smoothstep(.40,.62,n), front=exp(-vD/24.), heat=clamp(front*1.2+.35+.3*(1.-vU.y),0.,1.5)*uG.y;
   vec3 hot=mix(vec3(2.2,.45,.05),vec3(3.6,2.2,.8),front*.8+(1.-cr)*.3), crust=vec3(.06,.025,.02)*(uSunC*.3+uAmb*.8)+vec3(.9,.15,.02)*.2; vec3 c=mix(hot*heat,crust,cr*(1.-front*.9)*smoothstep(.2,1.,uG.y+.3)); c+=vec3(3.,2.,1.)*exp(-vD/5.)*.8*uG.y;
@@ -265,7 +265,7 @@ export class WardenView {
     this.V = V; this.w = w; const v = (value) => ({ value }), sc = V.scene, put = (m, o = 1) => { m.frustumCulled = false; m.renderOrder = o; sc.add(m); return m; }, add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
     const G = build(), u = this.u = { uEye: v(new V3()), uHorn: v(0), uOpen: v(0), uWarn: v(0), uLife: v(0), uHit: v(0), uTaut: v(0), uDrop: v(0) }, m = V.mat(BVS, BFS, { side: THREE.DoubleSide }, u);
     const root = this.root = new THREE.Group(), mesh = (g, p) => { const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 1; if (p) o.position.copy(p); root.add(o); return o; };
-    this.torso = mesh(G.torso); this.bars = mesh(G.bars); this.low = mesh(G.low, PIV.low); this.arms = G.arms.map((g, i) => mesh(g, PIV.arm[i])); this.heads = G.heads.map((g, i) => mesh(g, PIV.head[i])); sc.add(root); root.visible = false;
+    this.torso = mesh(G.torso); this.bars = mesh(G.bars); this.low = mesh(G.low, PIV.low); this.arms = G.arms.map((g, i) => mesh(g, PIV.arm[i])); this.heads = G.heads.map((g, i) => mesh(g, PIV.head[i])); this.fans = G.fans.map((g, i) => mesh(g, PIV.fan[i])); sc.add(root); root.visible = false;
     // the gate: bars across the triangle, and a block on the ground the chain is fixed to
     const gp = []; for (let i = -10; i <= 10; i++) gp.push(new THREE.BoxGeometry(4.2, 280, 4.6).translate(i * 14.2, 50, 7)); for (const y of [-46, 24, 94, 164]) gp.push(new THREE.BoxGeometry(300, 4.6, 3.2).translate(0, y, 9.5)); for (let i = -10; i <= 10; i++) gp.push(new THREE.ConeGeometry(3.4, 14, 4).rotateX(Math.PI).translate(i * 14.2, -95, 7));
     const gg = new THREE.BufferGeometry(), pa = []; for (const g of gp) { const n = g.index ? g.toNonIndexed() : g; pa.push(...n.attributes.position.array); } gg.setAttribute('position', new THREE.Float32BufferAttribute(pa, 3)); gg.computeVertexNormals();
@@ -294,6 +294,7 @@ export class WardenView {
     // heads look at you, nod a little, and hang when asleep
     const p = st.p; this.heads.forEach((h, i) => { const s = w.sl[i], sd = i - 1, br = Math.sin(T * 0.8 + i * 1.7) * 0.04; h.rotation.set(-0.10 * Math.min(1, w.horn * 1.4) + 0.62 * s + br + w.reach * 0.12 * (1 - s), sd * (0.22 - 0.1 * w.horn) * (1 - s * 0.4), -sd * 0.28 * s + sd * 0.04 * Math.sin(T * 0.5 + i), 'YXZ'); });
     this.arms.forEach((a, i) => { const sd = i ? 1 : -1, k = w.arm, re = w.reach; a.rotation.set(-0.9 * re - 0.25 * Math.max(0, k) + Math.sin(T * 0.6 + i) * 0.04, -sd * 0.35 * re, sd * (0.55 * Math.max(0, k) - 0.25 * Math.min(0, k)) + sd * 0.03 * Math.sin(T * 0.9 + i)); });
+    this.fans.forEach((f, i) => { const sd = i ? 1 : -1, k = Math.min(1, w.horn * 1.3) * 0.5 + w.taut * 0.25 - Math.max(0, -w.arm) * 0.4; f.rotation.set(0.05 * Math.sin(T * 0.5 + i) - 0.2 * w.reach, 0, -sd * (k * 0.42 - 0.04 + 0.03 * Math.sin(T * 0.7 + i))); }); // the blades on his back fan out when he is angry
     this.low.rotation.set(0.10 * Math.sin(T * 0.45) - 0.25 * w.reach, 0, 0.06 * Math.sin(T * 0.33)); this.bars.position.set(0, 0, 0);
     const eye = (i) => w.aw[i] * (1 - w.sl[i]) * (w.st === 'sleep' ? 0.04 + 0.03 * Math.sin(T * 1.3 + i) : 1) + 0.06 * (w.st === 'sleep' ? 1 : 0);
     u.uEye.value.set(eye(0), eye(1), eye(2)).multiplyScalar(1 + 0.6 * w.horn + 0.8 * w.taut * (w.act && w.act.k === 'lunge' ? 1 : 0)); u.uHorn.value = w.horn; u.uOpen.value = w.open; u.uWarn.value = w.warn; u.uLife.value = w.life; u.uHit.value = w.hitT * w.hitT; u.uTaut.value = w.taut; u.uDrop.value = ease(w.bars);
