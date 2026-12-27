@@ -7,7 +7,7 @@ import * as S from './shaders.js';
 import { WORLDS, ORDER, MADE, RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
 import { DEEP } from './worlds.js';
-import { LEVELS, clean as cleanL } from './levels.js';
+import { LEVELS, clean as cleanL, look0 } from './levels.js';
 import { pathX } from './course.js';
 import { height } from './terrain.js';
 import { gateFS, frameFS, labelFS } from './rivfx.js';
@@ -36,8 +36,8 @@ export function River(g) {
     list = ORDER.map((i) => ({ i, name: WORLDS[i].name, w: WORLDS[i] }));
     list.splice(ORDER.indexOf(3) + 1, 0, { i: SOUL, name: WORLDS[SOUL].name, w: WORLDS[SOUL] }); // the soul stage stands just past Cinder, barred until you have been there
     list.splice(list.findIndex((e) => e.i === 1) + 1, 0, { i: DEEP, name: WORLDS[DEEP].name, w: { ...WORLDS[DEEP], zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] } }); // the deep stands just past Tide, and its gate already looks down into it
-    LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: MADE + k, lv: l, name: l.name, w: WORLDS[l.look] }); });
-    try { for (const m of JSON.parse(localStorage.getItem('stillfall-levels')) || []) { const l = cleanL(m.l); if (l) list.push({ mine: l, name: l.name, w: WORLDS[l.look], id: String(m.id) }); } } catch { /* none of their own */ }
+    LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: MADE + k, lv: l, name: l.name, w: look0(l) }); });
+    try { for (const m of JSON.parse(localStorage.getItem('stillfall-levels')) || []) { const l = cleanL(m.l); if (l) list.push({ mine: l, name: l.name, w: look0(l), id: String(m.id) }); } } catch { /* none of their own */ }
     const nw = list.filter((e) => !e.lv && !e.mine).length; let s = START; list.forEach((e, j) => { if (j === nw) s += LV - GAP; e.off = s; e.side = j % 2 ? -1 : 1; s += j >= nw ? GAP * 0.8 : GAP; paint(e); }); C = s + LOOP;
   }
   // a gate's colours are its world's: the sky it opens on, its sun and its ground
