@@ -51,7 +51,7 @@ export class Soul {
   // the creatures are sculpted off to one side the first time the stage comes near
   hatch() {
     if (this.zoo) return; this.zoo = 1; const got = (k, g) => { const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
-    const L = ['figure', 'farm', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel', 'boat', 'ferryman', 'oar'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
+    const L = ['figure', 'farm', 'boat', 'ferryman', 'oar', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
     try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
     const plain = () => { const k = L.shift(); if (!k) return; try { got(k, soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
     if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
