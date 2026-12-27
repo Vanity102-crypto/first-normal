@@ -38,7 +38,7 @@ export const BEASTS = {
 function stride(o, B, t, hd, G) {
   if (!B.hh) { o.hd = hd; o.gt = o.ph + t * B.gait * (2 + G * B.sp * 1.7) / Math.sqrt(o.z); return; }
   if (o.gT == null || t < o.gT - 2) { o.gT = t; o.hd = hd; o.gt = o.ph * 2.3; return; } const dt = Math.min(Math.max(t - o.gT, 0), 0.5); if (t > o.gT) o.gT = t; // the sim and the picture both ask, never count the same moment twice
-  const d = Math.atan2(Math.sin(hd - o.hd), Math.cos(hd - o.hd)); o.hd += d * (1 - Math.exp(-dt * (B.big ? 0.8 : 2.8)));
+  const d = Math.atan2(Math.sin(hd - o.hd), Math.cos(hd - o.hd)); const tm = (B.big ? 0.6 : 2.6) * dt; o.hd += Math.max(-tm, Math.min(tm, d * (1 - Math.exp(-dt * (B.big ? 0.8 : 2.8)))));
   o.gt += dt * Math.PI * Math.max(o.v * Math.max(0.2, Math.cos(d)), G * B.sp * 0.6) / (2 * o.z * B.hh * B.am); }
 export function beastAt(o, t) { // fills in where it is now
   const B = BEASTS[o.k], G = o.go ?? B.go, w = o.wp ?? o.ph, a = w + t * B.sp * 2.2, b = w * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * G; o.bs = o.s + Math.sin(b) * G * 0.55;
