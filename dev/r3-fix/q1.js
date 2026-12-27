@@ -1,1 +1,0 @@
-__sf.V.setQuality(0); __sf.begin(8,{at:2150}); for(let i=0;i<40&&__sf.s.mode!=='play';i++) __sf.frame(0.05); const V=__sf.V; const r=[!!V.made.mawBase, !!V.made.mawPlate]; for(let i=0;i<60&&!V.made.mawPlate;i++) await new Promise(y=>setTimeout(y,500)); r.push(!!V.made.mawBase, !!V.made.mawPlate, V.zoo.mawPlate?.count); return r;
