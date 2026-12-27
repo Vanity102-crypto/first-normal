@@ -23,8 +23,8 @@ void main(){ vec2 p=vec2(vP.x,-vP.z); vec3 rp=vP-cameraPosition; float D=length(
   c+=vec3(.75,.9,1.)*smoothstep(.022,0.,abs(n2-.5))*.10+vec3(.9)*smoothstep(.92,.97,n3)*.08;
   // the cracks: along the way you went, and spreading out from it the more weight it has taken
   float d=99., age=99., st=0.; for(int i=0;i<${NC - 1};i++){ vec4 a=uCr[i],b=uCr[i+1]; if(a.w<0.||b.w<0.) continue; float s=seg(p,a.xy,b.xy); if(s<d){ d=s; age=b.z; st=b.w; } }
-  float k=smoothstep(.0,.3,age)*1.; float web=smoothstep(.035,0.,abs(tx(p*.055).r-.5)+abs(tx(p*.13+.7).g-.5)*.35-.02), reach=2.+st*16.+uIa.w*6.;
-  float cr=max(smoothstep(.42,.05,d)*k,web*smoothstep(reach,reach*.25,d)*smoothstep(0.,.25,age)); c=mix(c,vec3(.86,.95,1.)*(uAmb+uSunC*.5)*1.1,cr*.85);
+  float k=smoothstep(.0,.3,age)*1.; float web=smoothstep(.05,0.,abs(tx(p*.055).r-.5)+abs(tx(p*.13+.7).g-.5)*.35-.025), reach=2.5+st*18.+uIa.w*6.;
+  float cr=max(smoothstep(.8,.08,d)*k,web*smoothstep(reach,reach*.25,d)*smoothstep(0.,.25,age)); c=mix(c,vec3(.9,.97,1.)*(uAmb+uSunC*.6)*1.25,cr*.92); c+=vec3(.3,.7,1.)*smoothstep(2.5,0.,d)*k*.12*(1.-cr);
   // broken: dark open water where it gave way, the edges of it in pieces
   float bk=uIb.z; if(bk>0.){ float bd=length(p-uIb.xy)+(n2-.5)*6., br=min(14.,4.+bk*40.); float o=smoothstep(br,br-2.5,bd); float fl=smoothstep(.04,0.,abs(tx(p*.09+.2).r-.5)); c=mix(c,vec3(.01,.03,.05)+sky*.08,o*(1.-fl*.5)); c=mix(c,vec3(.8,.92,1.)*uAmb*1.2,smoothstep(br+4.,br,bd)*smoothstep(br-3.,br,bd)*.6); }
   // the edge of it goes back into snow
@@ -106,17 +106,17 @@ export class Foes {
     const V = this.V; if (!d) return Z; const near = d.x != null ? clamp(1 - Math.hypot(d.x - p.x, d.s - p.s) / 500, 0, 1) : 1, em = V.U.uEmis.value, g = chill ? 0.6 : 1;
     if (n === 'bounce' || n === 'hurt') return this.impact(n, d, p, chill);
     if (n === 'fo_snap') { V.pulse(d.x, d.s, 1.1, 70); const c = V.sandCol(1.05); for (let i = 0; i < 26; i++) { const a = R() * 6.283, v = r(6, 18); V.part(d.x + Math.cos(a) * MAW.R * d.z, d.y + 1, d.s + Math.sin(a) * MAW.R * d.z, Math.cos(a) * v, r(8, 22), Math.sin(a) * v, c, 0.6, r(0.6, 1.4), r(0.8, 1.6), 20, 1.2); } return [0.35 * near, 0, 0, 0]; }
-    if (n === 'fo_bite') { this.spray('bone', p, d, 1.6); this.spray('earth', p, d, 1); V.burst(p.x, p.y, p.s, 30, 26, em.clone().multiplyScalar(0.7), 0, 0.5, 0.7, p.vs * 0.6, 10); V.pulse(d.x, d.s, 1.6, 110); return [1.3 * g, 0.7, 12, 0.1 * g]; }
+    if (n === 'fo_bite') { this.spray('bone', p, d, 1.6); this.spray('earth', p, d, 1); V.burst(p.x, p.y, p.s, 30, 26, em.clone().multiplyScalar(0.7), 0, 0.5, 0.6, p.vs * 0.9, 10); V.pulse(d.x, d.s, 1.6, 110); return [1.3 * g, 0.7, 12, 0.1 * g]; }
     if (n === 'fo_graze') { const c = d.k === 'ice' ? new V3(0.9, 1.1, 1.3) : d.k === 'ember' ? new V3(2.0, 0.9, 0.3) : d.k === 'fin' ? new V3(0.6, 1.4, 1.3) : em.clone();
       for (let i = 0; i < 26; i++) { const a = i / 26 * 6.283; V.part(p.x + Math.cos(a) * 1.6, p.y + Math.sin(a) * 1.6, p.s, Math.cos(a) * 9, Math.sin(a) * 9, p.vs * 0.85, c, 0, r(0.15, 0.3), r(0.4, 0.7), 0, 0); } return [0.12, 0.55, -7, 0]; }
     if (n === 'fo_out') { if (near > 0) V.burst(d.x, d.y - 4, d.s, 50, 26, new V3(0.9, 0.88, 0.95), 0.3, 1.6, 1.4, 0, -2, 1.4); return [0.25 * near, 0, 0, 0]; }
-    if (n === 'fo_lift') { V.burst(p.x, p.y, p.s, 60, 24, new V3(0.95, 0.92, 1), 0.3, 1.2, 1.1, p.vs * 0.5, -6, 1.2); V.burst(p.x, p.y, p.s, 24, 20, em.clone().multiplyScalar(0.8), 0, 0.4, 0.8, p.vs * 0.6, -4); return [0.45, 0.9, -14, 0.04]; }
+    if (n === 'fo_lift') { V.burst(p.x, p.y, p.s, 40, 24, new V3(0.95, 0.92, 1), 0.3, 1.0, 0.7, p.vs * 0.9, -6, 1.2); V.burst(p.x, p.y, p.s, 24, 20, em.clone().multiplyScalar(0.8), 0, 0.4, 0.7, p.vs * 0.9, -4); return [0.45, 0.9, -14, 0.04]; }
     if (n === 'fo_damp') { this.spray('vapor', p, d, 1.4); return [0.55 * g, 0.3, 6, 0.06 * g]; }
     if (n === 'fo_fin') { this.spray('glass', p, d, 1.8); this.spray('water', p, d, 1.2); return [1.1 * g, 0.6, 9, 0.09 * g]; }
     if (n === 'fo_flare') { V.burst(d.x, d.y, d.s, 8, 10, new V3(2.4, 1, 0.3), 0, 0.3, 0.5, 0, -2); return Z; }
     if (n === 'fo_pop') { const k = clamp(1 - (d.d || 0) / 90, 0, 1); V.burst(d.x, d.y, d.s, 40, 26, new V3(2.6, 1.0, 0.3), 0, 0.6, 0.7, 0, -3); V.burst(d.x, d.y, d.s, 10, 9, new V3(0.12, 0.09, 0.09), 0.7, 2.2, 1.6, 0, -4, 1.5); V.burst(d.x, d.y, d.s, 16, 18, new V3(0.9, 0.4, 0.15), 0, 1.5, 0.35, 0, 0, 1);
       if (d.y - height(d.x, d.s) < 30) V.pulse(d.x, d.s, 0.6, 60); return [0.7 * k * g, 0.3 * k, 0, 0]; }
-    if (n === 'fo_burn') { this.spray('fire', p, d, 1.6); V.burst(p.x, p.y, p.s, 14, 10, new V3(0.85, 0.85, 0.9), 0.3, 1.4, 1.2, p.vs * 0.5, -6, 1.5); return [1.1 * g, 0.6, 9, 0.08 * g]; }
+    if (n === 'fo_burn') { this.spray('fire', p, d, 1.6); V.burst(p.x, p.y, p.s, 14, 10, new V3(0.85, 0.85, 0.9), 0.3, 1.2, 0.7, p.vs * 0.9, -6, 1.5); return [1.1 * g, 0.6, 9, 0.08 * g]; }
     if (n === 'fo_crack') { const c = new V3(0.85, 0.92, 1.0), k = d.hard ? 3 : 1; for (let i = 0; i < 4 * k; i++) V.part(d.x + r(-1, 1), height(d.x, d.s) + 0.4, d.s + r(-1, 1), r(-3, 3), r(2, 6) * k * 0.7, r(-3, 3) + p.vs * 0.4, c, 0.6, r(0.1, 0.25), r(0.5, 0.9), 26, 0); return [0.06 * k, 0, d.hard ? 4 : 0, d.hard ? 0.03 : 0]; }
     if (n === 'fo_break') { this.spray('ice', p, d, 2.2); this.spray('water', p, d, 1.4); V.pulse(d.x, d.s, 1.3, 80); return [1.3 * g, 0.5, 12, 0.1 * g]; }
     if (n === 'fo_ice') { for (let i = 0; i < 10; i++) V.part(p.x, p.y - 1, p.s, r(-4, 4), r(1, 4), p.vs * 0.5, new V3(1, 1.1, 1.3), 0, r(0.08, 0.18), r(0.3, 0.6), 0, 0); return Z; }
@@ -134,9 +134,9 @@ export class Foes {
     else if (m === 'glow') c = em.clone().multiplyScalar(0.9); else if (m === 'bone') c = new V3(0.9, 0.85, 0.74); else if (m === 'slime') c = new V3(0.35, 0.6, 0.45); else if (m === 'ice') c = new V3(0.85, 0.93, 1.05); else c = new V3(0.95, 0.93, 0.9);
     if (m === 'glass' && d.k === 'twin') c = new V3(1.6, 1.25, 0.35);
     const n = Math.round(M.n * big * (0.5 + 0.5 * V.sand.rate())), dx = p.x - bx, ds = p.s - bs, l = Math.hypot(dx, ds) || 1;
-    for (let i = 0; i < n; i++) { const a = R() * 6.283, v = M.v * r(0.4, 1.1) * big, out = r(0.3, 1); V.part(x0 + r(-0.8, 0.8), y0 + r(-0.5, 0.8), s0 + r(-0.8, 0.8), (dx / l * out + Math.cos(a) * 0.7) * v, r(0.3, 1.1) * v * 0.8, Math.abs(ds / l * out + Math.sin(a) * 0.5) * v * 0.6 + p.vs * r(0.35, 0.7), c, M.k, r(M.z[0], M.z[1]) * (m === 'dust' || m === 'vapor' ? big : 1), r(0.5, 1.1) * (m === 'vapor' || m === 'dust' ? 1.6 : 1), M.g, m === 'vapor' || m === 'dust' ? 1.4 : 0); }
-    if (M.lit) for (let i = 0; i < 4 * big; i++) V.part(x0, y0, s0, r(-6, 6), r(2, 8), p.vs * 0.6, c, 0, r(0.4, 0.7), r(0.15, 0.3), 0, 0);
-    if (m === 'rock' || m === 'bone' || m === 'earth' || m === 'ice') V.sand.fan(14 * big, () => V.sand.add(x0, y0, s0, r(-6, 6), r(2, 10), p.vs * r(0.3, 0.6), c, 0.07, 1.1));
+    for (let i = 0; i < n; i++) { const a = R() * 6.283, v = M.v * r(0.4, 1.1) * big, out = r(0.3, 1); V.part(x0 + r(-0.8, 0.8), y0 + r(-0.5, 0.8), s0 + r(-0.8, 0.8), (dx / l * out + Math.cos(a) * 0.7) * v, r(0.3, 1.1) * v * 0.8, Math.abs(ds / l * out + Math.sin(a) * 0.5) * v * 0.6 + p.vs * r(0.8, 1.0), c, M.k, r(M.z[0], M.z[1]) * (m === 'dust' || m === 'vapor' ? big : 1), r(0.35, 0.8) * (m === 'vapor' || m === 'dust' ? 1.4 : 1), M.g, m === 'vapor' || m === 'dust' ? 1.4 : 0); }
+    if (M.lit) for (let i = 0; i < 4 * big; i++) V.part(x0, y0, s0, r(-6, 6), r(2, 8), p.vs * 0.9, c, 0, r(0.4, 0.7), r(0.15, 0.3), 0, 0);
+    if (m === 'rock' || m === 'bone' || m === 'earth' || m === 'ice') V.sand.fan(14 * big, () => V.sand.add(x0, y0, s0, r(-6, 6), r(2, 10), p.vs * r(0.8, 1.0), c, 0.07, 0.9));
   }
 }
 const Z = [0, 0, 0, 0];

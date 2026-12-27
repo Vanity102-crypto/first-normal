@@ -44,9 +44,9 @@ export function foes(world, s0, L, seed, add, chill, out) {
   // ---------- the fins lie across the way in a line, where the sea is open and nothing else is near
   if (w.fin) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 600 + (L - 1200) * i / n, b = s0 + 600 + (L - 1200) * (i + 1) / n;
     for (let k = 0; k < 240 / n; k++) { const s = r(a, b), x = pathX(s) + r(-12, 12), an = r(-0.5, 0.5) + (R() < 0.5 ? 0 : 0.15), len = FIN.n * FIN.gap; if (!room(x, s, len * 0.4) || !clear(x, s, len * 0.5, 18)) continue; const v = R() - Math.abs(an); if (!best || v > best.v) best = { x, s, an, v }; }
-    if (best) mine.push(add({ t: 'fin', foe: 1, x: best.x, s: best.s, a: best.an, z: r(0.95, 1.15), y: 0, ph: r(0, 6.28), r: FIN.n * FIN.gap * 0.5 })); }
+    if (best) mine.push(add({ t: 'fin', foe: 1, x: best.x, s: best.s, a: best.an, z: r(1.05, 1.25), y: 0, ph: r(0, 6.28), r: FIN.n * FIN.gap * 0.5 })); }
   // ---------- the embers drift in loose handfuls in the air over the low ground, off to one side of the line, never across a ring
-  if (w.ember) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 800 + (L - 1500) * i / n, b = s0 + 800 + (L - 1500) * (i + 1) / n;
+  if (w.ember) for (let i = 0; i < n; i++) { let best = null; const E0 = world.name === 'Cinder' ? 2500 : 1500, a = s0 + 800 + (L - E0) * i / n, b = s0 + 800 + (L - E0) * (i + 1) / n; // and well clear of the end of Cinder, where the warden is
     for (let k = 0; k < 360 / n; k++) { const s = r(a, b), x = pathX(s) + r(-30, 30), gy = height(x, s), y = gy + r(12, 26); if (!room(x, s, 14, 1) || !clear(x, s, 30)) continue; if (!seen(x, s, y, [180])) continue; const v = R(); if (!best || v > best.v) best = { x, s, y, gy, v }; }
     if (best) { const m = 5 + (R() * 3 | 0), E = []; for (let j = 0; j < m; j++) { const an = j / m * 6.283 + r(-0.4, 0.4), rr = r(5, 16); E.push({ x: Math.cos(an) * rr, y: r(-5, 5), s: Math.sin(an) * rr * 1.3, ph: r(0, 6.28), z: r(0.8, 1.2), f: null, gone: 0 }); }
       mine.push(add({ t: 'embers', foe: 1, x: best.x, s: best.s, y: best.y, gy: best.gy, e: E, ph: r(0, 6.28), r: 24 })); } }
@@ -54,7 +54,7 @@ export function foes(world, s0, L, seed, add, chill, out) {
   if (w.ice) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 600 + (L - 1200) * i / n, b = s0 + 600 + (L - 1200) * (i + 1) / n;
     for (let k = 0; k < 560 / n; k++) { const s = r(a, b), x = pathX(s) + r(-30, 30), A = r(22, 30), B = A * r(1.05, 1.35), an = r(-0.35, 0.35), gy = height(x, s), [gx, gs] = slope(x, s); if (Math.hypot(gx, gs) > 0.42 || !room(x, s, B * 0.6) || landing(s - B) || landing(s) || !clear(x, s, B * 0.7, 20)) continue;
       let lo = 0; for (let e = 0; e < 10; e++) { const t = e * 0.628, ex = x + Math.cos(t) * A * Math.cos(an) - Math.sin(t) * B * Math.sin(an), es = s + Math.cos(t) * A * Math.sin(an) + Math.sin(t) * B * Math.cos(an); lo = Math.max(lo, Math.abs(height(ex, es) - gy - (gx * (ex - x) + gs * (es - s)))); } if (lo > 6) continue;
-      const v = -lo - Math.hypot(gx, gs) * 12 + R(); if (!best || v > best.v) best = { x, s, A, B, an, gy, v }; }
+      const v = -lo - Math.hypot(gx, gs) * 12 + R(); if (best && v < best.v) continue; if (!seen(x, s - B * 0.5, gy + 0.5, [150])) continue; best = { x, s, A, B, an, gy, v }; }
     if (best) mine.push(add({ t: 'ice', foe: 1, x: best.x, s: best.s, gy: best.gy, A: best.A, B: best.B, a: best.an, r: best.B, cr: [], st: 0 })); }
 }
 // once the herds have settled, any mouth or ice a herd wandered onto goes, so nothing is stood on top of one
@@ -72,7 +72,7 @@ export function holdAt(o, t) { const T = ((t + o.ph) % HOLD.T + HOLD.T) % HOLD.T
 export function finAt(o, i, q = [0, 0, 0, 0]) { const u = i - (FIN.n - 1) / 2, c = Math.cos(o.a), sn = Math.sin(o.a), x = o.x + c * u * FIN.gap * o.z, s = o.s + sn * u * FIN.gap * o.z;
   q[0] = x; q[1] = height(x, s); q[2] = s; q[3] = ss(-0.05, 0.5, swell(x, s) + Math.sin(o.ph + i * 0.7) * 0.05); return q; }
 // how high a fin stands over the water, from how far up the swell has it
-export const finTop = (up, z) => (-2.2 + (FIN.H + 2.2) * up) * z;
+export const finTop = (up, z) => (1 + (FIN.H - 1) * up) * z;
 // ---------- an ember. Where it drifts, round where it was put
 export function emberAt(o, e, t, q = [0, 0, 0]) { q[0] = o.x + e.x + Math.sin(t * 0.31 + e.ph) * 2.2; q[1] = o.y + e.y + Math.sin(t * 0.47 + e.ph * 2) * 1.6; q[2] = o.s + e.s + Math.cos(t * 0.27 + e.ph) * 2.2; return q; }
 // ---------- the ice: where on it you are, 0 in the middle, 1 at its edge
