@@ -1,0 +1,50 @@
+// Gold, silver and bronze for every main world, and what they and the fights unlock.
+// The medal times come from the game's own autopilot (medalw.js): the better of its plain run and its boosting run is the mark.
+// Bronze is a little slower than that, silver a little faster than plain, gold beats the boosting autopilot. Like Trackmania, where gold, silver and bronze sit at set steps over the author's own time.
+import { WORLDS, ORDER } from './worlds.js';
+export const MED = [['gold', 0.95], ['silver', 1.08], ['bronze', 1.25]], MNAME = ['', 'Bronze', 'Silver', 'Gold'];
+// what the autopilot did when this was written, in case the worker cannot run (opened from a file, or an old browser)
+const REF = { Amber: 66.5, Lull: 37.2, Tide: 69.8, Bloom: 57.2, Crown: 78.5, Cinder: 70.5, Shelf: 59.4, Hush: 56.7, Squall: 65.0, Horizon: 69.7, Vigil: 102.5 };
+const KEY = 'stillfall-par';
+export const clock = (t) => { const s = Math.ceil(t - 1e-6); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
+
+// the other shapes of the droplet, and how you earn each one. w and need: a medal in one world (1 bronze, 3 gold). won: a fight or a place. all: that medal everywhere
+export const FORMS = [
+  { id: 'drop', name: 'Droplet', rule: 'Yours from the start' },
+  { id: 'crane', name: 'Crane', rule: 'Any medal in Amber', w: 0, need: 1 },
+  { id: 'crystal', name: 'Crystal', rule: 'Gold in Hush', w: 4, need: 3 },
+  { id: 'ember', name: 'Ember', rule: 'Gold in Cinder', w: 3, need: 3 },
+  { id: 'horn', name: 'Silverhorn', rule: 'Put the Warden to sleep', won: 'warden' },
+  { id: 'gilt', name: 'Gilt', rule: 'Get past the Vigil eye', won: 'vigil' },
+  { id: 'wisp', name: 'Wisp', rule: 'Find the soul stage', won: 'soul' },
+  { id: 'stars', name: 'Starfield', rule: 'Gold in every world', all: 3 }
+];
+
+export class Medals {
+  constructor(save, store, changed) {
+    this.save = save; this.store = store; this.changed = changed; save.md ||= {}; save.won ||= {}; save.seen ||= ['drop'];
+    let c = null; try { c = JSON.parse(localStorage.getItem(KEY)); } catch { /* none kept */ } this.ref = { ...REF, ...(c?.t || {}) }; this.sig = c?.sig || '';
+    this.fromBest();
+    try { const w = new Worker(new URL('./medalw.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); if (data.same || !data.t) return; this.ref = { ...REF, ...data.t }; this.sig = data.sig; try { localStorage.setItem(KEY, JSON.stringify({ sig: data.sig, t: data.t })); } catch { /* fine */ } this.fromBest(); this.changed?.(); }; w.onerror = () => w.terminate(); setTimeout(() => w.postMessage({ sig: this.sig }), 4000); } catch { /* the table above will do */ }
+  }
+  // gold, silver, bronze in whole seconds for a world, or null if it has none
+  times(w) { const r = this.ref[WORLDS[w]?.name]; return r ? MED.map(([, k]) => Math.ceil(r * k)) : null; }
+  of(w, t) { const m = this.times(w); if (!m || !(t > 0)) return 0; return t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; }
+  // a finished world. Gives back the medal and whether it is better than before
+  award(w, t) { const m = this.of(w, t), was = this.save.md[w] || 0; if (m > was) { this.save.md[w] = m; this.store(); } return { m, up: m > was }; }
+  // fastest times kept from before there were medals count too
+  fromBest() { for (const w of ORDER) { const t = this.save.wb?.[w]; if (t) { const m = this.of(w, t); if (m > (this.save.md[w] || 0)) this.save.md[w] = m; } } }
+  earn(k) { if (this.save.won[k]) return false; this.save.won[k] = 1; this.store(); return true; }
+  got(f) { const s = this.save; if (f.won) return !!s.won[f.won]; if (f.all) return ORDER.every((w) => (s.md[w] || 0) >= f.all); return f.w == null || (s.md[f.w] || 0) >= f.need; }
+  // how far along you are, in a few words, and as 0 to 1
+  progress(f) {
+    const s = this.save; if (this.got(f)) return ['', 1];
+    if (f.all) { const n = ORDER.filter((w) => (s.md[w] || 0) >= f.all).length; return [`${n} of ${ORDER.length} golds`, n / ORDER.length]; }
+    if (f.won) return [f.won === 'soul' ? 'Somewhere past the worlds' : 'Not yet', 0];
+    const m = this.times(f.w), aim = m ? m[3 - f.need] : 0, b = s.wb?.[f.w]; if (!m) return ['', 0];
+    return b ? [`Best ${clock(b)}. ${MNAME[f.need]} is ${clock(aim)}`, Math.min(0.97, aim / b)] : [`${MNAME[f.need]} is ${clock(aim)}`, 0];
+  }
+  unlocked() { return FORMS.filter((f) => this.got(f)).map((f) => f.id); }
+  fresh() { const s = this.save.seen; return this.unlocked().filter((k) => !s.includes(k)); }
+  look() { this.save.seen = this.unlocked(); this.store(); }
+}

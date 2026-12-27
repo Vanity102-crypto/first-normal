@@ -12,6 +12,7 @@ import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
 import { Deep } from './deep.js';
+import { Skin } from './forms.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, C = THREE.Color, TAU = Math.PI * 2;
 const col = (h, k = 1) => { const c = new C(h); return new V3(c.r * k, c.g * k, c.b * k); };
 const FIX = 'float ssx(float a,float b,float x){float t=clamp((x-a)/(b-a),0.,1.);return t*t*(3.-2.*t);}\n';
@@ -105,6 +106,7 @@ export class View {
     // the watchers' ring
     { const g = new THREE.InstancedBufferGeometry(), f = merged(frame(1, 0.12, 0.2).slice(0, 1)); g.setAttribute('position', f.attributes.position); g.setAttribute('normal', f.attributes.normal); const n = 250, a = new Float32Array(n * 4), R = rng(3); for (let i = 0; i < n; i++) { const big = i % 14 === 0; a.set([Math.PI * i / n, R(), R(), big ? 1.5 : 0.35 + R() * 0.35], i * 4); } g.setAttribute('iR', new THREE.InstancedBufferAttribute(a, 4)); g.instanceCount = n; put(new THREE.Mesh(g, mat(S.arcVS, S.arcFS, { side: THREE.DoubleSide, depthWrite: false })), 6); }
     this.buildDrop(mat, add); this.buildSmall(mat, add, pre);
+    this.skin = new Skin(this, mat, add); // the droplet's other shapes (forms.js)
     // post
     this.fsq = new THREE.Mesh(quad); this.fsq.frustumCulled = false; this.ps = new THREE.Scene(); this.ps.add(this.fsq); this.pc = new THREE.Camera();
     const pmk = (f, u) => new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fx(f), uniforms: u, depthTest: false, depthWrite: false });
@@ -300,6 +302,7 @@ export class View {
     s.updateMatrixWorld(); const fl = Math.min(1.6, 0.12 + Math.min(p.flow || 0, 8) * 0.10 + jet * 0.9 + (st.hard || 0) * 0.55);
     this.trails.forEach((T, i) => { const tip = this._t || (this._t = new V3()); tip.set((i ? -1 : 1) * 3.4, 0.28, 1.3).applyMatrix4(this.wings[i].matrixWorld); if (dt > 0) { T.h.unshift([tip.x, tip.y, this.O - tip.z, 0.25 + o * 0.75]); if (T.h.length > T.n) T.h.pop(); }
       const wd = 0.10 + fl * 0.22; for (let k = 0; k < T.n; k++) { const h = T.h[Math.min(k, T.h.length - 1)]; if (!h) break; const u = 1 - k / T.n, z = -(h[2] - this.O), w = wd * (0.5 + 1.6 * (1 - u)); const g = T.h[Math.min(k + 1, T.h.length - 1)], e = T.h[Math.max(k - 1, 0)] || h; const cp = this.cam.position; let ax = e[0] - g[0], ay = e[1] - g[1], az = g[2] - e[2], bx = h[0] - cp.x, by = h[1] - cp.y, bz = z - cp.z, nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx; const nl = Math.hypot(nx, ny, nz) || 1, ww = w * Math.max(1, Math.hypot(bx, by, bz) / 26) / nl; nx *= ww; ny *= ww; nz *= ww; const Pa = T.p.array, j = k * 6; Pa[j] = h[0] + nx; Pa[j + 1] = h[1] + ny; Pa[j + 2] = z + nz; Pa[j + 3] = h[0] - nx; Pa[j + 4] = h[1] - ny; Pa[j + 5] = z - nz; const Ta = T.t.array, l = k * 8; Ta[l] = Ta[l + 4] = u; Ta[l + 1] = 1; Ta[l + 5] = -1; Ta[l + 2] = Ta[l + 6] = h[3]; } T.p.needsUpdate = T.t.needsUpdate = true; T.m.material.uniforms.uCol.value.copy(U.uCore.value).multiplyScalar(0.5 + fl * 1.7); T.m.visible = !st.hide; });
+    this.skin?.pose(st, dt);
   }
   // the same cloud the picture draws, asked from here: 0 clear air, 1 the thick of it
   cloudAt(x, y, s) { const D = this.U.uDeck.value; if (D.z * D.w < 0.05) return 0; let h = (y - D.x) / D.y; if (h < 0 || h > 0.95) return 0; const N = this.U.uLay.value; if (N > 1.5) { const k = Math.floor(h * N); x += k * 733; s -= k * 419; h = (h * N - k) * 2.4; if (h > 0.95) return 0; } const d = this.U.uTex.value.image.data, z = s - this.O, T = this.U.uTime.value, f = (u, v, c) => { u = (u - Math.floor(u)) * 256; v = (v - Math.floor(v)) * 256; const a = u | 0, b = v | 0, p = u - a, q = v - b, g = (i, j) => d[(((b + j) & 255) * 256 + ((a + i) & 255)) * 4 + c] / 255; return (g(0, 0) * (1 - p) + g(1, 0) * p) * (1 - q) + (g(0, 1) * (1 - p) + g(1, 1) * p) * q; }; const n = f(x * 0.00048828125 + T * 0.0009, z * 0.00048828125 + T * 0.0004, 0) * 0.64 + f(x * 0.002197265625 + T * 0.0016, z * 0.002197265625 - T * 0.0008, 1) * 0.36; let k = Math.max(0, Math.min(1, (n - 1 + D.z) / 0.24)); k = k * k * (3 - 2 * k); return k * Math.min(1, h * 8) * Math.min(1, Math.max(0, (0.30 + 0.70 * k - h) * 5 + 0.3)); }
