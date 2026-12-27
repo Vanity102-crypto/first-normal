@@ -8,6 +8,7 @@ import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim.js';
 import { Sound } from './audio.js';
 import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
+import { ravStep } from './ravine.js'; import { hurt } from './sim.js'; // the bridge across the ravine in Lull
 import { Boss } from './boss.js';
 import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
@@ -256,6 +257,7 @@ function tick() {
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
+  ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
   medalTick();
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
