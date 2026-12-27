@@ -23,7 +23,7 @@ function fly(i, on, D=5000, wave=0){
   while(p.s<s0+600+D && n++<200000 && !p.dead){
     if(n%12===0){ input.fall=pilot(p)&&!p.lift; input.aim=0; input.steer=clamp((pathX(p.s+60)-p.x)/20,-1,1); if(wave) input.steer=Math.sin(p.t*wave)>0?1:-1; }
     if(n%2===1) pose(V,p,input.steer,2*DT);
-    step(p,input,items,cur,E,{wet:WORLDS[i].wet>0.5}); wt.step(p,i);
+    step(p,input,items,cur,E,{wet:WORLDS[i].wet>0.5}); wt.step(p,i,true,items,cur.i);
     vsum+=p.vs; if(p.grounded) grounded++;
     if(n%2===0){ // a frame: draw it, then check every groove and grain against the contacts the steps logged
       const L=wt.log.slice(-40); V.stamps.length=V.parts.length=V.grains.length=0; wt.fx(2*DT,p,i); frames++;
@@ -32,8 +32,8 @@ function fly(i, on, D=5000, wave=0){
       for(const g of V.grains) if(!near(g[0],g[2],2.0)) bad++;
     }
   }
-  return {i,name:WORLDS[i].name,on,time:(p.t-start).toFixed(2),hits,dead:p.dead,vs:(vsum/n).toFixed(1),contacts:wt.log.length,maxd:wt.log.length?Math.max(...wt.log.map(c=>c.d)).toFixed(2)+' p90 '+(wt.log.map(c=>c.d).sort((a,b)=>a-b)[Math.floor(wt.log.length*0.9)]||0).toFixed(2):0,kind:wt.log[0]?.kind,bad,grounded:(grounded/n).toFixed(2)};
+  return {i,name:WORLDS[i].name,on,time:(p.t-start).toFixed(2),hits,dead:p.dead,vs:(vsum/n).toFixed(1),contacts:wt.log.length,maxd:wt.log.length?Math.max(...wt.log.map(c=>c.d)).toFixed(2)+' p90 '+(wt.log.map(c=>c.d).sort((a,b)=>a-b)[Math.floor(wt.log.length*0.9)]||0).toFixed(2):0,kind:wt.log[0]?.kind, beast:wt.log.filter(c=>c.kind==='beast').length,bad,grounded:(grounded/n).toFixed(2)};
 }
 const W=process.argv[2]?process.argv[2].split(',').map(Number):[0,1,2,3,4,5,6,7,8,9,10];
 const wave=+(process.argv[3]||0);
-for(const i of W){ const a=fly(i,false,5000,wave), b=fly(i,true,5000,wave); console.log(a.name.padEnd(8),'off t',a.time,'hits',a.hits,'vs',a.vs,'| on t',b.time,'hits',b.hits,'vs',b.vs,'contacts',b.contacts,'maxd',b.maxd,b.kind,'ground',b.grounded,'BAD',b.bad); }
+for(const i of W){ const a=fly(i,false,5000,wave), b=fly(i,true,5000,wave); console.log(a.name.padEnd(8),'off t',a.time,'hits',a.hits,'vs',a.vs,'| on t',b.time,'hits',b.hits,'vs',b.vs,'contacts',b.contacts,'maxd',b.maxd,b.kind,'ground',b.grounded,'BAD',b.bad,'beast',b.beast); }

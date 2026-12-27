@@ -6,7 +6,8 @@
 import { height, crest, slope } from './terrain.js';
 const DT = 1 / 120; // sim.js's step
 import { Vector3 } from './three.module.js';
-import { above } from './tide.js'; // the top of a made level's water, where it has one
+import { above } from './tide.js';
+import { BEASTS } from './sim.js'; // the animals' bodies, the same ones the flight bumps into // the top of a made level's water, where it has one
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 // what each ground does when a wing goes into it. drag: how much it holds on, grip: how much of the groove stays, throw: how much flies,
 // up: how high it goes, hang: how long the dust hangs, skip: how much it throws the wing back up (water and rock do, sand takes it in)
@@ -45,10 +46,11 @@ export class WingTouch {
   // the ground you can see under a point: the solid land less the fine crests the picture carves into it
   top(x, s) { const g = height(x, s) + crest(x, s); if (this.lid > -1e8 && this.lid > g) { this.wet = 1; return this.lid; } return g; }
   // one step of the flight, right after sim.step. world: which ground, live: whether the flight should answer (off in a photo or a cutscene)
-  step(p, world, live = true) {
+  step(p, world, live = true, items = null, from = 0) {
+    if (items) this.brush(p, items, from, live);
     const V = this.V, sh = V.ship; if (!this.on || !sh || !sh.visible || p.dead || p.ride || p.hide) { this.had[0] = this.had[1] = 0; return; }
     { const w = above(p.s); this.lid = w > -1e8 && p.y > w ? w : -1e9; this.wet = 0; } // water on top you are flying over is the surface. Under it the wings are in the water already
-    const g0 = this.top(p.x, p.s); if (p.y - g0 > 8.5) { this.had[0] = this.had[1] = 0; return; } // the wings reach about five down at a full bank. Above that, nothing to test
+    const g0 = this.top(p.x, p.s); if (p.y - g0 > 8.5) { this.had[0] = this.had[1] = 0; this.far = 1; return; } this.far = 0; // the wings reach about five down at a full bank. Above that, nothing to test
     const sx = sh.position.x, sy = sh.position.y, sz = sh.position.z, kind = this.wet ? 'water' : this.kind(world, p.x, p.s), G = GROUND[kind];
     for (let i = 0; i < 2; i++) {
       const w = V.wings[i]; if (!w || !w.visible) { this.had[i] = 0; continue; } const m = w.children[0], P = pick(m.geometry), e = m.matrixWorld.elements, pr = this.prev[i], n = Math.min(P.n, MAXP), c = this.c[i];
@@ -75,6 +77,19 @@ export class WingTouch {
       if (!p.grounded) { const lift = Math.min(d, 0.9) * (0.35 + G.skip); p.y += lift * 0.35; if (p.vy < 0) p.vy *= 1 - 0.25 * Math.min(1, d) * (0.4 + G.skip); p.vy += (6 + 30 * G.skip) * Math.min(1, d) * DT * Math.min(1.5, v / 80); }
     }
   }
+  // a wing against an animal: the same body the flight bumps into, tested at the wing's own points (from the last ground test, or posed fresh up high).
+  // Inside it but clear of the drop's own hit, the wing brushes along it: you are eased off that side, and it sheds a little light where it touched
+  brush(p, items, from, live) {
+    const V = this.V, sh = V.ship; if (!this.on || !sh || !sh.visible || p.dead || p.ride) return; let pts = null;
+    for (let k = from; k < items.length; k++) { const o = items[k]; if (o.s > p.s + 60) break; if (o.t !== 'beast' || !o.on || o.bx == null || Math.abs(o.bs - p.s) > 45 || Math.abs(o.bx - p.x) > 45) continue; const B = BEASTS[o.k]; if (!B || B.long) continue; if (o.hit != null && p.t - o.hit < 0.1) continue; // its own hit already has you
+      if (!pts) pts = this.points(p); const c = Math.cos(o.hd), q = Math.sin(o.hd), cy = o.by + B.y * o.z, RL = B.r * o.z * B.L, RC = B.r * o.z, RY = B.ry * o.z;
+      for (const [x, y, s, i] of pts) { const X = x - o.bx, S = s - o.bs, Y = y - cy, al = (X * q + S * c) / RL, ac = (X * c - S * q) / RC, ay = Y / RY, f = Math.sqrt(al * al + ac * ac + ay * ay); if (f >= 1) continue;
+        const sd = Math.sign(p.x - o.bx) || 1, pen = Math.min(1, 1 - f); if (live) { p.vx += sd * 40 * pen * DT; p.vs -= p.vs * 0.05 * pen * DT; }
+        if (this.log) this.log.push({ w: i, x, y, s, d: pen, kind: 'beast', t: p.t });
+        if (!o.wb || p.t - o.wb > 0.25) { o.wb = p.t; (this.rub || (this.rub = [])).push([x, y, s, sd, pen]); } break; } }
+  }
+  // the wings' points where they are now, posed from the last drawn frame
+  points(p) { const V = this.V, sh = V.ship, out = []; for (let i = 0; i < 2; i++) { const w = V.wings[i]; if (!w || !w.visible) continue; const m = w.children[0], P = pick(m.geometry), e = m.matrixWorld.elements; for (let j = 0; j < P.n; j += 2) { const lx = P.p[j * 4], ly = P.p[j * 4 + 1], lz = P.p[j * 4 + 2]; out.push([p.x + e[0] * lx + e[4] * ly + e[8] * lz + e[12] - sh.position.x, p.y + e[1] * lx + e[5] * ly + e[9] * lz + e[13] - sh.position.y, p.s + sh.position.z - (e[2] * lx + e[6] * ly + e[10] * lz + e[14]), i]); } } return out; }
   // once a frame: draw what the steps found. The groove along the path, what it throws, the sound
   fx(dt, p, world) {
     const V = this.V, S = V.sand; let tot = 0;
@@ -105,6 +120,8 @@ export class WingTouch {
     }
     // the roll: the ground pushes a wing that went in too deep back up, so it rides its own groove about half a metre in and never sinks out of sight
     { let R = V.wtR || 0; const ex = this.ex; if (ex[0] > 0 || ex[1] > 0) R += (Math.atan((ex[0] - ex[1]) / 4.2) * 0.9) * (1 - Math.exp(-dt * 22)); else R *= Math.exp(-dt * 2.6); V.wtR = clamp(R, -0.7, 0.7); ex[0] = ex[1] = 0; }
+    // a wing brushed an animal: a soft scatter of light off its skin and a muffled touch
+    if (this.rub && this.rub.length) { const L = this.lite || (this.lite = new Vector3(1.4, 1.25, 1.0)); for (const [x, y, s, sd, pen] of this.rub) { for (let j = 0; j < 10; j++) V.part(x, y, s, sd * (3 + 8 * Math.random()), 1 + 5 * Math.random(), (p ? p.vs : 0) * (0.3 + 0.4 * Math.random()), L, 0, 0.35 + 0.4 * Math.random(), 0.3 + 0.4 * Math.random(), 2, 0); if (this.snd && this.snd.a) this.snd.wrap('wingbrush', { x, s }, () => { const t = this.snd.a.currentTime + 0.005; this.snd.hit(t, 0.05 + 0.05 * pen, 520, 0.8, 0.22, 'lowpass'); }); } this.rub.length = 0; }
     this.k = tot;
   }
   get spark() { return this._sp || (this._sp = new Vector3(2.2, 1.6, 0.9)); }
