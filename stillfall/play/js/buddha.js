@@ -1,4 +1,4 @@
-// The seated one in Hush. A whole mountain that sits with its legs crossed and its eyes shut, snow in its lap and in the folds of its robe.
+// The seated giant, part W of the level maker. A whole hill that sits with its legs crossed and its eyes shut, snow in its lap and in the folds of its robe.
 // It never gets up. As you come by it opens its eyes, and its hands come up out of its lap and strike at you: an open palm that comes down flat on
 // the way you are flying, a sweep low across it, and the other palm as you leave. Every one shows you first: the hand goes up where you can see it,
 // its shadow falls on your line and darkens as it comes, the wind turns, the ground hums. Steer out of the shadow, get down under the sweep.
@@ -30,13 +30,8 @@ const lean0 = (l, sd) => { const q = sub(l, BODY.WP); return [0.46, clamp(-Math.
 export function ik(S, W, pole, L1, L2) { let d = sub(W, S), l = len(d); const lo = Math.abs(L1 - L2) + 1e-3, hi = (L1 + L2) * 0.995; if (l > hi) { W = add(S, mul(d, hi / l)); d = sub(W, S); l = hi; } if (l < lo) { W = add(S, mul(nrm(d), lo)); d = sub(W, S); l = lo; }
   const u = mul(d, 1 / l), a = (L1 * L1 - L2 * L2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); let q = sub(pole, mul(u, dot(pole, u))); q = nrm(q); return { E: add(add(S, mul(u, a)), mul(q, h)), W }; }
 
-// ---------- where it sits. One in Hush, a little past the middle, off to one side, turned a little towards you as you come
-export const SEAT = { Hush: { at: 0.62 } };
+// ---------- where it sits: wherever you put it in a level of your own (part W)
 export function seated(world, s0, L, seed, add) {
-  const w = SEAT[world.name]; if (w && !world.made) { const R = (k) => { const x = Math.sin((seed % 997) * 12.9898 + k * 78.233) * 43758.5453; return x - Math.floor(x); };
-    const az = (world.sun?.[0] ?? 0) * Math.PI / 180, sx = Math.sin(az), sun = (q) => -q * sx; // the side where its face is towards the sun
-    let best = null; for (let k = 0; k < 18; k++) { const s = s0 + L * (w.at + (R(k) - 0.5) * 0.08), sd = sun(1) >= sun(-1) ? 1 : -1, d = BH * (0.42 + R(k + 80) * 0.03), x = pathX(s) + sd * d, g = ground(x, s, BH), lo = Math.min(...[-1, 0, 1].map((e) => height(pathX(s + e * 260), s + e * 260))), v = -Math.abs(g.hi - g.lo) - Math.max(0, g.lo - lo - 40) * 2 + R(k + 120) * 10; if (!best || v > best.v) best = { s, x, sd, v, g }; }
-    add(make(best.x, best.s, best.sd, 1, best.g)); }
   // a level out of the maker: [X, x off the path, where, -, size]. It sits on whichever side of the path you put it, facing in
   if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
 }

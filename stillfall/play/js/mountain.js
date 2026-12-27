@@ -29,6 +29,7 @@ export function under(x, y, m = 0) { if (y < 0.03 + m && y > -0.105 - m && Math.
 export class Mountain {
   constructor() { this.see = false; this.from = 0; this.met = false; this.reset(); }
   reset() { Object.assign(this, { st: 'off', flat: false, T: 0, t: 0, b: null, ext: 0, hold: false, done: false, veil: 0, eye: 0, cuts: 0, wound: 0, over: false, lid: [0.30, 0.30, 0], want: [0.30, 0.30, 0], flash: [0, 0, 0], palms: [], lines: [], marks: [], rows: 0, plan: null, pT: 0, halo: 0, haloW: 0, fold: 0, foldW: 0, calm: 0, storm: 0, shiver: 0, breath: 0, look: [0, 0.1], lean: [0.02, 0, 0], arms: null, gate: null, po: null, its: null, lift: 0, hand: null, cine: 0, D: 13000, told: 0, n: 0 }); }
+  get busy() { return this.st !== 'off' && this.st !== 'far' && !this.done; }
   // three hits and you come back to the eye you were on
   back() { if ((this.st === 'fight' || this.st === 'wake' || this.st === 'turn') && this.base) { this.from = this.eye; this.met = true; return this.base + SIT - WAKE - 300; } return undefined; }
   wpt(l, o = this.b) { return [o.x + l[0] * MH, o.y + l[1] * MH, o.s - l[2] * MH]; } // a point of his in the world: x, y, how far along
@@ -46,7 +47,7 @@ export class Mountain {
     if (!w.live) { this.st = 'far'; B.s = Math.max(end + SIT, p.s + 10500); this.veil += (1 - this.veil) * ex(dt, 0.5); this.idle(dt, p); this.ext = 0; return; } // on the skyline and nothing more: endless, the daily fall, the start screen
     if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= end - 1 && o.s < m) { m = o.s; this.po = o; } } }
     this.veil += (1 - this.veil) * ex(dt, 0.6);
-    if (this.st === 'far') { this.D = B.s - p.s; this.idle(dt, p); if (this.D < WAKE) this.wake(w); }
+    if (this.st === 'far') { this.D = B.s - p.s; this.idle(dt, p); if (this.D < WAKE) { if (w.ready) this.wake(w); else B.s = p.s + WAKE; } }
     else { // however fast you go he is no nearer, until he wants to be
       const want = this.st === 'wake' ? 6600 : this.st === 'end' || this.st === 'done' ? 10500 : DIST[this.eye]; this.D += (want - this.D) * ex(dt, 0.45); B.s = p.s + this.D; B.x += (pathX(p.s) * 0.55 + p.x * 0.25 - B.x) * ex(dt, 0.12);
       if (this.st === 'wake') this.waking(dt, p); else if (this.st === 'turn') this.turning(dt, p); else if (this.st === 'fight') this.fight(dt, p); else if (this.st === 'end') this.ending(dt, p, w); else this.after(dt, p, w); }
@@ -70,6 +71,7 @@ export class Mountain {
   turning(dt, p) { const t = this.T; p.inv = Math.max(p.inv, 0.2); this.storm += (1 - this.storm) * ex(dt, 0.4); if (t < 90 && (this.eye === 0 && t > 2.4 || this.eye === 1 && t > 3.4)) { this.eye++; this.from = this.eye; this.cuts = 0; this.wound = 0; this.half = 1; this.want[this.eye] = 1; this.ev('bm_eye', { ...this.mark(EYES[this.eye]), i: this.eye }); this.T = 100; }
     if (this.eye === 1 && t > 0.8 && t < 90) this.haloW = 1; if (t > 101.9) this.go(); }
   // ---------- what he does. [when, what, how many, spacing]
+  reach(p) { return clamp((22 + p.vs * 0.5) / 60, 0.55, 1); } // how fast you can get to one side. What he brings down is never wider than you have time to leave
   spot(p, T, k = 0.5) { const at = p.s + Math.max(p.vs, 45) * T, c = pathX(at); return [clamp(p.x + p.vx * T * k, c - 170, c + 170), at]; }
   // silk: from the eye to the snow ahead, a little to one side of you
   a_silk(p, n) { for (let k = 0; k < n; k++) { const T = 3.5 + k * 0.95, [x, at] = this.spot(p, T, 0.25), sd = (this.n++ & 1 ? 1 : -1) * (this.eye === 0 && this.cuts === 0 ? 0.6 : 1); this.throw_(x + sd * (24 + 22 * rnd(this.n)), at, k * 0.38); } this.ev('bm_silk', { ...this.mark(EYES[this.eye]), n }); }
@@ -95,7 +97,7 @@ export class Mountain {
     else if (m.st === 'land') { if (m.t < 0.5 && Math.hypot(p.x - m.x, p.s - m.s) < 8 && p.y - m.ty < 15) this.strike(p, 'monk', m.x); if (m.t > 2.4) m.st = 'gone'; }
     else if (m.st === 'fall') { m.vy -= 62 * dt; m.x += m.vx * dt; m.y += m.vy * dt; m.s += m.vs * dt; m.a += m.spin * dt; const g = height(m.x, m.s) + 1; if (m.y < g) { m.y = g; m.st = 'gone'; m.t = 0; this.ev('bm_break', { x: m.x, y: g, s: m.s }); } } }
   // a palm of earth: it gathers out of the air over your way, its shadow falls, and it comes down flat
-  a_palm(p, n = 1, gap = 0) { for (let k = 0; k < n; k++) { const T = PALM.tell * this.slowK + k * gap, [x, at] = this.spot(p, T, 0.5); this.drop(x + (k ? (k & 1 ? 1 : -1) * 46 : 0), at + 24, n > 2 ? 230 : n > 1 ? 280 : 360, k * gap, k); } }
+  a_palm(p, n = 1, gap = 0) { for (let k = 0; k < n; k++) { const T = PALM.tell * this.slowK + k * gap, [x, at] = this.spot(p, T, 0.5); this.drop(x + (k ? (k & 1 ? 1 : -1) * 46 : 0), at + 24, (n > 2 ? 230 : n > 1 ? 280 : 360) * this.reach(p), k * gap, k); } }
   drop(x, s, L, wait, k) { const sd = (this.n++ + k) & 1 ? 1 : -1, yaw = sd * 0.14, sc = L / HL; x -= sd * 0.020 * sc; /* you are always nearer the side without the thumb, so there is a short way out */ let g = -1e9; for (let i = -2; i <= 2; i++) for (let j = -3; j <= 3; j++) g = Math.max(g, height(x + i * L * 0.12, s + j * L * 0.15)); g = Math.min(g, height(x, s) + 9);
     const o = { x, s: s + L * 0.5, g, L, sc, yaw, sd, t: -wait, th: 0.0155 * sc, y: g + PALM.high, sh: 0, st: 'form', end: (PALM.form + PALM.aim) * this.slowK + PALM.fall + PALM.stay + PALM.back, id: this.n }; this.palms.push(o); this.press = { i: sd > 0 ? 1 : 0, t: -wait, o }; }
   palm(o, dt, p) { o.t += dt; if (o.t < 0) return; const k = this.slowK, t1 = PALM.form * k, t2 = t1 + PALM.aim * k, t3 = t2 + PALM.fall, t4 = t3 + PALM.stay, t = o.t; if (!o.ev0) { o.ev0 = 1; this.ev('bm_palm', { x: o.x, y: o.y, s: o.s, T: t3 }); }
@@ -105,11 +107,13 @@ export class Mountain {
     else { o.st = 'go'; o.sh = Math.max(0, 1 - (t - t4) / 0.6); o.y = o.g + o.th - 1.5 - o.th * 1.6 * ss((t - t4) / PALM.back); if (!o.ev1) { o.ev1 = 1; this.ev('bm_crumble', { x: o.x, y: o.g + o.th, s: o.s - o.L * 0.5, l: o.L, o }); } return; }
     // under it the air presses you flat
     if (t < t3 && t > t1 * 0.6 && p.y < o.y && this.in(o, p, 10)) { p.vy -= (34 + 60 * o.sh) * dt; }
+    // once it lies there it is ground like any other: run at it and it throws you up over its back
+    if (o.st === 'down' && t > t3 + 0.12 && !p.dead) { const top = o.y + o.th + 2; if (p.y < top && this.in(o, p, 2)) { p.vy = Math.max(p.vy, 44); p.y += Math.min(top - p.y, 120 * dt); p.grounded = false; if (!o.rode) { o.rode = 1; p.boost = Math.max(p.boost, 0.4); this.ev('bm_graze', { x: p.x, y: p.y, s: p.s }); } } return; }
     if ((o.st === 'fall' || o.st === 'down') && Math.abs(p.y - o.y) < o.th + 1.8 && this.in(o, p, 1.4)) this.strike(p, 'palm', o.x); }
   in(o, p, m) { const dx = p.x - o.x, ds = p.s - o.s, c = Math.cos(o.yaw), s = Math.sin(o.yaw), lx = (dx * c + ds * s) / o.sc * o.sd, ly = (-dx * s + ds * c) / o.sc; return under(lx, ly, m / o.sc); } // fingers towards you
   // lightning where he looks
-  a_bolt(p, n, gap = 0.5) { for (let k = 0; k < n; k++) this.marks.push({ t: -k * gap, T: BOLT * this.slowK, r: RB, k: 0, e: this.eye === 2 && k & 1 ? 2 : this.eye }); this.ev('bm_gaze', this.mark(EYES[this.eye])); }
-  a_row(p) { const T = ROW * this.slowK, [x0, at] = this.spot(p, T, 0.3), n = 9, g = Math.round(clamp((rnd(++this.n) - 0.5) * 4, -2, 2)), o = x0 + g * 26; for (let k = -(n - 1) / 2; k <= (n - 1) / 2; k++) { const x = o + (Math.abs(k) + 0.95) * 46 * Math.sign(k || 1); if (k === 0) continue; this.marks.push({ t: 0, T: T + Math.abs(k) * 0.05, r: RB, x, s: at, y: height(x, at), k: 1, e: 3 }); } this.ev('bm_gaze', { ...this.mark(EYES[2]), row: 1 }); }
+  a_bolt(p, n, gap = 0.5) { for (let k = 0; k < n; k++) this.marks.push({ t: -k * gap, T: BOLT * this.slowK, r: RB * lerp(0.7, 1, (this.reach(p) - 0.55) / 0.45), k: 0, e: this.eye === 2 && k & 1 ? 2 : this.eye }); this.ev('bm_gaze', this.mark(EYES[this.eye])); }
+  a_row(p) { const T = ROW * this.slowK, [x0, at] = this.spot(p, T, 0.3), n = 9, u = rnd(++this.n), o = x0 + (u < 0.5 ? -1 : 1) * (58 + 34 * Math.abs(u * 2 - 1)) * this.reach(p); for (let k = -(n - 1) / 2; k <= (n - 1) / 2; k++) { const x = o + (Math.abs(k) + 0.45) * 46 * Math.sign(k || 1); if (k === 0) continue; this.marks.push({ t: 0, T: T + Math.abs(k) * 0.05, r: RB, x, s: at, y: height(x, at), k: 1, e: 3 }); } this.ev('bm_gaze', { ...this.mark(EYES[2]), row: 1 }); }
   bolt(m, dt, p) { m.t += dt; if (m.t < 0) return; if (m.x == null) { const [x, s] = this.spot(p, m.T, 0.45); m.x = x; m.s = s; m.y = height(x, s); this.ev('bm_mark', { x, y: m.y, s, T: m.T }); }
     if (!m.hit && m.t >= m.T) { m.hit = 1; m.from = m.e === 3 ? null : this.eyeAt(Math.min(2, m.e)); this.flash[Math.min(2, this.eye)] = 1; this.ev('bm_bolt', { x: m.x, y: m.y, s: m.s, from: m.from, m }); if (Math.hypot(p.x - m.x, p.s - m.s) < m.r + 1 && p.y - m.y < 150) this.strike(p, 'bolt', m.x); } }
   strike(p, k, x) { if (this.see || p.inv > 0 || this.over || p.roll > 0.2 && k !== 'palm' || this.st === 'end' || this.st === 'done') return; const c = this.chill; this.wound = c ? Math.min(2, this.wound + 1) : this.wound + 1; p.inv = c ? 2.6 : 1.9; p.ride = null; p.flow = 0; p.boost = 0; p.water *= 0.6; p.vio = 0; p.vs *= 0.82; p.vx += (p.x >= x ? 1 : -1) * 44; p.vy = k === 'palm' ? Math.min(p.vy, -20) : Math.max(p.vy, 16); if (this.wound >= 3) this.over = true; this.ev('slap', { n: this.wound, over: this.over, k: 'mount_' + k }); }
@@ -121,7 +125,7 @@ export class Mountain {
     // you are carried: nothing to steer, nothing to dodge
     if (t > 4.4) { const g = height(p.x, p.s), y = g + 30 + 330 * this.lift; p.vy += ((y - p.y) * 1.6 - p.vy) * ex(dt, 3); p.y += (y - p.y) * ex(dt, 1.2); p.vs += (lerp(62, 128, ss((t - 12.6) / 2)) - p.vs) * ex(dt, 1.4); p.vx *= Math.exp(-dt * 1.6); p.grounded = false; }
     if (t > 10.6 && !this.told2) { this.told2 = 1; this.ev('bm_open', { x: p.x, s: p.s + 900 }); }
-    if (t > 14.6) { this.st = 'done'; this.done = true; this.cine = 0; this.from = 0; this.met = false; this.gate = { x: pathX(p.s + 1300) * 0.4 + p.x * 0.4, s: p.s + 1300 }; this.ev('bm_done', { x: this.gate.x, s: this.gate.s }); } }
+    if (t > 14.6) { this.st = 'done'; this.done = true; this.cine = 0; this.from = 0; this.met = false; this.gate = { x: pathX(p.s + 1100) * 0.4 + p.x * 0.4, s: p.s + 1100 }; this.ev('bm_done', { x: this.gate.x, s: this.gate.s }); } }
   after(dt) { this.hand = null; this.calm *= Math.exp(-dt * 0.25); this.haloW = 0; this.foldW = 0; }
   // ---------- how he holds himself
   idle(dt, p) { const B = this.b; this.want = [0.30, 0.30, 0]; this.haloW = 0; this.D = B.s - p.s; this.move(dt, p); }

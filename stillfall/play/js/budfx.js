@@ -1,80 +1,46 @@
 // How the seated one in Hush looks and what flies off it (see buddha.js for what it does). Old stone the same as every ruin in the game,
 // worn by the weather, with the snow lying wherever it can: in its lap, on its knees and shoulders and in every fold of the robe.
-// The pieces are sculpted in a worker (budw.js, budsculpt.js) the first time a world with one in it comes near, and hinge where buddha.js says.
+// It is the same carving as the mountain at the end of Hush (mountfx.js, mountskin.js), and it hinges where buddha.js says. It lives in the level maker (part W).
 // The tells: its eyes open with a light in them, the hand it is about to strike with lights up the triangle worn into its palm,
 // the shadow of that hand falls on your line and grows dark and sharp as it comes, snow pours off the arm, and a sweep drags its fingertips in the snow.
 import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { height } from './terrain.js';
 import { BODY, BH, SLAM } from './buddha.js';
-import { sculpt, glow } from './budsculpt.js';
+import { hang, poseHand } from './mountfx.js';
 const V3 = THREE.Vector3, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), R = Math.random, r = (a, b) => a + (b - a) * R();
-const NAMES = ['legs', 'body', 'head', 'upper', 'fore', 'hand'];
+const TT = new THREE.Matrix4();
 // the shadow of a hand on the ground: a grid laid on the land, darkest where the hand is over it. uDc: middle, half length, half width. uDa: which way is along. uDk: how dark, how sharp, which shape
 const DVS = `${S.HEAD}uniform vec4 uDc; uniform vec2 uDa; varying vec2 vQ; varying vec3 vP; void main(){ vQ=position.xy; vec2 u=uDa, v=vec2(-u.y,u.x); vec2 p=uDc.xy+u*position.x*uDc.z*1.35+v*position.y*uDc.w*1.6; vec3 P=vec3(p.x,land(p).x+.35,-p.y); vP=P; gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
 const DFS = `${S.HEAD}uniform vec4 uDk; varying vec2 vQ; varying vec3 vP; void main(){ vec2 q=vQ*vec2(1.35,1.6); float b=mix(.55,.05,uDk.y), m;
   if(uDk.z<.5){ float palm=smoothstep(b,0.,max(abs(q.x+.45)-.55,abs(q.y)-1.)); float f=0.; for(int i=0;i<4;i++){ float y=-.72+float(i)*.48; f=max(f,smoothstep(b,0.,max(abs(q.x-.42)-.52+abs(y)*.18,abs(q.y-y)-.2))); } float th=smoothstep(b,0.,length((q-vec2(-.35,1.05))*vec2(1.,2.))-.35); m=max(max(palm,f),th); }
   else { m=smoothstep(1.,1.-b*1.4-.05,abs(q.y))*smoothstep(1.35,1.,abs(q.x)); float st=tx(vec2(q.x*.8-uTime*.9,q.y*.25)).r; m*=.75+.5*st; }
   float k=m*uDk.x*smoothstep(1.35,1.1,abs(q.x))*smoothstep(1.6,1.3,abs(q.y)); gl_FragColor=vec4(vec3(1.-k*.78),1.); }`;
-// its stone. Layers it was laid down in, rain run down it, lichen in the damp, grit close up, and snow (or whatever the ground of the place is) lying on
-// everything that faces up and deepest in the folds. aO: how open to the sky each point is, worked out when it was sculpted. aE: what glows
-const BVS = `${S.HEAD}attribute float aO,aE; varying vec3 vP,vN,vL,vM,vX,vY,vZ; varying float vO,vE; void main(){ vec4 q=modelMatrix*vec4(position,1.); vP=q.xyz; vN=normalize(mat3(modelMatrix)*normal); vX=normalize(mat3(modelMatrix)*vec3(1.,0.,0.)); vY=normalize(mat3(modelMatrix)*vec3(0.,1.,0.)); vZ=normalize(mat3(modelMatrix)*vec3(0.,0.,1.)); vL=position; vM=normal; vO=aO; vE=aE; gl_Position=projectionMatrix*viewMatrix*q; }`;
-const BFS = `${S.HEAD}${S.GROUND}uniform float uLit; uniform vec3 uEmC,uStone; varying vec3 vP,vN,vL,vM,vX,vY,vZ; varying float vO,vE;
-float tri(vec3 p,vec3 w){ return tx(p.zy).r*w.x+tx(p.xz+.37).g*w.y+tx(p.xy+.71).b*w.z; }
-void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=normalize(vN); if(dot(N,V)<0.) N=-N; vec3 q=vL, w=pow(abs(normalize(vM))+.001,vec3(4.)); w/=w.x+w.y+w.z;
-  float n1=tri(q*.0041,w), n2=tri(q*.019,w), n3=tri(q*.083,w), n4=tri(q*.31,w), cl=smoothstep(600.,60.,D);
-  // grit that catches the light: the surface tips by the slope of the noise
-  vec3 g=vec3(tri((q+vec3(.6,0.,0.))*.083,w)-n3,tri((q+vec3(0.,.6,0.))*.083,w)-n3,tri((q+vec3(0.,0.,.6))*.083,w)-n3)*3.+vec3(tri((q+vec3(.15,0.,0.))*.31,w)-n4,tri((q+vec3(0.,.15,0.))*.31,w)-n4,tri((q+vec3(0.,0.,.15))*.31,w)-n4)*1.6*cl;
-  N=normalize(N-mat3(vX,vY,vZ)*g*.4*smoothstep(1600.,200.,D));
-  float ly=tx(vec2(q.y*.011+n1*.25,.37+n2*.05)).r, run=tx(vec2(q.x*.021+q.z*.021,q.y*.0018)).g;
-  vec3 al=uStone*mix(.62,1.18,ly)*(.80+.40*n2)*(.85+.3*n4*cl); al*=mix(1.,.72,smoothstep(.5,.8,run)*(1.-abs(N.y)));
-  float li=smoothstep(.62,.8,n2+(1.-vO)*.25)*smoothstep(.0,.5,N.y+.3); al=mix(al,mix(uSand2A,vec3(.42,.48,.36),.5)*.9,li*.35);
-  // snow on whatever faces up, more of it where the folds hold it
-  float up=N.y, sn=smoothstep(.36,.72,up+(n2-.5)*.55+(n3-.5)*.2+(1.-vO)*.30-max(0.,.35-vO)*1.2); vec3 sw=uSandA*(1.03+.06*n4);
-  float gy=vP.y-land(vec2(vP.x,-vP.z)).x; sn=max(sn,smoothstep(26.,0.,gy+n2*26.)*.95);
-  al=mix(al,sw,sn);
-  float sh=cloudSh(vP), nl=dot(N,uSun), dif=smoothstep(-.12,.75,nl)*sh, bk=pow(max(dot(-V,uSun),0.),3.);
-  vec3 am=(uAmb*(.55+.45*N.y)+uHor*.16*(1.-N.y)+uMid*.08)*vO*1.05+uSandA*uSunC*.10*max(-N.y,0.)*vO;
-  vec3 c=al*(uSunC*dif+am); float fr=pow(1.-max(dot(N,V),0.),4.); c+=skyBase(reflect(-V,N))*fr*.18*vO*(.4+sn);
-  c+=al*uSunC*bk*sh*fr*.9; c+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*(.04+sn*.22)*sh;
-  if(sn>.4&&D<900.){ vec3 cq=floor(q*1.4); float r0=fract(sin(dot(cq,vec3(12.9,78.2,37.7)))*43758.5); if(r0>.985) c+=uSunC*sh*pow(max(dot(N,normalize(V+uSun)),0.),12.)*smoothstep(900.,80.,D)*1.4; }
-  c+=uEmC*vE*uLit*(.85+.15*sin(uTime*2.3+q.y*.04));
-  gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const mul = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.ZeroFactor, blendDst: THREE.SrcColorFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide };
 
 export class BudView {
   constructor(V, bud) {
-    this.V = V; this.bud = bud; this.g = null; this.geo = {}; this.asked = false; this.t = 0; const v = (value) => ({ value });
-    const om = (lit, em) => V.mat(BVS, BFS, { side: THREE.DoubleSide }, { uLit: v(lit), uEmC: v(em) });
-    this.mA = om(0, new V3(2.2, 1.7, 1.05)); this.mH = [om(0, new V3(2.4, 1.8, 1.0)), om(0, new V3(2.4, 1.8, 1.0))];
+    this.V = V; this.bud = bud; this.g = null; this.t = 0; const v = (value) => ({ value });
     { const n = 40, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
       this.dec = [0, 1].map(() => { const u = { uDc: v(new THREE.Vector4()), uDa: v(new THREE.Vector2(0, 1)), uDk: v(new THREE.Vector4()) }, m = new THREE.Mesh(g, V.mat(DVS, DFS, mul, u)); m.frustumCulled = false; m.renderOrder = 4; m.visible = false; m.u = u; V.scene.add(m); return m; }); }
   }
-  // the pieces, made away from the frame. Until they are all here nothing is drawn
-  ask() { if (this.asked) return; this.asked = true; const got = (k, pos, nor, ao, idx) => { const g = new THREE.BufferGeometry(), n = pos.length / 3, E = new Float32Array(n); for (let i = 0; i < n; i++) E[i] = glow(k, pos[i * 3] / BH, pos[i * 3 + 1] / BH, pos[i * 3 + 2] / BH) * (k === 'head' ? 2.6 : 2.2);
-      g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aE', new THREE.BufferAttribute(E, 1)); g.setAttribute('aO', new THREE.BufferAttribute(ao, 1)); g.setIndex(new THREE.BufferAttribute(idx, 1)); this.geo[k] = g; if (NAMES.every((q) => this.geo[q])) this.build(); };
-    let w = null; try { w = new Worker(new URL('./budw.js', import.meta.url), { type: 'module' }); } catch { w = null; }
-    const left = NAMES.slice(); const slow = () => { const k = left.shift(); if (!k) return; const q = sculpt(k, BH); got(k, q.pos, q.nor, q.ao, q.idx); setTimeout(slow, 30); };
-    if (!w) return slow(); w.onmessage = ({ data }) => { got(data.k, data.pos, data.nor, data.ao, data.idx); const k = left.shift(); if (k) w.postMessage({ k, H: BH }); else w.terminate(); }; w.onerror = () => { w.terminate(); slow(); }; w.postMessage({ k: left.shift(), H: BH }); }
-  build() {
-    const V = this.V, G = this.g = new THREE.Group(), m = (k, mt) => { const x = new THREE.Mesh(this.geo[k], mt); x.frustumCulled = false; x.renderOrder = 1; return x; }, B = BODY;
-    G.add(m('legs', this.mA)); const bd = this.bd = new THREE.Group(); bd.position.set(...B.WP.map((v) => v * BH)); const bm = m('body', this.mA); bm.position.set(...B.WP.map((v) => -v * BH)); bd.add(bm); G.add(bd);
-    const hd = this.hd = new THREE.Group(); hd.position.set(...B.NK.map((v, i) => (v - B.WP[i]) * BH)); const hm = m('head', this.mA); hm.position.set(...B.NK.map((v) => -v * BH)); hd.add(hm); bd.add(hd);
-    this.arm = [0, 1].map((i) => { const a = { u: m('upper', this.mA), f: m('fore', this.mA), h: m('hand', this.mH[i]) }; for (const k in a) { a[k].matrixAutoUpdate = false; G.add(a[k]); } return a; });
-    G.traverse((o) => { o.frustumCulled = false; }); G.visible = false; V.scene.add(G); }
-  // a piece hung from p, pointing down along d, its front toward f. mirror for the other hand
-  hang(o, p, d, f, sc, mir) { const Y = new V3(-d[0], -d[1], -d[2]).normalize(), Z = new V3(...f), X = new V3(); Z.addScaledVector(Y, -Z.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z); Z.normalize(); X.crossVectors(Y, Z); if (mir) X.negate(); o.matrix.makeBasis(X, Y, Z); o.matrix.setPosition(p[0] * sc, p[1] * sc, p[2] * sc); }
+  // the same carving as the mountain at the end of Hush (mountfx.js), at the size of a hill
+  build(M) {
+    const V = this.V, v = (value) => ({ value }), V4 = THREE.Vector4, G = this.g = new THREE.Group(); this.M = M; const air = this.air = v(new V4(0, 0.0002, 0, 1)), k4 = this.k4 = v(new V4(0, 1, 1, BH)), own = this.own = { uAir: air, uK4: k4, uSk: v(new V4(1, 0, 0.8, 1)), uKeyC: v(new V3()), uGl: v([new V4(), new V4(), new V4()]) }, N = { NEAR: 1 }, bones = (n) => Array.from({ length: n }, () => new THREE.Matrix4());
+    this.lean = v(new V4()); G.add(M.mesh('fig', M.mat({ MAP: 1, FIG: 1, ...N }, { ...M.nm('fig'), ...own, uLean: this.lean }))); const h = M.makeHead(k4, air, own, N); this.head = h.H; this.eyes = h.eyes; G.add(h.H);
+    this.arm = [0, 1].map(() => { const ab = v(bones(2)), hb = v(bones(16)), sk = v(new V4(0.8, 0, 1.6, 1)), a = M.mesh('arm', M.mat({ NB: 2, ...N }, { ...own, uBn: ab })), q = M.mesh('hand', M.mat({ NB: 16, MAP: 1, BACK: 1, ...N }, { ...own, uBn: hb, ...M.nm('hand'), uNb: v(M.handb), uSk: sk })); G.add(a, q); return { ab, hb, sk, h: q, c: 0.35 }; });
+    G.visible = false; G.matrixAutoUpdate = false; V.scene.add(G); }
   update(st, dt) {
     const V = this.V, b = this.bud, p = st.p, o = b.o || (st.items && b.peek(st.items, p)); this.t += dt; for (const d of this.dec) d.visible = false;
-    if (!o || !o.h) { if (this.g) this.g.visible = false; return; } this.ask(); if (!this.g) return;
-    const G = this.g, H = o.H, sc = BH, [fx, fs] = o.F; G.visible = true; G.position.set(o.x, o.y, -(o.s - V.O)); G.matrix.makeBasis(new V3(-fs, 0, -fx), new V3(0, 1, 0), new V3(fx, 0, -fs)).scale(new V3(H / BH, H / BH, H / BH)).setPosition(G.position); G.matrixAutoUpdate = false; G.matrixWorldNeedsUpdate = true;
-    this.bd.rotation.set(o.pit, o.yaw, o.rol, 'YZX'); this.hd.rotation.set(o.look[1] + 0.08, o.look[0], 0, 'YXZ');
-    o.h.forEach((h, i) => { const A = this.arm[i], B = BODY; this.hang(A.u, h.S, V3sub(h.E, h.S), [0, -0.3, 1], sc, i); this.hang(A.f, h.E, V3sub(h.Wr, h.E), h.N, sc, i); this.hang(A.h, h.Wr, h.D, h.N, sc, i);
-      const a = h.act, lit = a ? (a.k === 'slam' ? (a.down ? 1.6 * Math.max(0, 1 - (a.t - SLAM.tell) / 1.2) : 0.25 + 1.4 * (a.sh || 0)) : 0.3 + 1.2 * (a.sh || 0)) : 0; this.mH[i].uniforms.uLit.value += (lit - this.mH[i].uniforms.uLit.value) * Math.min(1, dt * 8);
+    if (!o || !o.h) { if (this.g) this.g.visible = false; return; } if (!this.g) { V.mount.ask(); if (V.mount.ready) this.build(V.mount); return; }
+    const G = this.g, H = o.H, [fx, fs] = o.F, W = BODY.WP, K = BODY.NK, day = V.U.uSunC.value, am = V.U.uAmb.value; G.visible = true; G.matrix.makeBasis(new V3(-fs, 0, -fx), new V3(0, 1, 0), new V3(fx, 0, -fs)).scale(new V3(H, H, H)).setPosition(o.x, o.y, -(o.s - V.O)); G.matrixWorldNeedsUpdate = true;
+    this.air.value.x = o.y; this.k4.value.w = H; this.own.uKeyC.value.set(am.x * 0.62 + day.x * 0.13, am.y * 0.64 + day.y * 0.13, am.z * 0.66 + day.z * 0.13); this.lean.value.set(o.pit, o.yaw, o.rol, 0.004 * Math.sin(this.t * 0.5));
+    this.head.matrix.makeTranslation(W[0], W[1], W[2]).multiply(TT.makeRotationY(o.yaw)).multiply(TT.makeRotationZ(o.rol)).multiply(TT.makeRotationX(o.pit)).multiply(TT.makeTranslation(K[0] - W[0], K[1] - W[1], K[2] - W[2])).multiply(TT.makeRotationY(o.look[0])).multiply(TT.makeRotationX(o.look[1] + 0.08)).multiply(TT.makeTranslation(-K[0], -K[1], -K[2])); this.head.matrixWorldNeedsUpdate = true; for (const e of this.eyes) this.M.poseEye(e, o.eye, 1, o.flash, 0);
+    o.h.forEach((h, i) => { const A = this.arm[i], B = BODY; hang(A.ab.value[0], h.S, V3sub(h.E, h.S), [0, -0.3, 1], 1, i); hang(A.ab.value[1], h.E, V3sub(h.Wr, h.E), h.N, 1, i); A.ab.value[1].multiply(TT.makeTranslation(0, 0.32, 0)); hang(A.h.matrix, h.Wr, h.D, h.N, 1, i); A.h.matrixWorldNeedsUpdate = true; A.c += ((h.act ? 0.04 : 0.35) - A.c) * Math.min(1, dt * 4); poseHand(A.hb.value, A.c, h.act ? 1.15 : 1, A.c * 0.5);
+      const a = h.act, lit = a ? (a.k === 'slam' ? (a.down ? 1.6 * Math.max(0, 1 - (a.t - SLAM.tell) / 1.2) : 0.25 + 1.4 * (a.sh || 0)) : 0.3 + 1.2 * (a.sh || 0)) : 0; A.sk.value.y += (lit - A.sk.value.y) * Math.min(1, dt * 8);
       // its shadow on your line
       if (a && a.sh > 0.01) { const d = this.dec[i], u = d.u; d.visible = true; if (a.k === 'slam') { const c = b.world(o, a.c), dw = b.dirW(o, a.dir), l = Math.hypot(dw[0], dw[2]) || 1; u.uDc.value.set(c[0], c[2] - V.O, B.HAND * H * 0.5, B.PW * H); u.uDa.value.set(dw[0] / l, dw[2] / l); u.uDk.value.set(a.sh * 0.95, a.sh, 0, 0); }
         else { const c0 = b.world(o, a.c), c1 = b.world(o, a.c1), mx = (c0[0] + c1[0]) / 2, ms = (c0[2] + c1[2]) / 2, dx = c1[0] - c0[0], ds = c1[2] - c0[2], l = Math.hypot(dx, ds) || 1; u.uDc.value.set(mx, ms - V.O, l * 0.5, B.PW * H * 0.8); u.uDa.value.set(dx / l, ds / l); u.uDk.value.set(a.sh * 0.6, 0.5, 1, 0); } } });
-    this.mA.uniforms.uLit.value = o.eye * (1.3 + 0.5 * Math.sin(this.t * 1.3)) + o.flash * 1.5;
     this.trail(o, dt, p);
   }
   // snow off the arms while they move, the fingertips dragging in it on a sweep, breath of snow round it while it sits

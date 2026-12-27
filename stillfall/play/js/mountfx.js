@@ -27,7 +27,7 @@ void main(){ vec3 p=position, n=normal; mat3 J=mat3(1.);
   { float w=smoothstep(.60,.10,position.y); float t=uTime*5.+position.y*9.+position.x*7.; p.x+=w*w*(uSway.x*.35+.018*sin(t)*uSway.w); p.z+=w*w*(uSway.z*.35+.018*cos(t*1.13)*uSway.w); p.y+=w*w*length(uSway.xz)*.08; }
 #endif
 #ifdef FIG
-  { float w=smoothstep(.20,.42,p.y); vec3 q=p-vec3(0.,.24,-.02); float a=uLean.x*w,c=cos(a),s=sin(a); q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); float e=uLean.y*w; c=cos(e); s=sin(e); q=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); p=q+vec3(0.,.24,-.02); p.z+=uLean.w*smoothstep(.30,.46,position.y)*smoothstep(.62,.5,position.y)*smoothstep(-.02,.08,position.z); p.y+=uLean.w*.5*smoothstep(.25,.6,position.y); }
+  { float w=smoothstep(.20,.42,p.y); vec3 q=p-vec3(0.,.24,-.02); float a=uLean.x*w,c=cos(a),s=sin(a); q=vec3(q.x,q.y*c-q.z*s,q.y*s+q.z*c); a=uLean.z*w; c=cos(a); s=sin(a); q=vec3(q.x*c-q.y*s,q.x*s+q.y*c,q.z); float e=uLean.y*w; c=cos(e); s=sin(e); q=vec3(q.x*c+q.z*s,q.y,-q.x*s+q.z*c); p=q+vec3(0.,.24,-.02); p.z+=uLean.w*smoothstep(.30,.46,position.y)*smoothstep(.62,.5,position.y)*smoothstep(-.02,.08,position.z); p.y+=uLean.w*.5*smoothstep(.25,.6,position.y); }
 #endif
 #ifdef HALO
   // folded behind his back until they open, ring by ring, each arm swinging out past where it stops and settling
@@ -100,6 +100,8 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; mat3 B
   { float u=clamp((vL.y+.206)/.27,0.,1.); float th=uAir.w*1.35-(1.-u)*.35-n1*.55-n2*.18+.18; if(th<0.) discard; c+=uGc*.9*smoothstep(.10,.0,th)*step(uAir.w,.99);
     float a=abs(tri(q*.9+n1*.06,w)-.5); c+=uGc*uAir.z*smoothstep(.030,.004,a)*(.35+.65*smoothstep(-.005,.012,vL.z)); }
   gl_FragColor=vec4(fogged(c,rp,vP.y-uAir.x+20.),0.);
+#elif defined(NEAR)
+  gl_FragColor=vec4(fogged(c,rp,vP.y-uAir.x+30.),0.);
 #else
   // air between you and him. Thick at his feet, thin at his head
   float hb=max(vP.y-uAir.x,0.); vec3 fd=normalize(vec3(rp.x+D*.55*(rp.x<0.?-1.:1.),max(rp.y,0.)*.34+D*.02,rp.z)); /* the colour of the air to either side, not of the sun behind him */ float f=1.-exp(-D*uAir.y*mix(1.,.55,smoothstep(0.,4600.,hb))); f=max(f,exp(-max(hb,0.)/(120.+uAir.z*330.))*.97); f=mix(1.,f,uAir.w); c=mix(c,skyBase(fd)*mix(1.,.94,smoothstep(0.,3000.,hb)),f);
@@ -142,7 +144,7 @@ export function poseHand(B, c, sp = 1, th = 0) { B[0].identity(); const cu = typ
   { let P = null; Y.set(-0.62, -0.78, 0).normalize(); for (let k = 0; k < 3; k++) { const j = THUMBJ[k], ang = th * [0.55, 0.5, 0.6][k]; ang; T1.makeTranslation(j[0], j[1], j[2]).multiply(T2.makeRotationAxis(X.set(0.78, -0.62, 0.35).normalize(), -ang)).multiply(T2.makeTranslation(-j[0], -j[1], -j[2])); const b = B[13 + k]; if (P) b.multiplyMatrices(P, T1); else b.copy(T1); P = b; } } }
 const bones = (n) => Array.from({ length: n }, () => new M4());
 // a piece hung from p, along d (its -y), its front toward f
-function hang(o, p, d, f, sc, mir) { Y.set(-d[0], -d[1], -d[2]).normalize(); Z.set(f[0], f[1], f[2]); Z.addScaledVector(Y, -Z.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z); Z.normalize(); X.crossVectors(Y, Z); if (mir) X.negate(); o.makeBasis(X.multiplyScalar(sc), Y.multiplyScalar(sc), Z.multiplyScalar(sc)); o.setPosition(p[0], p[1], p[2]); return o; }
+export function hang(o, p, d, f, sc, mir) { Y.set(-d[0], -d[1], -d[2]).normalize(); Z.set(f[0], f[1], f[2]); Z.addScaledVector(Y, -Z.dot(Y)); if (Z.lengthSq() < 1e-6) Z.set(0, 0, 1).addScaledVector(Y, -Y.z); Z.normalize(); X.crossVectors(Y, Z); if (mir) X.negate(); o.makeBasis(X.multiplyScalar(sc), Y.multiplyScalar(sc), Z.multiplyScalar(sc)); o.setPosition(p[0], p[1], p[2]); return o; }
 
 export class MountView {
   constructor(V, m) { this.V = V; this.m = m; this.on = false; this.t = 0; this.asked = false; this.ready = false; this.hitA = 0; this.hitK = 0; this.moodK = 0; this.zapT = 9; this.cw = 0; this.tilt = 0; this.lw = 0; this.mdt = 0; }
@@ -150,9 +152,9 @@ export class MountView {
   build({ G: g, M }) {
     const V = this.V, U = this.U = { uRock: v(new V3(0.36, 0.355, 0.375)), uKey: v(new V3(-0.45, 0.42, 0.78).normalize()), uKeyC: v(new V3(0.4, 0.45, 0.6)), uGl: v([new V4(), new V4(), new V4()]), uGc: v(GOLD.clone()), uAir: v(new V4(0, 0.00016, 1, 0)), uK4: v(new V4(0, 1, 1, MH)), uSk: v(new V4(1, 0, 1, 0.45)), uEm: v(new V3()) };
     const mat = (d, own = {}, o = {}) => { const m = V.mat(STONEV.replace('uniform vec4 uLean;', 'uniform vec4 uLean;'), STONEF, { side: THREE.DoubleSide, defines: d, ...o }, { ...U, ...own }); return m; }, nm = (k) => ({ uNm: v(M[k].t), uNr: v(new V4(...M[k].r)), uNs: v(new THREE.Vector2(M[k].t.image?.width || 512, M[k].t.image?.height || 512)) });
-    this.mat = mat; const mesh = (k, mt, ro = 1) => { const x = new THREE.Mesh(g[k], mt); x.frustumCulled = false; x.renderOrder = ro; x.matrixAutoUpdate = false; return x; }, A = this.root = new THREE.Group(); A.matrixAutoUpdate = false; A.visible = false; V.scene.add(A);
+    this.mat = mat; this.handb = M.handb.t; const mesh = (k, mt, ro = 1) => { const x = new THREE.Mesh(g[k], mt); x.frustumCulled = false; x.renderOrder = ro; x.matrixAutoUpdate = false; return x; }, A = this.root = new THREE.Group(); A.matrixAutoUpdate = false; A.visible = false; V.scene.add(A);
     this.lean = v(new V4()); this.k4h = v(new V4(0, 0.35, 0.6, MH)); this.mount = mesh('mount', mat({ MAP: 1 }, { ...nm('mount'), uSk: v(new V4(1, 0, 1.6, 1)) })); this.fig = mesh('fig', mat({ MAP: 1, FIG: 1 }, { ...nm('fig'), uLean: this.lean })); A.add(this.mount, this.fig);
-    const H = this.head = new THREE.Group(); H.matrixAutoUpdate = false; A.add(H); H.add(mesh('head', mat({ MAP: 1, HEADP: 1 }, { ...nm('head'), uK4: this.k4h }))); const lm = mat({}, { uK4: this.k4h, uSk: v(new V4(0, 0, 1, 0)) }); this.eyes = [-1, 1].map((s) => { const u = { uE: v(new V4()), uAir: U.uAir, uGc: U.uGc }, ball = new THREE.Mesh(new THREE.SphereGeometry(ER, 40, 24), V.mat(EYEV, EYEF, {}, u)), lid = mesh('lid', lm); ball.frustumCulled = false; ball.matrixAutoUpdate = false; ball.renderOrder = 1; H.add(ball, lid); return { s, ball, lid, u }; });
+    this.mesh = mesh; this.nm = nm; { const h = this.makeHead(this.k4h, U.uAir); this.head = h.H; this.eyes = h.eyes; A.add(h.H); }
     // his arms
     this.arms = [0, 1].map((i) => { const ab = v(bones(2)), hb = v(bones(16)), a = mesh('arm', mat({ NB: 2 }, { uBn: ab })), h = mesh('hand', mat({ NB: 16, MAP: 1, BACK: 1 }, { uBn: hb, ...nm('hand'), uNb: v(M.handb.t) })); A.add(a, h); return { a, h, ab, hb }; });
     // the thousand
@@ -173,6 +175,11 @@ export class MountView {
       const b = new THREE.InstancedBufferGeometry(), n = 54; b.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0, 0.4, 1, 0, 0.12, 0, 0, -0.5, 0, 0, 0.4, -1, 0, 0.12], 3)); const I = []; for (let i = 0; i < n; i++) { const f = i / 9 | 0; I.push(f, R(), R(), R()); } b.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(I), 4)); this.birds = new THREE.Mesh(b, V.mat(BIRDV, BIRDF, { side: THREE.DoubleSide }, { uAir: U.uAir })); this.birds.frustumCulled = false; this.birds.matrixAutoUpdate = false; this.birds.renderOrder = 3; A.add(this.birds); }
     this.ready = true;
   }
+  // a head with its two eyes and their lids. The one in the level maker has the same (budfx.js)
+  makeHead(k4, air, own = {}, df = {}) { const { mesh, mat, nm, V, U } = this, H = new THREE.Group(); H.matrixAutoUpdate = false; H.add(mesh('head', mat({ MAP: 1, HEADP: 1, ...df }, { ...nm('head'), uK4: k4, ...own }))); const lm = mat({ ...df }, { uK4: k4, ...own, uSk: v(new V4(0, 0, 1, 0)) });
+    const eyes = [-1, 1].map((s) => { const u = { uE: v(new V4()), uAir: air, uGc: U.uGc }, ball = new THREE.Mesh(new THREE.SphereGeometry(ER, 40, 24), V.mat(EYEV, EYEF, {}, u)), lid = mesh('lid', lm); ball.frustumCulled = false; ball.matrixAutoUpdate = false; ball.renderOrder = 1; H.add(ball, lid); return { s, ball, lid, u }; }); return { H, eyes }; }
+  // o: how far open, k: how much light is in it, fl: a flash, lk: where it looks
+  poseEye(e, o, k, fl, lk) { const B = e.ball.matrix.makeTranslation(...HEADC).multiply(T1.makeRotationX(-0.10)).multiply(T1.makeScale(HS, HS, HS)).multiply(T1.makeTranslation(e.s * EYE[0], EYE[1], EYE[2])); T1.makeScale(1 / HS, 1 / HS, 1 / HS); e.lid.matrix.copy(B).multiply(T2.makeRotationX(lerp(0.17, -0.42, o))).multiply(T1); e.u.uE.value.set(lk, lerp(-0.02, 0.012, o), 0.06 + o * 0.85 * k, fl); e.ball.matrixWorldNeedsUpdate = e.lid.matrixWorldNeedsUpdate = true; }
   // the bands of cloud round him, always there: [across, up, out], in his own units
   bandAt(i, first) { const o = this.pf[i], lo = i < 16; Object.assign(o, { band: 1, x: r(-1.25, 1.25), y: lo ? r(-0.02, 0.02) : r(0.22, 0.44), z: lo ? r(0.42, 0.75) : (R() < 0.6 ? r(0.24, 0.5) : r(-0.5, -0.3)), vx: r(0.002, 0.006) * (R() < 0.5 ? -1 : 1), z0: lo ? r(0.025, 0.045) : r(0.018, 0.035), a: lo ? r(0.2, 0.42) : r(0.10, 0.28), as: r(3, 5.5), se: R(), l: first ? r(0.2, 1) * 40 : 40, L: 40 }); }
   // snow coming off him: from a point of his, in his own units
@@ -186,7 +193,7 @@ export class MountView {
     this.lean.value.set(m.lean[0], m.lean[1], m.lean[2], 0.004 * Math.sin(m.breath));
     // the head on its neck, the lids over the eyes
     { const H = this.head.matrix, W = BODY.WP, K = BODY.NK; H.makeTranslation(W[0], W[1], W[2]).multiply(T1.makeRotationY(m.lean[1])).multiply(T1.makeRotationX(m.lean[0])).multiply(T1.makeTranslation(K[0] - W[0], K[1] - W[1], K[2] - W[2])).multiply(T1.makeRotationY(m.look[0])).multiply(T1.makeRotationX(m.look[1])).multiply(T1.makeTranslation(-K[0], -K[1], -K[2])); this.head.matrixWorldNeedsUpdate = true;
-      this.eyes.forEach((e, i) => { const o = m.lid[i], B = e.ball.matrix.makeTranslation(...HEADC).multiply(T1.makeRotationX(-0.10)).multiply(T1.makeScale(HS, HS, HS)).multiply(T1.makeTranslation(e.s * EYE[0], EYE[1], EYE[2])); T1.makeScale(1 / HS, 1 / HS, 1 / HS); e.lid.matrix.copy(B).multiply(T2.makeRotationX(lerp(0.17, -0.42, o))).multiply(T1); const lk = clamp(-m.look[0] * 0.25, -0.05, 0.05); e.u.uE.value.set(lk, lerp(-0.02, 0.012, o), 0.06 + o * 0.85 * (m.st === 'far' ? 0.15 : 1), m.flash[i]); e.ball.matrixWorldNeedsUpdate = e.lid.matrixWorldNeedsUpdate = true; const w = m.eyeAt(i); U.uGl.value[i].set(w[0], w[1], -(w[2] - O) + 40, (m.st === 'far' ? 0 : o * 1.0) + m.flash[i] * 3); }); const w = m.eyeAt(2); U.uGl.value[2].set(w[0], w[1], -(w[2] - O) + 50, m.lid[2] * 1.1 + m.flash[2] * 3); this.k4h.value.x = m.lid[2]; }
+      this.eyes.forEach((e, i) => { const o = m.lid[i]; this.poseEye(e, o, m.st === 'far' ? 0.15 : 1, m.flash[i], clamp(-m.look[0] * 0.25, -0.05, 0.05)); const w = m.eyeAt(i); U.uGl.value[i].set(w[0], w[1], -(w[2] - O) + 40, (m.st === 'far' ? 0 : o * 1.0) + m.flash[i] * 3); }); const w = m.eyeAt(2); U.uGl.value[2].set(w[0], w[1], -(w[2] - O) + 50, m.lid[2] * 1.1 + m.flash[2] * 3); this.k4h.value.x = m.lid[2]; }
     m.arms.forEach((a, i) => { const P = this.arms[i], f = [0, -0.3, 1]; if (!a.E) return; const d1 = [a.E[0] - a.S[0], a.E[1] - a.S[1], a.E[2] - a.S[2]], d2 = [a.Wr[0] - a.E[0], a.Wr[1] - a.E[1], a.Wr[2] - a.E[2]]; hang(P.ab.value[0], a.S, d1, f, 1, i); hang(P.ab.value[1], a.E, d2, f, 1, i); P.ab.value[1].multiply(T1.makeTranslation(0, 0.32, 0)); hang(P.h.matrix, a.Wr, a.D, a.N, 1, i); poseHand(P.hb.value, a.c, 1 - 0.6 * m.fold, a.c[0] * 0.5); P.h.matrixWorldNeedsUpdate = P.a.matrixWorldNeedsUpdate = true; });
     // the thousand: an arm of them goes with every palm of earth
     this.halo.visible = m.halo > 0.01; this.haloG.instanceCount = Math.round(this.haloN * [0.34, 0.74, 1][q]); this.hitK *= Math.exp(-dt * 2.2); this.hal.value.set(m.halo, ew === 2 || m.st === 'turn' && m.eye === 1 ? ss((m.halo - 0.6) / 0.4) : 0, fl, 0); this.hit.value.set(this.hitA, 0, 0, this.hitK);

@@ -81,7 +81,7 @@ function dailyEnd() {
   show('end'); snd.hush?.();
 }
 function launch(i, o = {}) {
-  warden.reset();
+  warden.reset(); mount.reset(); if (!o.again) { mount.from = 0; mount.met = false; }
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
@@ -91,7 +91,7 @@ function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
 function begin(i, o = {}) { snd.start(); fadeOut(() => { launch(i, o); mode = 'play'; run = { from: i, full: !o.at, t0: p.t, T: 0, sum: 0, legs: 0, hi: 0, w: {}, t: 0, perfect: 0, clean: 0, bounce: 0, boosts: 0, top: 0 }; show(null); $('hud').classList.add('on'); $('hud').classList.toggle('chill', chill); card(daily ? 'Today: ' + WORLDS[i].name : WORLDS[i].name, daily ? `Gold is ${Math.ceil(daily.par * MED[0][1]).toLocaleString('en-US')}` : WORLDS[i].line); hint = save.taught === 2 ? 0 : save.taught ? 5 : i === ORDER[0] || daily ? 1 : 0; hintT = 0; $('c').focus({ preventScroll: true }); }); }
 // three times is all you get. Back to the start of this one, with everything you did before it kept
-function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, at: warden.back() ?? mount.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
+function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, again: 1, at: warden.back() ?? mount.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
 // a missed ring. Everything under you is swapped while the light is too bright to see
 let warpTo = 0; function warp() {
   const k = SKIES[warpTo], land = k.land || WORLDS[world].land, L = items.filter((o) => o.s > p.s - 700 && o.t !== 'ruin' && o.t !== 'worm'), g = items.map((o) => height(o.x, o.s)); Object.assign(amp, { a: land, b: land, s0, w: 900 });
@@ -281,7 +281,7 @@ function tick() {
   if (world === MADE) V.deep.cos.move(p, ev, chill); // worlds pull you, rocks knock you about (spacelay.js)
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
-  mount.step(DT, { p, items, s0, base: long(WORLDS[world]), here: world === HUSH, live: world === HUSH && mode === 'play' && !drift && !auto && !daily, chill, ev });
+  mount.step(DT, { p, items, s0, base: long(WORLDS[world]), here: world === HUSH, ready: V.mount.ready, live: world === HUSH && !V.mount.dead && mode === 'play' && !drift && !auto && !daily, chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
@@ -419,14 +419,14 @@ $('bPl').onclick = () => { prev = 'menu'; drawPlaces(); show('plcs'); }; $('bBk3
 // ---------- medals and shapes. The clock starts where a world starts. The fight with the Warden does not count on the Cinder clock
 const skinUI = Droplet({ V, save, store, medals, FINISHES, snd, WORLDS, ORDER, $, redraw: () => medalMarks() });
 const feats = new Feats(save, store, medals, () => ({ p, world, mode, auto, drift, run, s0, len: len(), items, cur })); // what the later shapes ask for (feats.js)
-function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done)) run.wd += DT; }
+function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done) || world === HUSH && mount.busy) run.wd += DT; }
 const fair = () => !auto && !chill && !daily && !drift && run && run.ms != null && run.ms <= s0 + 40;
-function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
+function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD || w === HUSH ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
 function earn(k) { medals.earn(k); feats.won(k); }
 // a medal as you pass through the portal: a disc in its color and the time, for a moment. No words
 function badge(m, t) { let e = $('mdl'); if (!e) { e = document.createElement('div'); e.id = 'mdl'; e.setAttribute('role', 'status'); e.innerHTML = '<i></i><b></b>'; $('hud').append(e); } e.style.setProperty('--m', MCOL[m]); e.querySelector('b').textContent = mclock(t); e.setAttribute('aria-label', `${MNAME[m]}, ${mclock(t)}`); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(badge.t); badge.t = setTimeout(() => e.classList.remove('on'), 3600); }
 // the clock in the corner takes the color of the medal you are still on pace for
-function medalHud() { const m = medals.times(world), e = $('score'); if (!m || !fair()) { if (e.dataset.m) { e.dataset.m = ''; e.style.removeProperty('--m'); } return; } const t = p.t - run.t0 - (world === WARD ? run.wd || 0 : 0), k = t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; if (e.dataset.m !== String(k)) { e.dataset.m = k; if (k) e.style.setProperty('--m', MCOL[k]); else e.style.removeProperty('--m'); } }
+function medalHud() { const m = medals.times(world), e = $('score'); if (!m || !fair()) { if (e.dataset.m) { e.dataset.m = ''; e.style.removeProperty('--m'); } return; } const t = p.t - run.t0 - (world === WARD || world === HUSH ? run.wd || 0 : 0), k = t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; if (e.dataset.m !== String(k)) { e.dataset.m = k; if (k) e.style.setProperty('--m', MCOL[k]); else e.style.removeProperty('--m'); } }
 // on the start screen: a medal under every world you have one in, and a dot on Droplet when a shape is new
 function medalMarks() { const b = document.querySelectorAll('#worlds button'); ROW.forEach((i, j) => { const m = save.md[i] || 0, d = b[j]?.querySelector('.dots'); if (!d || !m) return; const x = document.createElement('i'); x.className = 'md'; x.style.setProperty('--m', MCOL[m]); d.append(x); }); const t = medals.times(sel); if (t && sel < MADE && at(sel) <= save.far) { const m = save.md[sel] || 0; $('wl').textContent += m === 3 ? ' Gold here.' : ` ${MNAME[m + 1]} is ${mclock(t[2 - m])}.`; } $('bFin')?.classList.toggle('nw', medals.fresh().length > 0); }
 // the end of the whole fall: what you won on the way
