@@ -119,12 +119,12 @@ export const RIVER = WORLDS.length; WORLDS.push({ name: 'River', line: 'Every wo
 
 // The soul stage, behind the gate of the warden of Cinder. Only beating him opens it, and its own gate goes on to Shelf. See soul.js
 // The opposite of Cinder: still black water, no sun to speak of, and the only light is the souls'. bare: nothing on its course but the way out
-export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 4600, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
-  sun: [-38, 14], sunC: ['#a8c0e0', 0.30], disc: 0.55, glow: 0.22, zen: '#010207', mid: '#050a17', hor: '#132233', amb: ['#33415e', 0.20],
-  sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.15, neb: ['#14245a', '#2a5a6e', 0.22], aur: 0.12,
-  planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.62,
+export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 6000, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [-9, 11], sunC: ['#cfe0f6', 0.62], disc: 1.7, glow: 0.55, zen: '#010309', mid: '#08101f', hor: '#2e4258', amb: ['#46587e', 0.26],
+  sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.0, neb: ['#1a2e6a', '#3a6a86', 0.30], aur: 0.12,
+  planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.42,
   reed: [0, 1], reedC: ['#0a0c12', '#bfe8ff', 0], stone: '#0a0c12', emis: ['#bfe6ff', 2.2], air: ['#cfe6ff', 0.25, 0], music: 4, kit: [],
-  late: { hor: '#16263a', amb: ['#36466a', 0.22], aur: 0.2 }, grade: [0.97, 1.0, 1.05] });
+  late: { hor: '#33485e', amb: ['#465680', 0.28], aur: 0.2 }, grade: [0.96, 1.0, 1.06] });
 
 // The deep, behind its own gate on the river, past Tide's. A sunlit sea you can dive into, and it keeps going down: weed, then reef, then a wall,
 // then the blue goes out and the only light is yours and what lives down there. See fathom.js for the way down and abyss.js for what is in it.

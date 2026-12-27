@@ -41,19 +41,26 @@ const MAKE = {
   },
   ghostMouth() { return [null, 0, [[ball(1.0, 1.0, 0.36, 0, 0, 0, 18, 12), 0.25, 0, 0, 0, 0, 0, DK], [ball(0.62, 0.62, 0.3, 0, 0, 0.12, 14, 10), 1.6, 0, 0, 0, 0, 0, COLD], [hoop(1.0, 0.13, 0, 0, -0.08), 0, 0, 0, 0, 0, 0, [0.6, 0.66, 0.78, 0.85]]]]; },
   wheel() { const q = [[hoop(2.55, 0.42, 0, 0, 0, 0, Math.PI / 2), 0, 0, 0, 0, 0, 0, STONE], [hoop(1.9, 0.12, 0, 0, 0, 0, Math.PI / 2), 0, 0, 0, 0, 0, 0, STONE], [ball(0.6, 0.6, 0.6, 0, 0, 0, 12, 9), 0.2, 0, 0, 0, 0, 0, STONE]]; for (let i = 0; i < 6; i++) q.push([cyl(0.13, 0.13, 2.3, 0, 0, 0, 6).rotateX(i / 6 * Math.PI * 2), 0, 0, 0, 0, 0, 0, STONE]); return [null, 0, q]; },
-  // a strange cyclops, too big to be near. It holds the world up on needles for arms. Legs are parts of their own
-  cyclops() {
-    const K = STONE, p = [E(0, 29, 0, 5.6, 3.6, 3.8, { k: 2, c: K }), E(0, 35, 0.3, 6.4, 5.2, 4.4, { k: 2.6, c: K }), E(0, 42.5, 0, 9.6, 5.6, 5.0, { k: 3, c: K }), ...both((d) => [E(d * 9.4, 46.2, 0, 3.6, 3.0, 3.3, { k: 2, c: K })]), C([0, 47, 0], [0, 52, -0.3], 3.0, 2.3, { k: 1.6, c: K }), E(0, 55.6, -0.3, 3.7, 4.6, 3.8, { k: 1.8, c: K }), E(0, 57.6, -2.4, 3.0, 1.4, 1.6, { k: 1.2, c: K }),
-      ...both((d) => chain([[d * 10.2, 46.5, 0], [d * 9.8, 55, 0.6], [d * 7.8, 64.5, 0.4], [d * 5.5, 74.5, 0]], [1.9, 1.25, 0.65, 0.1], { k: 0.6, c: K })), E(0, 25.6, 0, 6.6, 4.4, 4.8, { k: 1.5, c: CLOTH }), ...both((d) => [E(d * 3.1, 37, -3.7, 2.6, 2.2, 1.2, { k: 1.4, c: K }), E(d * 3.6, 42.5, -4.4, 3.6, 2.4, 1.3, { k: 1.8, c: K })])];
-    const q = [[ball(1.65, 1.65, 1.0, 0, 57.9, -3.75, 18, 12), 1.5, 0, 0, 0, 0, 0, COLD], [ball(0.72, 0.85, 0.45, 0, 57.9, -4.55, 12, 9), 0, 0, 0, 0, 0, 0, DK], [hoop(1.75, 0.16, 0, 57.9, -3.95), 0, 0, 0, 0, 0, 0, DK]];
-    return [p, 0.5, q];
+  // one of the drowned, rising out of the lake. Tall and narrow, in a long robe that runs on down into the water, the head bowed under a hood
+  // that falls to the shoulders. Where the face should be is a dark hollow with two small cold lights far back in it.
+  // Its arms are parts of their own (farm), so they can lift. Shoulders at x 1.8, y 8.9. The robe sways below the waist
+  figure() {
+    const R = [0.31, 0.34, 0.41, 0.94], W = [0.40, 0.43, 0.50, 0.94], L = { c: R, e: 0.302 }, sw = { m: [6, 0, 4, 0, 0.03] }, p = [C([0, -8, 0.15], [0, 4.4, 0], 3.3, 1.45, { k: 1.4, ...L, ...sw }), E(0, 6.6, 0.15, 1.7, 2.5, 1.15, { k: 1.3, ...L }), E(0, 8.2, -0.15, 1.55, 1.0, 1.0, { k: 0.9, c: W, e: 0.302 }),
+      ...[1, -1].map((d) => E(d * 1.62, 8.75, 0.1, 0.85, 0.62, 0.85, { k: 0.8, ...L })),
+      // the hood: a shell round the head, its front edge drawn forward, and the cloth falling from it down the back and over the shoulders
+      E(0, 11.2, -0.05, 1.26, 1.62, 1.45, { k: 0.7, c: W, e: 0.302 }), E(0, 10.1, -1.15, 1.18, 0.5, 0.5, { k: 0.5, c: W, e: 0.302 }), E(0, 12.25, -0.75, 1.0, 0.55, 0.75, { k: 0.6, c: W, e: 0.302 }),
+      C([0, 11.9, 0.7], [0, 6.2, 1.35], 1.05, 1.7, { k: 1.2, c: W, e: 0.302 }), ...[1, -1].map((d) => C([d * 0.9, 10.6, 0.2], [d * 1.75, 8.6, 0.25], 0.55, 0.8, { k: 0.9, c: W, e: 0.302 }))];
+    // the folds of the robe, long and soft, standing out from it all the way round
+    for (let i = 0; i < 11; i++) { const a = i / 11 * Math.PI * 2 + 0.2, r = 2.3; p.push(C([Math.cos(a) * (r + 0.8), -7.5, Math.sin(a) * (r + 0.8)], [Math.cos(a) * r * 0.55, 4.0, Math.sin(a) * r * 0.55], 0.55, 0.22, { k: 0.8, ...L, ...sw })); }
+    const q = [[ball(0.9, 1.2, 0.75, 0, 10.95, -0.92, 16, 12), 0, 0, 0, 0, 0, 0, DK], ...[1, -1].map((d) => [ball(0.11, 0.07, 0.06, d * 0.3, 11.25, -1.5, 8, 6), 1.3, 0, 0, 0, 0, 0, COLD])];
+    return [p, 0.18, q];
   },
-  leg() { return [[...chain([[0, 1, 0], [0.4, -13.5, -0.9], [0, -26, 0.3]], [3.2, 2.4, 1.9], { k: 1.2, c: STONE }), E(0, -27.2, -1.4, 2.5, 1.2, 3.6, { k: 1, c: STONE })], 0.48, []]; },
-  // the world it carries. Somebody still lives on it: the lights are theirs
-  world() {
-    const R = rand(77), p = [E(0, 0, 0, 14, 14, 14, { k: 1, c: ROCK })], q = []; for (let i = 0; i < 9; i++) { const v = 1 - 2 * R(), a = R() * 6.283, s = Math.sqrt(1 - v * v), r = 3 + R() * 4; p.push(E(Math.cos(a) * s * 13.2, v * 13.2, Math.sin(a) * s * 13.2, r, r * 0.55, r, { k: 2.2, c: [0.28, 0.3, 0.3, 0.9] })); }
-    for (let i = 0; i < 70; i++) { const v = 1 - 2 * (i + 0.5) / 70, a = i * 2.39996, s = Math.sqrt(1 - v * v), r = 14.05, k = 0.12 + R() * 0.16; if (R() < 0.35) continue; q.push([ball(k, k, k, Math.cos(a) * s * r, v * r, Math.sin(a) * s * r, 5, 4), 2.2, 0, 0, 0, 0, 0, WARM]); }
-    q.push([hoop(17.5, 0.10, 0, 0, 0, 1.25, 0.3), 0.8, 0, 0, 0, 0, 0, COLD]); return [p, 0.5, q];
+  // its arm, hanging straight down from the shoulder: a narrow sleeve to the wrist, then a long thin hand. Turned about x it lifts
+  farm() {
+    const R = [0.31, 0.34, 0.41, 0.94], K = [0.62, 0.64, 0.70, 0.9], o = { c: K, e: 0.302 }, p = [C([0, 0.25, 0], [0, -3.4, 0.15], 0.62, 0.7, { k: 0.6, c: R, e: 0.302 }), C([0, -3.4, 0.15], [0, -6.3, 0.0], 0.7, 0.92, { k: 0.5, c: R, e: 0.302 }), C([0, -5.6, 0], [0, -6.9, -0.05], 0.36, 0.32, { k: 0.3, ...o }),
+      E(0, -7.55, -0.05, 0.46, 0.66, 0.2, { k: 0.3, ...o }), ...chain([[0.45, -7.3, -0.12], [0.74, -7.9, -0.42], [0.82, -8.45, -0.62]], [0.15, 0.13, 0.11], { k: 0.1, ...o })];
+    for (let i = 0; i < 4; i++) { const x = -0.36 + i * 0.24, l = [1.2, 1.5, 1.45, 1.1][i]; p.push(...chain([[x, -8.1, -0.05], [x * 1.1, -8.1 - l * 0.55, -0.22], [x * 1.15, -8.1 - l, -0.55]], [0.11, 0.1, 0.085], { k: 0.08, ...o })); }
+    return [p, 0.1, []];
   },
   // a head with nothing under it. It stares at whatever is closest
   head() {

@@ -24,6 +24,7 @@ const NW = ORDER.length, ALL = NW * 3, at = (i) => ORDER.indexOf(i);
 let save = def; try { const j = JSON.parse(localStorage.getItem(KEY)); if (j) save = { ...def, ...j, set: { ...def.set, ...j.set } }; if (save.far == null) save.far = at(save.open); else if (j && j.ow === 11) { if (save.far > 7 && !save.runs) save.far--; for (const k of ['echo', 'cip', 'wb']) delete save[k][10]; save.end.w = save.end.w.filter((i) => i !== 10); } else if (j && !j.ow && save.runs) save.far = 10; save.ow = 12; if (save.taught === true) save.taught = 1; } catch { /* first flight, or storage is off */ } save.far ??= 0;
 const store = () => { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch { /* play on without it */ } };
 const medals = new Medals(save, store, () => { if (screen === 'fin') skinUI.draw(); else if (screen === 'menu') drawWorlds(); }); // gold, silver and bronze, and the shapes they earn
+if (!save.soul && (save.won?.warden || save.won?.soul)) { save.soul = 1; store(); } // the soul stage counts as seen for anyone who has already put the Warden to sleep or been there
 const ciphers = () => Object.values(save.cip).reduce((n, a) => n + a.filter(Boolean).length, 0);
 let lc = null, carve = 0, plume = 0, low = 0, hard = 0, lastVx = 0, tipT = 0; const places = () => Object.values(save.echo).reduce((n, a) => n + a.filter(Boolean).length, 0);
 const warden = new Warden(); // the one chained to the gate at the end of Cinder
@@ -256,6 +257,7 @@ function tick() {
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
+  if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   medalTick();
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
