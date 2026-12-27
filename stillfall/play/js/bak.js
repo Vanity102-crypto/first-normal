@@ -30,7 +30,7 @@ export class Bak {
   back() { return this.st === 'off' || this.st === 'calm' || this.st === 'free' ? undefined : { st: this.st === 'maw' ? 'maw' : this.rung >= NEED[0] ? 'shards' : this.dark > 0.5 ? 'dark' : 'climb', rung: this.rung }; }
   resume(b, p) { if (!b) return; this.back0 = b; } // called after the flight is set up again (main.js again)
   say(k, t, n) { if (this.said[k]) return; this.said[k] = 1; this.ev('bk_say', { t, n }); }
-  go(st) { if (st === 'maw' || st === 'free') this.gongs = this.gongs.filter((g) => g.rung); this.st = st; this.T = 0; this.n = 0; this.next = 0; this.ev('bk_act', { st }); }
+  go(st) { if (st === 'maw' || st === 'free') this.gongs = this.gongs.filter((g) => g.rung); this.st = st; this.T = 0; this.n = 0; this.next = 0; this.ev('bk_act', { st }); if (this.hits > 0 && this.hits < 3 && (st === 'dark' || st === 'shards' || st === 'maw')) { this.hits--; this.ev('bk_heal', { n: this.hits }); } } // each new part gives you back a wing
   // ---- once a step
   step(dt, w) {
     if (!w.live) { if (this.st !== 'off') this.reset(); return; } const p = w.p, H = this.H; this.ev = w.ev; this.chill = w.chill; this.t += dt; this.T += dt; this.s0 = w.s0; this.p = p;
@@ -67,7 +67,7 @@ export class Bak {
     else if (T < 11.1) { H.swim = 0; H.y = -1500; }
     for (const [i, at] of [[0, 4.5], [1, 9], [2, 13.5]]) if (this.n === i && T > at) { this.n = i + 1; const s = p.s + 1500, side = i % 2 ? 1 : -1; this.arch(pathX(s) + side * 40, s, side * (0.15 + 0.2 * i), 940 + i * 140, 860 + i * 150, 270 + i * 40); }
     if (T >= 11.1) { // up over the horizon, and the moon comes down into its mouth
-      const u = ss((T - 14) / 8), k = ss((T - 19) / 7.5); H.D = mix(5600, 5100, u); this.pose(p, dt, { x: 250, y: mix(-2600, 1500, u), D: H.D, slow: 1.1, sway: 60 }); H.jawT = 1.18 * ss((T - 18) / 3.5) * (1 - ss((T - 27.2) / 0.7)); H.wide = ss((T - 18.5) / 3) * (1 - ss((T - 28.2) / 2)); this.streak = ss((T - 18) / 3) * (1 - ss((T - 28) / 1.5)); M.pull = k; H.up = ss((T - 17) / 5) * (1 - ss((T - 27.5) / 3)); if (T > 14.2) this.ev1('rear', 'bk_rear'); if (T > 18.4) { this.ev1('inhale', 'bk_inhale'); this.lvT = -16; }
+      const u = ss((T - 14) / 8), k = ss((T - 19) / 7.5); H.D = mix(5600, 5100, u); this.pose(p, dt, { x: 250, y: mix(-2600, 1120, u), D: H.D, slow: 1.1, sway: 60 }); H.jawT = 1.18 * ss((T - 18) / 3.5) * (1 - ss((T - 27.2) / 0.7)); H.wide = ss((T - 18.5) / 3) * (1 - ss((T - 28.2) / 2)); this.streak = ss((T - 18) / 3) * (1 - ss((T - 28) / 1.5)); M.pull = k; H.up = ss((T - 17) / 5) * (1 - ss((T - 27.5) / 3)); if (T > 14.2) this.ev1('rear', 'bk_rear'); if (T > 18.4) { this.ev1('inhale', 'bk_inhale'); this.lvT = -16; }
       if (T > 27.5) { this.dark = Math.max(this.dark, ss((T - 27.5) / 0.9)); if (!this.said.shut) { this.said.shut = 1; M.in = 1; M.sky = 0; this.lump.k = 1; this.flash = 0.0; this.ev('bk_shut', {}); this.lvT = 5; this.lvR = 0.6; this.waves.push({ x: H.bx, s: H.bs, r: 700, a: 24, w: 170, v: 520, big: 1 }); } }
       if (T > 31.5) { this.ev('bk_wake', {}); this.go('dark'); } } }
   do_dark(p, dt) {

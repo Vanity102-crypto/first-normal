@@ -27,7 +27,7 @@ vec3 hide(vec3 al,vec3 N,vec3 V,float gl,float ao,float irid){ float nl=dot(N,uS
   c+=sk*fr*.75*ao*gl+uSunC*(pow(nh,34.)*.30+pow(nh,240.)*2.0)*gl*smoothstep(-.05,.25,nl)*ao;
   float bk=pow(max(dot(-V,uSun),0.),3.); c+=uSunC*pow(iv,3.6)*(.10+.9*bk)*ao*(.35+.65*gl);
   // with the moon gone it is the sea that lights it: cold from below, and a thin edge all round
-  c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.22+.78*smoothstep(.75,-.75,N.y)))*ao*.62; return c; }
+  c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.22+.78*smoothstep(.75,-.75,N.y)))*ao*.72; return c; }
 // what is under the top of the sea, seen from over it, or from inside it
 vec4 inSea(vec3 c,vec3 P,vec3 rp,vec3 V,float al){ float d=uSea.x-P.y; return vec4(c,al); }
 `;
@@ -63,6 +63,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*
   { vec2 e=vec2(.05,0.); vec2 hg=vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.; hg=clamp(hg,-3.,3.)*(1.-be)*nr; N=bumpQ(N,vP,hg*cell*.34,q,1.); vec2 gb=vec2(0.,(pf<.10?9.:pf>.93?-7.:.5)*be*smoothstep(.5,.1,px/(r*.4))); N=bumpQ(N,vP,gb*r*.030,vec2(a,pw),1.); }
   { float hs=(g3.r*.5+g2.r*1.2)*cell*.10+ba*g3.b*min(cell,14.)*.12; N=bumpH(N,vP,hs,.75*smoothstep(1.2,.2,px/cell)); }
   if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
+  N=normalize(mix(N0*(dot(N0,V)<0.?-1.:1.),N,smoothstep(.0,.30,abs(dot(N0,V))))); if(uMirror>.5) N.y=abs(N.y);
   float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); vec3 col=hide(al,N,V,mix(.75,.35,be)*(1.-ba*.6),ao,id*.3+w*.02);
   // water running off it, for a while after it comes up
   float run=vS.y; if(run>.01&&dp0(vP.y)>0.){ vec2 f=vec2(w*2.3+a*1.7,vP.y*.0011+uTime*.16); float st=smoothstep(.60,.90,tx(f*vec2(1.9,.9)).r*.6+tx(f*vec2(6.1,1.7)+.3).g*.45); col=mix(col,(uSunC*(.16+.4*max(dot(N0,uSun),0.))+uAmb*.9)*.8,st*run*.30*(1.-nr*.35)); }
@@ -137,8 +138,8 @@ export class BakBody {
     const strip = (n, m, f) => { const P = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) P.push(...f(i / n, j / m)); for (let i = 0; i < n; i++) for (let j = 0; j < m; j++) { const a = i * (m + 1) + j; I.push(a, a + 1, a + m + 1, a + 1, a + m + 2, a + m + 1); } return [P, I]; };
     const inst = (P, I, extra) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); if (extra) g.setAttribute('aW', new THREE.Float32BufferAttribute(extra, 1)); g.setIndex(I); g.setAttribute('iS', this.iS); return g; };
     this.iS = new THREE.InstancedBufferAttribute(new Float32Array(NS * 2), 2).setUsage(THREE.DynamicDrawUsage); this.geos = [];
-    { const [P, I] = strip(260, 56, (u, w) => [u, (w * 2 - 1) * Math.PI, 0]); const g = inst(P, I); this.geos.push(g); this.body = add(g, bodyVS, bodyFS); }
-    { const P = [], I = [], W = []; for (const k of [0, 1, 2]) { const [p, q] = strip(420, 5, (u, w) => [u, w, 0]), b = P.length / 3; P.push(...p); for (const i of q) I.push(i + b); for (let i = 0; i < p.length / 3; i++) W.push(k); } const g = inst(P, I, W); this.geos.push(g); this.fin = add(g, finVS, finFS); }
+    { const [P, I] = strip([130, 200, 260][V.q], [30, 44, 56][V.q], (u, w) => [u, (w * 2 - 1) * Math.PI, 0]); const g = inst(P, I); this.geos.push(g); this.body = add(g, bodyVS, bodyFS); }
+    { const P = [], I = [], W = []; for (const k of [0, 1, 2]) { const [p, q] = strip([220, 340, 420][V.q], [3, 4, 5][V.q], (u, w) => [u, w, 0]), b = P.length / 3; P.push(...p); for (const i of q) I.push(i + b); for (let i = 0; i < p.length / 3; i++) W.push(k); } const g = inst(P, I, W); this.geos.push(g); this.fin = add(g, finVS, finFS); }
     // the head comes when it is sculpted
     this.headG = new THREE.BufferGeometry(); for (const [k, n] of [['position', 3], ['normal', 3], ['aH', 4]]) this.headG.setAttribute(k, new THREE.BufferAttribute(new Float32Array(n * 3), n)); this.head = add(this.headG, headVS, headFS);
     { const T = teeth(), g = new THREE.InstancedBufferGeometry(), c = new THREE.ConeGeometry(1, 1, 9, 6, true).translate(0, 0.5, 0); g.setAttribute('position', c.attributes.position); g.setAttribute('normal', c.attributes.normal); g.setIndex(c.index); g.setAttribute('iT', new THREE.InstancedBufferAttribute(Float32Array.from(T.flatMap((t) => [t[0], t[1], t[2], t[3]])), 4)); g.setAttribute('iU', new THREE.InstancedBufferAttribute(Float32Array.from(T.flatMap((t) => [t[4], t[5], t[6], t[7]])), 4)); g.instanceCount = T.length; this.teeth = add(g, toothVS.replace('attribute vec4 aH;', ''), toothFS); }

@@ -29,6 +29,11 @@ export class BakView {
     S.show(true); S.update(c, lv); S.U.uMn.value.w = b.moon.in ? 0 : 1 - b.dark * (b.moon.out ? 0 : 1); const sub = V.deep.sub > 0.5; B.show(true, lv, sub); K.end(dt); K.show(true);
     U.uDeepC.value.copy(U.uCore.value); S.mirror();
   }
+  // tip the view up until the whole of its head is in it, as long as you are still in it too. c: the camera, q: where you are, bars: how far the cinematic bars are in
+  lean(c, q, dt, bars) {
+    const b = this.bak, H = b.H, D = Math.PI / 180, on = H.on && !H.swim && b.st !== 'maw' && H.y > -300, hf = c.fov * 0.5 * D * (this.V.cam.aspect < 1 ? 1.18 : 1) * (1 - 0.24 * bars), L = Math.max(1, c.ts - c.s), was = Math.atan2(c.ty - c.y, L), top = on ? Math.atan2(H.y + (32 + 34 * (H.up || 0)) * HS - c.y, Math.max(400, H.s - c.s)) - hf * 0.86 : -9, e = (r) => 1 - Math.exp(-dt * r);
+    this.low = (this.low || 0) + ((on ? ss((top - was) / 0.10) : 0) - (this.low || 0)) * e(1.6); const k = this.low; if (k < 0.004) { this.tip = 0; return; } c.s -= 9 * k; c.y -= Math.min(1.8 * k, Math.max(0, c.y - SEA.lv - sea.up(c.x, c.s) - 1.6)); // back and down, so you and it both fit
+    const me = Math.atan2(q.y - c.y, Math.max(4, q.s - c.s)), want = Math.max(0, Math.min(top, me + hf * 0.86) - was); this.tip = (this.tip || 0) + (want - (this.tip || 0)) * e(3); c.ty = c.y + Math.tan(was + this.tip) * (c.ts - c.s); }
   // everything where it is now
   draw(st, dt) {
     const V = this.V, b = this.bak, B = this.body, S = this.sea, K = this.kit, O = V.O, H = b.H, lv = SEA.lv, c = st.cam, p = st.p, t = this.t, u = B.S, e = b.dark; for (const s of B.strips) s.on = false; const W0 = 1000;
