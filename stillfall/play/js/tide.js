@@ -62,7 +62,7 @@ function floor(p, items) {
   if (p.y <= top + R0) { // touching it
     if (p.uw) { p.uw = 0; p.air = 0; lid.out.push(['wt_up', { x: p.x, y: top, s: p.s, v: p.vy }]); }
     if (!p.grounded && p.air > 0.06 && !p.wetT) lid.out.push(['wt_touch', { x: p.x, y: top, s: p.s, v: -p.vy + OUT[3], vs: p.vs, tide }]);
-    if (hz && !p.grounded && p.air > 0.15 && !(p.inv > 0) && (p.vy - OUT[3] - p.vs * OUT[1]) / Math.hypot(OUT[1], 1) < -28) p.slam = 1; p.wetT = 0.25; p.dove = 0; p.wh = wh; // slam: the wall hit you, you met its face from the air, hard
+    if (hz && !p.grounded && !p.fall && p.air > 0.15 && !(p.inv > 0) && (p.vy - OUT[3] - p.vs * OUT[1]) / Math.hypot(OUT[1], 1) < -48) p.slam = 1; p.wetT = 0.25; p.dove = 0; p.wh = wh; // slam: the wall hit you, you met its face from the air, hard
   }
   return OUT;
 }
@@ -88,7 +88,7 @@ function look(p, x, s, ta) { const w = surf(p, lid.items ? wetOf(lid.items) : []
 function low(p) { if (amp.sec?.own) return false; const sec = typeof amp.sec === 'function' ? amp.sec(p.s) : null; return !!sec && sec[10] > 0.5 && sec[12] > 0.5 && p.y < sec[9] + 9 && !p.uw; }
 // a wall coming and you in the air at the height it would hit you: the autopilot gets down to the water, the way a person would
 function must(p) { if (!lid.items) return false; for (const o of wetOf(lid.items)) { if (o.t !== 'tide') continue; const st = p.tw?.[key(o)], w = st && tideAt(o, st, p.t); if (!w || w[2] > 0.4) continue; const cs = w[0] + 0.00011 * (p.x - o.x) ** 2, T = (cs - p.s) / (p.vs + o.c);
-  if (T < 0 || T > 6) continue; const g = height(p.x, p.s), up = p.y - g; if (up > 3 && up < w[1] * 1.2 + 10) return true; } return false; }
+  if (T < 0 || T > 10) continue; const g = height(p.x, p.s), up = p.y - g; if (up > 3 && up < w[1] * 1.2 + 10) return true; } return false; }
 Object.assign(lid, { f: floor, after, h: look, no: low, must, out: [] });
 
 // ---- putting them down. In a made level (course.js made), and the one big wave in Tide and in Squall
