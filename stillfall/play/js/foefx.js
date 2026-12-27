@@ -85,7 +85,9 @@ export class Foes {
   fin(o, t, dt, p) {
     const V = this.V, z = o.z, d = Math.hypot(o.x - p.x, o.s - p.s); if (d > 1100) return; const fx = Math.cos(o.a), fs = Math.sin(o.a), q = this.q, wc = this.wc2 || (this.wc2 = new V3(0.62, 0.78, 0.82)), em = this.fc || (this.fc = new V3(0.5, 1.3, 1.2));
     o.up0 = o.up0 || [];
-    for (let i = 0; i < FIN.n; i++) { if (o.bk && o.bk[i]) continue; finAt(o, i, q); const top = q[1] + finTop(q[3], z), was = o.up0[i] ?? q[3]; o.up0[i] = q[3];
+    for (let i = 0; i < FIN.n; i++) { if (o.bk && o.bk[i]) { const kb = (t - o.bk[i]) / 0.9; if (kb < 0 || kb >= 1) continue; finAt(o, i, q); const tl = kb * 0.9 * (i % 2 ? 1 : -1), top = q[1] + finTop(q[3], z) * (1 - kb * 0.4) - kb * kb * 15 * z; // a broken one keels over and sinks, it does not just go
+        this.put('fin', q[0], top - 12.6 * z, q[2], fx, 0, fs, -fs * Math.sin(tl), Math.cos(tl), fx * Math.sin(tl), z, 0, 0, 0.3 + 2.4 * (1 - kb), o.ph + i); continue; }
+      finAt(o, i, q); const top = q[1] + finTop(q[3], z), was = o.up0[i] ?? q[3]; o.up0[i] = q[3];
       this.put('fin', q[0], top - 12.6 * z, q[2], fx, 0, fs, Math.sin(t * 0.8 + i) * 0.04, 1, 0, z, 0, 0, 0.3 + q[3] * 1.6, o.ph + i);
       // coming up, it throws the sea off both sides of it
       if (dt > 0 && d < 500 && q[3] > was + 0.002 && q[3] > 0.15) { const n = Math.floor(dt * 90 * V.sand.rate() + R()); for (let k = 0; k < n; k++) { const sd = R() < 0.5 ? -1 : 1, al = r(-4, 4) * z; V.part(q[0] + fx * al - fs * sd * 0.8, q[1] + 0.5, q[2] + fs * al + fx * sd * 0.8, -fs * sd * r(3, 9), r(5, 13), fx * sd * r(3, 9), wc, 0.35, r(0.3, 0.8), r(0.6, 1.1), 24, 1); } }
