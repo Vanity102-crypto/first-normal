@@ -59,7 +59,7 @@ const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varyi
 void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
   if(uK.w<.5) o+=vec3(sin(t*1.7+iR.w*40.)*.4,t*(1.2+iR.w*2.6),cos(t*1.3+iR.w*30.)*.4); else o+=vec3(t*.6,0.,t*1.4)*iR.w;
   vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.65,1.,max(abs(d.x),max(abs(d.y),abs(d.z))));
-  vA=edge*(uK.w<.5?step(P.y,uB.w):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.05+iR.w*.18:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
+  vA=edge*(uK.w<.5?step(P.y,uB.w)*step(cm.y,uB.w+.5):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.025+iR.w*.07:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
   v.xy+=position.xy*sz; gl_Position=projectionMatrix*v; }`;
 const dotFS = `uniform vec4 uK; uniform vec3 uCol; uniform float uTime; varying vec2 vU; varying float vA,vT; void main(){ float r=length(vU); if(r>1.) discard;
   float a; vec3 c=uCol; if(uK.w<.5) a=smoothstep(1.,.78,r)*smoothstep(.42,.8,r)*.9+smoothstep(.35,.0,length(vU-vec2(-.35,.35)))*.8; else { a=exp(-r*r*9.)*1.6+exp(-r*r*60.)*3.; c=mix(vec3(.75,.82,1.),vec3(1.,.86,.62),fract(vT*7.))*(.7+.3*sin(uTime*(2.+vT*5.)+vT*90.)); }
@@ -131,7 +131,7 @@ export class Deep {
     { const [g, A] = inst(G.fish, 520, [['iA', 4], ['iB', 4]]); this.fishU = { uFa: v(FISH.map((f) => col(f[0]))), uFb: v(FISH.map((f) => col(f[1]))) }; this.fish = { g, A, m: put(new THREE.Mesh(g, mat(fishVS, fishFS, { side: THREE.DoubleSide }, this.fishU)), 1) }; this.fish.m.visible = false; }
     // bubbles drifting up all round you, and stars out in space: one box of points that wraps round the camera
     const dot = (n, k, c) => { const g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; const u = { uB: v(new V4()), uK: v(k), uCol: v(c), uTime: U.uTime }; const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: dotVS, fragmentShader: dotFS, uniforms: u, ...add })), 12); m.visible = false; return { g, u, m, n }; };
-    this.bub = dot(260, new V4(46, 34, 46, 0), new V3(0.55, 0.75, 0.8)); this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
+    this.bub = dot(90, new V4(46, 34, 46, 0), new V3(0.55, 0.75, 0.8)); this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
     { const n = this.tn = 90, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.tA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.tA); g.instanceCount = n; this.trail = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: trailVS, fragmentShader: trailFS, uniforms: { uCol: v(new V3(0.7, 0.9, 1)) }, ...add })), 12); this.trail.visible = false; this.tp = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, s: 0, t: 0, vy: 0 })); this.ti = 0; }
     { const n = 22, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; this.shaftU = { uB: v(new V4()), uTime: U.uTime, uCol: v(new V3()) }; this.shaft = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: shaftVS, fragmentShader: shaftFS, uniforms: this.shaftU, ...add, side: THREE.DoubleSide })), 12); this.shaft.visible = false; }
     // space: rocks drifting about, and planets close enough to see the weather on
@@ -163,7 +163,7 @@ export class Deep {
     const A = PAL[MADE], B = LATE[MADE]; lerpPal(A, P[0].P, P[0].P, 0); lerpPal(B, P[0].L, P[0].L, 0); let f = 1; for (let i = 1; i < P.length; i++) { const t = ss((c.s - amp.s0 - P[i].at) / MELT + 0.5); if (t <= 0) break; lerpPal(A, A, P[i].P, t); lerpPal(B, B, P[i].L, t); }
     // the weather follows the part you are in
     let storm = 0, rays = 0, top = 0, wv = 0, ch = 0, gr = 0, sp = 0, cl = 0, wl = new V3(); for (let i = 0; i < P.length; i++) { const q = P[i], a = k[i], b = kp[i]; storm += q.storm * a; rays += q.rays * b; if (a > k[top]) top = i; wv += q.q.wv * b; ch += q.q.ch * b; sp += (q.q.kind === 4 ? 1 : 0) * a; cl += q.q.cl * a; wl.addScaledVector(q.wc, a); }
-    w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.chaos = P[top].chaos; this.top = top;
+    w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.airK = this.sub > 0.5 ? 15 : undefined; w.chaos = P[top].chaos; this.top = top;
     sea.warp = true; sea.k = wv; chop(ch); const Q = amp.sec(p.s ?? c.s); w.land[8] = Q[8];
     // under the water: the light goes green and close, the sun comes from above through it
     const Qc = amp.sec(c.s), lv = Qc[9], sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;

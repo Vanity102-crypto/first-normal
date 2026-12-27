@@ -29,6 +29,7 @@ export const BEASTS = {
   // legs: [x, z, how thick, step], from this high up, swinging this much. neck: [y, z, how thick], turning about this z
   titan: { r: 7.6, ry: 6.2, y: 22.5, L: 1.55, go: 60, sp: 0.022, gait: 0.5, big: 1, hip: 21, sw: 0.2, legs: [[6.2, -8, 2, 0], [-6.2, -8, 2, 3.14], [7, 0, 2, 3.4], [-7, 0, 2, 0.3], [6, 8.2, 2, 0.6], [-6, 8.2, 2, 3.7]], nz: -12, neck: [[20, -16.5, 2.4], [15.2, -24, 3]] },
   longneck: { r: 4.9, ry: 4.6, y: 17.4, L: 1.7, go: 40, sp: 0.02, gait: 0.5, big: 1, hip: 16.5, sw: 0.2, legs: [[3.1, -5.2, 1.5, 0], [-3.1, -5.2, 1.5, 3.14], [3.3, 5, 1.5, 3.14], [-3.3, 5, 1.5, 0]], nz: -7, neck: [[22.5, -10, 2.4], [26, -12.3, 2.1], [29.5, -13.4, 2], [33, -14, 1.9], [36.5, -14.3, 1.9], [40, -14.7, 1.9], [44.2, -17.6, 2.6]] },
+  skywhale: { r: 6.4, ry: 5, y: 0, L: 2.5, go: 90, sp: 0.025, gait: 0, fly: [105, 190], big: 1 },
 };
 export function beastAt(o, t) { // fills in where it is now
   const B = BEASTS[o.k], G = o.go ?? B.go, w = o.wp ?? o.ph, a = w + t * B.sp * 2.2, b = w * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * G; o.bs = o.s + Math.sin(b) * G * 0.55;
