@@ -12,6 +12,8 @@ import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
 import { River } from './river.js';
 import { RIVER } from './worlds.js';
+import { SOUL } from './worlds.js';
+import { Soul } from './soul.js';
 const $ = (i) => document.getElementById(i), touch = matchMedia('(pointer:coarse)').matches, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const KEY = 'stillfall1', def = { open: 0, far: null, end: { w: [], mix: 0 }, amp: [], wb: {}, best2: 0, cip: {}, echo: {}, best: 0, fin: 0, runs: 0, set: { music: 0.7, fx: 0.8, q: touch ? 1 : 2, sway: 1, cine: 0, chill: 0 }, taught: false };
 const NW = ORDER.length, ALL = NW * 3, at = (i) => ORDER.indexOf(i);
@@ -23,6 +25,8 @@ const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 V.ward = new WardenView(V, warden);
+// the soul stage behind his gate. It reads the flight through these, see soul.js
+const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
 
 // ---------- three things a night. the same three for everybody, new ones tomorrow
 const WANT = [['clean', 12, 'Land clean, 12 times'], ['perfect', 4, 'Land perfectly, 4 times'], ['bounce', 6, 'Bounce off 6 creatures'], ['gate', 5, 'Go through 5 gates'], ['roll', 8, 'Roll 8 times'], ['flow', 6, 'Keep 6 going in a row'], ['echo', 1, 'Find a place under a beam'], ['cipher', 1, 'Touch a cipher, up high'], ['far', 4000, 'Fly 4,000 meters'], ['daily', 1, 'Finish today\u2019s fall'], ['drift', 60, 'Fly endless for a minute'], ['boost', 5, 'Boost with a full orb, 5 times'], ['up', 90, 'Get 90 meters off the ground']];
@@ -90,7 +94,7 @@ let cardT = 0, sayT = 0; function card(a, b) { const c = $('card'); c.children[0
 function say(t, n = 1.1, keep) { if (mode === 'play' && !keep) return; $('say').textContent = t; $('say').classList.add('on'); sayT = n; }
 function tip(h) { const e = $('tip'); if (e._h === h) return; e._h = h; if (h) { e.textContent = ''; h.split('|').forEach((s, i) => { if (i % 2) { const k = document.createElement('kbd'); k.textContent = s; e.append(k); } else e.append(s); }); } e.classList.toggle('on', !!h); }
 // after this world: the next one along, or whatever was picked for endless
-function pickNext(i) { if (!drift || auto) return auto ? FREE[(FREE.indexOf(i) + 1) % FREE.length] : ORDER[(at(i) + 1) % NW]; const L = endList(); if (L.length < 2) return L[0] ?? i; if (save.end.mix) { const o = L.filter((x) => x !== i); return o[Math.floor(Math.random() * o.length)]; } return L.find((x) => at(x) > at(i)) ?? L[0]; }
+function pickNext(i) { if (i === SOUL) return ORDER[at(WARD) + 1]; if (i === WARD && !drift && !auto && !daily) return SOUL; if (!drift || auto) return auto ? FREE[(FREE.indexOf(i) + 1) % FREE.length] : ORDER[(at(i) + 1) % NW]; const L = endList(); if (L.length < 2) return L[0] ?? i; if (save.end.mix) { const o = L.filter((x) => x !== i); return o[Math.floor(Math.random() * o.length)]; } return L.find((x) => at(x) > at(i)) ?? L[0]; }
 const endList = () => { const L = FREE.filter((x) => save.end.w.includes(x)); return L.length ? L : FREE.slice(); };
 function teach(dt) {
   if (!hint) return; const down = height(p.x, p.s + 14) < height(p.x, p.s) - 2; hintT += dt; const K = touch ? 'Touch and hold' : 'Hold |Space|';
@@ -227,8 +231,9 @@ function portal() {
   if (WORLDS[world].boss !== WORLDS[nxt].boss && !(mode === 'play' && world === LAST)) { boss.reset(); boss.on = !!WORLDS[nxt].boss; p.sky = WORLDS[nxt].sky ? 1 : 0; V.setHurt(0, false); V.setSky(null); skyIn = boss.on; if (boss.on && !auto) { riseT = 0.3; fadeC.set(1, 0.97, 0.88); fadeTo = 1; } }
   const L = mode === 'play' && run ? leg() : null, was = world;
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
-  s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
+  s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
   if (world !== WARD) warden.ext = 0;
+  if (world === SOUL && mode === 'play' && !save.soul) { save.soul = 1; store(); } // the soul stage, reached once, opens its gate on the river of time
   if (mode === 'play') { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
 }
 const nextWorld = () => nxt;
@@ -240,6 +245,7 @@ function tick() {
   if (world === MADE) V.deep.move(p); // the water holds you up, space lets go a little
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
+  soul.step(DT); // the soul stage and its creatures, see soul.js
   if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
 // ---------- camera
@@ -381,7 +387,7 @@ $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => { row = sel >= MADE; const i = sel; begin(real(i)); }); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
-$('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').onclick = () => begin(today().w, { daily: true }); $('bLv').onclick = $('bLv3').onclick = () => { if (world === MADE) { row ? toMenu() : leave(); return; } sel = at(world) <= save.far ? world : ORDER[save.far]; toMenu(); }; $('bAgain').onclick = () => world === MADE ? begin(MADE) : daily ? begin(world, { daily: true }) : begin(ORDER[0]);
+$('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').onclick = () => begin(today().w, { daily: true }); $('bLv').onclick = $('bLv3').onclick = () => { if (world === MADE) { row ? toMenu() : leave(); return; } sel = world === SOUL ? WARD : at(world) <= save.far ? world : ORDER[save.far]; toMenu(); }; $('bAgain').onclick = () => world === MADE ? begin(MADE) : daily ? begin(world, { daily: true }) : begin(ORDER[0]);
 const barCss = () => document.body.style.setProperty('--bar', bars(innerWidth / innerHeight) * 100 + 'vh'); barCss(); addEventListener('resize', () => { V.resize(); barCss(); }); V.onFlash = (d, x, s) => { if (!auto) snd.ev('flash', { d, soft: soft() < 1 }); if (V.U.uWet.value.x < 0.5) V.burst(x, height(x, s) + 1, s, 24, 40, V.U.uFlashC.value.clone().multiplyScalar(0.8), 0, 2.2, 0.9, 0, 40); if (mode === 'play') shake = Math.max(shake, clamp(0.8 - d / 900, 0, 0.6)); };
 cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); $('boot').classList.remove('off'); $('bootT').textContent = 'The graphics stopped. Reload the page to fly on.'; });
 // ---------- the level maker
@@ -392,10 +398,10 @@ const maker = Maker({ V, say, show, wake: () => snd.start(), ui: (n) => snd.ev('
 $('bMk').onclick = () => { snd.start(); maker.list(); };
 // ---------- the river of time: the start screen is a place you fly through, with a gate into every world. See river.js
 // If it can not start, or stops working, everything above still makes the old start screen
-let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, launch: (i, o) => launch(i, o), snap() { ps = { ...p }; snapCam(); }, locked: (i) => at(i) > save.far, redraw: () => drawWorlds(), kick(r, k) { rad = Math.max(rad, r); shake = Math.max(shake, k); },
+let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, launch: (i, o) => launch(i, o), snap() { ps = { ...p }; snapCam(); }, locked: (i) => i === SOUL ? !save.soul : at(i) > save.far, redraw: () => drawWorlds(), kick(r, k) { rad = Math.max(rad, r); shake = Math.max(shake, k); },
   get p() { return p; }, get mode() { return mode; }, get screen() { return screen; }, get world() { return world; }, get s0() { return s0; }, get fading() { return !!fadeCb; }, get auto() { return auto; }, set auto(v) { auto = v; },
-  select(i) { if (i === sel || document.activeElement?.closest?.('#worlds')) return; sel = i; drawWorlds(); },
-  enter(e, c) { row = e.i == null || e.i >= MADE; if (e.mine) { applyL(e.mine); V.remake(); V.hatch(V.cast(MADE)); begin(MADE); } else { sel = e.i; begin(real(e.i)); } fadeC.copy(c); rad = Math.max(rad, 1.6); shake = Math.max(shake, 0.5); },
+  select(i) { if (i === SOUL) i = WARD; if (i === sel || document.activeElement?.closest?.('#worlds')) return; sel = i; drawWorlds(); },
+  enter(e, c) { row = e.i == null || e.i >= MADE && e.i !== SOUL; if (e.mine) { applyL(e.mine); V.remake(); V.hatch(V.cast(MADE)); begin(MADE); } else { sel = e.i === SOUL ? WARD : e.i; begin(e.i === SOUL ? SOUL : real(e.i)); } fadeC.copy(c); rad = Math.max(rad, 1.6); shake = Math.max(shake, 0.5); },
   fallback() { riv = null; if (mode === 'menu') { launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } } }); } catch (e) { console.error(e); riv = null; }
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
@@ -410,4 +416,4 @@ Object.defineProperty(window.__sf, 'riv', { get: () => riv });
 V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); V.warm(); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
 if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
-window.__sf.warden = warden;
+window.__sf.warden = warden; window.__sf.soul = soul;

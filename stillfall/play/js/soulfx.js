@@ -1,0 +1,70 @@
+// The soul stage, as light. Read by shaders.js (the water), split.js (the walls your wings throw up) and soul.js (the souls and the creatures' reflections).
+// uSoul: how much of it there is. uSoulZ: where it starts and ends along the way (metres from the floating origin), and the height of the water.
+// uSoulL: the brightest souls near you, xyz and how bright. uSoulC: their colours. uSoulW: rings running out over the water, x s from the origin, how far out, how strong
+
+// in every shader
+export const SOULH = `uniform float uSoul; uniform vec4 uSoulZ; uniform vec4 uSoulL[8]; uniform vec3 uSoulC[8]; uniform vec4 uSoulW[16];
+float soulK(vec2 p){ return uSoul*smoothstep(uSoulZ.x,uSoulZ.x+420.,p.y)*smoothstep(uSoulZ.y+160.,uSoulZ.y+10.,p.y); }
+// the world under the lake. It is lit, warm and far away, and you only see it where your wings cut the water open
+vec3 soulUnder(vec3 d){ d.y=-d.y; float y=max(d.y,0.); vec3 c=mix(vec3(1.15,.62,.34),vec3(.95,.55,.62),smoothstep(0.,.22,y)); c=mix(c,vec3(.32,.46,.86),smoothstep(.18,.8,y));
+  vec3 S=normalize(vec3(.3,.22,-1.)); float s=max(dot(d,S),0.); c+=vec3(1.6,1.0,.55)*(pow(s,8.)*.5+pow(s,90.)*2.); vec2 q=d.xz/(d.y+.25); float n=ts(q*.11+uTime*.004).r*.6+ts(q*.31-uTime*.006).g*.4; c=mix(c,vec3(1.25,.95,.86),smoothstep(.55,.8,n)*.55*smoothstep(.0,.3,y)); return c; }
+// how the souls light a thing: a soft pool round each one
+vec3 soulLit(vec3 P,vec3 N){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float d2=dot(q,q); c+=uSoulC[i]*L.w*max(dot(N,q*inversesqrt(d2+.01))*.8+.2,0.)*60./(d2+60.); } return c; }
+`;
+
+// in the ground: the lake. A black mirror, still but for rings, holding the sky, the souls and the light of your own core
+export const SOULF = `
+vec3 soulWater(vec3 col,vec2 p,vec3 P,vec3 V,float D,vec3 T){ float K=soulK(p); if(K<.003) return col;
+  // rings: each one a short train of crests, longer the further out it has run
+  vec2 g=vec2(0.); float fo=0.; for(int i=0;i<16;i++){ vec4 w=uSoulW[i]; if(w.w<=0.) continue; vec2 d=p-w.xy; float l=length(d)+.01, e=l-w.z, lw=1.6+w.z*.045, en=exp(-e*e/(lw*lw*2.2)); if(en<.002) continue; float ph=e/lw*3.14159; g+=d/l*cos(ph)*en*w.w*3.14159/lw*.55; fo+=en*w.w*smoothstep(.3,1.,sin(ph))*.5; }
+  g+=((ts(p*.0021+vec2(uTime*.0013,0.)).rg-.5)*.010+(ts(p*.019-vec2(0.,uTime*.006)).ba-.5)*.006*smoothstep(240.,30.,D));
+  vec3 N=normalize(vec3(-g.x,1.,g.y)); vec3 R=reflect(-V,N); R.y=abs(R.y)+.002; R=normalize(R);
+  float iv=1.-max(dot(N,V),0.), fr=.30+.70*pow(iv,4.);
+  vec3 c=min(skyMap(R),vec3(8.))*fr*.92+uAmb*.010;
+  // the souls, upside down in it, drawn out a little the way reflections are on water
+  for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float t=dot(q,R); if(t<=0.) continue; vec3 m=q-R*t; m.y*=.42; float d2=dot(m,m), r=1.2+t*.012; c+=uSoulC[i]*L.w*(exp(-d2/(r*r))*.55+r*r/(d2+r*r)*.05)*fr/(1.+t*.004);
+    vec2 h=p-vec2(L.x,-L.z); float y=max(L.y-P.y,.5); c+=uSoulC[i]*L.w*.022*y*y/(dot(h,h)*1.6+y*y)/(1.+y*.08); }
+  // your own core in it
+  { vec3 q=uShip.xyz-P; float t=dot(q,R); if(t>0.){ vec3 m=q-R*t; m.y*=.42; float d2=dot(m,m); c+=uShipL*(exp(-d2*.8)*1.1+.04/(d2+.6))*fr; } }
+  c+=(uSunC*.10+uAmb*.25)*fo;
+  // where your wings cut it open you see down into the world underneath
+  float op=smoothstep(.08,.5,T.r*1.2+T.b*.35); if(op>.002){ vec3 dn=refract(-V,vec3(0.,1.,0.),.75); c=mix(c,soulUnder(dn)*(.55+.45*smoothstep(.2,.8,T.r)),op*.92); }
+  return mix(col,c,K); }
+// the walls your wings throw up: dark water, and the warm light of the world under it coming up through their feet
+vec3 soulWall(vec3 col,vec2 p,float v,vec3 N,vec3 V){ float K=soulK(p); if(K<.003) return col; vec3 R=reflect(-V,N); R.y=abs(R.y)+.01; vec3 c=min(skyMap(normalize(R)),vec3(6.))*.32+soulLit(vec3(p.x,v*3.,-p.y),N)*.25;
+  c+=soulUnder(vec3(V.x,-.4,V.z))*pow(1.-v,3.)*.22; return mix(col,c,K); }
+`;
+
+// a soul: a soft round light with a breath of flame above it. iP xyz size, iC colour and how bright. MIRROR draws it again under the water
+export const soulVS = `${'@HEAD@'}attribute vec4 iP,iC; uniform float uWl; varying vec2 vU; varying vec4 vC; varying float vF;
+void main(){ vU=position.xy; vC=iC; vec3 c=iP.xyz; float s=iP.w;
+#ifdef MIRROR
+  c.y=2.*uWl-c.y; vU.y=-vU.y;
+#endif
+  vec3 rt=vec3(viewMatrix[0][0],viewMatrix[1][0],viewMatrix[2][0]), up=vec3(viewMatrix[0][1],viewMatrix[1][1],viewMatrix[2][1]); vec3 w=c+rt*position.x*s+up*position.y*s*1.6;
+#ifdef MIRROR
+  w=c+rt*position.x*s*.8+up*position.y*s*2.5;
+#endif
+
+  gl_Position=projectionMatrix*viewMatrix*vec4(w,1.); vF=length(c-cameraPosition);
+#ifdef MIRROR
+  float t=(cameraPosition.y-uWl)/max(cameraPosition.y-w.y,1e-3); vec3 H=cameraPosition+(w-cameraPosition)*clamp(t,0.,1.); vec4 hc=projectionMatrix*viewMatrix*vec4(H,1.); gl_Position.z=(hc.z/hc.w-2e-5)*gl_Position.w;
+#endif
+}`;
+export const soulFS = `${'@HEAD@'}varying vec2 vU; varying vec4 vC; varying float vF;
+void main(){ vec2 u=vU; float r=length(u*vec2(1.,.62)+vec2(0.,.22)); float core=exp(-r*r*70.), mid=exp(-r*r*10.)*.42, halo=exp(-r*3.4)*.14, fl=exp(-pow(abs(u.x)*3.6/(1.-clamp(u.y,0.,.95)),2.))*smoothstep(-.1,.3,u.y)*smoothstep(1.,.2,u.y)*.22;
+  float e=smoothstep(1.,.7,length(u)); vec3 c=(vC.rgb*(core*2.2+mid+halo+fl)+vec3(.9,.95,1.)*core*1.2)*vC.a*e; c*=mix(1.,.55,smoothstep(1800.,5200.,vF));
+#ifdef MIRROR
+  c*=.26*(.6+.4*smoothstep(-1.,.2,u.y));
+#endif
+  gl_FragColor=vec4(c,0.); }`;
+
+// the creatures' own light and their reflections. Patches beastVS and beastFS (shaders.js) into copies of their own, nothing shared is changed
+export function beastSoul(vs, fs, mirror) {
+  fs = fs.replace('c+=al*boltL(vP,N)*1.6;', 'c+=al*boltL(vP,N)*1.6; c+=al*soulLit(vP,N)*1.4+(al+.05)*vec3(.16,.24,.36)*pow(1.-max(dot(N,V),0.),2.6)*.9;');
+  if (!mirror) return [vs, fs];
+  vs = vs.replace('uniform vec3', 'uniform float uWl; uniform vec3').replace('vG=q.y-land(vec2(q.x,-q.z)).x; gl_Position=projectionMatrix*viewMatrix*q;',
+    'vG=abs(q.y-uWl)+2.; vN.y=-vN.y; gl_Position=projectionMatrix*viewMatrix*q; { float t=(cameraPosition.y-uWl)/max(cameraPosition.y-q.y,1e-3); vec3 H=cameraPosition+(q.xyz-cameraPosition)*clamp(t,0.,1.); vec4 hc=projectionMatrix*viewMatrix*vec4(H,1.); gl_Position.z=(hc.z/hc.w-2e-5)*gl_Position.w; }');
+  fs = fs.replace('gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }', 'gl_FragColor=vec4(fogged(c*.62,rp,30.)*.80,.80); }');
+  return [vs, fs];
+}

@@ -25,6 +25,8 @@ const W = [
   { air: [['#ffdc90', 1.9, 1300, 0.050, 0, 2, 1.8, [-2, -3, -3]], ['#a8b8ff', 1.2, 300, 0.085, 0, 2, 3.0, [3, 1, -2]]], roll: ['#5a60b0', 0.30, 50, -5, -6], lens: [0, 0.35, 0], does: { spore: 3 }, gust: 0.4 },
   { air: [['#ffc060', 2.4, 1900, 0.055, 0.018, 2, 1.6, [3, 24, -6]], ['#fff4d8', 1.2, 500, 0.16, 0, 1, 3.0, [-6, 8, -8]]], roll: ['#ffd8a0', 0.40, 56, -14, -20], lens: [0, 0, 0.7], does: { rise: 1.0 }, gust: 1.2 },
 ];
+// the soul stage (worlds.js SOUL, like 14): almost nothing in the air, a few cold motes over still water, no wind
+W[14] = { air: [['#b8d4f0', 0.16, 240, 0.03, 0.0, 2, 0.6, [-0.6, 0.5, -0.8]]], roll: ['#0c1422', 0.0, 20, -1, -1], lens: [0, 0, 0], does: {}, gust: 0.1 };
 export class Alive {
   constructor(V, mat, put, pre) {
     this.V = V; this.U = { uGale: { value: new V4() } }; const v = (value) => ({ value }), quad = [-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], q = Array.from({ length: 4 * 2700 }, R);

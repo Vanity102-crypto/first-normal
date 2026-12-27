@@ -1,0 +1,244 @@
+// The soul stage, behind the gate of the warden of Cinder (warden.js). Beat him and his gate lets you through to here, and the gate at the end goes on to Shelf.
+// The opposite of Cinder: quiet, slow and cold. The ground is a black mirror of still water and the only light is the souls'.
+// A soul lifts off the water as you pass, glows for a few breaths and lets go. None of them ever follows you. At the end every soul left rises at once and they make the gate.
+// Five creatures live here, from Callum's drawings (soulbeasts.js), and each one moves the water: see the hand, eye, ghost, cyclops and head below.
+// main.js hands over what it knows in g. The water's own light is in soulfx.js
+import * as THREE from './three.module.js';
+import * as S from './shaders.js';
+import { WORLDS, SOUL, ORDER } from './worlds.js';
+import { pathX, rng, long } from './course.js';
+import { height, amp } from './terrain.js';
+import { toss, slide } from './sim.js';
+import { soulVS, soulFS, beastSoul } from './soulfx.js';
+import { SOULKINDS, soulBeast } from './soulbeasts.js';
+
+const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
+const SHELF = ORDER[ORDER.indexOf(3) + 1]; // the world after Cinder
+// souls on the way, the ones that make the gate, the most drawn at once, how close you pass to wake one, the gate's size (the veil is 166 from middle to corner)
+const NS = 1700, NE = 340, MAX = 1300, WAKE = 24, RT = 166;
+// what a soul looks like: cold, mostly. A few are warmer, as if they remember a sun
+const HUE = [[0.42, 0.74, 1.0], [0.55, 0.62, 1.0], [0.38, 1.0, 0.86], [0.72, 0.86, 1.0], [0.70, 0.52, 1.0], [1.0, 0.72, 0.46]], HW = [0.34, 0.22, 0.16, 0.14, 0.09, 0.05];
+const hue = (u) => { let k = 0; for (; k < HW.length - 1; k++) { if (u < HW[k]) break; u -= HW[k]; } return HUE[k]; };
+// where the creatures are, in metres from the start of the stage and from the path
+const AT = { head: [820, 52], hand: [1450, -12], eye: [2080, 6], ghost: [2600, 175], hand2: [3330, 15] };
+
+export class Soul {
+  constructor(V, g) {
+    this.V = V; this.g = g; this.a = null; this.b = null; this.on = 0; this.T = 0; this.wl = 0; this.souls = []; this.end = []; this.rings = []; this.zoo = null; this.chime = 0; this.risen = -1; this.form = 0;
+    const U = V.U, v = (x) => ({ value: x });
+    Object.assign(U, { uSoul: v(0), uSoulZ: v(new V4(-1e9, -1e9, 0, 0)), uSoulL: v(Array.from({ length: 8 }, () => new V4())), uSoulC: v(Array.from({ length: 8 }, () => new V3())), uSoulW: v(Array.from({ length: 16 }, () => new V4())) });
+    const keys = ['uSoul', 'uSoulZ', 'uSoulL', 'uSoulC', 'uSoulW'], hook = (m) => { if (!m?.uniforms) return; for (const k of keys) m.uniforms[k] = U[k]; m.needsUpdate = true; };
+    V.scene.traverse((o) => { const m = o.material; Array.isArray(m) ? m.forEach(hook) : hook(m); }); [V.panM, V.skyA, V.skyB, V.dm, V.cm].forEach(hook);
+    const put = (m, o) => { m.frustumCulled = false; m.renderOrder = o; m.visible = false; V.scene.add(m); return m; }, H = (t) => t.replace('@HEAD@', S.HEAD);
+    this.own = { uWl: v(0) };
+    // the souls, and the souls again upside down in the water
+    { const q = new THREE.InstancedBufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); q.setIndex([0, 1, 2, 1, 3, 2]); this.iP = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage); this.iC = new THREE.InstancedBufferAttribute(new Float32Array(MAX * 4), 4).setUsage(THREE.DynamicDrawUsage); q.setAttribute('iP', this.iP); q.setAttribute('iC', this.iC); q.instanceCount = 0; this.sq = q;
+      const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
+      this.sm = put(new THREE.Mesh(q, V.mat(H(soulVS), H(soulFS), add, this.own)), 13); this.mm = put(new THREE.Mesh(q, V.mat('#define MIRROR\n' + H(soulVS), '#define MIRROR\n' + H(soulFS), add, this.own)), 12); }
+    // the creatures' clay, lit by the souls, and their reflections
+    { const [a, b] = beastSoul(S.beastVS, S.beastFS, false), [c, d] = beastSoul(S.beastVS, S.beastFS, true); this.bm = V.mat(a, b); this.bmm = V.mat(c, d, { side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.own); }
+    setTimeout(() => this.hatch(), 9000); // sculpted early, so they are there the first time
+    this.mk = {}; this.M = new THREE.Matrix4(); this.N = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); this.t3 = new V3();
+    for (const k of SOULKINDS) { const n = k === 'neck' ? 4 : k === 'hand' || k === 'leg' ? 2 : 1, geo = () => { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); return g; }, gi = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), li = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
+      const m = put(new THREE.InstancedMesh(geo(), this.bm, n), 1), r = put(new THREE.InstancedMesh(geo(), this.bmm, n), 2); for (const o of [m, r]) { o.geometry.setAttribute('iG', gi); o.geometry.setAttribute('iL', li); o.count = 0; } this.mk[k] = { m, r, n, i: 0, gi, ready: false }; }
+  }
+  // the creatures are sculpted off to one side the first time the stage comes near
+  hatch() {
+    if (this.zoo) return; this.zoo = 1; const got = (k, g) => { const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
+    const L = SOULKINDS.slice(); let w = null; try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
+    const plain = () => { const k = L.shift(); if (!k) return; try { got(k, soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
+    if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
+  }
+  // where the stage is, if it is anywhere near: in it, about to be (the warden's gate is open), or just out of it into Shelf
+  zone() {
+    const g = this.g, p = g.p; if (!p) return null;
+    if (g.world === SOUL) return [g.s0, g.s0 + g.len]; if (g.next === SOUL) return [g.s0 + g.len, g.s0 + g.len + long(WORLDS[SOUL])];
+    if (this.a != null && g.world === SHELF && p.s > this.b - 200 && p.s < this.b + 1500) return [this.a, this.b]; return null;
+  }
+  // lay the stage out. The same every time, like any course
+  lay(a, b) {
+    this.a = a; this.b = b; this.T = 0; this.risen = -1; this.form = 0; this.rings = []; this.hatch(); const R = rng(4242), r = (x, y) => x + (y - x) * R();
+    this.wl = height(pathX(a + 1500), a + 1500); this.own.uWl.value = this.wl;
+    this.from = this.g.world === SOUL ? a - 2000 : a + 80; if (amp.s0 === a && amp.w === 900 && this.g.world !== SOUL) amp.w = 520; // out of the furnace and onto the water, and the mirror only once it is flat
+    const L = b - a; this.souls = []; for (let i = 0; i < NS; i++) { const u = (i + R()) / NS, s = a + 300 + u * (L - 650), far = R() < 0.24, gs = (R() + R() + R() - 1.5) * 1.6; this.souls.push({ s, x: pathX(s) + (far ? r(-420, 420) : gs * 95), y0: this.wl + r(0.6, 2.4), c: hue(R()), k: r(0.55, 1.25), ph: R() * TAU, t: -1, dx: 0, ds: 0, z: r(0.75, 1.25) }); }
+    const cx = 0, cy = height(0, b) + 62; this.gate = { x: cx, y: cy, s: b }; this.end = [];
+    for (let i = 0; i < NE; i++) { const e = i / NE * 3, k = Math.floor(e), f = e - k, A = Math.PI / 2 + k * TAU / 3, B = A + TAU / 3, in_ = R() < 0.18, w = in_ ? r(0.15, 0.85) : 1, tx = cx + (Math.cos(A) * (1 - f) + Math.cos(B) * f) * RT * w, ty = Math.max(this.wl + 2.4, cy + (Math.sin(A) * (1 - f) + Math.sin(B) * f) * RT * w), d = r(70, 560), an = R() * TAU, s0 = b - 300 + Math.sin(an) * d * 0.8;
+      this.end.push({ x: cx + Math.cos(an) * d, s: s0, y0: this.wl + r(0.6, 2), tx, ty, ts: b + r(-2, 2), c: hue(R()), k: r(0.8, 1.3), ph: R() * TAU, dl: d / 560 * 2.2 + R() * 0.9, du: r(3.0, 4.6), in: in_ }); }
+    const at = (k) => { const [d, o] = AT[k]; return [pathX(a + d) + o, a + d]; };
+    this.beasts = [];
+    { const [x, s] = at('head'); this.beasts.push({ k: 'head', x, s, y: this.wl + 30, sc: 1.9, yaw: 0, pit: 0, r: 8.6 }); }
+    for (const n of ['hand', 'hand2']) { const [x, s] = at(n); this.beasts.push({ k: 'hand', x, s, sc: 1.65, yaw: 0, fi: 0, cd: 0, n: 0, heads: [0, 1].map((i) => ({ i, st: 'rest', t: 0, th: 0.1, rl: 0, gl: 0, tip: new V3(), hit: false })) }); }
+    { const [x, s] = at('eye'); this.beasts.push({ k: 'eye', x, s, sc: 1.35, vx: 0, vs: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + 0.25, 0)), gl: 0, run: 0, hit: -9 }); }
+    { const [x, s] = at('ghost'); this.beasts.push({ k: 'ghost', x, s, sc: 1.5, yaw: -1.2, v: 0, st: 'roll', t: 0, cd: 2, mo: 0, wa: 0, dir: 0, gl: 0, rp: 0 }); }
+    { const s = a + 2500, x = pathX(s) - 1750; this.beasts.push({ k: 'cyclops', x0: x, s0: s, x, s, sc: 4.6, hd: 0.95, ph: 0, ft: [0, 0], wy: 0 }); }
+  }
+
+  // ---------- the flight: fixed steps, from main.js tick
+  step(dt) {
+    const g = this.g, p = g.p, Z = this.zone(); if (!Z) { this.a = null; return; }
+    if (this.a !== Z[0] || this.b !== Z[1]) this.lay(Z[0], Z[1]);
+    if (p.s < this.a - 2500 || p.dead) return; this.T += dt;
+    for (const o of this.beasts) this[o.k](o, p, dt);
+    // at the end every soul left rises at once, and they make the gate
+    if (this.risen < 0 && p.s > this.b - 1450) { this.risen = this.T; this.sfx('gate', {}); for (const o of this.souls) if (o.t < 0 && o.s > p.s - 200) o.t = 0.001 + Math.random() * 0.8; }
+  }
+  // touching something solid. It throws you if you came down on it, and you go round it if you came at its side
+  touch(o, p, x, y, s, r, big, k) {
+    const X = p.x - x, Y = p.y - y, Sd = p.s - s, d = Math.hypot(X, Y, Sd); if (d > r + 1.5 || d < 1e-3) return false; const nx = X / d, ny = Y / d, ns = Sd / d, fresh = o.ht == null || p.t - o.ht > 0.6, sd = X >= 0 ? 1 : -1;
+    if (ny > 0.42 && fresh && !p.ride) { const vx = p.vx; toss(p, true, sd, big ? 1.15 : 1); p.vx = vx + nx * 16; } else slide(p, nx, ny, ns, r + 1.5 - d, sd, fresh ? 0.94 : 1); if (fresh) { this.g.ev('bounce', { k, big: big ? 1 : 0, bx: x, bs: s, side: ny <= 0.42 }); o.ht = p.t; } return true;
+  }
+  // a hand in the water. When you come close one of its heads rears up and slams down where you are going, and the water jumps out in a ring
+  hand(o, p, dt) {
+    const d = Math.hypot(p.x - o.x, p.s - o.s), want = d < 300 ? Math.atan2(-(p.x - o.x), p.s - o.s) : o.yaw; o.yaw += (want - o.yaw) * ex(dt, d < 120 ? 1.6 : 0.5); o.cd -= dt; let lean = 0;
+    for (const h of o.heads) {
+      h.t += dt; const other = o.heads[1 - h.i];
+      if (h.st === 'rest') { h.th = lerp(h.th, 0.1 + 0.09 * Math.sin(this.T * 0.9 + h.i * 2.2), ex(dt, 3)); h.gl = Math.max(0, h.gl - dt); if (o.cd <= 0 && other.st === 'rest' && d < 58 && p.s < o.s + 18 && h.i === o.n % 2) { h.st = 'up'; h.t = 0; o.n++; this.sfx('rear', { x: o.x, s: o.s }); } }
+      else if (h.st === 'up') { const u = ease(h.t / 0.78); h.th = lerp(0.1, -0.62, u); h.gl = u * 2.4; lean = Math.min(lean, -0.16 * u); if (h.t > 0.78) { h.st = 'slam'; h.t = 0; } }
+      else if (h.st === 'slam') { const u = clamp(h.t / 0.2, 0, 1); h.th = lerp(-0.62, 2.12, u * u); lean = Math.max(lean, 0.52 * u); h.gl = 2.4; if (u >= 1) { h.st = 'down'; h.t = 0; this.slam(o, h, p); } }
+      else if (h.st === 'down') { h.th = 2.12 + Math.sin(h.t * 30) * 0.04 * Math.exp(-h.t * 6); lean = Math.max(lean, 0.52); h.gl = Math.max(0, h.gl - dt * 3); if (h.t > 0.5) { h.st = 'back'; h.t = 0; } }
+      else if (h.st === 'back') { const u = ease(h.t / 1.2); h.th = lerp(2.12, 0.1, u); lean = Math.max(lean, 0.52 * (1 - u)); if (u >= 1) { h.st = 'rest'; h.t = 0; o.cd = 0.9; } }
+    }
+    o.fi += (lean - o.fi) * ex(dt, o.heads.some((h) => h.st === 'slam') ? 30 : 5);
+    // where everything on it is now, and whether you are inside any of it
+    this.pose(o); for (const h of o.heads) { const t = h.tip; this.touch(h, p, t.x, t.y, t.s, 2.1 * o.sc, false, 'hand'); if (h.st === 'slam' && !h.hit && Math.hypot(p.x - t.x, p.y - t.y, p.s - t.s) < 3.4 * o.sc) this.knock(h, p, t); }
+    this.touch(o, p, o.px, o.py, o.ps, 3.2 * o.sc, true, 'hand');
+  }
+  // the hand's frame, its palm, and the tip of each head, in the world
+  pose(o) {
+    const M = this.M, sc = o.sc; this.e.set(-o.fi, o.yaw, 0, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl - 1.2, -o.s), this.q, this.s3.setScalar(sc)); o.mx = (o.mx || new THREE.Matrix4()).copy(M);
+    const c = this.t3.set(0, 7.6, 0).applyMatrix4(M); o.px = c.x; o.py = c.y; o.ps = -c.z;
+    for (const h of o.heads) { const N = this.neck(o, h, this.N), t = this.t3.set(0, 12, -0.3).applyMatrix4(N); h.tip.set(t.x, t.y, -t.z); h.tip.s = -t.z; h.mx = (h.mx || new THREE.Matrix4()).copy(N); }
+  }
+  neck(o, h, out) { const k = h.i ? [-0.45, 10.3, 0] : [-2.05, 10.0, 0], r = h.i ? -0.14 : 0.2; this.e.set(-h.th, 0, r + Math.sin(this.T * 0.7 + h.i) * 0.03, 'XYZ'); this.q.setFromEuler(this.e); out.compose(this.p3.set(...k), this.q, this.s3.setScalar(1)); return out.premultiply(o.mx); }
+  slam(o, h, p) {
+    const t = h.tip, x = t.x, s = t.s, d = Math.hypot(x - p.x, s - p.s), V = this.V, y = this.wl + 0.2; this.ring(x, s, 4, 26, 1.2, 0.30); this.ring(x, s, 2, 15, 0.8, 0.45); this.ring(x, s, 1, 8, 0.5, 0.7);
+    // the ring of water thrown out sideways, and a column of it straight up
+    const c = this.spray(1.1), w = this.spray(1.7); V.sand.fan(900, () => { const a = Math.random() * TAU, u = Math.random(), q = 14 + 26 * u, r0 = 3 + Math.random() * 3; V.sand.add(x + Math.cos(a) * r0, y, s + Math.sin(a) * r0, Math.cos(a) * q, 6 + 22 * Math.random() * (1.2 - u), Math.sin(a) * q, w, 0.10 + 0.08 * Math.random(), 1.6 + Math.random(), 1); });
+    for (let i = 0; i < 80; i++) { const a = Math.random() * TAU, u = Math.random(); V.part(x + Math.cos(a) * 4, y, s + Math.sin(a) * 4, Math.cos(a) * (10 + 22 * u), 4 + 30 * Math.random() * (1 - u * 0.6), Math.sin(a) * (10 + 22 * u), i % 5 ? c : w, 0.32, 1.2 + 2.6 * Math.random(), 0.8 + Math.random(), 26, 1.6); }
+    V.pulse(x, s, 0.8, 70); this.stir(x, s, 46); this.g.kick(clamp(0.9 - d / 160, 0, 0.6), clamp(1.4 - d / 90, 0.08, 1.2)); this.sfx('slam', { x, s });
+  }
+  // a head came down on you: you are shoved down and aside, and lose some speed. It takes nothing off you
+  knock(h, p, t) { h.hit = true; if (p.inv > 0 || this.g.mode !== 'play') return; const sd = p.x >= t.x ? 1 : -1; p.vy = Math.min(p.vy, -28); p.vx += sd * 30; p.vs = Math.max(30, p.vs * 0.72); p.inv = 1.2; p.ride = null; this.g.ev('thud', { hit: 1 }); this.g.kick(1.2, 1.4); }
+  // the eye. It floats, and it rolls when hit, faster the harder. It leaves a wake in the mirror
+  eye(o, p, dt) {
+    const r = 7.2 * o.sc, v = Math.hypot(o.vx, o.vs); o.y = this.wl + r * 0.42 + Math.sin(this.T * 0.6) * 0.4; o.gl = Math.max(0, o.gl - dt * 0.7);
+    if (v > 0.05) { o.x += o.vx * dt; o.s += o.vs * dt; const f = Math.exp(-dt * (0.22 + 0.5 / (1 + v))); o.vx *= f; o.vs *= f; const ax = this.t3.set(-o.vs, 0, -o.vx).normalize(); this.q.setFromAxisAngle(ax, v / r * dt); o.q.premultiply(this.q); o.run += v * dt;
+      if (o.run > 3.2) { o.run = 0; const k = clamp(v / 26, 0.1, 1); this.ring(o.x - o.vx / v * r * 0.7, o.s - o.vs / v * r * 0.7, r * 0.8, 7 + v * 0.3, 0.55 * k, 0.6); this.stir(o.x, o.s, r + 10); } this.foam(o, v, r, dt); }
+    const px = pathX(o.s); if (Math.abs(o.x - px) > 420) { o.vx = -o.vx * 0.5; o.x = px + Math.sign(o.x - px) * 420; }
+    const X = p.x - o.x, Y = p.y - o.y, Sd = p.s - o.s, d = Math.hypot(X, Y, Sd); if (d < r + 1.5 && d > 0.01) { const vn = -(p.vx * X + p.vy * Y + p.vs * Sd) / d; if (vn > 0) { const J = 2 + vn * 0.62; o.vx -= X / d * J; o.vs -= Sd / d * J; o.gl = Math.min(1.6, o.gl + J / 22); if (p.t - o.hit > 0.4) { o.hit = p.t; this.sfx('gong', { x: o.x, s: o.s, k: clamp(J / 40, 0.2, 1) }); this.ring(o.x, o.s, r, 16, clamp(J / 40, 0.3, 1), 0.4); } } this.touch(o, p, o.x, o.y, o.s, r, true, 'eye'); }
+  }
+  foam(o, v, r, dt) { if (Math.random() > dt * v * 1.4) return; const V = this.V, c = this.spray(0.9), a = Math.atan2(o.vs, o.vx), sd = Math.random() < 0.5 ? -1 : 1, b = a + sd * 1.3, x = o.x + Math.cos(b) * r * 0.85, s = o.s + Math.sin(b) * r * 0.85; V.part(x, this.wl + 0.3, s, Math.cos(b) * 4 + o.vx * 0.3, 1 + Math.random() * 3, Math.sin(b) * 4 + o.vs * 0.3, c, 0.3, 1.2 + Math.random() * 1.5, 1.2, 4, 1.4); }
+  // the ghost on its wheel. It rolls out to meet you, opens its mouth wide, and breathes. The breath fogs the water and ripples it, and pushes you back
+  ghost(o, p, dt) {
+    const sc = o.sc, d = Math.hypot(p.x - o.x, p.s - o.s), ahead = p.s < o.s + 20; o.t += dt; o.cd -= dt; o.gl = Math.max(0, o.gl - dt);
+    if (o.st === 'roll') { let want = o.yaw; if (d < 1100 && ahead) { const tx = pathX(Math.max(p.s + 120, o.s - 60)), ts = Math.max(p.s + 120, o.s - 60); want = Math.atan2(-(tx - o.x), ts - o.s); } o.yaw += clamp(want - o.yaw, -dt * 0.7, dt * 0.7); o.v = lerp(o.v, d < 1100 && ahead ? 13 : 3, ex(dt, 0.8));
+      if (o.cd <= 0 && ahead && d < 78) { o.st = 'open'; o.t = 0; this.sfx('moan', { x: o.x, s: o.s }); } }
+    else { o.v = lerp(o.v, 0, ex(dt, 3)); const want = Math.atan2(-(p.x - o.x), p.s - o.s); o.yaw += clamp(want - o.yaw, -dt * 1.2, dt * 1.2); }
+    if (o.st === 'open') { o.mo = ease(o.t / 0.6); o.gl = o.mo * 1.4; if (o.t > 0.6) { o.st = 'breathe'; o.t = 0; this.sfx('breath', { x: o.x, s: o.s }); } }
+    else if (o.st === 'breathe') { o.mo = 1 + Math.sin(o.t * 9) * 0.06; o.gl = 1.6; this.breath(o, p, dt); if (o.t > 1.7) { o.st = 'close'; o.t = 0; } }
+    else if (o.st === 'close') { o.mo = 1 - ease(o.t / 0.5); if (o.t > 0.5) { o.st = 'roll'; o.t = 0; o.cd = 3.4; } }
+    else o.mo = Math.max(0, o.mo - dt * 2);
+    const fx = -Math.sin(o.yaw), fs = Math.cos(o.yaw); o.x += fx * o.v * dt; o.s += fs * o.v * dt; o.wa += o.v / (2.55 * sc) * dt; o.rp += o.v * dt; if (o.rp > 2.6 && o.v > 1) { o.rp = 0; this.ring(o.x, o.s, 1.5, 6, 0.22, 0.8); }
+    for (const [y, r] of [[7.4, 3.1], [12.6, 3.4]]) this.touch(o, p, o.x, this.wl + y * sc, o.s, r * sc, false, 'ghost');
+  }
+  breath(o, p, dt) {
+    const V = this.V, sc = o.sc, fx = -Math.sin(o.yaw), fs = Math.cos(o.yaw), mx = o.x + fx * 3.4 * sc, my = this.wl + 11.4 * sc, ms = o.s + fs * 3.4 * sc, dy = -0.16, c = new V3(0.15, 0.19, 0.25), n = Math.round(dt * 260 * V.sand.rate() + Math.random());
+    for (let i = 0; i < n; i++) { const sp = 30 + Math.random() * 14, a = (Math.random() - 0.5) * 0.34, b = (Math.random() - 0.5) * 0.24, cx = fx * Math.cos(a) - fs * Math.sin(a), cs = fs * Math.cos(a) + fx * Math.sin(a); V.part(mx, my, ms, cx * sp, (dy + b) * sp, cs * sp, c, 0.22, 2.0 + Math.random() * 2.5, 1.3 + Math.random() * 0.8, 0, 3.2); }
+    // where the breath comes down on the water, it fogs it and rings it
+    if (Math.random() < dt * 14) { const L = 12 + Math.random() * 46; this.ring(mx + fx * L, ms + fs * L, 0.5, 5, 0.25, 0.9); for (let i = 0; i < 6; i++) V.part(mx + fx * L + (Math.random() - 0.5) * 8, this.wl + 0.6, ms + fs * L + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6 + fx * 6, 0.3, (Math.random() - 0.5) * 6 + fs * 6, c, 0.3, 4 + Math.random() * 4, 2.4, -0.2, 2.2); this.stir(mx + fx * L, ms + fs * L, 14); }
+    // and it pushes you back
+    if (this.g.mode !== 'play') return; const X = p.x - mx, Y = p.y - my, Sd = p.s - ms, al = X * fx + Sd * fs, lat = Math.hypot(X - fx * al, Sd - fs * al, Y - dy * al); if (al > 0 && al < 70 && lat < 4 + al * 0.2) { const k = 1 - al / 70; p.vs = Math.max(22, p.vs - 75 * k * dt); p.vx += (X - fx * al >= 0 ? 1 : -1) * 30 * k * dt; p.vy += 8 * k * dt; this.g.kick(0.25 * k, 0.25 * k); }
+  }
+  // the giant, far off across the lake. Every step sends a slow ring over all of it
+  cyclops(o, p, dt) {
+    const sc = o.sc, v = 6.2, T = this.T; o.x = o.x0 + Math.sin(o.hd) * v * T; o.s = o.s0 + Math.cos(o.hd) * v * T; o.ph = T * TAU / 7.2; o.yaw = Math.atan2(-Math.sin(o.hd), Math.cos(o.hd)); o.wy = Math.abs(Math.sin(o.ph)) * 0.6 * sc;
+    for (let i = 0; i < 2; i++) { const n = Math.floor((o.ph + i * Math.PI) / TAU + 0.25); if (n !== o.ft[i]) { o.ft[i] = n; if (T > 0.5) this.step3(o, i, p); } }
+  }
+  step3(o, i, p) {
+    const sc = o.sc, sd = i ? -1 : 1, c = Math.cos(o.hd), q = Math.sin(o.hd), x = o.x + c * sd * 3.3 * sc, s = o.s - q * sd * 3.3 * sc, d = Math.hypot(x - p.x, s - p.s), V = this.V;
+    this.ring(x, s, 6, 24, 1.0, 0.055); this.ring(x, s, 3, 12, 0.5, 0.12); V.pulse(x, s, 0.5, 40);
+    const w = this.spray(1.2); for (let k = 0; k < 60; k++) { const a = Math.random() * TAU, u = Math.random(); V.part(x + Math.cos(a) * 9, this.wl, s + Math.sin(a) * 9, Math.cos(a) * (14 + 26 * u), 10 + 40 * Math.random(), Math.sin(a) * (14 + 26 * u), w, 0.3, 6 + 10 * Math.random(), 1.6 + Math.random(), 22, 1.4); }
+    this.sfx('step', { x, s, d }); this.g.kick(0, clamp(0.35 - d / 6000, 0, 0.3));
+  }
+  // the head. It turns to look at whatever is closest: you, a soul, another of them
+  head(o, p, dt) {
+    o.yb = o.y + Math.sin(this.T * 0.37) * 1.6; let best = null, bd = 1e9; const near = (x, y, s) => { const d = Math.hypot(x - o.x, y - o.yb, s - o.s); if (d < bd) { bd = d; best = [x, y, s]; } };
+    near(p.x, p.y, p.s); for (const b of this.beasts) if (b !== o && b.k !== 'cyclops') near(b.x, b.k === 'ghost' ? this.wl + 12 : b.y ?? this.wl + 10, b.s); if (this.lit) for (const L of this.lit) near(L.x, L.y, L.s);
+    if (best) { const [x, y, s] = best, h = Math.hypot(x - o.x, s - o.s); o.ty = Math.atan2(-(x - o.x), s - o.s); o.tp = Math.atan2(y - o.yb, h); }
+    o.yaw += ((o.ty ?? 0) - o.yaw) * ex(dt, 1.4); o.pit += (clamp(o.tp ?? 0, -0.7, 0.7) - o.pit) * ex(dt, 1.4); this.touch(o, p, o.x, o.yb, o.s, o.r * o.sc, true, 'head');
+  }
+  // a ring running out over the water: where, how big to start, how fast, how strong, how quickly it fades
+  ring(x, s, r, v, k, f) { this.rings.push({ x, s, r, v, k, f }); if (this.rings.length > 48) { this.rings.sort((a, b) => b.k - a.k); this.rings.length = 40; } }
+  // whatever shakes the water wakes the souls on it
+  stir(x, s, R) { for (const o of this.souls) { if (o.s < s - R) continue; if (o.s > s + R) break; if (o.t < 0 && Math.hypot(o.x - x, o.s - s) < R) o.t = 0.001 + Math.random() * 0.4; } }
+  spray(k) { return new V3(0.17, 0.22, 0.31).multiplyScalar(k); }
+  sfx(k, d) {
+    const n = this.g.snd; if (!n.a || n.a.state !== 'running' || !this.g.live) return; const a = n.a, t = a.currentTime + 0.01, p = this.g.p, dist = d.d ?? Math.hypot((d.x ?? p.x) - p.x, (d.s ?? p.s) - p.s), v = clamp(1 - dist / 700, 0.05, 1), hz = (m) => 440 * 2 ** ((m - 69) / 12), o = [n.fx, n.rev];
+    if (k === 'wake') { const m = n.note(d.n); n.osc('sine', hz(m + 12), t, 0.015, 2.4, 0.011, o); n.osc('sine', hz(m + 24), t, 0.01, 1.1, 0.004, o); }
+    else if (k === 'rear') { for (const det of [-12, 9]) { const c = n.osc('triangle', 150, t, 0.25, 1.1, 0.05 * v, o, det); c.frequency.exponentialRampToValueAtTime(420, t + 0.8); } n.hit(t, 0.05 * v, 900, 3, 0.9); }
+    else if (k === 'slam') { const c = n.osc('sine', 62, t, 0.006, 1.4, 0.55 * v, o); c.frequency.exponentialRampToValueAtTime(30, t + 0.9); n.hit(t, 0.5 * v, 260, 0.5, 1.2, 'lowpass'); n.hit(t + 0.03, 0.22 * v, 1800, 0.4, 1.6, 'bandpass', n.rev); }
+    else if (k === 'gong') { const c = n.osc('sine', 96, t, 0.004, 2.4, 0.32 * d.k * v, o); c.frequency.exponentialRampToValueAtTime(58, t + 1.6); n.osc('sine', 241, t, 0.004, 1.2, 0.06 * d.k * v, o); }
+    else if (k === 'moan') { for (const det of [-7, 6]) { const c = n.osc('triangle', 98, t, 0.4, 2.2, 0.06 * v, [n.rev], det); c.frequency.linearRampToValueAtTime(142, t + 1.1); } }
+    else if (k === 'breath') n.hit(t, 0.22 * v, 700, 0.35, 2.0, 'bandpass', n.rev);
+    else if (k === 'step') { const w = clamp(1 - d.d / 4200, 0, 1) ** 1.4, c = n.osc('sine', 34, t + d.d / 1400, 0.05, 2.6, 0.5 * w, o); c.frequency.exponentialRampToValueAtTime(22, t + d.d / 1400 + 1.8); n.hit(t + d.d / 1400, 0.3 * w, 120, 0.4, 2.2, 'lowpass', n.rev); }
+    else if (k === 'gate') { for (const [m, dl] of [[0, 0], [4, 0.6], [7, 1.2], [11, 1.8], [14, 2.4]]) n.osc('triangle', hz(n.note(m) + 12), t + dl, 2.2, 8, 0.03, [n.rev]); }
+  }
+
+  // ---------- the picture: every frame, from view.js
+  update(st, dt) {
+    const V = this.V, U = V.U, O = V.O, Z = this.a != null ? [this.a, this.b] : null, want = Z ? 1 : 0; this.on += clamp(want - this.on, -dt * 0.8, dt * 1.5); U.uSoul.value = this.on;
+    const vis = this.on > 0.001 && !!Z; this.sm.visible = this.mm.visible = vis; for (const k in this.mk) { const o = this.mk[k]; o.m.count = o.r.count = 0; o.m.visible = o.r.visible = vis && o.ready; }
+    this.portal(vis); if (!vis) { U.uSoulZ.value.set(-1e9, -1e9, 0, 0); return; }
+    U.uSoulZ.value.set(this.from - O, this.b - O, this.wl, 0); const c = st.cam, p = st.p; this.lit = [];
+    // the souls: lift, glow, let go
+    const P = this.iP.array, Cc = this.iC.array; let n = 0; const T = this.T, lo = c.s - 600, hi = c.s + 4200, best = [];
+    const bob = (o) => { let b = 0; for (const r of this.rings) if (r.v > 20 && r.k > 0.05) { const e = Math.hypot(o.x - r.x, o.s - r.s) - r.r; if (Math.abs(e) < 30) b += Math.sin(e * 0.2) * r.k * 1.4; } return b; };
+    let i0 = 0, i1 = this.souls.length; while (i0 < i1) { const m = (i0 + i1) >> 1; if (this.souls[m].s < lo) i0 = m + 1; else i1 = m; }
+    for (let i = i0; i < this.souls.length && n < MAX - NE; i++) {
+      const o = this.souls[i]; if (o.s > hi) break; if (o.t > 9) continue; let y = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25, b = 0.13 + 0.05 * Math.sin(T * 1.3 + o.ph * 3), z = o.z;
+      if (o.t < 0 && Math.abs(p.s - o.s) < WAKE && Math.hypot(p.x - o.x, p.s - o.s) < WAKE && p.y - this.wl < 70) { o.t = 0.001; }
+      if (o.t >= 0) { if (o.t < 0.01) { this.ring(o.x, o.s, 0.3, 3.5, 0.10, 1.4); if (this.chime <= 0) { this.chime = 0.08; this.sfx('wake', { n: Math.floor(o.ph * 3) % 10 }); } } o.t += dt; const t = o.t, up = ease(t / 2.4) * (7 + 6 * o.k), go = Math.max(0, t - 3.6); y += up + go * go * 2.6; b = lerp(b, 1.15 * o.k, ease(t / 0.5)) * (1 - ease(go / 2.4)); z *= 1 + 0.5 * ease(t / 0.8); o.dx = Math.sin(o.ph + t * 0.5) * 1.6 * ease(t / 2); }
+      else y += bob(o) * 0.5;
+      if (b < 0.004) continue; const x = o.x + (o.dx || 0), k = n * 4; P[k] = x; P[k + 1] = y; P[k + 2] = -(o.s - O); P[k + 3] = (0.55 + b * 0.75) * z; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 1.25; n++;
+      if (b > 0.3) best.push({ x, y, s: o.s, b, c: o.c });
+    }
+    // the gate: when the souls rise for it they come from everywhere and line up on it
+    this.form = 0; if (this.risen >= 0) { const t = T - this.risen; let done = 0;
+      for (const o of this.end) { if (n >= MAX) break; const u = clamp((t - o.dl) / o.du, 0, 1), e = ease(u), lift = ease(clamp((t - o.dl) / 1.2, 0, 1)), x = lerp(o.x, o.tx, e), s = lerp(o.s, o.ts, e), y = lerp(o.y0 + lift * 14, o.ty, e) + Math.sin(e * Math.PI) * 60 + (u >= 1 ? Math.sin(T * 2 + o.ph) * 1.2 : 0), b = (0.25 + 0.95 * lift) * o.k * (o.in ? 0.55 : 1) * (0.85 + 0.15 * Math.sin(T * 3 + o.ph * 5)), k = n * 4; if (u >= 1) done++;
+        P[k] = x + (u >= 1 ? Math.sin(T * 1.3 + o.ph) * 1.4 : 0); P[k + 1] = y; P[k + 2] = -(s - O); P[k + 3] = (1.2 + b * 1.1) * (o.in ? 0.8 : 1.3); Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.4; n++; if (e > 0.98 && !o.in && (n & 7) === 0) best.push({ x, y, s, b: b * 0.7, c: o.c }); }
+      this.form = ease(done / this.end.length * 1.25); }
+    else for (const o of this.end) { if (n >= MAX || o.s < lo || o.s > hi) continue; const b = 0.12 + 0.05 * Math.sin(T * 1.1 + o.ph), k = n * 4; P[k] = o.x; P[k + 1] = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25; P[k + 2] = -(o.s - O); P[k + 3] = 0.6; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.2; n++; }
+    this.sq.instanceCount = n; this.iP.needsUpdate = this.iC.needsUpdate = true; this.chime -= dt;
+    // the brightest near you light the water and the creatures
+    for (const o of best) o.w = o.b / (1 + Math.hypot(o.x - c.x, o.y - c.y, o.s - c.s) / 70); best.sort((a, b) => b.w - a.w); this.lit = best.slice(0, 8);
+    for (let i = 0; i < 8; i++) { const o = this.lit[i], L = U.uSoulL.value[i]; if (!o) { L.w = 0; continue; } L.set(o.x, o.y, -(o.s - O), o.b * 1.6); U.uSoulC.value[i].set(o.c[0], o.c[1], o.c[2]); }
+    // rings: run out, fade, and the strongest near you go to the water
+    for (const r of this.rings) { r.r += r.v * dt; r.k *= Math.exp(-dt * r.f); } this.rings = this.rings.filter((r) => r.k > 0.01 && r.r < 3600);
+    const W = this.rings.map((r) => [r, r.k / (1 + Math.max(0, Math.hypot(r.x - c.x, r.s - c.s) - r.r) / 300)]).sort((a, b) => b[1] - a[1]); for (let i = 0; i < 16; i++) { const r = W[i]?.[0], w = U.uSoulW.value[i]; if (!r) { w.w = 0; continue; } w.set(r.x, r.s - O, r.r, r.k); }
+    // your own wake on it when you skim the water
+    { const h = p.y - this.wl; this.wk = (this.wk || 0) - dt; if (h < 6 && this.wk <= 0 && p.s > this.a && p.s < this.b) { this.wk = 0.09; this.ring(p.x, p.s, 0.6, 7 + p.vs * 0.05, 0.28 * (1 - h / 6), 1.1); } }
+    this.draw();
+  }
+  // the creatures, and their reflections under them
+  draw() {
+    const O = this.V.O, M = this.M, R = this.R.makeScale(1, -1, 1).setPosition(0, 2 * this.wl, 0), mk = this.mk;
+    const put = (k, m, gl = 0, seed = 0.3) => { const o = mk[k]; if (!o.ready || o.i >= o.n) return; const i = o.i++; m.elements[14] += O; o.m.setMatrixAt(i, m); this.N.multiplyMatrices(R, m); o.r.setMatrixAt(i, this.N); o.gi.array.set([0, 0, gl, seed], i * 4); o.m.count = o.r.count = o.i; o.m.instanceMatrix.needsUpdate = o.r.instanceMatrix.needsUpdate = true; o.gi.needsUpdate = true; m.elements[14] -= O; };
+    for (const k in mk) mk[k].i = 0; const cs = this.g.p.s;
+    for (const o of this.beasts) {
+      if (o.k !== 'cyclops' && Math.abs(o.s - cs) > 3600) continue;
+      if (o.k === 'hand') { if (!o.mx) this.pose(o); put('hand', o.mx, 0, 0.2); for (const h of o.heads) put('neck', h.mx, h.gl, 0.4 + h.i * 0.3); }
+      else if (o.k === 'eye') { M.compose(this.p3.set(o.x, o.y, -o.s), o.q, this.s3.setScalar(o.sc)); put('eye', M, o.gl); }
+      else if (o.k === 'head') { this.e.set(o.pit, o.yaw, 0, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, o.yb ?? o.y, -o.s), this.q, this.s3.setScalar(o.sc)); put('head', M, 0, 0.6); }
+      else if (o.k === 'ghost') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(this.T * 1.7) * 0.04, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl, -o.s), this.q, this.s3.setScalar(sc)); const B = this.N.copy(M); put('ghost', M, 0, 0.5);
+        this.e.set(0, 0, 0); M.compose(this.p3.set(0, 11.2, -3.05), this.q.identity(), this.s3.set(1 + 0.35 * o.mo, 0.25 + 1.55 * o.mo, 1)).premultiply(B); put('ghostMouth', M, o.gl, 0.5);
+        this.e.set(-o.wa, 0, 0); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 2.55, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('wheel', M, 0, 0.5); }
+      else if (o.k === 'cyclops') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(o.ph) * 0.03, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl + o.wy - 2 * sc, -o.s), this.q, this.s3.setScalar(sc)); const B = this.N.copy(M); put('cyclops', M, 0, 0.7);
+        for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1, sw = Math.sin(o.ph + i * Math.PI) * 0.34; this.e.set(sw, 0, 0); this.q.setFromEuler(this.e); M.compose(this.p3.set(sd * 3.3, 28, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('leg', M, 0, 0.7); }
+        this.e.set(this.T * 0.05, this.T * 0.11, 0.2); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 87.4, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('world', M, 0, 0.7); }
+    }
+  }
+  // the gate at the end is made of souls: the stone frame stays hidden here, and the window in it opens as they arrive
+  portal(vis) {
+    const V = this.V, po = V.po, here = vis && po && Math.abs(po.s - this.b) < 20; if (here) { V.portal.visible = false; V.veil.visible = this.form > 0.01; V.veil.scale.setScalar(166 * (0.2 + 0.8 * this.form)); V.pm.uniforms.uK.value = this.form; } else if (this.vk) { V.veil.scale.setScalar(166); V.pm.uniforms.uK.value = 1; } this.vk = here;
+  }
+}
