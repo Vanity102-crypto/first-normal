@@ -38,14 +38,17 @@ export class Soul {
     // the creatures' clay, lit by the souls, and their reflections
     { const [a, b] = beastSoul(S.beastVS, S.beastFS, false), [c, d] = beastSoul(S.beastVS, S.beastFS, true); this.bm = V.mat(a, b); this.bmm = V.mat(c, d, { side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.own); }
     setTimeout(() => this.hatch(), 9000); // sculpted early, so they are there the first time
-    this.mk = {}; this.M = new THREE.Matrix4(); this.N = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); this.t3 = new V3();
+    // water thrown up here is dark silver, not the bright spray of a sunlit sea
+    { const f = V.sandCol.bind(V); V.sandCol = (k) => { const c = f(k); return this.on > 0.02 && this.a != null && this.g.p && this.g.p.s > this.from ? c.lerp(new V3(0.13, 0.16, 0.22).multiplyScalar(k), this.on * 0.8) : c; }; }
+    this.mk = {}; this.M = new THREE.Matrix4(); this.N = new THREE.Matrix4(); this.B = new THREE.Matrix4(); this.R = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); this.t3 = new V3();
     for (const k of SOULKINDS) { const n = k === 'neck' ? 4 : k === 'hand' || k === 'leg' ? 2 : 1, geo = () => { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); return g; }, gi = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage), li = new THREE.InstancedBufferAttribute(new Float32Array(n * 2), 2);
       const m = put(new THREE.InstancedMesh(geo(), this.bm, n), 1), r = put(new THREE.InstancedMesh(geo(), this.bmm, n), 2); for (const o of [m, r]) { o.geometry.setAttribute('iG', gi); o.geometry.setAttribute('iL', li); o.count = 0; } this.mk[k] = { m, r, n, i: 0, gi, ready: false }; }
   }
   // the creatures are sculpted off to one side the first time the stage comes near
   hatch() {
     if (this.zoo) return; this.zoo = 1; const got = (k, g) => { const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
-    const L = SOULKINDS.slice(); let w = null; try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
+    const L = ['head', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel', 'cyclops', 'leg', 'world'].filter((k) => SOULKINDS.includes(k)); let w = null; // in the order you meet them
+    try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
     const plain = () => { const k = L.shift(); if (!k) return; try { got(k, soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
     if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
   }
@@ -71,6 +74,8 @@ export class Soul {
     { const [x, s] = at('eye'); this.beasts.push({ k: 'eye', x, s, sc: 1.35, vx: 0, vs: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + 0.25, 0)), gl: 0, run: 0, hit: -9 }); }
     { const [x, s] = at('ghost'); this.beasts.push({ k: 'ghost', x, s, sc: 1.5, yaw: -1.2, v: 0, st: 'roll', t: 0, cd: 2, mo: 0, wa: 0, dir: 0, gl: 0, rp: 0 }); }
     { const s = a + 2500, x = pathX(s) - 1750; this.beasts.push({ k: 'cyclops', x0: x, s0: s, x, s, sc: 4.6, hd: 0.95, ph: 0, ft: [0, 0], wy: 0 }); }
+    // a few souls keep to each of them, circling slowly. They are all the light the creatures have. Round the giant they circle the world it carries
+    this.keep = []; for (const o of this.beasts) { const big = o.k === 'cyclops', n = big ? 16 : 7, R0 = big ? 105 : o.k === 'head' ? 26 : o.k === 'hand' ? 20 : 18; for (let i = 0; i < n; i++) this.keep.push({ o, r: R0 * r(0.85, 1.3), h: big ? r(-40, 40) : r(-4, 16), w: r(0.05, 0.14) * (R() < 0.5 ? -1 : 1), ph: i / n * TAU + r(-0.3, 0.3), c: hue(R() * 0.75), k: r(0.6, 1.0) }); }
   }
 
   // ---------- the flight: fixed steps, from main.js tick
@@ -125,9 +130,9 @@ export class Soul {
     if (v > 0.05) { o.x += o.vx * dt; o.s += o.vs * dt; const f = Math.exp(-dt * (0.22 + 0.5 / (1 + v))); o.vx *= f; o.vs *= f; const ax = this.t3.set(-o.vs, 0, -o.vx).normalize(); this.q.setFromAxisAngle(ax, v / r * dt); o.q.premultiply(this.q); o.run += v * dt;
       if (o.run > 3.2) { o.run = 0; const k = clamp(v / 26, 0.1, 1); this.ring(o.x - o.vx / v * r * 0.7, o.s - o.vs / v * r * 0.7, r * 0.8, 7 + v * 0.3, 0.55 * k, 0.6); this.stir(o.x, o.s, r + 10); } this.foam(o, v, r, dt); }
     const px = pathX(o.s); if (Math.abs(o.x - px) > 420) { o.vx = -o.vx * 0.5; o.x = px + Math.sign(o.x - px) * 420; }
-    const X = p.x - o.x, Y = p.y - o.y, Sd = p.s - o.s, d = Math.hypot(X, Y, Sd); if (d < r + 1.5 && d > 0.01) { const vn = -(p.vx * X + p.vy * Y + p.vs * Sd) / d; if (vn > 0) { const J = 2 + vn * 0.62; o.vx -= X / d * J; o.vs -= Sd / d * J; o.gl = Math.min(1.6, o.gl + J / 22); if (p.t - o.hit > 0.4) { o.hit = p.t; this.sfx('gong', { x: o.x, s: o.s, k: clamp(J / 40, 0.2, 1) }); this.ring(o.x, o.s, r, 16, clamp(J / 40, 0.3, 1), 0.4); } } this.touch(o, p, o.x, o.y, o.s, r, true, 'eye'); }
+    const X = p.x - o.x, Y = p.y - o.y, Sd = p.s - o.s, d = Math.hypot(X, Y, Sd); if (d < r + 1.5 && d > 0.01) { const vn = -(p.vx * X + p.vy * Y + p.vs * Sd) / d; if (vn > 0) { const J = 2 + vn * 0.42; o.vx -= X / d * J; o.vs -= Sd / d * J; o.gl = Math.min(1.6, o.gl + J / 22); if (p.t - o.hit > 0.4) { o.hit = p.t; this.sfx('gong', { x: o.x, s: o.s, k: clamp(J / 40, 0.2, 1) }); this.ring(o.x, o.s, r, 16, clamp(J / 40, 0.3, 1), 0.4); } } this.touch(o, p, o.x, o.y, o.s, r, true, 'eye'); }
   }
-  foam(o, v, r, dt) { if (Math.random() > dt * v * 1.4) return; const V = this.V, c = this.spray(0.9), a = Math.atan2(o.vs, o.vx), sd = Math.random() < 0.5 ? -1 : 1, b = a + sd * 1.3, x = o.x + Math.cos(b) * r * 0.85, s = o.s + Math.sin(b) * r * 0.85; V.part(x, this.wl + 0.3, s, Math.cos(b) * 4 + o.vx * 0.3, 1 + Math.random() * 3, Math.sin(b) * 4 + o.vs * 0.3, c, 0.3, 1.2 + Math.random() * 1.5, 1.2, 4, 1.4); }
+  foam(o, v, r, dt) { if (Math.random() > dt * v * 0.8) return; const V = this.V, c = this.spray(0.35 + Math.random() * 0.4), a = Math.atan2(o.vs, o.vx), sd = Math.random() < 0.5 ? -1 : 1, b = a + sd * 1.3, x = o.x + Math.cos(b) * r * 0.85, s = o.s + Math.sin(b) * r * 0.85; V.part(x + (Math.random() - 0.5) * 3, this.wl + 0.3, s + (Math.random() - 0.5) * 3, Math.cos(b) * (2 + Math.random() * 5) + o.vx * 0.3, 0.5 + Math.random() * 3, Math.sin(b) * (2 + Math.random() * 5) + o.vs * 0.3, c, 0.25, 0.8 + Math.random() * 2.4, 0.8 + Math.random() * 0.9, 4, 1.8); }
   // the ghost on its wheel. It rolls out to meet you, opens its mouth wide, and breathes. The breath fogs the water and ripples it, and pushes you back
   ghost(o, p, dt) {
     const sc = o.sc, d = Math.hypot(p.x - o.x, p.s - o.s), ahead = p.s < o.s + 20; o.t += dt; o.cd -= dt; o.gl = Math.max(0, o.gl - dt);
@@ -142,7 +147,7 @@ export class Soul {
     for (const [y, r] of [[7.4, 3.1], [12.6, 3.4]]) this.touch(o, p, o.x, this.wl + y * sc, o.s, r * sc, false, 'ghost');
   }
   breath(o, p, dt) {
-    const V = this.V, sc = o.sc, fx = -Math.sin(o.yaw), fs = Math.cos(o.yaw), mx = o.x + fx * 3.4 * sc, my = this.wl + 11.4 * sc, ms = o.s + fs * 3.4 * sc, dy = -0.16, c = new V3(0.15, 0.19, 0.25), n = Math.round(dt * 260 * V.sand.rate() + Math.random());
+    const V = this.V, sc = o.sc, fx = -Math.sin(o.yaw), fs = Math.cos(o.yaw), mx = o.x + fx * 3.4 * sc, my = this.wl + 11.4 * sc, ms = o.s + fs * 3.4 * sc, dy = -0.16, c = new V3(0.085, 0.11, 0.15), n = Math.round(dt * 150 * V.sand.rate() + Math.random());
     for (let i = 0; i < n; i++) { const sp = 30 + Math.random() * 14, a = (Math.random() - 0.5) * 0.34, b = (Math.random() - 0.5) * 0.24, cx = fx * Math.cos(a) - fs * Math.sin(a), cs = fs * Math.cos(a) + fx * Math.sin(a); V.part(mx, my, ms, cx * sp, (dy + b) * sp, cs * sp, c, 0.22, 2.0 + Math.random() * 2.5, 1.3 + Math.random() * 0.8, 0, 3.2); }
     // where the breath comes down on the water, it fogs it and rings it
     if (Math.random() < dt * 14) { const L = 12 + Math.random() * 46; this.ring(mx + fx * L, ms + fs * L, 0.5, 5, 0.25, 0.9); for (let i = 0; i < 6; i++) V.part(mx + fx * L + (Math.random() - 0.5) * 8, this.wl + 0.6, ms + fs * L + (Math.random() - 0.5) * 8, (Math.random() - 0.5) * 6 + fx * 6, 0.3, (Math.random() - 0.5) * 6 + fs * 6, c, 0.3, 4 + Math.random() * 4, 2.4, -0.2, 2.2); this.stir(mx + fx * L, ms + fs * L, 14); }
@@ -151,7 +156,7 @@ export class Soul {
   }
   // the giant, far off across the lake. Every step sends a slow ring over all of it
   cyclops(o, p, dt) {
-    const sc = o.sc, v = 6.2, T = this.T; o.x = o.x0 + Math.sin(o.hd) * v * T; o.s = o.s0 + Math.cos(o.hd) * v * T; o.ph = T * TAU / 7.2; o.yaw = Math.atan2(-Math.sin(o.hd), Math.cos(o.hd)); o.wy = Math.abs(Math.sin(o.ph)) * 0.6 * sc;
+    const sc = o.sc, v = 6.2, T = this.T; o.x = o.x0 + Math.sin(o.hd) * v * T; o.s = o.s0 + Math.cos(o.hd) * v * T; o.ph = T * TAU / 7.2; o.yaw = Math.atan2(-Math.sin(o.hd), Math.cos(o.hd)); o.wy = Math.abs(Math.sin(o.ph)) * 0.6 * sc; o.wx = o.x; o.ws = o.s; o.wh = this.wl + o.wy - 2 * sc + 87.4 * sc;
     for (let i = 0; i < 2; i++) { const n = Math.floor((o.ph + i * Math.PI) / TAU + 0.25); if (n !== o.ft[i]) { o.ft[i] = n; if (T > 0.5) this.step3(o, i, p); } }
   }
   step3(o, i, p) {
@@ -189,12 +194,22 @@ export class Soul {
     const V = this.V, U = V.U, O = V.O, Z = this.a != null ? [this.a, this.b] : null, want = Z ? 1 : 0; this.on += clamp(want - this.on, -dt * 0.8, dt * 1.5); U.uSoul.value = this.on;
     const vis = this.on > 0.001 && !!Z; this.sm.visible = this.mm.visible = vis; for (const k in this.mk) { const o = this.mk[k]; o.m.count = o.r.count = 0; o.m.visible = o.r.visible = vis && o.ready; }
     this.portal(vis); if (!vis) { U.uSoulZ.value.set(-1e9, -1e9, 0, 0); return; }
+    // the lake is empty to the far shore: whatever stands in the world after it only shows up once you are nearly at the gate
+    if (this.g.world === SOUL && st.p.s < this.b - 1100) { for (const k in V.inst) { V.inst[k].count = 0; V.inst[k].visible = false; } for (const k in V.zoo) { V.zoo[k].count = 0; V.zoo[k].visible = false; } for (const m of [...V.lifts, ...V.beacons]) m.visible = false; }
     U.uSoulZ.value.set(this.from - O, this.b - O, this.wl, 0); const c = st.cam, p = st.p; this.lit = [];
-    // the souls: lift, glow, let go
-    const P = this.iP.array, Cc = this.iC.array; let n = 0; const T = this.T, lo = c.s - 600, hi = c.s + 4200, best = [];
+    // the souls that keep to the creatures, then the gate's, then the rest of them, nearest first: lift, glow, let go
+    const P = this.iP.array, Cc = this.iC.array; let n = 0; const T = this.T, lo = c.s - 600, hi = c.s + 3000, best = [];
     const bob = (o) => { let b = 0; for (const r of this.rings) if (r.v > 20 && r.k > 0.05) { const e = Math.hypot(o.x - r.x, o.s - r.s) - r.r; if (Math.abs(e) < 30) b += Math.sin(e * 0.2) * r.k * 1.4; } return b; };
+    for (const q of this.keep) { const o = q.o; if ( Math.abs(o.s - c.s) > 2600 && o.k !== 'cyclops') continue; const big = o.k === 'cyclops', a = q.ph + T * q.w, cx = big ? o.wx ?? o.x : o.x, cs = big ? o.ws ?? o.s : o.s, cy = big ? o.wh ?? this.wl + 400 : (o.k === 'head' ? o.yb ?? o.y : this.wl + 6), x = cx + Math.cos(a) * q.r, s = cs + Math.sin(a) * q.r, y = Math.max(this.wl + 1.5, cy + q.h + Math.sin(T * 0.5 + q.ph) * 2), b = q.k * (0.62 + 0.2 * Math.sin(T * 1.7 + q.ph * 4)), k = n * 4;
+      P[k] = x; P[k + 1] = y; P[k + 2] = -(s - O); P[k + 3] = (0.6 + b * 0.8) * (big ? 9 : 1.2); Cc[k] = q.c[0]; Cc[k + 1] = q.c[1]; Cc[k + 2] = q.c[2]; Cc[k + 3] = b * (big ? 1.6 : 1.1); n++; if (!big) best.push({ x, y, s, b: b * 0.9, c: q.c }); }
+    // the gate: when the souls rise for it they come from everywhere and line up on it
+    this.form = 0; if (this.risen >= 0) { const t = T - this.risen; let done = 0;
+      for (const o of this.end) { if (n >= MAX) break; const u = clamp((t - o.dl) / o.du, 0, 1), e = ease(u), lift = ease(clamp((t - o.dl) / 1.2, 0, 1)), x = lerp(o.x, o.tx, e), s = lerp(o.s, o.ts, e), y = lerp(o.y0 + lift * 14, o.ty, e) + Math.sin(e * Math.PI) * 60 + (u >= 1 ? Math.sin(T * 2 + o.ph) * 1.2 : 0), b = (0.25 + 0.95 * lift) * o.k * (o.in ? 0.55 : 1) * (0.85 + 0.15 * Math.sin(T * 3 + o.ph * 5)), k = n * 4; if (u >= 1) done++;
+        P[k] = x + (u >= 1 ? Math.sin(T * 1.3 + o.ph) * 1.4 : 0); P[k + 1] = y; P[k + 2] = -(s - O); P[k + 3] = (1.2 + b * 1.1) * (o.in ? 0.8 : 1.3); Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.4; n++; if (e > 0.98 && !o.in && (n & 7) === 0) best.push({ x, y, s, b: b * 0.7, c: o.c }); }
+      this.form = ease(done / this.end.length * 1.25); }
+    else for (const o of this.end) { if (n >= MAX || o.s < lo || o.s > hi) continue; const b = 0.12 + 0.05 * Math.sin(T * 1.1 + o.ph), k = n * 4; P[k] = o.x; P[k + 1] = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25; P[k + 2] = -(o.s - O); P[k + 3] = 0.6; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.2; n++; }
     let i0 = 0, i1 = this.souls.length; while (i0 < i1) { const m = (i0 + i1) >> 1; if (this.souls[m].s < lo) i0 = m + 1; else i1 = m; }
-    for (let i = i0; i < this.souls.length && n < MAX - NE; i++) {
+    for (let i = i0; i < this.souls.length && n < MAX; i++) {
       const o = this.souls[i]; if (o.s > hi) break; if (o.t > 9) continue; let y = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25, b = 0.13 + 0.05 * Math.sin(T * 1.3 + o.ph * 3), z = o.z;
       if (o.t < 0 && Math.abs(p.s - o.s) < WAKE && Math.hypot(p.x - o.x, p.s - o.s) < WAKE && p.y - this.wl < 70) { o.t = 0.001; }
       if (o.t >= 0) { if (o.t < 0.01) { this.ring(o.x, o.s, 0.3, 3.5, 0.10, 1.4); if (this.chime <= 0) { this.chime = 0.08; this.sfx('wake', { n: Math.floor(o.ph * 3) % 10 }); } } o.t += dt; const t = o.t, up = ease(t / 2.4) * (7 + 6 * o.k), go = Math.max(0, t - 3.6); y += up + go * go * 2.6; b = lerp(b, 1.15 * o.k, ease(t / 0.5)) * (1 - ease(go / 2.4)); z *= 1 + 0.5 * ease(t / 0.8); o.dx = Math.sin(o.ph + t * 0.5) * 1.6 * ease(t / 2); }
@@ -202,12 +217,6 @@ export class Soul {
       if (b < 0.004) continue; const x = o.x + (o.dx || 0), k = n * 4; P[k] = x; P[k + 1] = y; P[k + 2] = -(o.s - O); P[k + 3] = (0.55 + b * 0.75) * z; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 1.25; n++;
       if (b > 0.3) best.push({ x, y, s: o.s, b, c: o.c });
     }
-    // the gate: when the souls rise for it they come from everywhere and line up on it
-    this.form = 0; if (this.risen >= 0) { const t = T - this.risen; let done = 0;
-      for (const o of this.end) { if (n >= MAX) break; const u = clamp((t - o.dl) / o.du, 0, 1), e = ease(u), lift = ease(clamp((t - o.dl) / 1.2, 0, 1)), x = lerp(o.x, o.tx, e), s = lerp(o.s, o.ts, e), y = lerp(o.y0 + lift * 14, o.ty, e) + Math.sin(e * Math.PI) * 60 + (u >= 1 ? Math.sin(T * 2 + o.ph) * 1.2 : 0), b = (0.25 + 0.95 * lift) * o.k * (o.in ? 0.55 : 1) * (0.85 + 0.15 * Math.sin(T * 3 + o.ph * 5)), k = n * 4; if (u >= 1) done++;
-        P[k] = x + (u >= 1 ? Math.sin(T * 1.3 + o.ph) * 1.4 : 0); P[k + 1] = y; P[k + 2] = -(s - O); P[k + 3] = (1.2 + b * 1.1) * (o.in ? 0.8 : 1.3); Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.4; n++; if (e > 0.98 && !o.in && (n & 7) === 0) best.push({ x, y, s, b: b * 0.7, c: o.c }); }
-      this.form = ease(done / this.end.length * 1.25); }
-    else for (const o of this.end) { if (n >= MAX || o.s < lo || o.s > hi) continue; const b = 0.12 + 0.05 * Math.sin(T * 1.1 + o.ph), k = n * 4; P[k] = o.x; P[k + 1] = o.y0 + Math.sin(T * 0.7 + o.ph) * 0.25; P[k + 2] = -(o.s - O); P[k + 3] = 0.6; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 2.2; n++; }
     this.sq.instanceCount = n; this.iP.needsUpdate = this.iC.needsUpdate = true; this.chime -= dt;
     // the brightest near you light the water and the creatures
     for (const o of best) o.w = o.b / (1 + Math.hypot(o.x - c.x, o.y - c.y, o.s - c.s) / 70); best.sort((a, b) => b.w - a.w); this.lit = best.slice(0, 8);
@@ -229,10 +238,10 @@ export class Soul {
       if (o.k === 'hand') { if (!o.mx) this.pose(o); put('hand', o.mx, 0, 0.2); for (const h of o.heads) put('neck', h.mx, h.gl, 0.4 + h.i * 0.3); }
       else if (o.k === 'eye') { M.compose(this.p3.set(o.x, o.y, -o.s), o.q, this.s3.setScalar(o.sc)); put('eye', M, o.gl); }
       else if (o.k === 'head') { this.e.set(o.pit, o.yaw, 0, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, o.yb ?? o.y, -o.s), this.q, this.s3.setScalar(o.sc)); put('head', M, 0, 0.6); }
-      else if (o.k === 'ghost') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(this.T * 1.7) * 0.04, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl, -o.s), this.q, this.s3.setScalar(sc)); const B = this.N.copy(M); put('ghost', M, 0, 0.5);
+      else if (o.k === 'ghost') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(this.T * 1.7) * 0.04, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl, -o.s), this.q, this.s3.setScalar(sc)); const B = this.B.copy(M); put('ghost', M, 0, 0.5);
         this.e.set(0, 0, 0); M.compose(this.p3.set(0, 11.2, -3.05), this.q.identity(), this.s3.set(1 + 0.35 * o.mo, 0.25 + 1.55 * o.mo, 1)).premultiply(B); put('ghostMouth', M, o.gl, 0.5);
         this.e.set(-o.wa, 0, 0); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 2.55, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('wheel', M, 0, 0.5); }
-      else if (o.k === 'cyclops') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(o.ph) * 0.03, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl + o.wy - 2 * sc, -o.s), this.q, this.s3.setScalar(sc)); const B = this.N.copy(M); put('cyclops', M, 0, 0.7);
+      else if (o.k === 'cyclops') { const sc = o.sc; this.e.set(0, o.yaw, Math.sin(o.ph) * 0.03, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl + o.wy - 2 * sc, -o.s), this.q, this.s3.setScalar(sc)); const B = this.B.copy(M); put('cyclops', M, 0, 0.7);
         for (let i = 0; i < 2; i++) { const sd = i ? -1 : 1, sw = Math.sin(o.ph + i * Math.PI) * 0.34; this.e.set(sw, 0, 0); this.q.setFromEuler(this.e); M.compose(this.p3.set(sd * 3.3, 28, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('leg', M, 0, 0.7); }
         this.e.set(this.T * 0.05, this.T * 0.11, 0.2); this.q.setFromEuler(this.e); M.compose(this.p3.set(0, 87.4, 0), this.q, this.s3.setScalar(1)).premultiply(B); put('world', M, 0, 0.7); }
     }

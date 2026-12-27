@@ -9,7 +9,7 @@ float soulK(vec2 p){ return uSoul*smoothstep(uSoulZ.x,uSoulZ.x+420.,p.y)*smooths
 vec3 soulUnder(vec3 d){ d.y=-d.y; float y=max(d.y,0.); vec3 c=mix(vec3(1.15,.62,.34),vec3(.95,.55,.62),smoothstep(0.,.22,y)); c=mix(c,vec3(.32,.46,.86),smoothstep(.18,.8,y));
   vec3 S=normalize(vec3(.3,.22,-1.)); float s=max(dot(d,S),0.); c+=vec3(1.6,1.0,.55)*(pow(s,8.)*.5+pow(s,90.)*2.); vec2 q=d.xz/(d.y+.25); float n=ts(q*.11+uTime*.004).r*.6+ts(q*.31-uTime*.006).g*.4; c=mix(c,vec3(1.25,.95,.86),smoothstep(.55,.8,n)*.55*smoothstep(.0,.3,y)); return c; }
 // how the souls light a thing: a soft pool round each one
-vec3 soulLit(vec3 P,vec3 N){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float d2=dot(q,q); c+=uSoulC[i]*L.w*max(dot(N,q*inversesqrt(d2+.01))*.8+.2,0.)*60./(d2+60.); } return c; }
+vec3 soulLit(vec3 P,vec3 N){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float d2=dot(q,q); c+=uSoulC[i]*L.w*max(dot(N,q*inversesqrt(d2+.01))*.8+.2,0.)*240./(d2+240.); } return c; }
 `;
 
 // in the ground: the lake. A black mirror, still but for rings, holding the sky, the souls and the light of your own core
