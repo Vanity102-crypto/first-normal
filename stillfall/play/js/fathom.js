@@ -20,7 +20,7 @@ const PARTS = [
   [2700, [6, 22, 0, 0, 0, 150, 0, 0, 0], 440, '#0b5a9c', 0.92, 0.15, 0, 1],
   [4300, [9, 26, 0, 46, 0, 210, 0, 0, 0], 880, '#05204c', 0.95, 0.0, 0, 2],
   [6950, [7, 20, 0, 0, 0, 150, 0, 0, 0], 390, '#0b5a9c', 0.92, 0.1, 0, 1],
-  [7650, [5, 12, 0, 0, 22, 70, 0, 0, 0], 34, '#19a2be', 0.88, 0.9, 0.5, 0],
+  [7650, [5, 12, 0, 0, 22, 70, 0, 0, 0], 34, '#19a2be', 0.88, 0.9, 0.2, 0],
   [8550, [3, 6, 0, 0, 0, 40, 0, 0, 14], 0, '#1a92b4', 0.8, 0, 0, -1], // the open sea: no clear water, the waves are the ground
 ];
 W.parts = PARTS.map(([at, land, dep, wc, cl, cor, kelp, band]) => { const lake = band >= 0; return { at, lake, wat: SEA, wc, band, w: band < 0 ? sea : W,
@@ -34,7 +34,7 @@ W.sec = profile(W.parts, MW, BASE); W.sec.own = W;
 const LINES = [
   { k: 'fall', r: 46, v: 30, pts: [[2560, 0, -6], [2760, 0, -60], [3000, 6, -190], [3320, 0, -300], [3700, -20, -360]] }, // over the wall and down the face of it
   { k: 'river', r: 60, v: 34, pts: [[3700, -20, -360], [4000, 10, -380], [4250, 0, -440], [4500, -10, -640], [4800, 0, -790]] }, // the twilight river, and down off the second wall
-  { k: 'rise', r: 70, v: 38, pts: [[6500, 0, -830], [6750, 0, -700], [6930, 0, -520], [7150, 0, -330], [7450, 0, -150], [7700, 0, -50]] }, // the vents' heat, all of it, going back up the slope
+  { k: 'rise', r: 70, v: 38, pts: [[6420, 0, -835], [6680, 0, -650], [6900, 0, -440], [7120, 0, -300], [7420, 0, -150], [7700, 0, -50]] }, // the vents' heat, all of it, going back up the slope
   { k: 'breach', r: 40, v: 46, pts: [[8150, 0, -30], [8300, 0, -14], [8400, 0, 10]] }, // and out
 ];
 // the vents on the abyss floor, each with its own column of warm water going straight up. Made once, the first time anybody asks with the deep's ground under them

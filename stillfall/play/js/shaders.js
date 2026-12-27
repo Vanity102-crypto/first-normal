@@ -223,7 +223,7 @@ void main(){ float ed=0.; if(uGone>.5){ vec3 z=vO*2.3; float n=tx(z.xy*.31+z.z*.
   else { vec3 Q=normalize(vec3(R.x,max(R.y,.004),R.z)); c=deckRef(skyMap(Q),vP,Q); }
   c+=uFlashC*uFlash*.12;
   c=min(c,vec3(9.))*(.80+.20*N.y); float fr=pow(1.-max(dot(N,V),0.),5.); c=c*mix(uTint,vec3(1.),fr); c+=uSunC*pow(max(dot(reflect(-uSun,N),V),0.),180.)*2.;
-  float seam=smoothstep(.035,.012,abs(abs(vO.y)-.0))*smoothstep(1.7,.2,vO.z)*smoothstep(-1.7,-.6,vO.z); c+=uCore*seam*(1.2+uCharge*5.); c+=mix(uCore,vec3(2.4,.5,.15),.6)*ed*1.4; if(uDeep.w>.5) c+=uCore*(.12+.5*fr)*uDeep.y; gl_FragColor=vec4(c,0.); }`; // deep down it shines with its own light (deep.js)
+  float seam=smoothstep(.035,.012,abs(abs(vO.y)-.0))*smoothstep(1.7,.2,vO.z)*smoothstep(-1.7,-.6,vO.z); c+=uCore*seam*(1.2+uCharge*5.); c+=mix(uCore,vec3(2.4,.5,.15),.6)*ed*1.4; if(uDeep.w>.5) c+=uCore*(.05+.22*fr)*uDeep.y; gl_FragColor=vec4(c,0.); }`; // deep down it shines with its own light (deep.js)
 export const glowFS = `${HEAD}uniform vec3 uCore; uniform float uK; varying vec3 vP,vN,vO; void main(){ gl_FragColor=vec4(uCore*uK,0.); }`;
 // lights to gather
 export const moteVS = `attribute vec4 iP; attribute vec3 iC; varying vec2 vU; varying vec3 vC; varying float vK; uniform float uTime; void main(){ vU=uv*2.-1.; vK=iP.w; vC=iC; vec4 v=viewMatrix*vec4(iP.xyz+vec3(0.,sin(uTime*2.+iP.x+iP.z*.2)*.35,0.),1.); float s=3.4*abs(iP.w)*(1.+max(0.,-v.z-120.)*.0045); v.xy+=position.xy*s; gl_Position=projectionMatrix*v; }`;

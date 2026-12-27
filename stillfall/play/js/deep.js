@@ -160,7 +160,7 @@ export class Deep {
     this.cell = { cor: null, fish: null, rock: null };
   }
   // a made level only while nothing else is coming in. A world of its own (fathom.js) stays on through the light into the next one
-  on() { const V = this.V; return !!this.parts && V.world === this.idx && (V.to === this.idx || this.idx !== MADE); }
+  on() { const V = this.V; return !!this.parts && V.world === this.idx && (this.idx === MADE ? V.to === MADE : amp.sec === this.w.sec); }
   b0() { return this.w?.sec?.at ?? amp.s0; } // where the parts are counted from
   // how much of each part there is at s
   at(s, k) { return weights(this.parts, s - this.b0(), k, this.W); }
@@ -222,7 +222,7 @@ export class Deep {
   reef(c, O, q) {
     const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), key = cx + ',' + cs + ',' + q; if (this.cell.cor === key) return; this.cell.cor = key; const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0);
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const X = cx + i, Z = cs + j; if (i * i + j * j > r * r) continue; const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), cor = this.parts.reduce((a, p, m) => a + p.q.cor * (p.lake ? 1 : 0) * kk[m], 0), kl = this.parts.reduce((a, p, m) => a + (p.q.kelp || 0) * (p.lake ? 1 : 0) * kk[m], 0); let m = Math.floor((0.6 + R() * 5) * cor + kl * (1 + R() * 4)); if (Math.abs(X * S) > 900) m = 0;
-      for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 + 0.62 * kl ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], o = this.cor[kind], at = n[kind]; if (at >= cap) continue; const sc = (kind === 4 ? (0.7 + R() * 0.8) * (1 + kl * 0.9) : 0.6 + R() * 1.3) * Math.min(1, d / 5); n[kind]++;
+      for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 + 0.62 * kl ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], o = this.cor[kind], at = n[kind]; if (at >= cap) continue; const sc = (kind === 4 ? Math.min((0.7 + R() * 0.8) * (1 + kl * 0.9), (d - 2.5) / 17) : 0.6 + R() * 1.3) * Math.min(1, d / 5); n[kind]++;
         o.A.iP.array.set([x, g - 0.2, -(s - O), R() * TAU], at * 4); o.A.iS.array.set([sc, Math.floor(R() * 8), kind === 4 ? 0.9 : kind === 1 ? 0.12 : 0.03, kind], at * 4); } }
     this.cor.forEach((o, i) => { o.g.instanceCount = n[i]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[i] > 0; });
   }

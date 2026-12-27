@@ -114,8 +114,8 @@ void main(){ vU=position.xy; vec3 B=vec3(70.,46.,70.), cm=uB.xyz; float t=uTime;
   vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.6,1.,max(abs(d.x),max(abs(d.y),abs(d.z)))); vA=edge*step(P.y,uB.w-.5)*smoothstep(1.5,5.,length(P-cameraPosition));
   float l=length(P-uDeepS.xyz); vL=uDeep.y*exp(-l*.07)*3.+.04*uDeep.x; vec4 v=viewMatrix*vec4(P,1.); v.xy+=position.xy*(.035+iR.w*.07); gl_Position=projectionMatrix*v; }`;
 const snowFS = `${HEAD}uniform vec3 uCol; varying vec2 vU; varying float vA,vL; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(1.,.2,r); gl_FragColor=vec4(mix(uCol*.6,vec3(.9,.95,1.),.4)*a*vA*vL,0.); }`;
-const haloVS = `${HEAD}${UNDER}varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uDeepS.xyz,1.); v.xy+=position.xy*(6.+uDeep.y*10.); v.z+=1.5; gl_Position=projectionMatrix*v; }`;
-const haloFS = `${HEAD}${UNDER}varying vec2 vU; void main(){ float r=length(vU); float a=exp(-r*r*4.5)*.5+exp(-r*r*30.)*.25; gl_FragColor=vec4(uDeepC*a*uDeep.y*.32*smoothstep(1.,.7,r),0.); }`;
+const haloVS = `${HEAD}${UNDER}varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uDeepS.xyz,1.); v.xy+=position.xy*(2.5+uDeep.y*3.5); v.z+=1.; gl_Position=projectionMatrix*v; }`;
+const haloFS = `${HEAD}${UNDER}varying vec2 vU; void main(){ float r=length(vU); float a=exp(-r*r*4.5)*.5+exp(-r*r*30.)*.25; gl_FragColor=vec4(mix(uDeepC,vec3(.5,.85,1.),.5)*a*uDeep.y*.22*smoothstep(1.,.7,r),0.); }`;
 const streakVS = `${HEAD}${FADE}attribute vec4 iP,iD; varying vec2 vU; varying float vA;
 void main(){ vU=position.xy; vec3 P=iP.xyz, d=iD.xyz; vec3 rp=P-cameraPosition; vec3 s=normalize(cross(d,rp)); vec3 Q=P+d*position.y*iD.w+s*position.x*.09; vA=iP.w*seen(rp); gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }`;
 const streakFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float a=(1.-abs(vU.x))*(1.-vU.y*vU.y); gl_FragColor=vec4(uCol*a*vA,0.); }`;
@@ -160,7 +160,7 @@ export class Abyss {
       sch.push({ s, x, y, k, n: Math.round((k ? 14 : 22) + R() * 22), r: 3 + R() * 6, sp: (0.25 + R() * 0.35) * (R() < 0.5 ? -1 : 1), big: k === 2 ? 2.4 + R() * 1.6 : k ? 1.6 + R() * 1.2 : 0.8 + R() * 0.8, ph: R() * TAU }); }
     for (let s = 2950; s < 6950; s += 34 + R() * 70) { if (s > 4150 && s < 4480) continue; const off = (R() < 0.5 ? -1 : 1) * (4 + R() ** 1.6 * 160), x = pathX(BASE + s) + off, g = height(x, BASE + s); lur.push({ s, x, y: g - 0.3, yaw: R() * TAU, sc: 1.1 + R() * 1.4, c: R() < 0.15 ? 2 : R() < 0.5 ? 1 : 0, ph: R() * TAU, rx: 0, cd: 0 }); }
     // the two big ones: each goes slowly round its own spot, far enough off that you only ever see them across the dark
-    dr.push({ s: 3550, x: pathX(BASE + 3550) - 330, y: -250, sc: 36, R: 140, T: 420, ph: 0.4 }, { s: 5750, x: pathX(BASE + 5750) + 290, y: -560, sc: 58, R: 120, T: 560, ph: 2.1 });
+    dr.push({ s: 3550, x: pathX(BASE + 3550) - 380, y: -230, sc: 56, R: 140, T: 420, ph: 0.4 }, { s: 5750, x: pathX(BASE + 5750) + 340, y: -520, sc: 84, R: 120, T: 560, ph: 2.1 });
     return (this.lay = { sch, lur, ve, dr });
   }
   off() { for (const m of [this.snow, this.halo, this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); this.snd.off(); }
