@@ -14,8 +14,10 @@ export const shadeU = (v) => ({ uSh0: v(null), uSh1: v(null), uShM0: v(new M4())
 const CAS = [{ w: 62, a: 42, d: 420 }, { w: 400, a: 300, d: 1500 }];
 export class Shade {
   constructor(V) { this.V = V; this.f = 0; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cam.layers.set(1); this.bias = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); this.mats = new Map(); this.list = []; this.make(); }
+  // the first thing to go when the game is not keeping up. The ground is baked again, because its simple painted shadows come back
+  set(on) { if (this.never) on = false; if (!!this.off === !on) return; this.off = !on; this.make(); this.V.maps.forEach((m) => { m.x = null; }); }
   make() {
-    this.rt?.forEach((t) => { t.depthTexture.dispose(); t.dispose(); }); const n = this.n = [0, 1024, 2048][this.V.q]; this.rt = null; const U = this.V.U;
+    this.rt?.forEach((t) => { t.depthTexture.dispose(); t.dispose(); }); const n = this.n = this.off || (this.phone && this.V.q < 2) ? 0 : [0, 1024, 2048][this.V.q]; /* phones only get them at the highest quality */ this.rt = null; const U = this.V.U;
     // even where there are no shadows the shader wants something to look at
     this.rt = [0, 1].map(() => { const s = n || 4, d = new THREE.DepthTexture(s, s, THREE.UnsignedIntType); d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; return new THREE.WebGLRenderTarget(s, s, { depthBuffer: true, depthTexture: d, generateMipmaps: false, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter }); });
     U.uSh0.value = this.rt[0].depthTexture; U.uSh1.value = this.rt[1].depthTexture; if (n) U.uShK.value.set(1, 0.9 / n, 0.8 / n, 0); else U.uShK.value.set(0, 0, 0, 0); this.f = 0; this.first = true;

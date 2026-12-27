@@ -10,6 +10,7 @@ import { Sound } from './audio.js';
 import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
 import { ravStep } from './ravine.js'; import { hurt } from './sim.js'; // the bridge across the ravine in Lull
 import { Seated } from './buddha.js'; import { BudView } from './budfx.js'; import { budSound } from './budsnd.js'; // the one that sits in Hush and strikes
+import { Mountain, HUSH, FLAT } from './mountain.js'; import { MountView } from './mountfx.js'; import { mountSound, MountMusic } from './mountsnd.js'; import { mountHud } from './mounthud.js';
 import { Boss } from './boss.js';
 import { Warden, WardenView, WARD, seeUI } from './warden.js';
 import { SKIES } from './skies.js';
@@ -39,6 +40,7 @@ const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, sho
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 const wt = new WingTouch(V, snd); // wingtouch.js
 V.ward = new WardenView(V, warden);
+const mount = new Mountain(); V.mount = new MountView(V, mount); const mMus = new MountMusic(); // the one the size of a mountain at the end of Hush (mountain.js, mountfx.js)
 const wolfMus = new WolfMusic(snd), wdHud = WardHud(warden); // his name and health across the top while you fight him
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
@@ -59,10 +61,10 @@ let nxt = 0, wasFull = false, orbV = 0.35, orbS = 0, orbA = 0, orbB = 0, splash 
 let mode = 'menu', screen = 'menu', prev = 'menu', sel = 0, world = 0, drift = false, p, items = [], cur = { i: 0 }, s0 = 0, nextBuilt = false, beam = null, lap = 0, run, endT = 0, fade = 1, fadeTo = 0, fadeC = new Vector3(0.02, 0.02, 0.04), rad = 0, shake = 0, dark = 0, slow = 1, ps = { x: 0, y: 0, s: 0 }, acc = 0, auto = false, autoN = 0, hint = 0, hintT = 0, cam = { x: 0, y: 30, s: -20, tx: 0, ty: 20, ts: 20, roll: 0, fov: 66 }, photo = null, swirl = 0;
 const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {}, ptr = { on: false, x0: 0, x: 0, y0: 0, y: 0, mouse: null, my: 0, id: null };
 // chill mode keeps the size of everything and takes the edge off
-let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
+let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => i === HUSH && mount.flat ? FLAT : chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
 const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900, sec: i === MADE ? WORLDS[MADE].sec : WORLDS[i].sec || null }); // a world with parts of its own keeps them under the next one until that one lays its own land (fathom.js)
 let daily = null; // today's fall: one world, the same course for everybody, and the autopilot's own score to beat
-const len = () => long(WORLDS[world]) + warden.ext;
+const len = () => long(WORLDS[world]) + warden.ext + mount.ext;
 const seed = (i) => i === MADE ? 5000 + (WORLDS[i].seed || 1) * 13 : 1000 + i * 77 + (daily ? daily.n : lap) * 7919;
 const today = () => { const d = new Date(), n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return { n, w: FREE[n % FREE.length] }; };
 function par() { // fly it once without drawing it
@@ -83,7 +85,7 @@ function dailyEnd() {
   show('end'); snd.hush?.();
 }
 function launch(i, o = {}) {
-  warden.reset();
+  warden.reset(); mount.reset(); if (!o.again) { mount.from = 0; mount.met = false; }
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
@@ -93,7 +95,7 @@ function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
 function begin(i, o = {}) { snd.start(); fadeOut(() => { launch(i, o); mode = 'play'; run = { from: i, full: !o.at, t0: p.t, T: 0, sum: 0, legs: 0, hi: 0, w: {}, t: 0, perfect: 0, clean: 0, bounce: 0, boosts: 0, top: 0 }; show(null); $('hud').classList.add('on'); $('hud').classList.toggle('chill', chill); card(daily ? 'Today: ' + WORLDS[i].name : WORLDS[i].name, daily ? `Gold is ${Math.ceil(daily.par * MED[0][1]).toLocaleString('en-US')}` : WORLDS[i].line); hint = save.taught === 2 ? 0 : save.taught ? 5 : i === ORDER[0] || daily ? 1 : 0; hintT = 0; $('c').focus({ preventScroll: true }); }); }
 // three times is all you get. Back to the start of this one, with everything you did before it kept
-function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, at: warden.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
+function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, again: 1, at: warden.back() ?? mount.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
 // a missed ring. Everything under you is swapped while the light is too bright to see
 let warpTo = 0; function warp() {
   const k = SKIES[warpTo], land = k.land || WORLDS[world].land, L = items.filter((o) => o.s > p.s - 700 && o.t !== 'ruin' && o.t !== 'worm'), g = items.map((o) => height(o.x, o.s)); Object.assign(amp, { a: land, b: land, s0, w: 900 });
@@ -124,8 +126,16 @@ function teach(dt) {
   else if (hint === 6) { tip('Land on anything alive and it throws you'); if (hintT > 4.5) { hint = 7; hintT = 0; } }
   else { tip('Beams on the horizon mark places worth finding'); if (hintT > 4.5) { hint = 0; tip(''); save.taught = 2; store(); } }
 }
+// ---------- the seated mountain: what he does to the picture, the sound and the words on the screen
+function mountEv(n, d) {
+  const k = V.mount.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); snd.wrap('m_' + n, d, () => mountSound(snd, n, d, d && d.x != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); mountHud.ev(n, d, mount);
+  if (n === 'bm_wake') { Object.assign(amp, { a: LAND(HUSH), b: FLAT, s0: p.s + 1500, w: 900 }); mount.flat = true; V.fresh(); }
+  if (n === 'bm_go' && d.eye === 0 && !save.silk) say('Fly through the gold silk to cut it', 4.5, true); if (n === 'bm_cut') { did('gate'); if (d.n === 1 && mount.eye === 0 && !save.silk) { save.silk = 1; store(); say('Cut every line and that eye closes', 3.4, true); } }
+  if (n === 'bm_shut') heal({ V, p, snd, boss, warden, live: true }); if (n === 'bm_end') { if (cine > 0.5) slowT = 1.2; heal({ V, p, snd, boss, warden, live: true }); } if (n === 'bm_done') { save.won = { ...save.won, mount: 1 }; store(); }
+}
 // ---------- what the flight reports
 function ev(n, d) {
+  if (n.startsWith('bm_')) { mountEv(n, d); return; }
   if (n.startsWith('bd_') || n.startsWith('rv_')) { const k = n[0] === 'b' ? V.bud.fx(n, d, p, chill) : n === 'rv_under' ? [0.35, 0.3, -5, 0] : n === 'rv_in' ? [0.2, 0.35, -6, 0] : [0, 0, 0, 0]; shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('b_' + n, d, () => budSound(snd, n, d)); } return; } // the seated one and the ravines (budsnd.js)
   const live = mode === 'play';
   if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
@@ -262,7 +272,7 @@ function portal() {
   if (L) feats.done(was);
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
   s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
-  if (world !== WARD) warden.ext = 0;
+  if (world !== WARD) warden.ext = 0; if (world !== HUSH) mount.ext = 0;
   if (world !== was) heal({ V, p, snd, boss, warden, live: mode === 'play' && !auto }); // every world starts you whole (heal.js)
   if (world !== was) feats.enter(world);
   if (world === SOUL && mode === 'play' && !save.soul) { save.soul = 1; store(); earn('soul'); } // the soul stage, reached once, opens its gate on the river of time
@@ -280,6 +290,7 @@ function tick() {
   if (world === MADE) V.deep.cos.move(p, ev, chill); // worlds pull you, rocks knock you about (spacelay.js)
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
+  mount.step(DT, { p, items, s0, base: long(WORLDS[world]), here: world === HUSH, ready: V.mount.ready, live: world === HUSH && !V.mount.dead && mode === 'play' && !drift && !auto && !daily, chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
   wdHud.tick(DT, mode === 'play' && !auto); wolfMus.tick(warden, world === WARD && (mode === 'play' && !auto || warden.see));
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
@@ -287,7 +298,7 @@ function tick() {
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
   medalTick();
   feats.tick(DT);
-  if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
+  if (!nextBuilt && !warden.hold && !mount.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;
@@ -313,7 +324,7 @@ let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 3) return; adapt(Math.min(raw * 1000, 500), now); frame(Math.min(raw, 0.05)); }
 /* picture quality. cut it only when cutting makes the game faster, put it back when it did not */
 let win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
-const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
+const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; V.shade?.set(s > 0.84); if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
 function picReset(now) { win = []; trial = null; hold = 0; wait = 120000; goodAt = 0; rise = 9000; sure = false; settle = now + 1500; }
 /* nothing helped. look at the full picture once before settling, in case an earlier cut was only luck */
 function giveUp(q, s, t, now) {
@@ -350,21 +361,22 @@ export function frame(dt) {
   if (cardT > 0 && (cardT -= dt) <= 0) $('card').classList.remove('on'); if (loreT > 0 && (loreT -= dt) <= 0) $('lore').classList.remove('on'); if (sayT > 0 && (sayT -= dt) <= 0) $('say').classList.remove('on');
   if (skyIn && V.tr < 0) { skyIn = false; V.setSky(boss.sky, true); } if (show_ > 0) show_ -= dt; if (riseT > 0) { riseT -= dt; if (riseT <= 0) { high(); V.trails.forEach((t) => { t.h = []; }); lc = null; snapCam(); fadeTo = 0; } } if (warpT > 0) { warpT -= dt; if (warpT <= 0) warp(); }
   if (deadT > 0) { deadT += dt; if (deadT > 1.7 && deadT < 90) { deadT = 100; fadeC.set(0.10, 0.0, 0.0); again(); } }
-  pad(); const still = mode === 'pause' || mode === 'photo' || mode === 'make'; { const w = save.set.cine && mode !== 'photo' ? 1 : 0; cine += clamp(w - cine, -dt * 1.4, dt * 1.4); barK += clamp(((w || show_ > 0) && mode === 'play' ? 1 : 0) - barK, -dt * 1.6, dt * 1.6); slowT = Math.max(0, slowT - dt); const sl = slowT > 0 ? 0.42 : show_ > 1.2 ? 0.55 : 1; slow += (sl - slow) * (1 - Math.exp(-dt * (sl < slow ? 16 : 3))); if (slow > 0.995) slow = 1; }
+  pad(); const still = mode === 'pause' || mode === 'photo' || mode === 'make'; { const w = save.set.cine && mode !== 'photo' ? 1 : 0; cine += clamp(w - cine, -dt * 1.4, dt * 1.4); barK += clamp(((w || show_ > 0 || mount.cine > 0 && mount.live) && mode === 'play' ? 1 : 0) - barK, -dt * 1.6, dt * 1.6); slowT = Math.max(0, slowT - dt); const sl = slowT > 0 ? 0.42 : show_ > 1.2 ? 0.55 : 1; slow += (sl - slow) * (1 - Math.exp(-dt * (sl < slow ? 16 : 3))); if (slow > 0.995) slow = 1; }
   if (stopT > 0 && !still) { stopT -= dt; dt *= 0.06; }
   if (!still) {
     if (riv && mode === 'menu') riv.input(dt);
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
     if (endT === 0) { sense(dt * slow); sand(dt * slow); wt.fx(dt * slow, p, world); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
     rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
+    mMus.tick(snd, mount, mode === 'play'); mountHud.tick(mount, dt, mode === 'play');
     snd.p = p; snd.place(WORLDS[world]?.name); snd.sub(V.deep?.sub || 0); // where the ears are: which side things are on, the place's own music and rooms, and the water over your head
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }
-  if (warden.see && !still) warden.look(cam, dt);
+  if (warden.see && !still) warden.look(cam, dt); const mc = still ? null : V.mount.camera(cam, q, dt, cine);
   // the view lifts to him as he wakes and as he falls, and leans his way in the fight
   let wk = 0; if (!warden.see && !still && warden.cut > 0.01 && warden.b && world === WARD && mode === 'play') wk = warden.cut * (save.set.sway ? 1 : 0.4) * clamp((warden.b.s - p.s - 300) / 1100, 0, 1); cutF = warden.st === 'beaten' ? -16 * wk : 35 * wk * wk;
   let mk = null; if (mode === 'make') { mk = maker.tick(dt); [q.x, q.y, q.s] = mk.at; p.x = q.x; p.y = q.y; p.s = q.s; p.t += dt; sea.t = p.t; cur.i = 0; while (cur.i < items.length && items[cur.i].s < mk.s - 900) cur.i++; }
-  const c = mk || (mode === 'photo' ? photoCam(q) : { ...cam }); if (!still) { const j = shake * save.set.sway * (chill ? 0.2 : 0.5); if (cine > 0.01) { const T = V.time, h = 0.05 * cine * save.set.sway; c.x += Math.sin(T * 1.1) * h; c.y += Math.sin(T * 1.7 + 1) * h; c.ty += Math.sin(T * 1.3 + 2) * h * 2; } c.x += (Math.random() - 0.5) * j; c.y += (Math.random() - 0.5) * j; }
+  const c = mk || (mode === 'photo' ? photoCam(q) : mc || { ...cam }); if (!still) { const j = shake * save.set.sway * (chill ? 0.2 : 0.5); if (cine > 0.01) { const T = V.time, h = 0.05 * cine * save.set.sway; c.x += Math.sin(T * 1.1) * h; c.y += Math.sin(T * 1.7 + 1) * h; c.ty += Math.sin(T * 1.3 + 2) * h * 2; } c.x += (Math.random() - 0.5) * j; c.y += (Math.random() - 0.5) * j; }
   if (wk <= 0) cutY = 0; else { const B = warden.b, ds = Math.max(80, B.s - c.s), L = c.ts - c.s, up = B.g + B.h + (warden.st === 'beaten' ? 1900 - 900 * Math.min(1, Math.max(0, warden.T) / 6) : 1150), lk = (a, b, k) => a + (b - a) * k; let nd = 0; for (let i = 1; i < 14; i++) { const u = i / 14, h = height(lk(c.x, B.x, u), lk(c.s, B.s, u)) + 8 - lk(c.y, B.g + 600, u); nd = Math.max(nd, h / (1 - u)); } cutY += (clamp(nd, 0, 85) * clamp((wk - 0.3) / 0.4, 0, 1) - cutY) * (1 - Math.exp(-dt * 2.5)); c.y += cutY;  c.ty = lk(c.ty, c.y + (up - c.y) / ds * L, wk * 0.85); c.tx = lk(c.tx, c.x + (B.x - c.x) / ds * L, wk * 0.7); }
   if (riv) riv.frame(dt, c);
   V.render({ live: mode === 'photo', pr: (p.s - s0) / len(), steer: still ? 0 : input.steer, p: { ...p, ...q }, items, cur: cur.i, cam: c, open: !p.fall, next: nextWorld(), beam, low: still ? 0 : low * save.set.sway, hard, rad: still ? 0 : rad * 0.8 + clamp((p.vs - (p.sky ? 190 : 95)) / (p.sky ? 160 : 80), 0, p.sky ? 0.3 : 0.5) * save.set.sway, dark, fade, fadeC, exp: mode === 'photo' ? photo.e : 1, soft: soft(), boss: boss.on ? boss : null, cine, bars: barK, foc: mk ? 400 : mode === 'photo' ? photo.d : cam.b ?? 14, vio: mode !== 'play' ? 0 : p.sup > 0 ? Math.min(1, p.sup) * 0.75 : p.vio >= 1 ? 0.30 + 0.14 * Math.sin(V.time * 5) : 0, hide: mode === 'photo' && photo.hide || deadT > 0 || !!mk }, mk ? dt : still ? 0 : dt * slow); sea.t = p.t; if (mk) maker.after();
@@ -421,14 +433,14 @@ $('bPl').onclick = () => { prev = 'menu'; drawPlaces(); show('plcs'); }; $('bBk3
 // ---------- medals and shapes. The clock starts where a world starts. The fight with the Warden does not count on the Cinder clock
 const skinUI = Droplet({ V, save, store, medals, FINISHES, snd, WORLDS, ORDER, $, redraw: () => medalMarks() });
 const feats = new Feats(save, store, medals, () => ({ p, world, mode, auto, drift, run, s0, len: len(), items, cur })); // what the later shapes ask for (feats.js)
-function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done)) run.wd += DT; }
+function medalTick() { if (mode !== 'play' || !run) return; if (run.mt == null) { const e = $('eMd'); if (e) e.textContent = ''; } if (run.mt == null || p.t < run.mt) { run.ms = p.s; run.wd = 0; } run.mt = p.t; if (world === WARD && (warden.st === 'wake' || warden.st === 'fight' || warden.st === 'beaten' && !warden.done) || world === HUSH && mount.busy) run.wd += DT; }
 const fair = () => !auto && !chill && !daily && !drift && run && run.ms != null && run.ms <= s0 + 40;
-function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
+function medalLeg(w, L) { const ok = fair(), t = L.t - (w === WARD || w === HUSH ? run.wd || 0 : 0); run.ms = p.s - 1; run.wd = 0; if (!ok || !medals.times(w)) return; save.mt ||= {}; if (!save.mt[w] || t < save.mt[w]) { save.mt[w] = +t.toFixed(2); store(); } const r = medals.award(w, t); (run.md ||= []).push([w, t, r.m]); if (r.m) badge(r.m, t); }
 function earn(k) { medals.earn(k); feats.won(k); }
 // a medal as you pass through the portal: a disc in its color and the time, for a moment. No words
 function badge(m, t) { let e = $('mdl'); if (!e) { e = document.createElement('div'); e.id = 'mdl'; e.setAttribute('role', 'status'); e.innerHTML = '<i></i><b></b>'; $('hud').append(e); } e.style.setProperty('--m', MCOL[m]); e.querySelector('b').textContent = mclock(t); e.setAttribute('aria-label', `${MNAME[m]}, ${mclock(t)}`); e.classList.remove('on'); void e.offsetWidth; e.classList.add('on'); clearTimeout(badge.t); badge.t = setTimeout(() => e.classList.remove('on'), 3600); }
 // the clock in the corner takes the color of the medal you are still on pace for
-function medalHud() { const m = medals.times(world), e = $('score'); if (!m || !fair()) { if (e.dataset.m) { e.dataset.m = ''; e.style.removeProperty('--m'); } return; } const t = p.t - run.t0 - (world === WARD ? run.wd || 0 : 0), k = t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; if (e.dataset.m !== String(k)) { e.dataset.m = k; if (k) e.style.setProperty('--m', MCOL[k]); else e.style.removeProperty('--m'); } }
+function medalHud() { const m = medals.times(world), e = $('score'); if (!m || !fair()) { if (e.dataset.m) { e.dataset.m = ''; e.style.removeProperty('--m'); } return; } const t = p.t - run.t0 - (world === WARD || world === HUSH ? run.wd || 0 : 0), k = t <= m[0] ? 3 : t <= m[1] ? 2 : t <= m[2] ? 1 : 0; if (e.dataset.m !== String(k)) { e.dataset.m = k; if (k) e.style.setProperty('--m', MCOL[k]); else e.style.removeProperty('--m'); } }
 // on the start screen: a medal under every world you have one in, and a dot on Droplet when a shape is new
 function medalMarks() { const b = document.querySelectorAll('#worlds button'); ROW.forEach((i, j) => { const m = save.md[i] || 0, d = b[j]?.querySelector('.dots'); if (!d || !m) return; const x = document.createElement('i'); x.className = 'md'; x.style.setProperty('--m', MCOL[m]); d.append(x); }); const t = medals.times(sel); if (t && sel < MADE && at(sel) <= save.far) { const m = save.md[sel] || 0; $('wl').textContent += m === 3 ? ' Gold here.' : ` ${MNAME[m + 1]} is ${mclock(t[2 - m])}.`; } $('bFin')?.classList.toggle('nw', medals.fresh().length > 0); }
 // the end of the whole fall: what you won on the way
@@ -447,7 +459,7 @@ const seg = (id, i) => [...$(id).children].forEach((b, k) => b.setAttribute('ari
 function openSet() { prev = screen; $('sMus').value = save.set.music; $('sFx').value = save.set.fx; seg('sQ', save.set.q); seg('sM', save.set.sway); seg('sC', save.set.cine ? 1 : 0); seg('sH', save.set.chill ? 1 : 0); show('set'); }
 [...$('sC').children].forEach((b, i) => { b.onclick = () => setCine(i); }); [...$('sH').children].forEach((b, i) => { b.onclick = () => { save.set.chill = i; store(); seg('sH', i); }; });
 $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music', save.set.music); store(); }; $('sFx').oninput = (e) => { save.set.fx = +e.target.value; snd.setVol('fx', save.set.fx); snd.ev('ui', 3); store(); };
-[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
+[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.shade.set(true); V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => { row = sel >= MADE; const i = sel; begin(real(i)); }); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
@@ -469,6 +481,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
   fallback() { riv = null; if (mode === 'menu') { launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } } }); } catch (e) { console.error(e); riv = null; }
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
+V.shade.phone = touch; if (new URLSearchParams(location.search).get('sh') === '0') { V.shade.never = true; V.shade.set(false); } // ?sh=0 leaves the cast shadows out, to see what they cost
 V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
 V.deep.kick = (r, k) => { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }; // a hard moment out in space shakes the view (space.js)
 V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)
@@ -485,6 +498,6 @@ V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
 if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
 if (new URLSearchParams(location.search).get('see') === 'cyclops') { riv = null; launch(+(new URLSearchParams(location.search).get('w') || 1), { auto: true, at: +(new URLSearchParams(location.search).get('at') || 600) }); show(null); import('./cyclops.js').then((m) => m.seeCyclops(V, window.__sf, { height })); } // ?see=cyclops (and &w= for another world): the soul stage's giant walking on its own, cyclops.js
-window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
+window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.mount = mount; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
 window.__sf.feats = feats; // for the tests of what the later shapes ask for
 window.__sf.wt = wt; // the wings against the ground (wingtouch.js), for the tests
