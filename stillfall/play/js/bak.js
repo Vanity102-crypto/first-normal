@@ -18,7 +18,8 @@ export const NP = 96, GR = 30, GY = 31; // points along a length of it; how big 
 export const NEED = [3, 6]; // how many gongs end the dark, and how many end the fall of the moon
 export const NECK = 20.5 * HS, SKY = [4 * Math.PI / 180, 15.5 * Math.PI / 180, 6000, 0.066]; // how thick it is behind the head. Where the moon hangs: across, up, how far, how big
 // the attacks. tell: from the first sign to when it can hurt you
-export const ATK = { tail: { tell: 2.1, len: 1900, r: 34 }, blade: { tell: 1.7, run: 1.35, high: 36, far: 1500 }, shard: { tell: 2.9, r: 40, hot: 1.5 } };
+export const ATK = { tail: { tell: 2.4, len: 1900, r: 34 }, blade: { tell: 1.7, run: 1.35, high: 36, far: 1500 }, shard: { tell: 2.9, r: 40, hot: 1.5 } };
+const tailAt = (u) => 15 + 48 * Math.pow(1 - u, 0.85) + 34 * Math.exp(-u * 11); // how thick its tail is along it
 export class Bak {
   constructor() { this.see = false; this.reset(); }
   reset() {
@@ -37,7 +38,8 @@ export class Bak {
     if (this.st === 'off') { SEA.on = true; H.s = p.s + 4000; const b = this.back0; this.back0 = null; if (b) { this.rung = b.rung; this.start(b.st, p); } else this.go('calm'); if (this.st === 'calm') this.village(w.s0); }
     this.hold = !this.done; const d = p.s - w.s0;
     // the whole sea is on the move here, and it takes you along: quicker than flat water has any right to be
-    { const v = this.st === 'calm' ? 74 : 84; if (!p.dead && p.vs < v && SEA.lv - p.y < 1) p.vs += (v - p.vs) * dt * 0.9 + 14 * dt; else if (!p.dead && SEA.lv - p.y > 2 && p.vs < 80) p.vs += (84 - p.vs) * dt * 4; }
+    { const v = this.st === 'calm' ? 74 : 84; if (!p.dead && p.vs < v && SEA.lv - p.y < 1) p.vs += (v - p.vs) * dt * 0.9 + 14 * dt; else if (!p.dead && SEA.lv - p.y > 2 && p.vs < 80) p.vs += (84 - p.vs) * dt * 4;
+      if (this.st !== 'maw') { const dp = SEA.lv - p.y; if (dp > 3 && !p.fall) p.vy += 16 * dt; if (dp > 34) p.vy += (dp - 34) * 1.6 * dt; } } // and it never lets you sink out of the fight
     this['do_' + this.st](p, dt, d);
     // the tide
     const lv = SEA.lv + clamp((this.lvT - SEA.lv) * ex(dt, 0.9), -this.lvR * 40 * dt, this.lvR * 40 * dt); if (Math.abs(lv - SEA.lv) > 1e-6) level(lv);
@@ -75,7 +77,7 @@ export class Bak {
   do_shards(p, dt) {
     const T = this.T, H = this.H; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; H.up = 0; if (!this.said.shoal) { this.said.shoal = 1; put(PART.shoal, p.s - BASE + 1700); put(PART.deep2, 1e7 + 9000); this.shoal = p.s + 1900; this.say('bites', 'It is chewing it', 2.2); } const on = p.s > this.shoal; this.lvT = on ? -24 + 9 * Math.sin(this.t * 0.33) : 2; this.lvR = 0.22;
     this.pose(p, dt, { x: -520 * Math.cos(this.t * 0.15), y: 1180, D: 3900, sway: 200 }); this.lump.want = Math.max(0, 0.40 - 0.14 * Math.max(0, this.rung - 2)); H.wide = 0.25;
-    if (this.rung >= NEED[1] && !(this.heard > 0) && this.pain < 0.3 && !this.shards.some((q) => q.t < q.T) && !this.busy()) { this.go('maw'); return; } if (T > 1.5) this.fight(p, dt, on ? ['shards', 'shards', 'blade', 'shards', 'tail'] : ['tail', 'arch', 'shards'], { gap: 1.1, many: 5 }); }
+    if (this.rung >= NEED[1] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('maw'); return; } if (T > 1.5) this.fight(p, dt, on ? ['shards', 'shards', 'blade', 'shards', 'tail'] : ['tail', 'arch', 'shards'], { gap: 1.1, many: 5 }); }
   do_maw(p, dt) {
     const T = this.T, H = this.H, w = SEA.wh; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; this.lump.want = 0; this.lvT = 0; this.lvR = 0.3; if (!this.said.maw) { this.said.maw = 1; put(PART.shoal, Math.min(W.parts[PART.shoal].at, p.s - BASE - 3000)); put(PART.deep2, p.s - BASE + 1700); w.x = pathX(p.s + 3000); w.s = p.s + 5200; w.R = 2100; w.D = 0; this.ev('bk_whirl', { x: w.x, s: w.s }); this.say('mouth', 'Into its mouth. The moon is the last gong', 3.6); this.cl = 0; }
     // the whirlpool opens ahead of you and keeps its distance, and then it does not
@@ -109,12 +111,12 @@ export class Bak {
   }
   fight(p, dt, pat, o) {
     // one gong always on its way to you, and something always coming at you between them
-    if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(1150 + this.R() * 200, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
+    if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(960 + this.R() * 120, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
     // nothing is thrown at you that would still be going on when you get to the gong: first you dodge, then you ring
-    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.1, blade: 3.6, shards: 5.2 }[k] || 0) + 1.7) return; } this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
+    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.1, blade: 5.2, shards: 5.2 }[k] || 0) + 1.7) return; } this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
     if (k === 'tail') this.slam(p); else if (k === 'blade') this.rake(p); else if (k === 'shards') this.volley(p, o.many ?? 5); else if (k === 'arch') { const s = p.s + 1500; this.arch(pathX(s) + (this.R() - 0.5) * 120, s, (this.R() - 0.5) * 0.5, 980, 900, 290); this.next += 1.2; }
   }
-  busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.shards.some((q) => q.t < 0.25)); }
+  busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.shards.some((q) => q.t < q.T + 0.5)); }
   // ---- gongs. A great bronze one in a bamboo frame on a raft, with boats round it. at: how far ahead, off: how far off your way it can be
   gong(at, p, off) { const s = p.s + at, x = clamp(pathX(s) + (this.R() * 2 - 1) * off, -260, 260), g = { x, s, y: 0, rung: 0, t: 0, sw: 0, sv: 0, k: 0, id: this.gid = (this.gid || 0) + 1 }; this.gongs.push(g); for (let i = 0; i < 9; i++) { const sd = i % 2 ? 1 : -1; this.boats.push({ x: x + sd * (62 + this.R() * 190), s: s + (this.R() - 0.45) * 330, a: this.R() * TAU, z: 0.8 + this.R() * 0.6, ph: this.R() * 9, g: g.id }); } this.ev('bk_raft', g); return g; }
   village(s0) { const R = this.R; for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, s = s0 + 120 + i * 74 + R() * 50; this.boats.push({ x: pathX(s) + sd * (46 + R() * 210), s, a: R() * TAU, z: 0.8 + R() * 0.7, ph: R() * 9 }); } this.huts = []; for (let i = 0; i < 30; i++) { const sd = R() < 0.5 ? 1 : -1, s = s0 + 160 + (i / 30) * 1750 + R() * 60; this.huts.push({ x: pathX(s) + sd * (125 + R() * 230), s, a: R() * TAU, z: 0.85 + R() * 0.5, k: i }); } }
@@ -137,8 +139,8 @@ export class Bak {
   attacks(p, dt) {
     const H = this.H, lv = SEA.lv;
     const t = this.tail; if (t) { t.t += dt; const A = ATK.tail; if (t.t >= t.tell && !t.hit) { t.hit = 1; this.ev('bk_slam', t); for (let i = 0; i < 4; i++) this.waves.push({ x: t.x, s: t.s - 260 - i * 330, r: 14, a: 13, w: 40, v: 150, fade: 0.9 }); }
-      if (t.t >= t.tell - 0.05 && t.t < t.tell + 0.28 && Math.abs(p.x - t.x) < this.tailR(p.s) * 0.8 + 4 && p.s > t.s - A.len && p.s < t.s - 60 && p.y < lv + 110 && p.y > lv - 60) this.slap(p, t.x, p.s, 'tail'); else if (t.t > t.tell && t.t < t.tell + 1.6 && p.s > t.s - A.len && p.s < t.s) { const r = this.tailR(p.s), dx = p.x - t.x, dy = p.y - lv - 6, l = Math.hypot(dx, dy) || 1; if (l < r + 2) slide(p, dx / l, Math.max(0, dy / l), 0, r + 2 - l, dx >= 0 ? 1 : -1, 0.97, 4); } if (t.t > t.tell + 3.6) this.tail = null; }
-    const b = this.blade; if (b) { const A = ATK.blade; b.t += dt; const u = (b.t - b.tell) / A.run; H.jawT = b.t < b.tell ? 0.34 + 0.2 * ss(b.t / b.tell) : 0.62; if (u < 0) b.s = p.s + A.far; else { if (!b.fire) { b.fire = 1; b.s0 = p.s + A.far; b.v = (A.far + 340) / A.run; this.ev('bk_blade', { x: H.x, y: H.y, s: H.s }); } const was = b.s - p.s; b.s = b.s0 - b.v * (b.t - b.tell) + 0; const now = b.s - p.s; if (was > 0 && now <= 0) { const y = p.y - lv - sea.up(p.x, p.s); if (y > -5 && y < A.high) this.slap(p, p.x - 1, p.s, 'blade'); else this.ev('bk_under', { low: y < 0 }); } if (u > 1.15) { this.blade = null; H.jawT = 0; } } }
+      if (t.t >= t.tell - 0.05 && t.t < t.tell + 0.28 && Math.abs(p.x - t.x) < this.tailR(p.s) * 0.72 + 4 && p.s > t.s - A.len && p.s < t.s - 60 && p.y < lv + 110 && p.y > lv - 60) this.slap(p, t.x, p.s, 'tail'); else if (t.t > t.tell && t.t < t.tell + 1.6 && p.s > t.s - A.len && p.s < t.s) { const r = this.tailR(p.s), dx = p.x - t.x, dy = p.y - lv - 6, l = Math.hypot(dx, dy) || 1; if (l < r + 2) slide(p, dx / l, Math.max(0, dy / l), 0, r + 2 - l, dx >= 0 ? 1 : -1, 0.97, 4); } if (t.t > t.tell + 3.6) this.tail = null; }
+    const b = this.blade; if (b) { const A = ATK.blade; b.t += dt; const u = (b.t - b.tell) / A.run; H.jawT = b.t < b.tell ? 0.34 + 0.2 * ss(b.t / b.tell) : 0.62; if (u < 0) b.s = p.s + A.far; else { if (!b.fire) { b.fire = 1; b.s0 = p.s + A.far; b.v = (A.far + 340) / A.run; this.ev('bk_blade', { x: H.x, y: H.y, s: H.s }); } const was = b.s - p.s; b.s = b.s0 - b.v * (b.t - b.tell) + 0; const now = b.s - p.s; if (was > 0 && now <= 0) { const y = p.y - lv - sea.up(p.x, p.s); if (y > -2.5 && y < A.high) this.slap(p, p.x - 1, p.s, 'blade'); else this.ev('bk_under', { low: y < 0 }); } if (u > 1.15) { this.blade = null; H.jawT = 0; } } }
     if (this.spitT > 0 && (this.spitT -= dt) <= 0) H.jawT = 0;
     for (const q of this.shards) { q.t += dt; const u = q.t / q.T; if (u < 1) { const e = clamp(u, 0, 1); q.gy = Math.max(height(q.x, q.s), lv - 40); q.px = mix(q.hx, q.x, e); q.ps = mix(q.hs, q.s, e); q.py = mix(q.hy, q.gy, e * e) + 900 * e * (1 - e); }
       else { if (!q.land) { q.land = 1; q.px = q.x; q.ps = q.s; q.py = q.gy; this.ev('bk_land', q); this.waves.push({ x: q.x, s: q.s, r: 12, a: 11, w: 30, v: 120, fade: 1.1 }); } const a = q.t - q.T, dx = p.x - q.x, ds = p.s - q.s, l = Math.hypot(dx, ds); if (a < ATK.shard.hot && l < q.r * (1 - 0.35 * a / ATK.shard.hot) + 3 && p.y < lv + 120) this.slap(p, q.x, q.s, 'shard'); else { const R = q.r * 0.80, dy = p.y - q.gy - q.r * 0.1, D = Math.hypot(l, dy); if (D < R + 2) { const k = 1 / (D || 1); slide(p, dx * k, dy * k, ds * k, R + 2 - D, dx >= 0 ? 1 : -1, 0.94); if (!q.bump) { q.bump = 1; this.ev('bk_scrape', q); } } } } }
@@ -163,8 +165,8 @@ export class Bak {
   // its tail as it comes over: up out of the sea like a tower, back, and down along the line it has picked. u: 0 where it leaves the water, 1 its tip
   tailCurve() {
     const T = this.tail, A = ATK.tail, w = T.t / T.tell, e = ss(w / 0.46), k = Math.pow(clamp((w - 0.60) / 0.40, 0, 1), 2.1), wind = ss((w - 0.18) / 0.36) * (1 - k), z = Math.max(0, T.t - T.tell - 1.1), n = 48, P = [], L = A.len, y0 = SEA.lv - 190 * (1 - k) + 12 * k - (1 - e) * L * 1.02 - 95 * z * z - 20 * z; let y = y0, s = T.s;
-    for (let i = 0; i <= n; i++) { const u = i / n; P.push([T.x + Math.sin(u * 4 + T.t * 2.2) * 26 * u * (1 - k) * T.side, y, s, mix(112, 15, Math.pow(u, 0.72))]); const th = Math.PI / 2 * Math.pow(k, 1 + 0.75 * u) - 0.50 * wind * (0.25 + u) + (w > 1 ? -0.10 * Math.exp(-(T.t - T.tell) * 5) * Math.sin((T.t - T.tell) * 22 - u * 6) * u : 0); y += Math.cos(th) * L / n; s -= Math.sin(th) * L / n; } return P; }
-  tailR(s) { const u = clamp((this.tail.s - s) / ATK.tail.len, 0, 1); return mix(112, 15, Math.pow(u, 0.72)); }
+    for (let i = 0; i <= n; i++) { const u = i / n; P.push([T.x + Math.sin(u * 4.4 + T.t * 2.2) * 130 * u * u * (1 - k) * T.side, y, s, tailAt(u)]); const th = Math.PI / 2 * Math.pow(k, 1 + 0.75 * u) - 0.50 * wind * (0.25 + u) + (w > 1 ? -0.10 * Math.exp(-(T.t - T.tell) * 5) * Math.sin((T.t - T.tell) * 22 - u * 6) * u : 0); y += Math.cos(th) * L / n; s -= Math.sin(th) * L / n; } return P; }
+  tailR(s) { const u = clamp((this.tail.s - s) / ATK.tail.len, 0, 1); return tailAt(u); }
   body(p, dt) { const T = this.T; { const H = this.H, E = [H.x, H.y, H.s], tx = E[0] * 0.55 + (this.st === 'free' ? -300 : 0), ts = E[2] + 1500; if (Math.abs(H.bs - ts) > 4000 || !H.nk) { H.bx = tx; H.bs = ts; H.nk = 1; } H.bx += (tx - H.bx) * ex(dt, 0.6); H.bs += (ts - H.bs) * ex(dt, 1.2) + p.vs * dt * 0.97; H.bs = Math.min(H.bs, ts + 500); if (H.swim) H.nk = 0; }
     for (const a of this.arches) { a.t += dt; const near = a.s - p.s; if (near < -260) a.out = 1; const want = a.out ? 0 : 1; a.kv = (a.kv || 0) + ((want - a.k) * 1.5 - (a.kv || 0) * 2.3) * dt; a.k = clamp(a.k + a.kv * dt, 0, 1.05); a.w += dt * (0.35 + 0.5 * Math.abs(a.kv)); if (!a.up && a.k > 0.10) { a.up = 1; this.ev('bk_rise', a); } }
     this.arches = this.arches.filter((a) => a.s > p.s - 1700); const H = this.H; H.jv = (H.jv || 0) + ((H.jawT - H.jaw) * 60 - (H.jv || 0) * 13) * dt; H.jaw = clamp(H.jaw + H.jv * dt, 0, 1.3); H.w += dt * 0.12; }

@@ -12,7 +12,8 @@ export const BU = `uniform vec4 uBk,uLump,uSea,uEcl; uniform vec3 uGlowC,uMoonL;
 // uBk: x how bright its marks are, y how wet, z a flash of pain, w a pulse running down it. uLump: which length, where along it, how wide, how bright (the moon inside it)
 // uSea: x the sea's level, y how deep the light goes, z 1 when the camera is under it. uEcl: x how dark it is, y the glow in the water
 `;
-const BF = `float bfade(vec3 rp){ float q=length(rp); return smoothstep(4.,16.,q); }
+const BF = `vec3 EM=vec3(0.); // light of its own, which carries further through water than what it reflects
+float bfade(vec3 rp){ float q=length(rp); return smoothstep(4.,16.,q); }
 vec3 bumpH(vec3 N,vec3 P,float h,float k){ vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a); float d=dot(a,r); vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*t); if(abs(d)<1e-12) return N; float l=length(g), m=abs(d)*1.4; g*=min(1.,m/max(l*k,1e-9)); return normalize(abs(d)*N-g*k); }
 // the same from how the height changes along two smooth coordinates, so it never steps from pixel to pixel
 vec3 bumpQ(vec3 N,vec3 P,vec2 g,vec2 q,float k){ vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a); float d=dot(a,r); vec3 gr=sign(d)*(dot(g,dFdx(q))*r+dot(g,dFdy(q))*t); if(abs(d)<1e-12) return N; float l=length(gr), m=abs(d)*1.5; gr*=min(1.,m/max(l*k,1e-9)); return normalize(abs(d)*N-gr*k); }
@@ -48,7 +49,7 @@ const seen = `
   float dp=uSea.x-vP.y; if(uMirror>.5){ if(dp<0.) discard; }
   if(uGhost>.5){ if(dp<.0||uSea.z>.5) discard; float path=dp*(1.+min(.55/max(V.y,.10),4.)); vec3 k=vec3(.0060,.0026,.0021); vec3 t=exp(-path*k); float fr=pow(1.-clamp(V.y,0.,1.),4.); vec2 rq=vec2(vP.x,-vP.z)*.011; float rip=.75+.5*tx(rq+uTime*.02).r; col=col*t*rip+uWat.rgb*(uAmb*.4)*(1.-t)*.6; float a=(1.-fr)*max(t.g,t.b)*smoothstep(0.,14.,dp)*.92; gl_FragColor=vec4(fogged(col,rp,40.)*a,a); return; }
   if(dp>0.&&uSea.z>.5) col=underL(col,vP,N,al);
-  gl_FragColor=vec4(clamp(fogged(col,rp,max(vP.y,0.)+30.),0.,60.),uMirror>.5?1.:0.);`;
+  gl_FragColor=vec4(clamp(fogged(col,rp,max(vP.y,0.)+30.)+(dp>0.&&uSea.z>.5?EM*exp(-length(rp)*vec3(.0026,.0010,.0008))*1.5:vec3(0.)),0.,60.),uMirror>.5?1.:0.);`;
 const bodyFS = `${HEAD}${UNDER}${BU}${BF}${MARK}varying vec3 vP,vN; varying vec4 vQ; varying vec2 vS;
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>bfade(rp)) discard; vec3 V=-rp/D, N=normalize(vN), N0=N; if(uMirror>.5) N.y=-N.y; float a=vQ.y, r=vQ.z, w=vQ.x;
   float NV=38., px=length(fwidth(vP))+.001; vec2 q=vec2(a/6.2831853*NV,w/(6.2831853/NV*.92)); float cell=6.2831853*r/NV, nr=smoothstep(.42,.10,px/cell)*smoothstep(.02,.34,abs(dot(N0,V))); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5);
@@ -65,7 +66,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*
   float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); vec3 col=hide(al,N,V,mix(.75,.35,be)*(1.-ba*.6),ao,id*.3+w*.02);
   // water running off it, for a while after it comes up
   float run=vS.y; if(run>.01&&dp0(vP.y)>0.){ vec2 f=vec2(w*2.3+a*1.7,vP.y*.0011+uTime*.16); float st=smoothstep(.60,.90,tx(f*vec2(1.9,.9)).r*.6+tx(f*vec2(6.1,1.7)+.3).g*.45); col=mix(col,(uSunC*(.16+.4*max(dot(N0,uSun),0.))+uAmb*.9)*.8,st*run*.30*(1.-nr*.35)); }
-  float hal, m=marks(w,a,hal), pu=.65+.35*sin(w*.55-uTime*1.7); pu+=uBk.w*2.2*exp(-pow((fract(w*.012-uTime*.5)-.5)*9.,2.)); vec3 gc=uGlowC*uBk.x*pu; col+=gc*(m*(.35+.75*smoothstep(-.05,.3,s.y))*(.7+.6*g4.b)+hal*hal*.09*(1.-be));
+  float hal, m=marks(w,a,hal), pu=.65+.35*sin(w*.55-uTime*1.7); pu+=uBk.w*2.2*exp(-pow((fract(w*.012-uTime*.5)-.5)*9.,2.)); vec3 gc=uGlowC*uBk.x*pu; EM=gc*(m*(.35+.75*smoothstep(-.05,.3,s.y))*(.7+.6*g4.b)+hal*hal*.09*(1.-be)); col+=EM;
   // the moon inside it, lighting it from within: strongest where the hide is thinnest, between the scales
   if(uLump.w>.001&&abs(uLump.x-vS.x)<.5){ float e=(w-uLump.y)/uLump.z, k=exp(-e*e); float thin=mix(.16+1.7*smoothstep(.20,.0,s.y)*nr+.35*(1.-nr),.9+.8*smoothstep(.16,.0,pf),be); col+=uMoonL*uLump.w*k*thin*(.55+.45*max(dot(N0,V),0.))*(.8+.4*g1.r); }
   col+=vec3(1.,.5,.25)*uBk.z*(.12+.6*pow(1.-max(dot(N,V),0.),2.));
@@ -79,7 +80,7 @@ const finFS = `${HEAD}${UNDER}${BU}${BF}varying vec3 vP,vN; varying vec4 vQ; var
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=normalize(vN); if(dot(N,V)<0.) N=-N; float h=vQ.y, ray=smoothstep(.34,.05,vQ.w); vec4 g=tx(vec2(vQ.x*.9,h*.7)), g5=tx(vec2(vQ.x*3.7,h*.35)); float vein=smoothstep(.10,.02,abs(fract(vQ.x*17.+h*(g5.r-.5)*1.5)-.5))*(1.-h*.5);
   float tear=g5.r*.6+g.b*.25+h*h*.36; if(tear>.80&&ray<.3) discard; ray=max(ray,vein*.45); vec3 al=mix(vec3(.030,.050,.085),vec3(.10,.12,.15),ray); al=mix(al,vec3(.10,.045,.12),h*.5*(1.-ray));
   vec3 col=hide(al,N,V,.55,1.,h*.4); float th=(1.-ray*.8)*(.35+.65*h); float bk=max(dot(-V,uSun),0.); col+=vec3(.13,.24,.42)*uSunC*(pow(bk,4.)*.55+.02)*th*(.35+.9*g.g)*(.6+.8*g5.g); // light comes through the skin of it
-  col+=uGlowC*uBk.x*(smoothstep(.90,1.,h)*.55+ray*smoothstep(.2,1.,h)*.28); if(uLump.w>.001&&abs(uLump.x-vS.x)<.5){ float e=(vQ.x-uLump.y)/uLump.z/1.25; col+=uMoonL*uLump.w*exp(-e*e)*.30*(1.-h); }
+  EM=uGlowC*uBk.x*(smoothstep(.90,1.,h)*.55+ray*smoothstep(.2,1.,h)*.28); col+=EM; if(uLump.w>.001&&abs(uLump.x-vS.x)<.5){ float e=(vQ.x-uLump.y)/uLump.z/1.25; col+=uMoonL*uLump.w*exp(-e*e)*.30*(1.-h); }
 ${seen} }`;
 // ---- the head
 const HV = `attribute vec4 aH; uniform mat4 uHm; uniform vec4 uJaw; // uJaw: x how far open, y a snarl, z the throat's swell

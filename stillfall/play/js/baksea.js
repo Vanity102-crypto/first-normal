@@ -47,7 +47,7 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
   } else {
     vec3 R=refract(-V,-N,1.33); float win=dot(R,R)>.01?1.:0.; vec3 up=skyBase(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*1.3+uSunC*(pow(max(dot(R,uSun),0.),60.)*5.+pow(max(dot(R,uSun),0.),900.)*30.)*uMn.w; vec3 dn=reflect(-V,-N), tir=skyBase(normalize(vec3(dn.x,0.,dn.z)))*.85+uWat.rgb*uAmb*.25; float e=win*smoothstep(0.,.05,R.y)*smoothstep(.22,.04,R.y);
-    vec3 c=mix(mix(uWat.rgb*(uAmb*.8+uSunC*.3),tir,(1.-win)*.6),up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(sl)*1.4,0.),5.)*.25*uMn.w+up*e*.35; c+=uGlowC*uEcl.y*(gw*.25+fo*.5)*(.4+tx(p*.09).r); gl_FragColor=vec4(fogged(c,rp,0.),1.);
+    vec3 c=mix(mix(uWat.rgb*(uAmb*.8+uSunC*.3),tir,(1.-win)*.6),up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(sl)*1.4,0.),5.)*.25*uMn.w+up*e*.35; c+=uGlowC*uEcl.y*(gw*.25+fo*.5+.05)*(.4+tx(p*.09).r); if(uLine.w>.001) c+=vec3(1.5,1.35,1.02)*(exp(-abs(p.y-uLine.x)/26.)*1.3+exp(-abs(p.y-uLine.x)/160.)*.3)*uLine.w; gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
 // ---- the moon: the last of the seven. The dark marks on it are the bamboo that was planted there so the serpent could not eat it whole
 const moonVS = `uniform vec4 uM; uniform float uMirror,uLv; varying vec3 vO,vP; varying vec2 vU; void main(){ vO=normalize(position); vec3 f=normalize(cameraPosition-uM.xyz), x=normalize(cross(vec3(0.,1.,0.),f)), y=cross(f,x); vec3 n=x*vO.x+y*vO.y+f*vO.z; vP=uM.xyz+n*uM.w; vU=position.xy; if(uMirror>.5) vP.y=2.*uLv-vP.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
