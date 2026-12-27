@@ -27,7 +27,7 @@ export const turn = rot;
 // how it leans into a strike at l with the hand on side sd: forward, the striking shoulder turned on towards it, and over to that side
 const lean0 = (l, sd) => { const q = sub(l, BODY.WP); return [0.46, clamp(-Math.atan2(q[0], q[2]) * 0.35, -0.4, 0.4), sd * -0.18]; };
 // two bones from S to W, the elbow out toward the pole. If W is out of reach the hand stops short, straight along the way to it
-function ik(S, W, pole, L1, L2) { let d = sub(W, S), l = len(d); const lo = Math.abs(L1 - L2) + 1e-3, hi = (L1 + L2) * 0.995; if (l > hi) { W = add(S, mul(d, hi / l)); d = sub(W, S); l = hi; } if (l < lo) { W = add(S, mul(nrm(d), lo)); d = sub(W, S); l = lo; }
+export function ik(S, W, pole, L1, L2) { let d = sub(W, S), l = len(d); const lo = Math.abs(L1 - L2) + 1e-3, hi = (L1 + L2) * 0.995; if (l > hi) { W = add(S, mul(d, hi / l)); d = sub(W, S); l = hi; } if (l < lo) { W = add(S, mul(nrm(d), lo)); d = sub(W, S); l = lo; }
   const u = mul(d, 1 / l), a = (L1 * L1 - L2 * L2 + l * l) / (2 * l), h = Math.sqrt(Math.max(0, L1 * L1 - a * a)); let q = sub(pole, mul(u, dot(pole, u))); q = nrm(q); return { E: add(add(S, mul(u, a)), mul(q, h)), W }; }
 
 // ---------- where it sits. One in Hush, a little past the middle, off to one side, turned a little towards you as you come
