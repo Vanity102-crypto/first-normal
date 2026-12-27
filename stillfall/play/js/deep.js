@@ -22,12 +22,15 @@ const DEEPB = col('#0a3f8a'), NIGHTB = col('#06102e'); // the water's own colour
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
-const sheetVS = `${HEAD}${UNDER}uniform vec3 uC,uSwP; varying vec3 vP; varying float vL,vK; varying vec2 vG;
+// whirlpools on the water: x, s, how wide, how deep (0 when there is none). The sheet sinks into each funnel the way the droplet does (tide.js whirlH), and leaves its middle to the whirl's own finer mesh (tidefx.js)
+const WH = `uniform vec4 uWh[4]; float whd(vec2 p){ float d=0.; for(int i=0;i<4;i++){ vec4 w=uWh[i]; if(w.w<=0.) continue; float u=max(0.,1.-distance(p,w.xy)/w.z); d-=w.w*pow(u,2.4); } return d; }
+float whin(vec2 p){ float k=1.; for(int i=0;i<4;i++){ vec4 w=uWh[i]; if(w.w<=0.) continue; k*=smoothstep(.82,1.04,distance(p,w.xy)/w.z); } return k; }`;
+const sheetVS = `${HEAD}${UNDER}${WH}uniform vec3 uC,uSwP; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vL=W.y<.02?-1e4:W.x; vK=W.y;
   // a long slow swell on top of the ripples, gone by the time it is far off. vG is which way it leans, for the light
   float k=uDeep.z*smoothstep(2600.,400.,length(q)); vec2 a=vec2(.031,.017), b=vec2(-.013,.041), c=vec2(.06,-.045); float pa=dot(p,a)+uSwP.x, pb=dot(p,b)+uSwP.y, pc=dot(p,c)+uSwP.z; // the same swell you ride (sections.js SWELL), its clock and the far origin kept in uSwP
-  float h=k*(sin(pa)*.55+sin(pb)*.35+sin(pc)*.15); vG=k*(a*cos(pa)*.55+b*cos(pb)*.35+c*cos(pc)*.15); vP=vec3(p.x,W.x+h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const sheetFS = `${HEAD}${UNDER}uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
+  float h=k*(sin(pa)*.55+sin(pb)*.35+sin(pc)*.15); vG=k*(a*cos(pa)*.55+b*cos(pb)*.35+c*cos(pc)*.15); vP=vec3(p.x,W.x+h+whd(p),-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const sheetFS = `${HEAD}${UNDER}${WH}uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 vec2 rip(vec2 p,float t){ float c=1.+uWat2.z*1.6; vec2 a=vec2(t*.035,t*.021), b=vec2(-t*.027,t*.034); return (tx(p*.011+a).rg-.5)*.55+(tx(p*.029+b).gb-.5)*.45*c+(tx(p*.083-a*1.9).rb-.5)*.32*c*c; }
 void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(vP.x,-vP.z); float t=uTime*uWat2.y;
   vec2 s=rip(p,t)*mix(1.,.12,smoothstep(60.,1600.,D)); if(uRip.w>0.){ float d=distance(p,uRip.xy), e=d-uRip.z; s+=normalize(p-uRip.xy+.001)*sin(e*1.3)*exp(-e*e*.02)*uRip.w*.7; }
@@ -37,7 +40,7 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     float fl=land(p).x, dep=max(vL-fl,0.), th=dep/max(V.y,.07), a=1.-exp(-th*mix(mix(.11,.014,uWat.w),.9,uWat2.w)); // murky water hides what is under it
     vec3 body=uWat.rgb*(uAmb*.6+uSunC*max(uSun.y,0.)*.4)*.55, c=body*a*(1.-fr)+rf*fr+sp; float A=a*(1.-fr)+fr;
     float sh=smoothstep(1.6,0.,dep)*(.55+.45*sin(uTime*1.4-dep*3.+tx(p*.04).r*8.)); c+=(uSunC*.25+uAmb*.6)*sh*.35; A=max(A,sh*.35);
-    c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
+    c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk*whin(p); gl_FragColor=vec4(c*A,A);
   } else {
     vec3 R=refract(-V,-N,1.33); float win=dot(R,R)>.01?1.:0.; vec3 up=skyBase(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*1.3+uSunC*pow(max(dot(R,uSun),0.),40.)*2.;
     // outside the window the top of the water is a mirror, and what it shows is the deep under you. The window's edge burns a little
@@ -137,7 +140,7 @@ export class Deep {
     const G = shapes(); this.G = G;
     // the surface. A sheet round the camera, fine near you and coarse far off
     { const n = 150, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-      this.sheetU = { uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
+      this.sheetU = { uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()), uWh: v([0, 1, 2, 3].map(() => new V4())) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
     // the reef
     this.corU = { uCor: v(CORAL) }; const cm = mat(coralVS, coralFS, { side: THREE.DoubleSide }, this.corU); this.cor = G.coral.map((geo) => { const [g, A] = inst(geo, 220, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, cm), 1); m.visible = false; return { g, A, m }; });
     { const [g, A] = inst(G.fish, 520, [['iA', 4], ['iB', 4]]); this.fishU = { uFa: v(FISH.map((f) => col(f[0]))), uFb: v(FISH.map((f) => col(f[1]))) }; this.fish = { g, A, m: put(new THREE.Mesh(g, mat(fishVS, fishFS, { side: THREE.DoubleSide }, this.fishU)), 1) }; this.fish.m.visible = false; }

@@ -54,8 +54,10 @@ void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(
   // arms of foam winding in, turning faster near the middle
   float sp=vR.y*3.+log(max(r,.02))*7.+t*(1.6+2.4/(r+.25)), arm=pow(.5+.5*sin(sp),6.)*(.5+.5*tx(vec2(sp*.05,r*2.)).r), ring=smoothstep(.06,.0,abs(r-.98))*.8+smoothstep(.2,.0,abs(r-.9))*.25*smoothstep(60.,260.,length(vP-cameraPosition));
   float fo=clamp(arm*smoothstep(1.1,.6,r)*smoothstep(.05,.25,r)+ring,0.,1.)*uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
-  vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.25,1.,smoothstep(.0,.5,r)); vec3 c=mix(body,skyBase(R),fr*.7); c=mix(c,(uSunC*.5+uAmb*1.1)*.95,fo);
-  float a=smoothstep(1.25,1.0,r)*(.75+.25*fo); gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
+  // the water darkens down the throat to a near black eye, and the light glances off the turning wall
+  vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.06,1.,smoothstep(.02,.55,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.45,wall)); c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;
+  float st=smoothstep(.7,.95,tx(vec2(sp*.08,r*5.-t*.4)).g)*wall*.35; c=mix(c,(uSunC*.5+uAmb*1.1)*.95,clamp(fo+st,0.,1.)); c*=mix(.35,1.,smoothstep(.0,.13,r)); // streaks on the wall, and the eye
+  float a=smoothstep(1.25,1.02,r)*mix(.75+.25*fo,1.,uW2.y); gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
 // ---- rings on the water where you touched it, and where you skim it
 const ringVS = `attribute vec4 iA,iB; varying vec2 vU; varying float vA; void main(){ vU=position.xy; float s=iB.x*(.4+iB.y*2.); vA=iB.z; vec3 P=iA.xyz+vec3(position.x*s,0.,position.y*s*iB.w); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
 const ringFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(.72,.9,r)*smoothstep(1.,.92,r)+smoothstep(.5,.62,r)*smoothstep(.7,.62,r)*.4; gl_FragColor=vec4(uCol*a*vA,a*vA*.0); }`;
@@ -95,14 +97,18 @@ export class TideFx {
     const V = this.V, U = V.U, p = st.p, c = st.cam, O = V.O, items = st.items || [], list = items.length ? wetOf(items) : [], T = p.t ?? 0, bc = this.body(this._b || (this._b = new V3()));
     let wi = 0, pi = 0, hi = 0;
     for (const o of list) { if (Math.abs(o.s - c.s) > 4200) continue;
-      if (o.t === 'tide' && wi < 2) { const stt = p.tw?.['k' + Math.round(o.s)]; const w = stt && tideAt(o, stt, T); if (!w) continue; const W = this.waves[wi++]; this.prof(W, o, w); W.u.uT.value.set(w[0] - O, w[1], o.H, 0); W.u.uT2.value.set(o.x, o.W, o.ph, 0); W.u.uBody.value.copy(bc);
+      if (o.t === 'tide' && wi < 2) { const stt = p.tw?.['k' + Math.round(o.s)]; const w = stt && tideAt(o, stt, T); if (!w) continue; const W = this.waves[wi++]; this.near = w[2] < 0.6 ? ss(1.15 - (w[0] - p.s) / (o.H * 3.2)) * (1 - ss((w[2] - 0.3) / 0.3)) : 0; this.prof(W, o, w); W.u.uT.value.set(w[0] - O, w[1], o.H, 0); W.u.uT2.value.set(o.x, o.W, o.ph, 0); W.u.uBody.value.copy(bc);
         const a = w[3], dk = ss((a - 0.3) / 1.2) * (1 - ss((a - TIDE.lead - 0.6) / 1.5)); W.u.uT3.value.set(ss((a - TIDE.lead + 1.2) / 1) * (1 - w[2]), dk, 0, 0); W.du.uDB.value = o.H * 3.2 * (0.4 + 0.6 * ss(a / 3)); W.m.visible = true; W.d.visible = dk > 0.01; W.o = o;
         if (w[2] > 0.05 && w[2] < 0.95 && Math.random() < dt * 30) for (let k = 0; k < 3; k++) { const x = c.x + (Math.random() - 0.5) * 700, cs = w[0] + 0.00011 * (x - o.x) ** 2 - o.H * w[2] * 0.9, y = this.base(x, cs) + w[1] * (0.4 + Math.random() * 0.4); V.part(x, y, cs, (Math.random() - 0.5) * 12, 10 + Math.random() * 18, -o.c - Math.random() * 20, new V3(0.9, 0.95, 1).multiplyScalar(0.7), 0.2, 3 + Math.random() * 5, 1.2 + Math.random(), 9, 3); } // the white of it coming down
         else if (w[3] > TIDE.line + TIDE.up * 0.5 && Math.random() < dt * 26) { const x = c.x + (Math.random() - 0.5) * 500, t4 = tideH(o, w, x, w[0]), cs = t4[1]; V.part(x, this.base(x, cs) + t4[2] * 1.02, cs - 1, (Math.random() - 0.5) * 6, 8 + Math.random() * 10, -o.c * 0.6, new V3(0.9, 0.95, 1).multiplyScalar(0.6), 0.15, 2.5 + Math.random() * 3.5, 1 + Math.random(), 6, 2); } } // spray blown off its top
       else if (o.t === 'pool' && pi < 3 && Math.abs(o.s - c.s) < 1600) { const P = this.pools[pi++]; P.u.uQ.value.set(o.x, o.s - O, o.L, o.Wd); P.u.uQ2.value.set(o.A, o.k, ((o.ph + o.k * O + o.k * o.c * T) % TAU + TAU) % TAU, 0); P.u.uBody.value.copy(bc); P.m.visible = true; }
-      else if (o.t === 'whirl' && hi < 4 && Math.abs(o.s - c.s) < 2400) { const H = this.whirls[hi++], sec = typeof amp.sec === 'function' ? amp.sec(o.s) : null; H.u.uW.value.set(o.x, o.s - O, o.R, o.D); H.u.uW2.value.set(o.dir, sec && sec[10] > 0.5 ? 1 : 0, 1, 0); H.u.uBody.value.copy(bc); H.m.visible = true;
+      else if (o.t === 'whirl' && hi < 4 && Math.abs(o.s - c.s) < 2400) { const H = this.whirls[hi++], sec = typeof amp.sec === 'function' ? amp.sec(o.s) : null; H.u.uW.value.set(o.x, o.s - O, o.R, o.D); const lk = sec && sec[10] > 0.5 ? 1 : 0; H.u.uW2.value.set(o.dir, lk, 1, 0); H.u.uBody.value.copy(bc); H.m.visible = true; this.D.sheetU.uWh.value[hi - 1].set(o.x, o.s - O, o.R, lk ? o.D : 0);
         if (Math.random() < dt * 14) { const a = Math.random() * TAU, r = o.R * (0.85 + Math.random() * 0.3), x = o.x + Math.cos(a) * r, s = o.s + Math.sin(a) * r; V.part(x, this.base(x, s) + 0.5, s, -Math.sin(a) * 14 * o.dir, 3 + Math.random() * 6, Math.cos(a) * 14 * o.dir, new V3(0.85, 0.92, 1).multiplyScalar(0.5), 0.15, 2.5 + Math.random() * 3, 1.4, 4, 2.5); } } } // mist off its rim, so it shows from far off
-    for (let i = wi; i < 2; i++) { this.waves[i].m.visible = this.waves[i].d.visible = false; this.waves[i].o = null; } for (let i = pi; i < 3; i++) this.pools[i].m.visible = false; for (let i = hi; i < 4; i++) this.whirls[i].m.visible = false;
+    // close under the lip: a curtain of spray coming off it and falling in front of you, and drops blown back at you
+    if (this.near > 0.15 && dt > 0 && this.waves[0].o) { const o = this.waves[0].o, stt = p.tw?.['k' + Math.round(o.s)], w = stt && tideAt(o, stt, T); if (w) { const n = Math.floor(dt * 70 * this.near + Math.random()), Hs = w[1] / o.H;
+      for (let i = 0; i < n; i++) { const x = p.x + (Math.random() - 0.5) * 120, cs = w[0] + 0.00011 * (x - o.x) ** 2, lip = cs - o.H * (0.25 + 0.5 * this.near) * Hs * (0.6 + Math.random() * 0.5), y = this.base(x, lip) + w[1] * (0.95 + Math.random() * 0.2); V.part(x, y, lip, (Math.random() - 0.5) * 5, -2 - Math.random() * 8, -o.c * (0.8 + Math.random() * 0.4), new V3(0.88, 0.94, 1).multiplyScalar(0.55), 0.12, 2 + Math.random() * 4, 1.4 + Math.random() * 0.8, 16, 2.5); }
+      if (Math.random() < dt * 18 * this.near) V.part(p.x + (Math.random() - 0.5) * 14, p.y + 4 + Math.random() * 10, p.s + 10 + Math.random() * 25, (Math.random() - 0.5) * 3, -6, -o.c - 25, new V3(0.85, 0.93, 1).multiplyScalar(0.5), 0.1, 0.3 + Math.random() * 0.4, 0.7, 20); } }
+    for (let i = wi; i < 2; i++) { this.waves[i].m.visible = this.waves[i].d.visible = false; this.waves[i].o = null; } for (let i = pi; i < 3; i++) this.pools[i].m.visible = false; for (let i = hi; i < 4; i++) { this.whirls[i].m.visible = false; this.D.sheetU.uWh.value[i].w = 0; }
     // skimming: a wake of rings and spray thrown off both sides
     const sk = p.wetT > 0 && p.grounded && !p.ride && !st.hide ? 1 : 0; this.skim += (sk - this.skim) * Math.min(1, dt * 8);
     if (sk && dt > 0) { this.ringT -= dt; const y = p.y - 1.4; if (this.ringT <= 0) { this.ringT = 0.07; this.ring(p.x, y, p.s - 1, 1.4, 0.55, 1.8); }
@@ -117,8 +123,9 @@ export class TideFx {
     // the face, from its foot to the top: rows closer together up high where it turns upright
     for (let j = 0; j < 24; j++) { const v = 1 - Math.pow(1 - j / 23, 1.6); put(-F + F * v, Math.pow(v, HOL), ss((v - 0.75) / 0.25) * 0.9, j ? 1 : 0); } // the same face the droplet rides (tide.js tideH)
     // the lip: thrown up and forward off the top, curling over the hollow face, and when it breaks it falls to the foot. h in units of the height now, u of the full height
-    const Lr = 0.12 + 0.16 * gr + 0.3 * br;
-    for (let j = 1; j <= 8; j++) { const a = j / 8 * th, f = j / 8; put(-(Math.sin(a) * Lr * 1.5 + f * 0.06 * gr) * Hs, 1 + Math.sin(Math.min(a, 1.6)) * 0.12 * (1 - br) - (1 - Math.cos(a)) * Lr - f * f * 0.5 * br, 1, j === 8 ? 0.6 : 1); }
+    // as it comes down on you the lip throws itself out over your head, so the wall towers from where you are and not only from the side
+    const nr = this.near || 0, Lr = 0.12 + 0.16 * gr + 0.3 * br + 0.34 * nr, th2 = th + 0.5 * nr;
+    for (let j = 1; j <= 8; j++) { const a = j / 8 * th2, f = j / 8; put(-(Math.sin(a) * Lr * 1.5 + f * 0.06 * gr) * Hs, 1 + Math.sin(Math.min(a, 1.6)) * (0.12 + 0.16 * nr) * (1 - br) - (1 - Math.cos(a)) * Lr - f * f * 0.5 * br, 1, j === 8 ? 0.6 : 1); }
     // the back, from the top down to the sea behind it
     for (let j = 0; j < NR - 32; j++) { const v = j / (NR - 33); put(B * v * v, 1 - ss(v), 0.15 * (1 - v), j === NR - 33 ? 0 : 1); }
   }
