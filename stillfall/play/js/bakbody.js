@@ -12,7 +12,8 @@ export const BU = `uniform vec4 uBk,uLump,uSea,uEcl; uniform vec3 uGlowC,uMoonL;
 // uBk: x how bright its marks are, y how wet, z a flash of pain, w a pulse running down it. uLump: which length, where along it, how wide, how bright (the moon inside it)
 // uSea: x the sea's level, y how deep the light goes, z 1 when the camera is under it. uEcl: x how dark it is, y the glow in the water
 `;
-const BF = `vec3 EM=vec3(0.); // light of its own, which carries further through water than what it reflects
+const BF = `float HY=0.; // how high over the sea this bit is
+vec3 EM=vec3(0.); // light of its own, which carries further through water than what it reflects
 float bfade(vec3 rp){ float q=length(rp); return smoothstep(4.,16.,q); }
 vec3 bumpH(vec3 N,vec3 P,float h,float k){ vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a); float d=dot(a,r); vec3 g=sign(d)*(dFdx(h)*r+dFdy(h)*t); if(abs(d)<1e-12) return N; float l=length(g), m=abs(d)*1.4; g*=min(1.,m/max(l*k,1e-9)); return normalize(abs(d)*N-g*k); }
 // the same from how the height changes along two smooth coordinates, so it never steps from pixel to pixel
@@ -27,7 +28,7 @@ vec3 hide(vec3 al,vec3 N,vec3 V,float gl,float ao,float irid){ float nl=dot(N,uS
   c+=sk*fr*.75*ao*gl+uSunC*(pow(nh,34.)*.30+pow(nh,240.)*2.0*smoothstep(.05,.45,nv))*gl*smoothstep(-.05,.25,nl)*ao;
   float bk=pow(max(dot(-V,uSun),0.),3.); c+=uSunC*pow(iv,3.6)*(.10+.9*bk)*ao*(.35+.65*gl);
   // with the moon gone it is the sea that lights it: cold from below, and a thin edge all round
-  c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.22+.78*smoothstep(.75,-.75,N.y)))*ao*.72; return c; }
+  float up=exp(-max(HY,0.)*.0021), dn=smoothstep(.75,-.75,N.y); c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.10+.90*dn)*mix(.20,1.,up)+vec3(.10,.34,.46)*pow(max(dot(N,normalize(V+vec3(0.,-.9,0.))),0.),22.)*gl*(.25+.75*up))*ao*.80; return c; }
 // what is under the top of the sea, seen from over it, or from inside it
 vec4 inSea(vec3 c,vec3 P,vec3 rp,vec3 V,float al){ float d=uSea.x-P.y; return vec4(c,al); }
 `;
@@ -47,7 +48,7 @@ const MARK = `float marks(float w,float a,out float hal){ float k=w/2.35, m=floo
 const seen = `
   // under the water: seen down through it, or from inside it
   float dp=uSea.x-vP.y; if(uMirror>.5){ if(dp<0.) discard; }
-  if(uGhost>.5){ if(dp<.0||uSea.z>.5) discard; float path=dp*(1.+min(.55/max(V.y,.10),4.)); vec3 k=vec3(.0060,.0026,.0021); vec3 t=exp(-path*k); float fr=pow(1.-clamp(V.y,0.,1.),4.); vec2 rq=vec2(vP.x,-vP.z)*.011; float rip=.75+.5*tx(rq+uTime*.02).r; col=col*t*rip+uWat.rgb*(uAmb*.4)*(1.-t)*.6; float a=(1.-fr)*max(t.g,t.b)*smoothstep(0.,14.,dp)*.92; gl_FragColor=vec4(fogged(col,rp,40.)*a,a); return; }
+  if(uGhost>.5){ if(dp<.0||uSea.z>.5) discard; float path=dp*(1.+min(.55/max(V.y,.10),4.)); vec3 k=vec3(.0060,.0026,.0021); vec3 t=exp(-path*k); float fr=pow(1.-clamp(V.y,0.,1.),4.); vec2 rq=vec2(vP.x,-vP.z)*.011; float rip=.75+.5*tx(rq+uTime*.02).r; col=col*t*rip+uWat.rgb*(uAmb*.4)*(1.-t)*.6; float a=(1.-fr)*max(t.g,t.b)*smoothstep(0.,14.,dp)*smoothstep(30.,260.,length(rp))*.92; gl_FragColor=vec4(fogged(col,rp,40.)*a,a); return; }
   if(dp>0.&&uSea.z>.5) col=underL(col,vP,N,al);
   gl_FragColor=vec4(clamp(fogged(col,rp,max(vP.y,0.)+30.)+(dp>0.&&uSea.z>.5?EM*exp(-length(rp)*vec3(.0026,.0010,.0008))*1.5:vec3(0.)),0.,60.),uMirror>.5?1.:0.);`;
 const bodyFS = `${HEAD}${UNDER}${BU}${BF}${MARK}varying vec3 vP,vN; varying vec4 vQ; varying vec2 vS;
@@ -60,11 +61,19 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*
   al*=mix(1.,mix(.22,1.,smoothstep(.0,.16,s.y))*(.78+.5*g4.r),nr*(1.-be)); al=mix(al,vec3(.24,.28,.30)*(.55+.35*g1.g+.3*g4.g)*mix(1.,mix(.35,1.,smoothstep(.0,.14,pf)),smoothstep(.5,.1,px/(r*.4))),be*.9);
   // growths on it, where it has lain on the sea bed for an age
   float ba=smoothstep(.70,.86,g1.b*.6+g2.g*.5)*(1.-be); al=mix(al,vec3(.17,.20,.18)*(.4+g3.g),ba*.5);
-  { vec2 e=vec2(.05,0.); vec2 hg=vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.; hg=clamp(hg,-3.,3.)*(1.-be)*nr; N=bumpQ(N,vP,hg*cell*.34,q,1.); vec2 gb=vec2(0.,(pf<.10?9.:pf>.93?-7.:.5)*be*smoothstep(.5,.1,px/(r*.4))); N=bumpQ(N,vP,gb*r*.030,vec2(a,pw),1.); }
+  HY=vP.y-uSea.x; vec2 sk=vec2(a,w)*r; // metres over the skin, round it and along it
+  // each belly plate is a slab: rounded across, split into shields, worn smooth in the middle and dirty in the joints
+  float ab=3.14159-abs(a), fine=smoothstep(2.6,.4,px), wob=(tx(vec2(a*.9,w*.31)).g-.5)*.10; float jn=smoothstep(.0,.11,pf)*smoothstep(1.,.95,pf), js=mix(1.,smoothstep(.0,.05,abs(ab-.52-wob)),.55)*mix(1.,smoothstep(.0,.03,abs(ab-.86-wob*.6)),.35);
+  vec4 g6=tx(sk*.0127+.3), g7=tx(vec2(sk.x*.011,sk.y*.047)), g8=tx(sk*.061); al*=mix(1.,(.30+.70*jn)*(.45+.55*js)*(.45+.75*g6.r+.45*(g7.g-.4))*(.72+.5*g8.b),be); al=mix(al,al*vec3(.62,.80,.74),be*smoothstep(.45,.75,g6.g));
+  // old wounds: long pale scars, closed over, with a dark lip
+  float sc1=abs(tx(vec2(sk.x*.0031+sk.y*.0021,sk.y*.0007)).r-.5), sc=smoothstep(.022,.004,sc1)*smoothstep(.50,.66,g6.b+.12)*fine; al=mix(al,vec3(.22,.21,.22),sc*.55); al*=1.-smoothstep(.040,.022,sc1)*smoothstep(.018,.026,sc1)*smoothstep(.50,.66,g6.b+.12)*.55;
+  { vec2 e=vec2(.05,0.); vec2 hg=vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.; hg=clamp(hg,-3.,3.)*(1.-be)*nr; N=bumpQ(N,vP,hg*cell*.34,q,1.); float bq=be*smoothstep(.5,.1,px/(r*.4)); vec2 gb=vec2(0.,(pf<.16?9.*(1.-pf/.16):0.)-3.2*(pf-.45)-(pf>.86?6.*(pf-.86)/.14:0.))*bq; N=bumpQ(N,vP,gb*r*.030,vec2(a,pw),1.); { vec2 c3=sk*.0127, eg=vec2(.012,0.); vec2 lu=vec2(tx(c3+eg.xy).g-tx(c3-eg.xy).g,tx(c3+eg.yx).g-tx(c3-eg.yx).g)/.024; N=bumpQ(N,vP,lu*3.6*bq,c3,1.); } }
+  // barnacles and worm shells, in crusts where it has lain longest. Each is a little cone with a dark mouth
+  float bar=0.; { float crust=smoothstep(.52,.70,g6.a*.55+g1.b*.45+.10*smoothstep(.5,1.4,abs(a))); for(int k=0;k<2;k++){ float cs=k<1?.085:.21; vec2 z=sk*cs+float(k)*7.3, c0=floor(z), f=fract(z)-.5; vec2 hh=fract(sin(vec2(dot(c0,vec2(127.1,311.7)),dot(c0,vec2(269.5,183.3))))*43758.5); float sz=.18+.30*hh.x; vec2 o=f-(hh.yx-.5)*(1.-2.*sz)*.9; float d=length(o)/sz, on=step(1.-crust*.95,hh.y)*smoothstep(.55,.12,px*cs)*step(d,1.); if(on>0.){ float rib=.8+.2*sin(atan(o.y,o.x)*9.); float hole=smoothstep(.34,.22,d); al=mix(al,mix(vec3(.30,.31,.27)*rib,vec3(.018),hole)*(.55+.6*smoothstep(1.,.5,d)),on*.92); N=bumpQ(N,vP,-o/max(length(o),.01)*on*(d>.3?1.:-1.2)*.55/cs,z,1.); bar=max(bar,on); } } al*=1.-crust*.28*(1.-bar); }
   { vec2 c2=vec2(a,w)*r*.034; float e=.012; vec2 hg=vec2(tx(c2+vec2(e,0.)).r-tx(c2-vec2(e,0.)).r,tx(c2+vec2(0.,e)).r-tx(c2-vec2(0.,e)).r)/(2.*e); N=bumpQ(N,vP,hg*(.5+1.2*ba)*(1.-be*.6),c2,smoothstep(3.2,.5,px)); } // wear and growths, small ones, gone before they can shimmer
   if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
   N=normalize(mix(N0*(dot(N0,V)<0.?-1.:1.),N,smoothstep(.0,.30,abs(dot(N0,V))))); if(uMirror>.5) N.y=abs(N.y);
-  float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); vec3 col=hide(al,N,V,mix(.75,.35,be)*(1.-ba*.6),ao,id*.3+w*.02);
+  float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); float wet=clamp(vS.y,0.,1.)*smoothstep(.30,.62,tx(vec2(sk.x*.0083,vP.y*.0013)).r+.12); vec3 col=hide(al,N,V,mix(.75,.50,be)*(1.-ba*.6)*(1.-bar*.8)+wet*.55,ao,id*.3+w*.02);
   // water running off it, for a while after it comes up
   float run=vS.y; if(run>.01&&dp0(vP.y)>0.){ vec2 f=vec2(w*2.3+a*1.7,vP.y*.0011+uTime*.16); float st=smoothstep(.60,.90,tx(f*vec2(1.9,.9)).r*.6+tx(f*vec2(6.1,1.7)+.3).g*.45); col=mix(col,(uSunC*(.16+.4*max(dot(N0,uSun),0.))+uAmb*.9)*.8,st*run*.30*(1.-nr*.35)); }
   float hal, m=marks(w,a,hal), pu=.65+.35*sin(w*.55-uTime*1.7); pu+=uBk.w*2.2*exp(-pow((fract(w*.012-uTime*.5)-.5)*9.,2.)); vec3 gc=uGlowC*uBk.x*pu; EM=gc*(m*(.35+.75*smoothstep(-.05,.3,s.y))*(.7+.6*g4.b)+hal*hal*.09*(1.-be)); col+=EM;
