@@ -131,6 +131,7 @@ function ev(n, d) {
   if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
   feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
+  if (n === 'cy_step') { shake = Math.max(shake, d.k); cam.dv = (cam.dv ?? 0) - d.k * 5 * save.set.sway; } // the soul stage giant's steps (soul.js)
   if (n === 'wd_sleep' && mode === 'play' && !auto && warden.hits >= 3) earn('warden');
   if (n === 'wd_roar' && warden.st === 'wake' && mode === 'play' && !auto) { show_ = 2.4; card('The Warden', ''); } if (n === 'wd_howl' && mode === 'play' && !auto) show_ = 2.2;
   if (n.startsWith('wd')) { snd.at = p.s; const k = V.ward.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (auto && warden.see) snd.ev(n, d); }
