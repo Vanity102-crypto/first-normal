@@ -39,7 +39,7 @@ void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec2 q=vec2(vP.x,
 // ---- a wave pool: crests rolling over a patch of water
 const poolVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uQ,uQ2; varying vec3 vP; varying float vH,vE;
 float ph(vec2 p){ float u=abs(p.y-uQ.y)/uQ.z, v=abs(p.x-uQ.x)/uQ.w; float env=smoothstep(0.,1.,clamp((1.-u)*5.,0.,1.))*smoothstep(0.,1.,clamp((1.-v)*4.,0.,1.)); vE=env; return env*exp(2.2*(sin(uQ2.y*p.y+uQ2.z)-1.)); }
-void main(){ vec2 p=vec2(uQ.x+position.x*uQ.w,uQ.y+position.y*uQ.z); float h=ph(p); vH=h; vP=vec3(p.x,wbase(p)+h*uQ2.x,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+void main(){ vec2 p=vec2(uQ.x+position.x*uQ.w,uQ.y+position.y*uQ.z); float h=ph(p); vH=h; vP=vec3(p.x,wbase(p)+h*uQ2.x,-p.y); vP.y+=.003*length(vP-cameraPosition); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const poolFS = `${HEAD}${GROUND}${UNDER}uniform vec3 uBody; varying vec3 vP; varying float vH,vE;
 void main(){ if(vE<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; vec2 q=vec2(vP.x,-vP.z);
   float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.); vec3 R=reflect(-V,N); R.y=abs(R.y); vec3 body=uBody*(uAmb*.7+uSunC*max(uSun.y,0.)*.35)*(1.+vH*.6);
@@ -48,11 +48,11 @@ void main(){ if(vE<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
 // ---- a whirlpool: rings round its eye. uW: x, s, how wide, how deep. uW2: which way round, how deep it goes (0 on the open sea), how strong
 const whirlVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uW,uW2; varying vec3 vP; varying vec2 vR;
 void main(){ float r=position.x, a=position.y; vec2 p=vec2(uW.x+cos(a)*r*uW.z*1.25,uW.y+sin(a)*r*uW.z*1.25); float u=max(0.,1.-r*1.25), d=-uW.w*pow(u,2.4)*uW2.y;
-  vP=vec3(p.x,wbase(p)+d+.2,-p.y); vR=vec2(r*1.25,a); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+  vP=vec3(p.x,wbase(p)+d+.2,-p.y); vP.y+=.004*length(vP-cameraPosition); vR=vec2(r*1.25,a); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const whirlFS = `${HEAD}${GROUND}${UNDER}uniform vec4 uW,uW2; uniform vec3 uBody; varying vec3 vP; varying vec2 vR;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; float r=vR.x, t=uTime*uW2.x;
   // arms of foam winding in, turning faster near the middle
-  float sp=vR.y*3.+log(max(r,.02))*7.+t*(1.6+2.4/(r+.25)), arm=pow(.5+.5*sin(sp),6.)*(.5+.5*tx(vec2(sp*.05,r*2.)).r), ring=smoothstep(.06,.0,abs(r-.98))*.8;
+  float sp=vR.y*3.+log(max(r,.02))*7.+t*(1.6+2.4/(r+.25)), arm=pow(.5+.5*sin(sp),6.)*(.5+.5*tx(vec2(sp*.05,r*2.)).r), ring=smoothstep(.06,.0,abs(r-.98))*.8+smoothstep(.2,.0,abs(r-.9))*.25*smoothstep(60.,260.,length(vP-cameraPosition));
   float fo=clamp(arm*smoothstep(1.1,.6,r)*smoothstep(.05,.25,r)+ring,0.,1.)*uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
   vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.25,1.,smoothstep(.0,.5,r)); vec3 c=mix(body,skyBase(R),fr*.7); c=mix(c,(uSunC*.5+uAmb*1.1)*.95,fo);
   float a=smoothstep(1.25,1.0,r)*(.75+.25*fo); gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
@@ -76,9 +76,11 @@ export class TideFx {
     this.waves = [0, 1].map(() => { const u = { uP: v(Array.from({ length: NR }, () => new V4())), uT: v(new V4()), uT2: v(new V4()), uT3: v(new V4()), uBody: v(new V3()), uSwP: sw };
       const m = put(new THREE.Mesh(strip(150, rows), mat(waveVS, waveFS, { ...tr, depthWrite: true }, u)), 8); m.visible = false; m.scale.x = 1;
       const du = { uT: u.uT, uT2: u.uT2, uT3: u.uT3, uBody: u.uBody, uSwP: sw, uDB: v(0) }, d = put(new THREE.Mesh(grid(150, 12, (x, y) => [Math.sign(x) * Math.pow(Math.abs(x), 1.8), y * 0.5 + 0.5]), mat(drawVS, drawFS, tr, du)), 9); d.visible = false; return { m, u, d, du, o: null }; });
-    this.pools = [0, 1, 2].map(() => { const u = { uQ: v(new V4()), uQ2: v(new V4()), uBody: v(new V3()), uSwP: sw }, m = put(new THREE.Mesh(grid(90, 120), mat(poolVS, poolFS, tr, u)), 9); m.visible = false; return { m, u }; });
+    // pools and whirlpools lie right on the water: pulled toward the camera in depth so far off they do not flicker in and out under it
+    const lie = { ...tr, polygonOffset: true, polygonOffsetFactor: -6, polygonOffsetUnits: -6 };
+    this.pools = [0, 1, 2].map(() => { const u = { uQ: v(new V4()), uQ2: v(new V4()), uBody: v(new V3()), uSwP: sw }, m = put(new THREE.Mesh(grid(90, 120), mat(poolVS, poolFS, lie, u)), 9); m.visible = false; return { m, u }; });
     { const g = new THREE.BufferGeometry(), P = [], I = [], nr = 30, na = 72; for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) P.push(Math.pow(j / nr, 1.6), i / na * TAU, 0); for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i; I.push(a, a + na + 1, a + 1, a + 1, a + na + 1, a + na + 2); } g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-      this.whirls = [0, 1, 2, 3].map(() => { const u = { uW: v(new V4()), uW2: v(new V4()), uBody: v(new V3()), uSwP: sw }, m = put(new THREE.Mesh(g, mat(whirlVS, whirlFS, tr, u)), 9); m.visible = false; return { m, u }; }); }
+      this.whirls = [0, 1, 2, 3].map(() => { const u = { uW: v(new V4()), uW2: v(new V4()), uBody: v(new V3()), uSwP: sw }, m = put(new THREE.Mesh(g, mat(whirlVS, whirlFS, lie, u)), 9); m.visible = false; return { m, u }; }); }
     // rings where the water was touched
     { const n = this.rn = 40, g = new THREE.InstancedBufferGeometry(), b = quad(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.rA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.rB = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.rA); g.setAttribute('iB', this.rB); g.instanceCount = n;
       this.ringU = { uCol: v(new V3(0.8, 0.9, 1)) }; this.rings = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: ringVS, fragmentShader: ringFS, uniforms: this.ringU, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide })), 10); this.rings.rotation.set(0, 0, 0); this.rl = Array.from({ length: n }, () => ({ x: 0, y: 0, s: 0, t: 9, z: 1, k: 0, st: 1 })); this.ri = 0; }
