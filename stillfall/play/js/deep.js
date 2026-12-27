@@ -19,7 +19,7 @@ const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b);
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // reef colours, and the colours a school of fish can be
 const CORAL = ['#ff5d8f', '#ff9a52', '#ffd25e', '#6fe6c4', '#a98bff', '#45c2f0', '#f2367e', '#ff6a5a'].map(col);
-const DEEPB = col('#0a3f8a'), NIGHTB = col('#0a2350'); // the water's own colour in the twilight, and in the dark
+const DEEPB = col('#0a3f8a'), NIGHTB = col('#0d3c70'); // the water's own colour in the twilight, and in the dark
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
@@ -233,7 +233,7 @@ export class Deep {
     const u = this.up || (this.up = {}), { lerpPal } = this.pal, U = this.V.U; lerpPal(u, A, A, 0); const sl = clamp((A.uSunC.x * 0.3 + A.uSunC.y * 0.6 + A.uSunC.z * 0.1) / 2.4, 0.25, 1.15);
     this.sheetU.uSkZ.value.copy(A.uZen).lerp(A.uMid, 0.35).multiplyScalar(1.5); this.sheetU.uSkH.value.copy(A.uHor).multiplyScalar(1.25); { const S = this.sheetU.uSkS.value.copy(A.uSun); S.y = Math.max(S.y, 0.62); S.normalize(); }
     // the red goes first, then the green, then the blue thins out, and past the twilight there is little but what makes its own light (abyss.js). It never goes quite black: a film lit for night still has a blue in it
-    const g = Math.exp(-dm * 0.0062), t1 = ss(dm / 210), t2 = ss((dm - 230) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), lv = sl * (Math.pow(g, 0.9) * 0.50 + 0.10 + 0.12 * t1 + 0.62 * t2), up = sl * (Math.pow(g, 0.7) * 1.25 + 0.24 + 0.8 * t2), cu = this._cu || (this._cu = new V3());
+    const g = Math.exp(-dm * 0.0062), t1 = ss(dm / 210), t2 = ss((dm - 230) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), lv = sl * (Math.pow(g, 0.9) * 0.50 + 0.10 + 0.24 * t1 + 1.45 * t2), up = sl * (Math.pow(g, 0.7) * 1.25 + 0.24 + 0.15 * t1 + 1.0 * t2), cu = this._cu || (this._cu = new V3());
     U.uUwC.value.copy(bc).multiplyScalar(lv); cu.copy(bc).lerp(this._sf || (this._sf = new V3(0.42, 0.86, 0.90)), 0.30 * (1 - t1)); U.uUwU.value.copy(cu).multiplyScalar(up); U.uUwE.value.set(0.016 - 0.004 * t1 + (1 - cl) * 0.02, 0.0066 - 0.0014 * t1 + (1 - cl) * 0.012, 0.0054 - 0.0014 * t1 + (1 - cl) * 0.011, 0.012); this.gC = Math.max(0.03, g);
     u.uZen.copy(U.uUwU.value); u.uMid.copy(U.uUwC.value).lerp(U.uUwU.value, 0.35); u.uHor.copy(U.uUwC.value); u.uSunC.multiply(new V3(0.62 - 0.2 * dp, 0.92 - 0.06 * dp, 0.97)).multiplyScalar(0.95 * this.gC); u.uAmb.set(bc.x * 0.8 + 0.035, bc.y * 0.8 + 0.05, bc.z * 0.8 + 0.06).multiplyScalar(sl * (Math.pow(g, 0.8) + 0.02));
     u.uSun.set(A.uSun.x * 0.42, Math.max(0.9, A.uSun.y), A.uSun.z * 0.42); u.uFog = 0.0021 + (1 - cl) * 0.011 + 0.0008 * t1; u.uMist = 0.4 - 0.2 * t1; u.uStar = 0; u.uCloud = 0; u.uAur = 0; u.uBH = 0; u.uGlow = 0; u.uDisc = 0; u.uNebK = 0; u.uPl.w = 0; u.uRing.set(0, 0, 0, 0); u.uDeck.z = 0; if (u.uMoon) u.uMoon.w = 0; return u;
