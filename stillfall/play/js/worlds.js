@@ -147,3 +147,12 @@ export const EBB = WORLDS.length; WORLDS.push({ name: 'Ebb', line: 'The last of 
   planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000115, mist: 0.16,
   reed: [0, 1], reedC: ['#101c28', '#a0e8ff', 0], stone: '#1c2634', emis: ['#ffd9a0', 2.0], air: ['#cfe4ff', 0.25, 0], music: 1, kit: [],
   late: {}, grade: [0.98, 1.0, 1.05] });
+
+// The back of the bird, behind its own gate on the river, past Crown's. It starts as a snowy ridge high in the mountains, and the ridge is asleep.
+// The ground here is not made of the numbers in land at all: see roost.js for its back and peng.js for the fight. bare: nothing on its course but the way out
+export const ROOST = WORLDS.length; WORLDS.push({ name: 'Roost', line: 'The mountain is asleep', like: 7, len: 15000, bare: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#f4e6dc', '#8a6470'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [16, 9.5], sunC: ['#ffc49a', 3.1], disc: 1.1, glow: 0.95, zen: '#16305e', mid: '#5f7cae', hor: '#f0c4a8', amb: ['#6f8cc4', 0.62],
+  sand: '#e4eaf6', sand2: '#a9bad8', wet: 0, spark: 1.2, veins: ['#a0d0ff', 0], cloud: 0.22, cloudC: '#b8b4cc', star: 0.12, neb: ['#5a58c0', '#e08ab0', 0.05], aur: 0,
+  planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000115, mist: 0.20,
+  reed: [0, 1], reedC: ['#6a4a60', '#ffd0c8', 0], stone: '#4c5468', emis: ['#ffe0b0', 1.8], air: ['#ffffff', 0.8, 3], music: 7, kit: [],
+  late: {}, grade: [1.0, 1.0, 1.01] });
