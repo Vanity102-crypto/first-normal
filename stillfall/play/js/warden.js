@@ -38,7 +38,7 @@ export class Warden {
     B.lean += (this.leanT - B.lean) * ex(dt, 3); if (this.st !== 'sleep') { const yw = clamp(Math.atan2(p.x - B.x, Math.max(60, B.s - p.s)), -0.45, 0.45) * (this.st === 'beaten' ? 0.3 : 1); B.yaw += (yw - B.yaw) * ex(dt, 2); }
     this.fly(p, dt); this.spread(p, dt);
     if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
-    this.ext = this.st === 'sleep' ? 0 : this.done ? G.s - (w.s0 + w.base) : Math.max(0, G.s - (w.s0 + w.base)); // once he is down the world ends at his gate, even if it came back towards you this.pp = { x: p.x, y: p.y, s: p.s };
+    this.ext = this.st === 'sleep' ? 0 : this.done ? G.s - (w.s0 + w.base) : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s }; // once he is down the world ends at his gate, even if it came back towards you
   }
   // nothing else in the way once he is awake: no spires, stones or beams between you and him
   clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam')) items.splice(i, 1); } }
