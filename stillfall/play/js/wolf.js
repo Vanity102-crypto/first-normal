@@ -10,7 +10,7 @@ import { pathX } from './course.js';
 export const WARD = 3; // Cinder
 // K: his size, model units to world metres. He sleeps by his gate and wakes when you are AWAKE short of where he lies
 export const K = 2;
-const AWAKE = 2000, SEEN = 4300, BACK = 540; // BACK: how far his gate stands behind him
+const AWAKE = 1700, SEEN = 4300, BACK = 540; // BACK: how far his gate stands behind him
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 // the rings: how far in front of him each stands, and to which side of his line. Ring 0 feeds his left head, 1 the right, 2 the middle
 export const RING = { d: [650, 550, 450], dx: [0, -40, 40], R: 30, H: 25, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
@@ -21,7 +21,7 @@ const TELL = { orbs: 0.85, breath: 1.0, lash: 1.05, slam: 1.15, lunge: 1.05 };
 
 export class Warden {
   constructor() { this.see = false; this.force = false; this.reset(); }
-  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.shed = 0; this.seeA = this.seeA || 0; this.log = []; }
+  reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.rings = []; this.orbs = []; this.flood = null; this.zones = []; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.life = 0.25; this.hitT = 0; this.roar = 9; this.rage = 0; this.pp = null; this.its = null; this.po = null; this.hop = null; this.anim = 'sleep'; this.aT = 0; this.jaw = [0, 0, 0]; this.heat = [0, 0, 0]; this.sink = 0; this.pit = 0; this.taut = 0; this.slam = 0; this.lift = 0; this.crouch = 0; this.rear = 0; this.shed = 0; this.cut = 0; this.seeA = this.seeA || 0; this.log = []; }
   // where to come back to after three hits: a little before he wakes, if he was already awake
   back() { return (this.st === 'wake' || this.st === 'fight' || this.st === 'beaten' && !this.done) && this.base ? this.base - BACK - AWAKE - 260 : undefined; }
   // a point a little above his back, for sounds and flashes
@@ -33,7 +33,7 @@ export class Warden {
     this.hold = !this.done; this.base = w.base; this.s0 = w.s0;
     if (this.its !== w.items) { this.its = w.items; if (!this.po || !w.items.includes(this.po)) { this.po = null; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 + w.base - 1 && o.s < m) { m = o.s; this.po = o; } } } // keep his own gate once the next world's is in the list too
     const po = this.po, d = p.s - w.s0;
-    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const q = this.perch(gs - BACK, gx, 200, 0), s = q.s; for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > gs - BACK - AWAKE + 100 && (['beast', 'spire', 'lift', 'beam', 'stone', 'tunnel', 'delver', 'gate', 'worm'].includes(o.t) || o.t === 'ruin' && Math.abs(o.x - gx) < 420)) w.items.splice(i, 1); } if (p.worms) p.worms = p.worms.filter((o) => o.cs < gs - BACK - AWAKE - 200); /* his ground is bare: nothing stands between you and him, and it is so before you can see it */ this.b = { x: q.x, s, g: this.gnd(q.x, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
+    if (this.st === 'off') { if (d < w.base - BACK - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : pathX(gs); this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; const q = this.perch(gs - BACK, gx, 200, 0), s = q.s; for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > gs - BACK - AWAKE + 100 && (['beast', 'spire', 'lift', 'beam', 'stone', 'tunnel', 'delver', 'gate'].includes(o.t) || o.t === 'ruin' && Math.abs(o.x - gx) < 420)) w.items.splice(i, 1); } for (let i = w.items.length - 1; i >= 0; i--) if (w.items[i].t === 'worm' && (w.items[i].cs ?? w.items[i].s) > gs - BACK - AWAKE - 900) w.items.splice(i, 1); if (p.worms) p.worms = p.worms.filter((o) => o.cs < gs - BACK - AWAKE - 900); /* his ground is bare: nothing stands between you and him, and it is so before you can see it */ this.b = { x: q.x, s, g: this.gnd(q.x, s), h: 0, yaw: 0, vs: 0, vx: 0, air: 0 }; this.rings = [0, 1, 2].map((i) => this.ringAt(i, true)); }
     const G = this.gate, B = this.b; this.T += dt; this.aT += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4); this.roar += dt; this.slam = Math.max(0, this.slam - dt * 2);
     if (this.st === 'sleep' && d >= w.base - BACK - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.e('wd_wake', this.mark()); this.clear(w.items, p); }
     // the gate's bars: they fall like a weight and come up slowly
@@ -47,7 +47,7 @@ export class Warden {
     // his gate stays behind him, and the world goes on as far as it
     if (!this.done && this.st !== 'sleep') { const gs = Math.max(G.s, B.s + BACK); G.s += (gs - G.s) * ex(dt, 3); G.x += (B.x - G.x) * ex(dt, 1.5); }
     if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
-    this.ext = this.st === 'sleep' ? 0 : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
+    this.cut += ((this.st === 'wake' && this.T > 1.0 && this.T < 4.1 ? 1 : this.st === 'beaten' && this.T < 2.6 ? 0.75 : this.st === 'fight' ? 0.22 : 0) - this.cut) * ex(dt, this.st === 'fight' ? 1.2 : 2.2); this.ext = this.st === 'sleep' ? 0 : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
   }
   // nothing else in the way once he is awake: no spires, stones or beams between you and him
   clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam' || o.t === 'lift' || o.t === 'tunnel')) items.splice(i, 1); } }
@@ -76,7 +76,7 @@ export class Warden {
     for (let i = 0; i < 3; i++) { const at = 0.9 + [0, 0.6, 1.2][i]; if (t >= at && this.slT[i] > 0) { this.slT[i] = 0; this.e('wd_eye', { i, ...this.mark(140) }); } this.aw[i] += ((t >= at ? 1 : 0) - this.aw[i]) * ex(dt, 3); }
     for (const r of this.rings) { const k = ease((t - 2.4 - r.i * 0.25) / 0.9); if (k > 0 && r.up === 0) this.e('wd_rise', { x: r.x, y: r.g, s: r.s, i: r.i }); r.up = Math.max(r.up, k); }
     if (t > 2.6 && this.roar > 5) { this.roar = 0; this.e('wd_roar', this.mark(140)); }
-    if (t > 4.4) { this.st = 'fight'; this.next = this.see ? 1e9 : 0.8; this.anim = 'stand'; this.aT = 0; }
+    if (t > 4.4) { this.st = 'fight'; this.next = this.see ? 1e9 : 0.8; this.anim = 'stand'; this.aT = 0; if (!this.see) this.retreat(p); } // and away he bounds, dragging the rings: come and get them
   }
   fight(p, dt) {
     const B = this.b; if (this.wait) { this.wait.t -= dt; if (this.wait.t <= 0) { const k = this.wait.k, go = this.wait.go; this.wait = null; go(k); } }
@@ -141,8 +141,9 @@ export class Warden {
   burst(r, p) { r.on = false; r.burst = 1; const h = RING.head[r.i]; this.hits++; this.stage = Math.min(2, this.hits); this.slT[h] = 1; this.hitT = 1; this.rage = this.hits; p.inv = Math.max(p.inv, 1.6); p.boost = Math.max(p.boost || 0, 1.2); p.water = Math.min(1, (p.water || 0) + 0.4);
     this.e('wd_hit', { n: this.hits, x: r.x, y: r.g + RING.H, s: r.s, h }); this.log.push(['ring', r.i, +p.t?.toFixed?.(2)]); if (this.hits >= 3) this.win(p); else this.ssnap(p, r); }
   // three rings gone: the last head goes dark, and the chain to his gate drags him down into the ground, which opens under him
-  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.hop = null; this.wait = null; this.orbs.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.zones.forEach((z) => { z.on = 0; z.dead = 1; }); this.slT = [0, 0, 0]; this.sl = [0, 0, 0]; this.aw = [1, 1, 1]; this.anim = 'fall'; this.aT = 0; this.e('wd_sleep', this.mark(140)); }
-  beaten(p, dt) { const t = this.T, B = this.b, G = this.gate; this.life += (0.1 - this.life) * ex(dt, 0.8); if (t > 2.4) this.aw = this.aw.map((v) => v * Math.exp(-dt * 1.1)); this.pit = ease((t - 1.3) / 1.2); this.taut = t > 1.5 && t < 5 ? 1 : Math.max(0, this.taut - dt); this.shed = clamp((t - 2.1) / 3.4, 0, 1); if (t > 0.35 && t - dt <= 0.35) { this.roar = 0; this.e('wd_howl', this.mark(140)); }
+  // it throws him back first, far enough that you see the whole of what comes next
+  win(p) { this.st = 'beaten'; this.T = this.see ? 0 : -1.25; this.act = null; this.hop = null; this.wait = null; if (!this.see) { const q = this.perch(p.s + Math.max(p.vs, 70) * 1.25 + 760, lerp(pathX(p.s + 900), this.b.x, 0.5)); this.bound(q.s, q.x, 1.2, 120); } this.orbs.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.zones.forEach((z) => { z.on = 0; z.dead = 1; }); this.slT = [0, 0, 0]; this.sl = [0, 0, 0]; this.aw = [1, 1, 1]; if (this.see) { this.anim = 'fall'; this.aT = 0; } this.e('wd_sleep', this.mark(140)); }
+  beaten(p, dt) { const t = this.T, B = this.b, G = this.gate; if (t < 0) return; if (t - dt < 0) { this.anim = 'fall'; this.aT = 0; } this.life += (0.1 - this.life) * ex(dt, 0.8); if (t > 2.4) this.aw = this.aw.map((v) => v * Math.exp(-dt * 1.1)); this.pit = ease((t - 1.3) / 1.2); this.taut = t > 1.5 && t < 5 ? 1 : Math.max(0, this.taut - dt); this.shed = clamp((t - 2.1) / 3.4, 0, 1); if (t > 0.35 && t - dt <= 0.35) { this.roar = 0; this.e('wd_howl', this.mark(140)); }
     if (t > 2) { this.sink = ease((t - 2) / 3.4); B.s += (G.s - 160 - B.s) * ex(dt, 0.45) * (t < 4.4 ? 1 : 0); if (t - dt <= 2) this.e('wd_drag', this.mark()); }
     if (t > 5.2 && !this.done) { this.done = true; G.want = 0; G.hold = true; this.e('wd_open', { x: G.x, s: G.s, y: height(G.x, G.s) }); }
     if (t > 5.4 && this.see) { /* the viewer keeps him under */ } }

@@ -88,8 +88,8 @@ const BND = P.map((o) => o.t === 'e' ? { c: o.c, r: Math.max(o.r.x, o.r.y, o.r.z
 
 // ---------- the skin: surface nets over the sum, then weights to the bones
 // in steps, so it can be spread over many frames (yield: a little done). buildHide runs it straight through
-export function buildHide(h = 2.3) { const g = hideSteps(h); let r; do r = g.next(); while (!r.done); return r.value; }
-export function* hideSteps(h = 2.3) {
+export function buildHide(h = 2.6) { const g = hideSteps(h); let r; do r = g.next(); while (!r.done); return r.value; }
+export function* hideSteps(h = 2.6) {
   const lo = v3(-100, -4, -182), hi = v3(100, 208, 182), nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1, B = 6;
   const F = new Float32Array(nx * ny * nz).fill(1e3), id = (i, j, k) => (k * ny + j) * nx + i, all = P.map((_, i) => i), live = new Uint8Array(nx * ny * nz);
   // blocks of 6 cells: only those near the skin are filled in, each with only the shapes that can reach it
