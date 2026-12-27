@@ -56,7 +56,7 @@ export class Mountain {
     for (const o of this.lines) this.line(o, dt, p); this.lines = this.lines.filter((o) => !o.off);
     for (const o of this.marks) this.bolt(o, dt, p); this.marks = this.marks.filter((o) => o.t < o.T + 1.6);
     // the gate waits past the end of all of it
-    if (this.po) { const o = this.po; if (!this.gate) this.gate = { x: o.x, s: o.s }; if (this.st !== 'done') this.gate.s = Math.max(end, p.s + 2400); o.s = this.gate.s; o.x = this.gate.x; o.y = height(o.x, o.s); o.on = true; o.hide = this.st !== 'done'; this.ext = Math.max(0, this.gate.s - end); }
+    if (this.po) { const o = this.po; if (!this.gate) this.gate = { x: o.x, s: o.s }; if (this.st !== 'done') this.gate.s = Math.max(end, p.s + 2400); o.s = this.gate.s; o.x = this.gate.x; o.y = height(o.x, o.s); o.on = true; o.quiet = this.st !== 'done'; this.ext = Math.max(0, this.gate.s - end); }
   }
   wake(w) { this.st = 'wake'; this.T = 0; this.eye = this.from; this.n = 0; this.wound = 0; this.short = this.met; this.met = true; this.want = [0, 0, 0]; for (let i = 0; i < 3; i++) if (i < this.eye) this.want[i] = 0; this.haloW = this.eye > 1 ? 1 : 0;
     for (let i = w.items.length - 1; i >= 0; i--) { const o = w.items[i]; if (o.s > w.p.s + 60 && o.t !== 'portal') w.items.splice(i, 1); } this.ev('bm_wake', { ...this.mark(), short: this.short }); }
