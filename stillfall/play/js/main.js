@@ -268,6 +268,7 @@ function tick() {
   if (auto) bud.pilot(p, input); // the autopilot sees a strike coming too
   step(p, input, items, cur, ev, { wet: (world === MADE ? WORLDS[world].land[8] > 3 : WORLDS[world].wet > 0.5) });
   if (world === MADE || WORLDS[world].own) V.deep.move(p); // the water holds you up, space lets go a little
+  if (world === MADE) V.deep.cos.move(p, ev, chill); // worlds pull you, rocks knock you about (spacelay.js)
   if (boss.on) boss.step(DT, p, ev, (p.s - s0) / len(), chill, auto || drift || mode !== 'play'); if (boss.on && SKIES[boss.sky].gust && !p.grounded && !p.wind) p.vx += Math.sin(p.t * 0.9) * V.alive.g * SKIES[boss.sky].gust * 15 * DT; // the storm leans on you
   warden.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === WARD && (warden.see || mode === 'play' && !drift && !auto && !daily), chill, ev });
   soul.step(DT); // the soul stage and its creatures, see soul.js
@@ -455,6 +456,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
 V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
+V.deep.kick = (r, k) => { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }; // a hard moment out in space shakes the view (space.js)
 V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)
 { const f = V.deep.ev; V.deep.ev = (k, d) => k.startsWith('wt_') ? (!auto && snd.wrap('w_' + k, d, () => wsound(snd, k, d))) : f(k, d); } // what lives in the water has its own (watersnd.js)
 V.alive.ev = (k, d) => {

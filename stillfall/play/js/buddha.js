@@ -38,7 +38,7 @@ export function seated(world, s0, L, seed, add) {
     let best = null; for (let k = 0; k < 18; k++) { const s = s0 + L * (w.at + (R(k) - 0.5) * 0.08), sd = sun(1) >= sun(-1) ? 1 : -1, d = BH * (0.42 + R(k + 80) * 0.03), x = pathX(s) + sd * d, g = ground(x, s, BH), lo = Math.min(...[-1, 0, 1].map((e) => height(pathX(s + e * 260), s + e * 260))), v = -Math.abs(g.hi - g.lo) - Math.max(0, g.lo - lo - 40) * 2 + R(k + 120) * 10; if (!best || v > best.v) best = { s, x, sd, v, g }; }
     add(make(best.x, best.s, best.sd, 1, best.g)); }
   // a level out of the maker: [X, x off the path, where, -, size]. It sits on whichever side of the path you put it, facing in
-  if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'X' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
+  if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
 }
 // how the ground lies under where it sits
 function ground(x, s, H) { const r = H * 0.42; let lo = 1e9, hi = -1e9; for (let k = 0; k < 9; k++) { const a = k * 0.785, h = k === 8 ? height(x, s) : height(x + Math.cos(a) * r, s + Math.sin(a) * r * 0.8); lo = Math.min(lo, h); hi = Math.max(hi, h); } return { lo, hi }; }

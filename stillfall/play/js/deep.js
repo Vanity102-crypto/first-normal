@@ -12,6 +12,7 @@ import { FLOAT_G, FALL_G, DT } from './sim.js';
 import { pathX } from './course.js';
 import { move as fmove } from './fathom.js';
 import { Abyss } from './abyss.js';
+import { Space } from './space.js'; // out in space: worlds, rocks, gas, comets, a black hole and a star
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -154,6 +155,7 @@ export class Deep {
     this.dome = put(new THREE.Mesh(new THREE.SphereGeometry(1, 24, 12), mat(domeVS, domeFS, { side: THREE.BackSide, depthWrite: true })), 0); this.dome.visible = false;
     this.abyss = new Abyss(this, V, put); // snow, your own light, and what lives in the deep
     this.tfx = new TideFx(this, V, put); this.reefK = new Reef(this, V, put);
+    this.cos = new Space(this, V, put); // and what is out in space (space.js)
     this.cell = { cor: null, fish: null, rock: null }; this.wasO = null; this.sub = 0; this.space = 0; this.under = false; this.lp = 1e9; this.top = 0;
   }
   // a new level came in. Make every part's sky once, so flying through them only mixes numbers
@@ -172,6 +174,7 @@ export class Deep {
   // before the sky is worked out: mix the parts' skies, and the sea's clock and chop, for wherever the camera is
   frame(st, dt) {
     const V = this.V, U = V.U, w = WORLDS[V.world]?.own ? WORLDS[V.world] : WORLDS[MADE]; if (w !== this.w) this.setup(w); if (st.p?.s != null && V.world === MADE) this.last = { s: st.p.s, x: st.p.x }; // where the droplet got to, for the maker
+    if (!this.on()) this.cos?.off();
     if (!this.on()) { if (this.was) { this.was = false; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); this.sub = 0; U.uWat2.value.x = 0; U.uDeep.value.set(1, 0, 0, 0); this.abyss?.off(); } if (amp.sec?.own) this.secU(amp.sec, V.O); return; }
     this.was = true; const P = this.parts, c = st.cam, p = st.p, O = V.O, k = this.at(c.s, this.k), kp = this.at(p.s ?? c.s, this.kp), { PAL, LATE, lerpPal } = this.pal;
     // the ground's parts, for the shaders
@@ -221,6 +224,7 @@ export class Deep {
     if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.bubbles(st, dt, O); }
     if (wet && this.sub > 0.02) { const gk = U.uDeep.value.x; this.bub.u.uCol.value.set(0.55, 0.75, 0.8).multiplyScalar(Math.max(0.1, gk)); this.trail.material.uniforms.uCol.value.set(0.7, 0.9, 1).multiplyScalar(Math.max(0.35, gk)); this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
     if (sp) this.cosmos(c, O, q);
+    this.cos.draw(st, dt, sp ? this.space : 0);
     if (wet) this.abyss.draw(st, dt); else this.abyss.off();
     if (wet) this.reefK.draw(st, dt); else this.reefK.off(); // grass, flowercups, coils and mantles (reef.js)
     const R = this.sheetU.uRip.value; if (R.w > 0) { R.z += dt * 9; R.w = Math.max(0, R.w - dt * 0.7); }
