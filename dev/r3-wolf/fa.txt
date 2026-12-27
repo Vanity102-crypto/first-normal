@@ -1,0 +1,11 @@
+auto 
+{"hl":"","run":0,"done":true,"over":false,"hits":"","rings":"31.16,41.37,55.82","fightT":40.8,"misses":0,"moves":"wd_charge:3 wd_rear:2 wd_breath:2 wd_warn:1 wd_lash:1"}
+{"hl":"","run":1,"done":true,"over":false,"hits":"","rings":"46.32,47.12,56.4","fightT":41.3,"misses":1,"moves":"wd_charge:6 wd_warn:1 wd_slam:1 wd_rear:1 wd_breath:1"}
+{"hl":"","run":2,"done":true,"over":false,"hits":"","rings":"39.94,70.09,82.92","fightT":67.6,"misses":2,"moves":"wd_charge:6 wd_rear:2 wd_breath:2 wd_warn:4 wd_slam:2 wd_lash:2"}
+{"hl":"","run":3,"done":true,"over":false,"hits":"","rings":"40.8,50.67,65.79","fightT":50.8,"misses":0,"moves":"wd_charge:6 wd_rear:2 wd_breath:2"}
+{"hl":"[\"breath\",51.18,{\"dx\":17,\"r\":24,\"age\":2.04,\"x0\":2}]","run":4,"done":true,"over":false,"hits":"breath@51.18","rings":"44.35,58.96,74.18","fightT":57.7,"misses":1,"moves":"wd_charge:6 wd_warn:3 wd_slam:3 wd_rear:1 wd_breath:1"}
+{"hl":"","run":5,"done":true,"over":false,"hits":"","rings":"42.36,50.61,64.92","fightT":49.9,"misses":0,"moves":"wd_charge:4 wd_rear:1 wd_breath:1 wd_warn:3 wd_lash:2 wd_slam:1"}
+{"hl":"","run":6,"done":true,"over":false,"hits":"","rings":"40.28,59.02,82.8","fightT":67.8,"misses":0,"moves":"wd_charge:7 wd_rear:2 wd_breath:2 wd_crouch:1 wd_lunge:1 wd_warn:2 wd_lash:1 wd_slam:1"}
+{"hl":"","run":7,"done":true,"over":false,"hits":"","rings":"40.12,54.1,65.98","fightT":50.9,"misses":0,"moves":"wd_charge:3 wd_rear:2 wd_breath:2 wd_warn:2 wd_lash:1 wd_slam:1"}
+{"hl":"","run":8,"done":true,"over":false,"hits":"","rings":"37.88,47.46,64.46","fightT":48.6,"misses":0,"moves":"wd_charge:4 wd_rear:2 wd_breath:2 wd_warn:1 wd_slam:1"}
+{"hl":"[\"breath\",60.62,{\"dx\":-24,\"r\":24,\"age\":2.29,\"x0\":13}]","run":9,"done":true,"over":false,"hits":"breath@60.62","rings":"39.91,69.3,82.82","fightT":67.8,"misses":2,"moves":"wd_charge:4 wd_warn:5 wd_slam:3 wd_rear:2 wd_breath:2 wd_lash:2"}
