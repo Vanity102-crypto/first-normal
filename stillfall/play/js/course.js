@@ -96,7 +96,8 @@ function made(world, s0, all, R) {
     else if (c === 't') { const D = 420 * z, x1 = x + (pathX(s + D) - pathX(s)) * 0.8; let y1 = g + up + a * 1.6; for (let d = 0.5; d <= 1; d += 0.1) y1 = Math.max(y1, height(x + (x1 - x) * d, s + D * d) + 24); o = { t: 'tunnel', x, y: g + Math.max(up, 12), s, x1, y1, D, r: 29 }; }
     else if (c === 'n') o = { t: 'node', x, y: g, s, r: 17 * z }; else if (c === 's') o = { t: 'spire', x, y: g, s, r: 4.8 * z, h: 50 * z, a: ph, k: n % 3 }; else if (c === 'r') o = { t: 'stone', x, y: g + up, s, r: 6 * z, a: ph }; else if (c === 'b') o = { t: 'beam', x, y: 0, s, r: 15 * z };
     else if (c === 'w') { const sd = n % 2 ? 1 : -1; o = { t: 'worm', s: Math.max(s0 + 60, s - 1120), cs: s, x, y: 0, dx: sd * 0.94, ds: 0.34, H: 500 * z, R: 300 * z, r: 36 * z, len: 2.5, rate: 0.30, sea: sea_ ? 1 : 0, st: [1, 0.2, 1, 0.5, 1, 0] }; }
-    else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined }; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
+    else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined, hg: 'm' + n, pin: 1 }; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
     if (sea_) { if ('gate stone node lift'.includes(o.t)) o.hy = o.y - g; else if (o.t === 'ruin' || o.t === 'spire') { o.y -= 26; o.h += 26; } } o.mine = n; out.push(o); });
+  settle(out.filter((o) => o.t !== 'beast' || o.pin), 4000 + world.seed); // yours stay where you put them, only they keep out of the scenery when they wander, and what you put down sits into the slope
   return out;
 }

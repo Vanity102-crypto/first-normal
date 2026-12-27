@@ -15,19 +15,19 @@ const top = (o) => { const B = BEASTS[o.k]; return B.fly ? B.fly[1] + B.ry * o.z
 export function settle(out, seed) {
   const R = rng(seed * 7 + 4242), r = (a, b) => a + (b - a) * R(), sea = out.some((o) => o.hy != null);
   // scenery sits down into the slope it is on, so no side of its base hangs in the air
-  for (const o of out) if ((o.t === 'ruin' && !o.big) || o.t === 'echo') { const F = foot(o) * 0.85, d = height(o.x, o.s) - low(o.x, o.s, F); if (d > 0.5) { const k = Math.min(d, (o.h || 60) * 0.25); o.y -= k; if (o.h) o.h += k; } }
+  for (const o of out) if (((o.t === 'ruin' && !o.big) || o.t === 'echo') && !o.sat) { o.sat = 1; const F = foot(o) * 0.85, d = height(o.x, o.s) - low(o.x, o.s, F); if (d > 0.5) { const k = Math.min(d, (o.h || 60) * 0.25); o.y -= k; if (o.h) o.h += k; } }
   // the animals, a herd at a time
   const G = new Map(); for (const o of out) if (o.t === 'beast' && o.hg != null && BEASTS[o.k]) { if (!G.has(o.hg)) G.set(o.hg, []); G.get(o.hg).push(o); }
   const gs = [...G.values()].map((m) => { const B = BEASTS[m[0].k], j = B.big ? 0 : 2.5, c = m[0];
     // spread out enough that two never stand in the same place
     for (let it = 0; it < 24; it++) { let moved = false; for (let a = 0; a < m.length; a++) for (let b = a + 1; b < m.length; b++) { const p = m[a], q = m[b], need = (body(p) + body(q)) * 1.05 + j * 2; let dx = q.x - p.x, ds = q.s - p.s, d = Math.hypot(dx, ds); if (d >= need) continue; if (d < 0.01) { dx = Math.cos(q.ph); ds = Math.sin(q.ph); d = 1; } const k = (need - d) / d, w = a === 0 ? 1 : 0.5; q.x += dx * k * w; q.s += ds * k * w; if (a) { p.x -= dx * k * 0.5; p.s -= ds * k * 0.5; } moved = true; } if (!moved) break; }
     for (const o of m) { o.wp = c.ph; o.j = j; } const e = Math.max(...m.map((o) => Math.hypot(o.x - c.x, o.s - c.s) + body(o))) + j;
-    return { m, B, c, e, go: B.go, min: B.go * 0.35, top: Math.max(...m.map(top)), big: !!B.big }; });
+    return { m, B, c, e, go: B.go, min: B.go * 0.35, top: Math.max(...m.map(top)), big: !!B.big, pin: m.some((o) => o.pin) }; });
   // a herd would rather walk somewhere else than stand still, so it moves first (up to a point) and only then wanders less
-  const shift = (g, dx, ds) => { for (const o of g.m) { o.x += dx; o.s += ds; } g.moved += Math.hypot(dx, ds); }, away = (g, dx, ds, d, want) => { const k = Math.min(want, Math.max(0, 140 - g.moved)) / d; if (k > 0) shift(g, dx * k, ds * k); return k * d; };
+  const shift = (g, dx, ds) => { for (const o of g.m) { o.x += dx; o.s += ds; } g.moved += Math.hypot(dx, ds); }, away = (g, dx, ds, d, want) => { const k = Math.min(want, Math.max(0, (g.pin ? 10 : 140) - g.moved)) / d; if (k > 0) shift(g, dx * k, ds * k); return k * d; };
   for (const g of gs) g.moved = 0;
   // the big ones look for ground that is flat enough to stand on
-  for (const g of gs) { if (!g.big || g.B.fly) continue; const c = g.c, lim = g.B.ry * c.z * 0.55, rad = g.e * 0.7 + g.go * 0.5; let best = rough(c.x, c.s, rad); if (best <= lim) continue; let bx = 0, bs = 0;
+  for (const g of gs) { if (!g.big || g.B.fly || g.pin) continue; const c = g.c, lim = g.B.ry * c.z * 0.55, rad = g.e * 0.7 + g.go * 0.5; let best = rough(c.x, c.s, rad); if (best <= lim) continue; let bx = 0, bs = 0;
     for (let i = 0; i < 32; i++) { const dx = r(-380, 380), ds = r(-200, 200), q = rough(c.x + dx, c.s + ds, rad) + Math.hypot(dx, ds) * 0.02; if (q < best) { best = q; bx = dx; bs = ds; } } shift(g, bx, bs); }
   // the things in the way: scenery, the columns of rising air, and rocks and rings low enough to walk into
   const st = out.filter((o) => (o.t === 'ruin' && !o.big) || o.t === 'spire' || o.t === 'echo' || o.t === 'node' || o.t === 'stone' || o.t === 'gate' || o.t === 'cipher' || o.t === 'lift').map((o) => ({ x: o.x, s: o.s, f: foot(o), up: o.t === 'stone' || o.t === 'gate' || o.t === 'cipher' ? o.y - (sea ? -1e9 : height(o.x, o.s)) - o.r : 0 }));
