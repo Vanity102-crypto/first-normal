@@ -24,7 +24,7 @@ const PARTS = [
   [8550, [3, 6, 0, 0, 0, 40, 0, 0, 14], 0, '#1a92b4', 0.8, 0, 0, -1], // the open sea: no clear water, the waves are the ground
 ];
 W.parts = PARTS.map(([at, land, dep, wc, cl, cor, kelp, band]) => { const lake = band >= 0; return { at, lake, wat: SEA, wc, band, w: band < 0 ? sea : W,
-  q: { land, kind: lake ? 3 : 1, dep: lake ? dep : 0, wv: 1, ch: band === 0 ? 0.18 : 0, cl, fish: 0, cor, kelp, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band } }; });
+  q: { land, kind: lake ? 3 : 1, dep: lake ? dep : 0, sw: 0.15, wv: 1, ch: band === 0 ? 0.18 : 0, cl, fish: 0, cor, kelp, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band } }; });
 // past the way out the ground is already the next world's, so nothing moves under you on the way through
 { const n = WORLDS[NEXT]; W.parts.push({ at: END + MW * 0.5 + 60, lake: false, wat: SEA, wc: '#1a92b4', band: -1, w: n, q: { land: nine(n.land), kind: 0, dep: 0, wv: 1, ch: 0, cl: 0.7, fish: 0, cor: 0, kelp: 0, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band: -1 } }); }
 W.sec = profile(W.parts, MW, BASE); W.sec.own = W;

@@ -38,7 +38,7 @@ export function seated(world, s0, L, seed, add) {
     let best = null; for (let k = 0; k < 18; k++) { const s = s0 + L * (w.at + (R(k) - 0.5) * 0.08), sd = sun(1) >= sun(-1) ? 1 : -1, d = BH * (0.42 + R(k + 80) * 0.03), x = pathX(s) + sd * d, g = ground(x, s, BH), lo = Math.min(...[-1, 0, 1].map((e) => height(pathX(s + e * 260), s + e * 260))), v = -Math.abs(g.hi - g.lo) - Math.max(0, g.lo - lo - 40) * 2 + R(k + 120) * 10; if (!best || v > best.v) best = { s, x, sd, v, g }; }
     add(make(best.x, best.s, best.sd, 1, best.g)); }
   // a level out of the maker: [X, x off the path, where, -, size]. It sits on whichever side of the path you put it, facing in
-  if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'X' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
+  if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
 }
 // how the ground lies under where it sits
 function ground(x, s, H) { const r = H * 0.42; let lo = 1e9, hi = -1e9; for (let k = 0; k < 9; k++) { const a = k * 0.785, h = k === 8 ? height(x, s) : height(x + Math.cos(a) * r, s + Math.sin(a) * r * 0.8); lo = Math.min(lo, h); hi = Math.max(hi, h); } return { lo, hi }; }
@@ -47,7 +47,7 @@ function make(x, s, sd, z, g) { const H = BH * z, fx = -sd, fs = -0.12, l = Math
 // and there is no rising air there, so nobody is carried up out of its reach
 export function budFill(keep) {
   const B = keep.filter((o) => o.t === 'buddha'); if (!B.length) return keep;
-  return keep.filter((o) => { if (o.t === 'buddha' || o.t === 'portal' || o.t === 'gate' || o.t === 'cipher') return true; for (const b of B) { const ds = o.s - b.s, near = Math.hypot(o.x - b.x, ds) < b.H * 0.75 + (o.r || 10), line = ds > -b.H * 1.6 && ds < b.H * 1.3 && Math.abs(o.x - pathX(o.s)) < 140 + (o.r || 0);
+  return keep.filter((o) => { if (o.t === 'buddha' || o.t === 'portal' || o.t === 'gate' || o.t === 'cipher') return true; for (const b of B) { const ds = o.s - b.s, near = Math.hypot(o.x - b.x, ds) < b.H * 0.75 + (o.r || 10), line = ds > -b.H * 1.6 && ds < b.H * 2.3 && Math.abs(o.x - pathX(o.s)) < 140 + (o.r || 0);
     if (near || (line && (o.t === 'spire' || o.t === 'stone' || o.t === 'ice' || o.t === 'ruin' || o.t === 'lift' || o.t === 'beast' && o.big || o.t === 'keeper' || o.t === 'echo'))) return false; } return true; });
 }
 
@@ -64,14 +64,15 @@ export class Seated {
   // for the level maker, where nothing moves: the one in view, sat as it sits
   peek(items, p) { const o = this.find(items, p); if (o && !o.h) this.reset(o); return o; }
   reset(o) { const R0 = (i) => { const sd = i ? -1 : 1; return { W: [sd * 0.075, 0.205 - i * 0.016, 0.205], D: nrm([-sd, -0.05, 0.18]), N: [0, 1, 0], act: null, free: 0 }; };
-    Object.assign(o, { st: 'sleep', T: 0, eye: 0, look: [0, -0.25], pit: 0.07, yaw: 0, rol: 0, tp: 0.07, ty: 0, tr: 0, h: [R0(0), R0(1)], q: null, done: 0, flash: 0, hum: 0 }); this.pose(o); }
+    Object.assign(o, { st: 'sleep', T: 0, eye: 0, look: [0, -0.25], pit: 0.07, yaw: 0, rol: 0, tp: 0.07, ty: 0, tr: 0, h: [R0(0), R0(1)], q: null, done: 0, flash: 0, hum: 0, bk: 0, bn: 0, bo: null }); this.monkInit(o); this.pose(o); }
   // what it does. live: someone is flying, not just watching
   step(dt, w) {
     const p = w.p, o = this.find(w.items, p); this.o = o; if (!o) return; if (!o.h) this.reset(o); o.T += dt; this.ev = w.ev; o.chill = w.chill;
     const d = o.s - p.s;
     if (o.st === 'sleep' && d < WAKE && d > -o.H) { o.st = 'wake'; o.T = 0; this.ev('bd_wake', this.mark(o, [0, 0.8, 0.12])); o.q = w.chill ? ['slam0', 'slam1'] : ['slam0', 'sweep1', 'slam1']; } // the near hand, the far hand low across, the far hand again as you go
-    if (o.st === 'wake' || o.st === 'fight') { o.eye = Math.min(1, o.eye + dt / 1.2); if (o.st === 'wake' && o.T > 1.0) o.st = 'fight'; }
+    if (o.st === 'wake' || o.st === 'fight') { const eT = o.bo ? (o.bo.t < o.bo.T + 0.25 ? 1 : 0.25) : 0.25; o.eye += (eT - o.eye) * ex(dt, o.bo && o.bo.t < o.bo.T ? 1 / Math.max(0.3, o.bo.T * 0.45) : 1.6); if (o.st === 'wake' && o.T > 1.0) o.st = 'fight'; }
     if (o.st === 'fight') this.fight(o, p, dt);
+    if (o.st !== 'sleep') { this.monks(o, p, dt, w); this.eyes(o, p, dt, w); }
     if (o.st === 'rest') { o.eye = Math.max(0, o.eye - dt / 3); o.tp = 0.02; o.ty = 0; o.tr = 0; }
     // the head turns to watch you go by, as far as a neck that size turns
     if (o.st !== 'sleep') { const l = this.local(o, [p.x, p.y, p.s]), nk = rot(sub(BODY.NK, BODY.WP), o.pit, o.yaw, o.rol), q = sub(l, add(BODY.WP, nk)), yw = clamp(Math.atan2(q[0], Math.max(0.05, q[2])) - o.yaw, -0.75, 0.75), pt = clamp(-Math.atan2(q[1], Math.hypot(q[0], q[2])) - o.pit, -0.2, 0.55);
@@ -81,7 +82,7 @@ export class Seated {
   }
   // the next strike, once you are close enough for it to land where you will be, and the hand for it is free
   fight(o, p, dt) {
-    if (!o.q.length) { if (!o.h[0].act && !o.h[1].act) { o.st = 'rest'; this.ev('bd_rest', this.mark(o, [0, 0.8, 0.12])); } return; }
+    if (!o.q.length) { if (!o.h[0].act && !o.h[1].act && o.bk >= o.bn && !o.bo) { o.st = 'rest'; this.ev('bd_rest', this.mark(o, [0, 0.8, 0.12])); } return; }
     const k = o.q[0], i = +k.slice(-1), H = o.h[i], sl = k.startsWith('slam'), T = (sl ? SLAM.tell : SWEEP.tell) * (o.chill ? 1.25 : 1); let at = p.s + Math.max(p.vs, 40) * T; const want = o.s + o.H * (sl ? (i ? 0.36 : -0.30) : 0.03);
     if (H.act && !H.act.back || at < want) return; o.q.shift(); let x = clamp(p.x + p.vx * T * 0.5, pathX(at) - 90, pathX(at) + 90); if (sl) [x, at] = this.reach(o, i, x, at); H.act = { k: sl ? 'slam' : 'sweep', t: 0, T, at, x, gy: this.floor(at, x, sl ? 1 : 0, o), from: H.W.slice() }; this.ev(sl ? 'bd_rise' : 'bd_wind', { ...this.mark(o, this.local(o, [x, H.act.gy, at])), i, T });
   }
@@ -136,8 +137,39 @@ export class Seated {
     // the body itself: lap, chest, head. You slide off it like off any mountain
     for (const [c, r] of [[[0, 0.09, 0.08], [0.56, 0.16, 0.36]], [[0, 0.40, -0.02], [0.30, 0.26, 0.2]], [[0, 0.78, 0.03], [0.12, 0.15, 0.13]]]) { const e = [(l[0] - c[0]) / r[0], (l[1] - c[1]) / r[1], (l[2] - c[2]) / r[2]], f = len(e); if (f < 1) { const n = nrm(this.dirW(o, [e[0] / r[0], e[1] / r[1], e[2] / r[2]])); slide(p, n[0], n[1], n[2], (1 - f) * Math.min(r[0], r[1], r[2]) * H0, Math.sign(n[0]) || 1, 0.9); } }
   }
-  // for the autopilot: get out of a shadow, get down under a sweep
+
+  // ---------- the stone monks. They sleep in the folds of its robe and come down silk lines from its shoulders and its hands as you pass,
+  // hand under hand, and hang over the way you are flying, swinging. No two the same: size, how they hang, how fast they climb, how they swing
+  monkInit(o) { const R = (k) => { const x = Math.sin((o.s % 997) * 3.17 + k * 41.73) * 43758.5453; return x - Math.floor(x); }, n = o.chill ? 3 : 4; o.mk = [];
+    for (let i = 0; i < n; i++) { const at = o.s + o.H * (0.66 + i * 0.17 + (R(i) - 0.5) * 0.05), src = [[0, 'S'], [1, 'S'], [0, 'W'], [1, 'S']][i % 4];
+      o.mk.push({ i, at, side: src[0], src: src[1], off: (i % 2 ? -1 : 1) * (2 + R(i + 9) * 14), hy: 0, sc: 0.75 + R(i + 50) * 0.6, hy0: 1 + R(i + 40) * 4, dur: 3.6 + R(i + 60) * 2.2, go: 850 + R(i + 70) * 350, f: 0.03, ft: 0, w: 2.2 + R(i + 80) * 1.3, ph: R(i + 90) * 6.28, amp: 3 + R(i + 100) * 6, pose: R(i + 110), run: 0, kick: 0, kv: 0, P: null, A: null, G: null }); } }
+  monks(o, p, dt, w) { const live = w.live !== false;
+    for (const m of o.mk) { const H = o.h[m.side], Al = m.src === 'S' ? add(H.S, [0, 0.01, -0.01]) : [m.side ? -0.21 : 0.21, 0.22, 0.12], A = this.world(o, Al), sP = m.at, gy = height(pathX(sP) + m.off, sP), Pt = [pathX(sP) + m.off, gy, sP];
+      Pt[1] += 9 * m.sc + m.hy0; const G = add(A, mul(sub(Pt, A), 1.3)); m.A = A; m.G = G; const ft = len(sub(Pt, A)) / len(sub(G, A));
+      if (!m.run && o.st !== 'sleep' && sP - p.s < Math.max(m.go, p.vs * 7.5)) { m.run = 1; this.ev('bd_monk', { x: A[0], y: A[1], s: A[2], H: o.H, k: m.sc }); }
+      if (m.run && m.f < ft) { m.ft += dt; const u = Math.min(1, m.ft / m.dur), e = u * u * (3 - 2 * u), climb = 0.012 * Math.sin(m.ft * 5.5 + m.ph) * (1 - u); m.f = Math.min(ft, 0.03 + (ft - 0.03) * e + climb); }
+      m.amp0 = (m.amp0 ?? 0) + ((m.run ? m.amp * Math.min(1, m.ft / m.dur) : 0) - (m.amp0 ?? 0)) * ex(dt, 0.8);
+      m.kv += (-m.kick * 7 - m.kv * 1.4) * dt; m.kick += m.kv * dt; // a knocked one swings away and comes back
+      const L = sub(G, A), sideW = nrm([-L[2], 0, L[0]]), sw = Math.sin(o.T * 6.283 / m.w + m.ph) * m.amp0 + m.kick; m.P = add(add(A, mul(L, m.f)), mul(sideW, sw)); m.sw = sw; m.side3 = sideW;
+      // bumping one knocks you aside. It is stone, but it is small and it is hanging, so it gives
+      if (live && m.run && !p.dead) { const c = add(m.P, [0, -4.5 * m.sc, 0]), d = sub([p.x, p.y, p.s], c), r = len(d); m.cool = Math.max(0, (m.cool || 0) - dt);
+        if (r < 4.2 * m.sc + 1.6 && !m.cool) { m.cool = 1.2; const sx = Math.sign(d[0] || 1); p.vx += sx * 30; p.vs *= 0.86; p.vy += Math.sign(d[1] || 1) * 8; m.kv -= sx * 9 * Math.sign(sideW[0] || 1); this.ev('bd_knock', { x: c[0], y: c[1], s: c[2], k: m.sc }); } } } }
+  // ---------- the eyes. As you leave it opens them for the first time all the way. The light gathers in them, a mark burns on your way ahead,
+  // the air hums, and lightning comes down out of its eyes onto the mark. Then they close again
+  eyes(o, p, dt, w) { if (!o.bn) o.bn = o.chill ? 1 : 2; const b = o.bo;
+    if (!b && o.bk < o.bn && p.s > o.s + o.H * (1.32 + o.bk * 0.42) && p.s < o.s + o.H * 3) { const T = 1.4 * (o.chill ? 1.3 : 1), at = p.s + Math.max(p.vs, 40) * T, x = clamp(p.x + p.vx * T * 0.4, pathX(at) - 80, pathX(at) + 80);
+      o.bo = { t: 0, T, at, x, gy: height(x, at), k: o.bk }; this.ev('bd_eye', { ...this.mark(o, [0, 0.79, 0.12]), T, mx: x, ms: at }); }
+    if (!o.bo) return; const B = o.bo; B.t += dt; o.hum = B.t < B.T ? B.t / B.T : Math.max(0, 1 - (B.t - B.T) * 3);
+    if (B.t >= B.T && !B.hit) { B.hit = 1; o.flash = 1; this.ev('bd_bolt', { x: B.x, y: B.gy, s: B.at, H: o.H }); }
+    if (B.hit && B.t < B.T + 0.2 && w.live !== false && !p.dead && p.inv <= 0 && Math.hypot(p.x - B.x, p.s - B.at) < 17 && p.y - B.gy < 400) { w.hurt(p, w.ev, { t: 'bolt', x: B.x, y: p.y, s: B.at }, p.x - B.x); w.ev('bd_hit', { x: p.x, y: p.y, s: p.s }); }
+    if (B.hit && !B.gz && B.t < B.T + 0.2 && Math.hypot(p.x - B.x, p.s - B.at) < 45 && p.inv <= 0) { B.gz = 1; p.boost = Math.max(p.boost, 0.5); w.ev('bd_graze', { x: p.x, y: p.y, s: p.s }); }
+    if (B.t > B.T + 1.1) { o.bo = null; o.bk++; } }
+  // where its eyes are, in the world, for the lightning
+  eyeAt(o) { return this.world(o, [0, 0.786, 0.12]); }
+  // for the autopilot: get out of a shadow, get down under a sweep, keep off a monk, get off the mark
   pilot(p, input) { const o = this.o; if (!o || !o.h) return; for (const H of o.h) { const a = H.act; if (!a) continue;
     if (a.k === 'slam' && !a.back && a.t > (o.chill ? 1.25 : 1) * SLAM.rise * 0.6) { const ds = a.at - p.s; if (ds > -BODY.HAND * o.H * 0.6 && ds < 900 && Math.abs(p.x - a.x) < 70) input.steer = o.sd > 0 ? -1 : 1; } // out, away from the arm
-    if (a.k === 'sweep' && !a.done && a.t > SWEEP.rise * 0.5) { if (a.at - p.s < 700 && a.at - p.s > -60) { input.fall = true; input.aim = -1; } } } }
+    if (a.k === 'sweep' && !a.done && a.t > SWEEP.rise * 0.5) { if (a.at - p.s < 700 && a.at - p.s > -60) { input.fall = true; input.aim = -1; } } }
+    for (const m of o.mk || []) if (m.run && m.P) { const ds = m.P[2] - p.s; if (ds > -10 && ds < 260 && Math.abs(p.x - m.P[0]) < 4.2 * m.sc + 9 && Math.abs(p.y - m.P[1] + 4.5 * m.sc) < 4.2 * m.sc + 12) input.steer = p.x >= m.P[0] ? 1 : -1; }
+    if (o.bo && !o.bo.hit) { const B = o.bo; if (Math.abs(p.x - B.x) < 32 && B.at - p.s < 600 && B.at - p.s > -30) input.steer = p.x >= B.x ? 1 : -1; } }
 }

@@ -17,8 +17,21 @@ export const FORMS = [
   { id: 'horn', name: 'Silverhorn', rule: 'Put the Warden to sleep', won: 'warden' },
   { id: 'gilt', name: 'Gilt', rule: 'Get past the Vigil eye', won: 'vigil' },
   { id: 'wisp', name: 'Wisp', rule: 'Find the soul stage', won: 'soul' },
-  { id: 'stars', name: 'Starfield', rule: 'Gold in every world', all: 3 }
+  { id: 'stars', name: 'Starfield', rule: 'Gold in every world', all: 3 },
+  // the later ones (forms2.js), each earned a different way, from easy to very hard. st: a number feats.js keeps in save.st, and how much of it is needed
+  { id: 'swift', name: 'Swift', rule: 'Fly 150 km in all', st: 'km', need: 150, say: (v) => `${Math.floor(v)} of 150 km` },
+  { id: 'moth', name: 'Moth', rule: 'Bounce off 40 creatures in one run', st: 'bounce', need: 40, say: (v) => `Best run ${v} of 40` },
+  { id: 'kite', name: 'Kite', rule: 'Fly 3 minutes in endless', st: 'endless', need: 180, say: (v) => `Longest ${clock(v)} of 3:00` },
+  { id: 'calf', name: 'Calf', rule: 'Ride a sky whale for 25 seconds', st: 'ride', need: 25, say: (v) => `Longest ride ${Math.floor(v)} of 25 seconds` },
+  { id: 'lantern', name: 'Lantern', rule: 'Dive 850 m down in Fathom', st: 'deep', need: 850, say: (v) => `Deepest ${Math.floor(v)} of 850 m` },
+  { id: 'blood', name: 'Blood Moon', rule: 'Gold in Shelf', w: 8, need: 3 },
+  { id: 'orrery', name: 'Orrery', rule: 'Roll through 10 rings in a row', st: 'rolls', need: 10, say: (v) => `Best ${v} of 10 in a row` },
+  { id: 'obsidian', name: 'Obsidian', rule: 'Finish a world without touching the ground', st: 'air', need: 1, say: (v, s) => `Best ${Math.floor((s.st?.airF || 0) * 100)}% of a world in the air` },
+  { id: 'hound', name: 'Hound', rule: 'Beat the guardian of Cinder without being hit', won: 'unhurt' },
+  { id: 'cipher', name: 'Cipher', rule: 'Find every cipher', cip: 1 }
 ];
+// how many ciphers are found, in the main worlds
+export const found = (s) => ORDER.reduce((n, w) => n + (s.cip?.[w] || []).filter(Boolean).length, 0);
 
 export class Medals {
   constructor(save, store, changed) {
@@ -35,11 +48,14 @@ export class Medals {
   // fastest times kept from before there were medals count too
   fromBest() { for (const w of ORDER) { const t = Math.min(this.save.wb?.[w] || 1e9, this.save.mt?.[w] || 1e9); if (t < 1e9) { const m = this.of(w, t); if (m > (this.save.md[w] || 0)) this.save.md[w] = m; } } }
   earn(k) { if (this.save.won[k]) return false; this.save.won[k] = 1; this.store(); return true; }
-  got(f) { const s = this.save; if (f.won) return !!s.won[f.won]; if (f.all) return ORDER.every((w) => (s.md[w] || 0) >= f.all); return f.w == null || (s.md[f.w] || 0) >= f.need; }
+  got(f) { const s = this.save; if (f.st) return (s.st?.[f.st] || 0) >= f.need; if (f.cip) return found(s) >= ORDER.length * 3; if (f.won) return !!s.won[f.won]; if (f.all) return ORDER.every((w) => (s.md[w] || 0) >= f.all); return f.w == null || (s.md[f.w] || 0) >= f.need; }
   // how far along you are, in a few words, and as 0 to 1
   progress(f) {
     const s = this.save; if (this.got(f)) return ['', 1];
     if (f.all) { const n = ORDER.filter((w) => (s.md[w] || 0) >= f.all).length; return [`${n} of ${ORDER.length} golds`, n / ORDER.length]; }
+    if (f.st) { const v = s.st?.[f.st] || 0; return [f.say(v, s), f.st === 'air' ? Math.min(0.97, s.st?.airF || 0) : Math.min(0.97, v / f.need)]; }
+    if (f.cip) { const n = found(s), all = ORDER.length * 3; return [`${n} of ${all} ciphers`, n / all]; }
+    if (f.won === 'unhurt') return [s.won.warden ? (s.st?.wolf != null ? `Fewest hits ${s.st.wolf}` : 'Not yet') : 'Wake the wolf first', 0];
     if (f.won) return [f.won === 'soul' ? 'Somewhere past the worlds' : 'Not yet', 0];
     const m = this.times(f.w), aim = m ? m[3 - f.need] : 0, b = s.mt?.[f.w] ?? s.wb?.[f.w]; if (!m) return ['', 0];
     return b ? [`Best ${clock(b)}. ${MNAME[f.need]} is ${clock(aim)}`, Math.min(0.97, aim / b)] : [`${MNAME[f.need]} is ${clock(aim)}`, 0];
