@@ -82,7 +82,7 @@ function headParts(o) {
 
 // every piece of him: where it turns, what it hangs from, what it is made of
 function build() {
-  const N = new Map(), node = (name, piv, parent) => { const o = { name, piv, parent, parts: [] }; N.set(name, o); return o.parts; };
+  const tips = [[], []], N = new Map(), node = (name, piv, parent) => { const o = { name, piv, parent, parts: [] }; N.set(name, o); return o.parts; };
   const body = node('body', v3(0, 0, 0), null), chest = node('chest', v3(0, 60, -16), 'body'), belly = node('belly', v3(0, 0, 0), 'body');
   // the chest: a deep keel of black glass, a sternum down the front, and the ribs over it, silver bands from the spine round to the breastbone
   chest.push([ico(1, v3(0, 70, -14), 2, [58, 46, 42]), 0], [ico(1, v3(0, 34, -18), 1, [52, 30, 40]), 0]);
@@ -133,7 +133,7 @@ function build() {
     for (let j = 0; j < 4; j++) {
       const o = (j - 1.5) * sd, kn = W.clone().add(v3(o * 8.5, -9 - Math.abs(o) * 1.5, 26 - Math.abs(o) * 2)), d = v3(o * 0.16, -0.42, 0.9).normalize(), k1 = kn.clone().addScaledVector(d, 13), d2 = d.clone().add(v3(0, -0.5, 0)).normalize(), k2 = k1.clone().addScaledVector(d2, 9);
       const a = node(`f${k}_${j}a`, kn, 'hand' + k), b = node(`f${k}_${j}b`, k1, `f${k}_${j}a`);
-      a.push([ico(5.2, kn, 0), 1], [seg(kn, k1, 4.8, 4, 5), 0]); b.push([ico(4.2, k1, 0), 1], [seg(k1, k2, 4, 3.4, 5), 0], [sweep([k2, k2.clone().addScaledVector(d2, 10).add(v3(0, 2, 0)), k2.clone().addScaledVector(d2, 18).add(v3(0, -8, 0)), k2.clone().addScaledVector(d2, 20).add(v3(0, -20, -4))], 3.6, 0.4, 4, 12), 7]);
+      a.push([ico(5.2, kn, 0), 1], [seg(kn, k1, 4.8, 4, 5), 0]); if (j === 0 || j === 3) tips[k].push(k2.clone().addScaledVector(d2, 20).add(v3(0, -20, -4))); b.push([ico(4.2, k1, 0), 1], [seg(k1, k2, 4, 3.4, 5), 0], [sweep([k2, k2.clone().addScaledVector(d2, 10).add(v3(0, 2, 0)), k2.clone().addScaledVector(d2, 18).add(v3(0, -8, 0)), k2.clone().addScaledVector(d2, 20).add(v3(0, -20, -4))], 3.6, 0.4, 4, 12), 7]);
     }
     { const tb = W.clone().add(v3(-sd * 11, -4, 10)), d = v3(-sd * 0.62, -0.45, 0.65).normalize(), t1 = tb.clone().addScaledVector(d, 12), th = node('th' + k, tb, 'hand' + k); th.push([ico(4.6, tb, 0), 1], [seg(tb, t1, 4.4, 3.4, 5), 0], [sweep([t1, t1.clone().addScaledVector(d, 9), t1.clone().addScaledVector(d, 13).add(v3(0, -9, 0))], 3, 0.35, 4, 10), 7]); }
   }
@@ -144,7 +144,7 @@ function build() {
     const h = node('head' + i, ATLAS[i], `n${i}_3`), jw = node('jaw' + i, hp[i].jaw, 'head' + i); h.push(...hp[i].H); jw.push(...hp[i].J);
   }
   HORNS.forEach((hh, j) => N.get('head' + HORNH[j]).parts.push([sweep(hh, j === 1 ? 8 : j === 0 || j === 4 ? 6.8 : 4.6, 0.5, 5, 26, 1.1), 3, HORNH[j]]));
-  return { N, hp };
+  return { N, hp, tips };
 }
 
 // a spring: stiffness k, damping z (1 settles without overshooting, less overshoots and settles)
@@ -165,7 +165,7 @@ function reach(S, E, W, T, P, qU, qL) {
 export class Rig {
   // m: his material. root: the group that carries his place, lean and turn
   constructor(m, root) {
-    const { N, hp } = build(); this.o = {}; this.hp = hp; this.root = root;
+    const { N, hp, tips } = build(); this.o = {}; this.hp = hp; this.tips = tips; this.root = root;
     for (const [k, n] of N) { const par = n.parent ? this.o[n.parent] : root, pp = n.parent ? N.get(n.parent).piv : v3(0, 0, 0); let ob; if (n.parts.length) { ob = new THREE.Mesh(mk(n.parts, n.piv), m); ob.frustumCulled = false; ob.renderOrder = 1; } else ob = new THREE.Group(); ob.position.subVectors(n.piv, pp); ob.userData.p0 = ob.position.clone(); ob.userData.piv = n.piv; ob.name = k; par.add(ob); this.o[k] = ob; }
     const S = (x) => new Sp(x, 30, 0.6);
     this.look = [0, 1, 2].map(() => ({ y: S(0), p: S(0.3), r: S(0), j: new Sp(0, 60, 0.5) }));

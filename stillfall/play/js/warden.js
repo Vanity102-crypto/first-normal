@@ -4,6 +4,8 @@ import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
 import { height } from './terrain.js';
 import { pathX } from './course.js';
+import { WardFx } from './wardfx.js';
+import { SoulGate } from './soulgate.js';
 import { Rig, CROWN, HORNS, HORNH, CHAIN, v3, mk } from './wardrig.js';
 const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 export const WARD = 3; // Cinder
@@ -134,7 +136,7 @@ void main(){ float k=floor(vS+.5); if(k>9.5&&length(vO.xy)>29.4) discard;
   float eb=vH<-.5?1.:vH<.5?uEye.x:vH<1.5?uEye.y:uEye.z, mw=vH<.5?uMaw.x:vH<1.5?uMaw.y:uMaw.z; vec3 al=vec3(.03), em=vec3(0.); float sp=70., gl=.45, me=0., rim=1.;
   // cracks of light, out from the furnace a little further with every wound
   float cd=length(vR-vec3(0.,0.,10.)), cn=tx(vR.xy*.017+vR.z*.013+.11).r*.6+tx(vR.zy*.037+.31).g*.4, cl=smoothstep(.034,.004,abs(cn-.5))*smoothstep(uCrk,uCrk-46.,cd)*step(1.,uCrk);
-  vec3 crc=mix(vec3(2.6,.95,.22),vec3(3.4,2.9,2.2),uCrkK)*(.75+1.4*uCrkK+.18*uBr)*cl;
+  vec3 crc=mix(vec3(2.6,.95,.22),vec3(3.4,2.9,2.2),uCrkK)*((.75+.18*uBr)*(.3+.7*uLife)+1.4*uCrkK)*cl;
   if(k<.5){ vec2 q=vR.xy*.034+vR.z*.021; float n=tx(q).r*.62+tx(q*2.7+.37).g*.38, cr=smoothstep(.026,.0,abs(n-.5))*smoothstep(.35,.75,tx(vR.zy*.013+.2).b); al=vec3(.030,.029,.042); em=vec3(1.,.30,.05)*cr*(.55+.45*sin(uTime*1.1+vR.y*.04))*(.2+1.1*uLife); gl=.65; sp=120.; em+=crc; }
   else if(k<1.5){ float w=tx(vR.xy*.021+vR.z*.013).r; al=vec3(.44,.48,.58)*(.80+.32*w); gl=1.; sp=150.; me=1.; em+=crc*.8; }
   else if(k<2.5){ al=vec3(.02,.03,.05); float f=nv*nv; em=mix(vec3(.10,.42,1.9),vec3(.75,1.25,3.1),f*f)*(1.+1.3*f)*eb*(1.+.12*sin(uTime*3.1+vH*2.)); gl=1.3; sp=300.; rim=.15; }
@@ -202,9 +204,11 @@ export class WardenView {
     { const n = 40, m2 = 90, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, Math.pow(j / m2, 0.8), 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.du = { uF: v(new THREE.Vector4()), uG: v(new THREE.Vector4()) }; this.sheet = put(new THREE.Mesh(g, V.mat(DVS, DFS, { side: THREE.DoubleSide }, this.du))); this.sheet.visible = false; }
     { const n = 48, m2 = 10, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, j / m2, 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.wall = put(new THREE.Mesh(g, V.mat(WVS, WFS, { ...add, side: THREE.DoubleSide }, this.du)), 12); this.wall.visible = false; }
     this.pu = { uA: v(new THREE.Vector4()), uB: v(new THREE.Vector4()) }; this.fall = put(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18, 24, true), V.mat(PVS, PFS, { side: THREE.DoubleSide }, this.pu))); this.fall.visible = false;
+    this.fx2 = new WardFx(V, w, this.rig, add); // what he does to the world round him
+    this.sg = new SoulGate(V, w, this.rig, add); // once he sleeps his gate is the way down to Still
     this.o3 = new THREE.Object3D(); this.tv = new V3(); this.done = false; this.hide();
   }
-  hide() { this.wall.visible = this.root.visible = this.grate.visible = this.stake.visible = this.chain.visible = this.sheet.visible = this.fall.visible = false; this.balls.forEach((b) => { b.visible = false; }); this.lg.instanceCount = 0; }
+  hide() { this.wall.visible = this.root.visible = this.grate.visible = this.stake.visible = this.chain.visible = this.sheet.visible = this.fall.visible = false; this.balls.forEach((b) => { b.visible = false; }); this.lg.instanceCount = 0; this.fx2?.hide(); this.sg?.hide(); }
   // where a point of the world is drawn
   z(s) { return -(s - this.V.O); }
   update(st, dt) {
@@ -233,20 +237,23 @@ export class WardenView {
     // fireballs
     w.balls.forEach((o, i) => { if (i > 3) return; const k = o.boom ? Math.max(0, 1 - o.boom * 5) : 1, z = this.z(o.s); this.ball(i, o.x, o.y, z, 16 * K * (o.boom ? 1 + o.boom * 4 : 1) * k); if (k > 0.01) L.push([o.x, o.y, z, 130 * k, 1.5 * k, 0.45 * k, 0.06 * k, 0], [o.x, o.y, z, 44 * k, 2.6 * k, 1.6 * k, 0.6 * k, 1]); if (!o.boom && dt > 0) for (let j = 0; j < 12; j++) { const c = Math.random() < 0.65 ? new V3(2.6, 0.8, 0.14) : new V3(0.22, 0.18, 0.18), b = Math.random() * dt; V.part(o.x - o.vx * b + rnd(-7, 7), o.y - o.vy * b + rnd(-7, 7), o.s - o.vs * b + rnd(-7, 7), rnd(-10, 10), rnd(-4, 12), o.vs * 0.12 + rnd(-6, 6), c, c.x > 1 ? 0 : 0.8, c.x > 1 ? rnd(5, 11) : rnd(10, 20), rnd(0.5, 1.2), -6, 4); } });
     for (let i = w.balls.length; i < 4; i++) this.balls[i].visible = false;
-    this.lava(w, dt, L);
+    this.lava(w, dt, L); this.fx2.update(st, dt, L); this.sg.update(st, dt, G, po, L); this.cdt = dt;
     const n = Math.min(64, L.length); for (let i = 0; i < n; i++) { const q = L[i]; this.la.setXYZW(i, q[0], q[1], q[2], q[3]); this.lc.setXYZW(i, q[4], q[5], q[6], q[7]); } this.lg.instanceCount = n; this.la.needsUpdate = this.lc.needsUpdate = true;
   }
   ball(i, x, y, z, r) { const b = this.balls[i]; b.visible = r > 0.05; if (!b.visible) return; b.position.set(x, y, z); b.scale.setScalar(r); b.rotation.set(this.V.time * 0.7, this.V.time * 1.1, 0); }
   sparkHorn(w, j) { const h = HORNS[[0, 4, 1, 2, 3][j]], hi = HORNH[[0, 4, 1, 2, 3][j]]; if (w.sl[hi] > 0.5) return; const f = clamp(w.horn, 0, 1) * (h.length - 1), k = Math.floor(f), a = h[Math.min(k, h.length - 1)], b = h[Math.min(k + 1, h.length - 1)], q = f - k, c = w.at(lerp(a[0], b[0], q), lerp(a[1], b[1], q), lerp(a[2], b[2], q)); if (Math.random() < 0.5) this.V.part(c.x + rnd(-3, 3), c.y, c.s, rnd(-6, 6), rnd(8, 26), rnd(-5, 5), new V3(2.6, 0.9, 0.15), 0, rnd(1.5, 3.5), rnd(0.3, 0.7), -10); }
   chainAt(A, Bz, w) { const d = A.distanceTo(Bz), Lr = Math.max(d, 560), sag = Math.sqrt(Math.max(0, Lr * Lr - d * d)) * 0.42, n = Math.min(this.NC, Math.ceil(d / 8.6) + 2), M = this.o3, P = [], V = this.V;
-    for (let i = 0; i <= 40; i++) { const t = i / 40, q = A.clone().lerp(Bz, t); q.y -= sag * 4 * t * (1 - t); const g = height(q.x, V.O - q.z) + 3; if (q.y < g) q.y = g; P.push(q); }
+    // a wave runs down the chain when he is yanked back on it
+    const wk = w.act ? w.act.k + (w.act.ph | 0) : '', dt = this.cdt || 0; if (wk !== this.wk && (wk === 'reel0' || wk === 'lunge2' || wk === 'lunge1')) this.wT = 0; this.wk = wk; this.wT = (this.wT ?? 9) + dt; const wa = Math.exp(-this.wT * 1.6) * (this.wT < 3 ? 1 : 0), dir = this._cd || (this._cd = new V3()); dir.subVectors(Bz, A).normalize(); const side = this._cs || (this._cs = new V3()); side.set(-dir.z, 0, dir.x).normalize();
+    for (let i = 0; i <= 40; i++) { const t = i / 40, q = A.clone().lerp(Bz, t); q.y -= sag * 4 * t * (1 - t) * (1 - 0.6 * wa); if (wa > 0.01) { const ph = t * 9 - this.wT * 14, env = Math.sin(Math.PI * t) * wa * Math.min(1, d / 300) * 38; q.addScaledVector(side, Math.sin(ph) * env); q.y += Math.cos(ph * 0.8) * env * 0.6; } const g = height(q.x, V.O - q.z) + 3; if (q.y < g) q.y = g; P.push(q); }
     const C = new THREE.CatmullRomCurve3(P), len = C.getLength(), cnt = Math.min(this.NC, Math.floor(len / 19)); for (let i = 0; i < cnt; i++) { const t = (i + 0.5) / cnt, p = C.getPointAt(t), tg = C.getTangentAt(t); M.position.copy(p); M.quaternion.setFromUnitVectors(new V3(1, 0, 0), tg); M.rotateX(i % 2 ? Math.PI / 2 : 0); M.scale.setScalar(1); M.updateMatrix(); this.chain.setMatrixAt(i, M.matrix); this.iu.array[i] = t; }
-    this.chain.count = cnt; this.chain.visible = cnt > 0; this.chain.instanceMatrix.needsUpdate = this.iu.needsUpdate = true; this.cu.uTaut.value = Math.max(w.taut, sag < 30 ? 0.3 : 0); void n; }
+    this.chain.count = cnt; this.chain.visible = cnt > 0; this.chain.instanceMatrix.needsUpdate = this.iu.needsUpdate = true; this.cu.uTaut.value = Math.max(w.taut, sag < 30 ? 0.3 : 0, wa * 0.8, this.rig.roar > 0.4 && this.rig.roar < 2.4 ? 0.9 : 0); void n; }
   lava(w, dt, L) {
     const V = this.V, f = w.flood, pour = w.pour && w.open > 0.3; this.fall.visible = !!pour; let top = null;
     if (pour) { top = w.at(0, -22, 18); const g = height(top.x, top.s - 30); this.pu.uA.value.set(top.x, top.y, this.z(top.s), 9 * K); this.pu.uB.value.set(top.x, g + 1, this.z(top.s - 34), 26); L.push([top.x, (top.y + g) / 2, this.z(top.s) + 14, 80, 0.9, 0.25, 0.03, 0]); if (dt > 0) for (let i = 0; i < 6; i++) V.part(top.x + rnd(-12, 12), g + 2, top.s - 34 + rnd(-12, 12), rnd(-20, 20), rnd(10, 40), rnd(-20, 20), new V3(2.4, 0.7, 0.1), 0, rnd(2, 5), rnd(0.4, 0.9), 40); }
     this.sheet.visible = this.wall.visible = !!f; if (!f) return; const len = Math.max(1, f.src - f.f); this.du.uF.value.set(f.x, this.z(f.src), this.z(f.f), f.w); this.du.uG.value.set(f.t, f.k, f.H, len);
-    if (dt > 0 && f.k > 0.3) { const gF = height(f.x, f.f); for (let i = 0; i < 16; i++) { const x = f.x + rnd(-1, 1) * f.w * 0.8, g = height(x, f.f); V.part(x, g + rnd(2, f.H), f.f - rnd(0, 6), rnd(-10, 10), rnd(10, 40), -f.v * 0.3 + rnd(-10, 10), i % 3 ? new V3(2.6, 0.8, 0.12) : new V3(0.22, 0.16, 0.15), i % 3 ? 0 : 0.85, i % 3 ? rnd(2, 5) : rnd(8, 16), rnd(0.4, 1.1), i % 3 ? 30 : -4, i % 3 ? 0 : 4); } L.push([f.x, gF + f.H * 0.6, this.z(f.f), f.w * 1.1, 0.9 * f.k, 0.25 * f.k, 0.03, 0]); }
+    if (dt > 0 && f.k > 0.3) { const gF = height(f.x, f.f); for (let i = 0; i < 16; i++) { const x = f.x + rnd(-1, 1) * f.w * 0.8, g = height(x, f.f); V.part(x, g + rnd(2, f.H), f.f - rnd(0, 6), rnd(-10, 10), rnd(10, 40), -f.v * 0.3 + rnd(-10, 10), i % 3 ? new V3(2.6, 0.8, 0.12) : new V3(0.22, 0.16, 0.15), i % 3 ? 0 : 0.85, i % 3 ? rnd(2, 5) : rnd(8, 16), rnd(0.4, 1.1), i % 3 ? 30 : -4, i % 3 ? 0 : 4); } L.push([f.x, gF + f.H * 0.6, this.z(f.f), f.w * 1.1, 0.9 * f.k, 0.25 * f.k, 0.03, 0]);
+      for (let i = 0; i < 4; i++) { if (Math.random() > dt * 22) continue; const x = f.x + rnd(-0.9, 0.9) * f.w, g = height(x, f.f), c = new V3(2.8, 0.9, 0.14); V.part(x, g + f.H * 0.5, f.f - rnd(0, 8), rnd(-25, 25), rnd(45, 95), -f.v * rnd(0.3, 0.7), c, 0, rnd(5, 9), rnd(0.9, 1.5), 95); } } // great gobs thrown off the front of it
   }
   // what the flight does when he does something: sparks, a shake, a flash. Returns [shake, flash]
   fx(n, d, p) {
