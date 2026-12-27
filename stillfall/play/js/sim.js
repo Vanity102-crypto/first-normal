@@ -17,27 +17,33 @@ const top = (a, v) => Math.max(a, v), one = (v) => Math.min(1, v);
 // r: how wide, ry: half as tall, y: middle of the body above the ground, L: how much longer than wide, go: how far it wanders, sp: how fast
 const PAD = 2.8; // the drop is 1.4 across. The rest is for near enough
 export const BEASTS = {
-  strider: { r: 6.4, ry: 4.6, y: 18.5, L: 1.35, go: 46, sp: 0.10, gait: 0.42 },
-  grazer: { r: 3.6, ry: 3.3, y: 5.4, L: 1.7, go: 24, sp: 0.09, gait: 1.0 },
+  strider: { r: 6.4, ry: 4.6, y: 18.5, L: 1.35, go: 46, sp: 0.10, gait: 0.42, hh: 18.8, am: 0.32 },
+  grazer: { r: 3.6, ry: 3.3, y: 5.4, L: 1.7, go: 24, sp: 0.09, gait: 1.0, hh: 5.0, am: 0.36 },
   puff: { r: 3.2, ry: 3.0, y: 2.9, L: 1, go: 26, sp: 0.16, gait: 0, hop: 5 },
-  ram: { r: 3.0, ry: 2.9, y: 4.6, L: 1.5, go: 22, sp: 0.12, gait: 1.2 },
-  crawler: { r: 5.4, ry: 3.2, y: 2.6, L: 1.25, go: 24, sp: 0.08, gait: 1.6 },
+  ram: { r: 3.0, ry: 2.9, y: 4.6, L: 1.5, go: 22, sp: 0.12, gait: 1.2, hh: 4.4, am: 0.42 },
+  crawler: { r: 5.4, ry: 3.2, y: 2.6, L: 1.25, go: 24, sp: 0.08, gait: 1.6, hh: 1.6, am: 0.24 },
   turtle: { r: 6.2, ry: 2.9, y: 0.9, L: 1.2, go: 40, sp: 0.07, gait: 0.5 },
   serpent: { r: 4.2, ry: 4.4, y: 0.6, L: 1, go: 70, sp: 0.09, gait: 0, long: 5, seg: 'serpent', head: 'serpentHead', amp: 3.2 },
   pip: { r: 1.7, ry: 2.3, y: 2.5, L: 1, go: 9, sp: 0.06, gait: 1.4, wave: 1 },
-  moa: { r: 2.7, ry: 2.6, y: 8.4, L: 1.4, go: 58, sp: 0.11, gait: 0.9 },
+  moa: { r: 2.7, ry: 2.6, y: 8.4, L: 1.4, go: 58, sp: 0.11, gait: 0.9, hh: 7.6, am: 0.6 },
   jelly: { r: 4.0, ry: 3.2, y: 0, L: 1, go: 20, sp: 0.06, gait: 0, fly: [13, 58] },
-  snail: { r: 4.2, ry: 4.4, y: 4.8, L: 1.3, go: 8, sp: 0.02, gait: 0 },
+  snail: { r: 4.2, ry: 4.4, y: 4.8, L: 1.3, go: 8, sp: 0.02, gait: 0.45 },
   // and the ones you are small next to
   // legs: [x, z, how thick, step], from this high up, swinging this much. neck: [y, z, how thick], turning about this z
-  titan: { r: 7.6, ry: 6.2, y: 22.5, L: 1.55, go: 60, sp: 0.022, gait: 0.5, big: 1, hip: 21, sw: 0.2, legs: [[6.2, -8, 2, 0], [-6.2, -8, 2, 3.14], [7, 0, 2, 3.4], [-7, 0, 2, 0.3], [6, 8.2, 2, 0.6], [-6, 8.2, 2, 3.7]], nz: -12, neck: [[20, -16.5, 2.4], [15.2, -24, 3]] },
-  longneck: { r: 4.9, ry: 4.6, y: 17.4, L: 1.7, go: 40, sp: 0.02, gait: 0.5, big: 1, hip: 16.5, sw: 0.2, legs: [[3.1, -5.2, 1.5, 0], [-3.1, -5.2, 1.5, 3.14], [3.3, 5, 1.5, 3.14], [-3.3, 5, 1.5, 0]], nz: -7, neck: [[22.5, -10, 2.4], [26, -12.3, 2.1], [29.5, -13.4, 2], [33, -14, 1.9], [36.5, -14.3, 1.9], [40, -14.7, 1.9], [44.2, -17.6, 2.6]] },
+  titan: { r: 7.6, ry: 6.2, y: 22.5, L: 1.55, go: 72, sp: 0.048, gait: 0.5, big: 1, hip: 21, sw: 0.2, hh: 21, am: 0.2, legs: [[6.2, -8, 2, 0], [-6.2, -8, 2, 3.14], [7, 0, 2, 3.4], [-7, 0, 2, 0.3], [6, 8.2, 2, 0.6], [-6, 8.2, 2, 3.7]], nz: -12, neck: [[20, -16.5, 2.4], [15.2, -24, 3]] },
+  longneck: { r: 4.9, ry: 4.6, y: 17.4, L: 1.7, go: 50, sp: 0.042, gait: 0.5, big: 1, hip: 16.5, sw: 0.2, hh: 16.5, am: 0.2, legs: [[3.1, -5.2, 1.5, 0], [-3.1, -5.2, 1.5, 3.14], [3.3, 5, 1.5, 3.14], [-3.3, 5, 1.5, 0]], nz: -7, neck: [[22.5, -10, 2.4], [26, -12.3, 2.1], [29.5, -13.4, 2], [33, -14, 1.9], [36.5, -14.3, 1.9], [40, -14.7, 1.9], [44.2, -17.6, 2.6]] },
   skywhale: { r: 6.4, ry: 5, y: 0, L: 2.5, go: 90, sp: 0.025, gait: 0, fly: [105, 190], big: 1 },
 };
+// legs that keep pace with the ground. A foot that is down goes back exactly as fast as the body goes on, so nothing slides, and the slow ones take slow steps. Turns are eased, the big ones come round slowly
+function stride(o, B, t, hd, G) {
+  if (!B.hh) { o.hd = hd; o.gt = o.ph + t * B.gait * (2 + G * B.sp * 1.7) / Math.sqrt(o.z); return; }
+  if (o.gT == null || t < o.gT - 2) { o.gT = t; o.hd = hd; o.gt = o.ph * 2.3; return; } const dt = Math.min(Math.max(t - o.gT, 0), 0.5); if (t > o.gT) o.gT = t; // the sim and the picture both ask, never count the same moment twice
+  const d = Math.atan2(Math.sin(hd - o.hd), Math.cos(hd - o.hd)); const tm = (B.big ? 0.6 : 2.6) * dt; o.hd += Math.max(-tm, Math.min(tm, d * (1 - Math.exp(-dt * (B.big ? 0.8 : 2.8)))));
+  o.gt += dt * Math.PI * Math.max(o.v * Math.max(0.2, Math.cos(d)), G * B.sp * 0.6) / (2 * o.z * B.hh * B.am); }
 export function beastAt(o, t) { // fills in where it is now
   const B = BEASTS[o.k], G = o.go ?? B.go, w = o.wp ?? o.ph, a = w + t * B.sp * 2.2, b = w * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * G; o.bs = o.s + Math.sin(b) * G * 0.55;
   if (o.j) { o.bx += Math.sin(o.ph * 3 + t * 0.37) * o.j; o.bs += Math.cos(o.ph * 2 + t * 0.29) * o.j; } // a herd walks together, each one a little on its own inside it
-  const vx = Math.cos(a) * G * B.sp * 2.2, vs = Math.cos(b) * G * 0.55 * B.sp * 1.5; o.hd = Math.atan2(vx, vs); o.v = Math.hypot(vx, vs); o.gt = o.ph + t * B.gait * (2 + G * B.sp * 1.7) / Math.sqrt(o.z);
+  const vx = Math.cos(a) * G * B.sp * 2.2, vs = Math.cos(b) * G * 0.55 * B.sp * 1.5; o.v = Math.hypot(vx, vs); stride(o, B, t, Math.atan2(vx, vs), G);
   if (B.fly) { if (o.g0 == null || water(o.s)) { o.g0 = height(o.x, o.s); if (!B.big && !water(o.s)) for (let k = 0; k < 6; k++) o.g0 = Math.max(o.g0, height(o.x + Math.cos(k * 1.047) * G, o.s + Math.sin(k * 1.047) * G * 0.55)); if (B.big || B.long) for (let d = -240; d <= 240; d += 60) o.g0 = Math.max(o.g0, height(o.x, o.s + d), height(o.x + d * 0.5, o.s)); } const u = o.ph * 7.77; o.by = o.g0 + B.fly[0] + (u - Math.floor(u)) * (B.fly[1] - B.fly[0]) + Math.sin(t * 0.6 + o.ph) * (B.big ? 9 : 2.5); }
   else if (B.legs) { const c = Math.cos(o.hd), q = Math.sin(o.hd); let h = 0; for (const l of B.legs) { const al = -l[1] * o.z, ac = l[0] * o.z; h += height(o.bx + al * q + ac * c, o.bs + al * c - ac * q); } o.by = h / B.legs.length; } // the big ones stand on their feet, not on the middle of them
   else o.by = height(o.bx, o.bs) + crest(o.bx, o.bs) * 0.9;
