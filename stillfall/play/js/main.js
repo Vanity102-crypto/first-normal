@@ -125,7 +125,7 @@ function teach(dt) {
 function ev(n, d) {
   if (n.startsWith('bd_') || n.startsWith('rv_')) { const k = n[0] === 'b' ? V.bud.fx(n, d, p, chill) : n === 'rv_under' ? [0.35, 0.3, -5, 0] : n === 'rv_in' ? [0.2, 0.35, -6, 0] : [0, 0, 0, 0]; shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('b_' + n, d, () => budSound(snd, n, d)); } return; } // the seated one and the ravines (budsnd.js)
   const live = mode === 'play';
-  if (n.startsWith('bk_')) { const k = V.bak.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); if (n === 'bk_rear' || n === 'bk_shut' || n === 'bk_free') show_ = Math.max(show_, n === 'bk_shut' ? 1.6 : 2.4); if (n === 'bk_say') say(d.t, d.n, true); else snd.wrap('k_' + n, d, () => bakSnd.ev(n, d, p)); if (n === 'bk_free') { cam.dv = 0; snapCam(); V.trails.forEach((t) => { t.h = []; }); ps = { ...p }; earn('bakunawa'); } return; } // the Bakunawa (bakview.js, baksnd.js)
+  if (n.startsWith('bk_')) { const k = V.bak.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); if (n === 'bk_rear' || n === 'bk_shut' || n === 'bk_free') show_ = Math.max(show_, n === 'bk_shut' ? 1.6 : 2.4); if (n === 'bk_say') say(d.t, d.n, true); else snd.wrap('k_' + n, d, () => bakSnd.ev(n, d, p)); if (n === 'bk_gong' && d.n === 7) { fade = 1; fadeC.set(1, 0.95, 0.80); fadeTo = 0; } if (n === 'bk_free') { cam.dv = 0; snapCam(); V.trails.forEach((t) => { t.h = []; }); ps = { ...p }; earn('bakunawa'); } return; } // the Bakunawa (bakview.js, baksnd.js)
   if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
   feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
@@ -276,7 +276,7 @@ function tick() {
   soul.step(DT); // the soul stage and its creatures, see soul.js
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
-  bak.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === EBB && (mode === 'play' || mode === 'pause' || mode === 'photo') && !auto, chill, ev }); bakHud.tick(DT, mode === 'play' && !auto); // the one that eats moons (bak.js)
+  bak.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === EBB && (mode === 'play' || mode === 'pause' || mode === 'photo') && !auto, chill, ev }); bakHud.tick(DT, mode === 'play' && !auto); bakSnd.tick(bak, world === EBB && mode === 'play' && !auto); // the one that eats moons (bak.js)
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
   medalTick();
   feats.tick(DT);

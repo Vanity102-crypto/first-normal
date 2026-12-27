@@ -24,7 +24,9 @@ vec3 hide(vec3 al,vec3 N,vec3 V,float gl,float ao,float irid){ float nl=dot(N,uS
   vec3 am=uAmb*(.55+.45*N.y)+mix(uHor,uMid,.5+.5*N.y)*.22; vec3 c=al*(uSunC*smoothstep(-.12,.9,nl)*1.05+am)*ao; vec3 R=reflect(-V,N); R.y=abs(R.y)+.02;
   float fr=.035+.965*iv*iv*iv*iv*iv; vec3 sk=skyBase(normalize(R)); vec3 ir=mix(vec3(.10,.55,.62),vec3(.50,.26,.78),.5+.5*sin(iv*5.+irid*6.28)); c+=ir*iv*iv*(uAmb*.9+uSunC*.10)*.42*ao;
   c+=sk*fr*.75*ao*gl+uSunC*(pow(nh,34.)*.30+pow(nh,240.)*2.0)*gl*smoothstep(-.05,.25,nl)*ao;
-  float bk=pow(max(dot(-V,uSun),0.),3.); c+=uSunC*pow(iv,3.6)*(.10+.9*bk)*ao*(.35+.65*gl); return c; }
+  float bk=pow(max(dot(-V,uSun),0.),3.); c+=uSunC*pow(iv,3.6)*(.10+.9*bk)*ao*(.35+.65*gl);
+  // with the moon gone it is the sea that lights it: cold from below, and a thin edge all round
+  c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.22+.78*smoothstep(.75,-.75,N.y)))*ao*.62; return c; }
 // what is under the top of the sea, seen from over it, or from inside it
 vec4 inSea(vec3 c,vec3 P,vec3 rp,vec3 V,float al){ float d=uSea.x-P.y; return vec4(c,al); }
 `;
@@ -44,12 +46,12 @@ const MARK = `float marks(float w,float a,out float hal){ float k=w/2.35, m=floo
 const seen = `
   // under the water: seen down through it, or from inside it
   float dp=uSea.x-vP.y; if(uMirror>.5){ if(dp<0.) discard; }
-  if(uGhost>.5){ if(dp<.0||uSea.z>.5) discard; float path=dp*(1.+min(.55/max(V.y,.10),4.)); vec3 k=vec3(.0085,.0042,.0036); vec3 t=exp(-path*k); float fr=pow(1.-clamp(V.y,0.,1.),4.); vec2 rq=vec2(vP.x,-vP.z)*.011; float rip=.75+.5*tx(rq+uTime*.02).r; col=col*t*rip+uWat.rgb*(uAmb*.4)*(1.-t)*.6; float a=(1.-fr)*max(t.g,t.b)*smoothstep(0.,14.,dp)*.92; gl_FragColor=vec4(fogged(col,rp,40.)*a,a); return; }
+  if(uGhost>.5){ if(dp<.0||uSea.z>.5) discard; float path=dp*(1.+min(.55/max(V.y,.10),4.)); vec3 k=vec3(.0060,.0026,.0021); vec3 t=exp(-path*k); float fr=pow(1.-clamp(V.y,0.,1.),4.); vec2 rq=vec2(vP.x,-vP.z)*.011; float rip=.75+.5*tx(rq+uTime*.02).r; col=col*t*rip+uWat.rgb*(uAmb*.4)*(1.-t)*.6; float a=(1.-fr)*max(t.g,t.b)*smoothstep(0.,14.,dp)*.92; gl_FragColor=vec4(fogged(col,rp,40.)*a,a); return; }
   if(dp>0.&&uSea.z>.5) col=underL(col,vP,N,al);
   gl_FragColor=vec4(clamp(fogged(col,rp,max(vP.y,0.)+30.),0.,60.),uMirror>.5?1.:0.);`;
 const bodyFS = `${HEAD}${UNDER}${BU}${BF}${MARK}varying vec3 vP,vN; varying vec4 vQ; varying vec2 vS;
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>bfade(rp)) discard; vec3 V=-rp/D, N=normalize(vN), N0=N; if(uMirror>.5) N.y=-N.y; float a=vQ.y, r=vQ.z, w=vQ.x;
-  float NV=38., px=length(fwidth(vP))+.001; vec2 q=vec2(a/6.2831853*NV,w/(6.2831853/NV*.92)); float cell=6.2831853*r/NV, nr=smoothstep(.42,.10,px/cell); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5);
+  float NV=38., px=length(fwidth(vP))+.001; vec2 q=vec2(a/6.2831853*NV,w/(6.2831853/NV*.92)); float cell=6.2831853*r/NV, nr=smoothstep(.42,.10,px/cell)*smoothstep(.02,.34,abs(dot(N0,V))); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5);
   float be=smoothstep(2.05,2.35,abs(a)+(tx(vec2(w*.21,.3)).r-.5)*.25); // the belly
   float pw=w*2.6, pf=fract(pw), ph=pf*.8+.25*smoothstep(1.,.9,pf)-.9*smoothstep(.14,.0,pf); // its plates
   vec4 g1=tx(vec2(a*1.1,w*.9)), g2=tx(vP.xz*.021+vP.y*.017), g3=tx(vP.zy*.083+vP.x*.05), g4=tx(q*.43);
@@ -62,7 +64,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*
   if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
   float ao=mix(1.,.55+.45*smoothstep(.0,.3,s.y),nr*(1.-be)); vec3 col=hide(al,N,V,mix(.75,.35,be)*(1.-ba*.6),ao,id*.3+w*.02);
   // water running off it, for a while after it comes up
-  float run=vS.y; if(run>.01&&dp0(vP.y)>0.){ vec2 f=vec2(a*3.1+g1.r*.4,vP.y*.006+uTime*.42); float st=smoothstep(.56,.86,tx(f*vec2(1.7,.8)).r*.65+tx(f*vec2(5.3,1.6)+.3).g*.4); col=mix(col,(uSunC*(.22+.5*max(dot(N0,uSun),0.))+uAmb*1.1)*.9,st*run*.55); }
+  float run=vS.y; if(run>.01&&dp0(vP.y)>0.){ vec2 f=vec2(w*2.3+a*1.7,vP.y*.0011+uTime*.16); float st=smoothstep(.60,.90,tx(f*vec2(1.9,.9)).r*.6+tx(f*vec2(6.1,1.7)+.3).g*.45); col=mix(col,(uSunC*(.16+.4*max(dot(N0,uSun),0.))+uAmb*.9)*.8,st*run*.30*(1.-nr*.35)); }
   float hal, m=marks(w,a,hal), pu=.65+.35*sin(w*.55-uTime*1.7); pu+=uBk.w*2.2*exp(-pow((fract(w*.012-uTime*.5)-.5)*9.,2.)); vec3 gc=uGlowC*uBk.x*pu; col+=gc*(m*(.35+.75*smoothstep(-.05,.3,s.y))*(.7+.6*g4.b)+hal*hal*.09*(1.-be));
   // the moon inside it, lighting it from within: strongest where the hide is thinnest, between the scales
   if(uLump.w>.001&&abs(uLump.x-vS.x)<.5){ float e=(w-uLump.y)/uLump.z, k=exp(-e*e); float thin=mix(.16+1.7*smoothstep(.20,.0,s.y)*nr+.35*(1.-nr),.9+.8*smoothstep(.16,.0,pf),be); col+=uMoonL*uLump.w*k*thin*(.55+.45*max(dot(N0,V),0.))*(.8+.4*g1.r); }
@@ -86,11 +88,12 @@ vec3 rx(vec3 p,float a){ vec3 o=vec3(${HINGE.map((v) => v.toFixed(2)).join(',')}
 const headVS = `${HEAD}${BU}${HV}varying vec3 vP,vN,vL; varying vec4 vH; void main(){ float a=(uJaw.x-${OPEN0.toFixed(3)})*aH.x; vec3 p=rx(position,a), n=rn(normal,a); // the throat swells as something goes down it
   float t=exp(-pow((p.z+34.)/14.,2.))*uJaw.z; p.xy+=normalize(vec2(p.x,p.y-4.)+1e-4)*t*7.; vL=position; vec4 q=uHm*vec4(p,1.); vP=q.xyz; vN=normalize(mat3(uHm)*n); vH=aH; if(uMirror>.5) vP.y=2.*uSea.x-vP.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const headFS = `${HEAD}${UNDER}${BU}${BF}uniform vec4 uMouth; uniform mat4 uHm; uniform vec4 uJaw; varying vec3 vP,vN,vL; varying vec4 vH; // uMouth: the moon in its mouth: where in the head (y, z), how big, how bright
-void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>bfade(rp)) discard; vec3 V=-rp/D, N=normalize(vN), N0=N; if(uMirror>.5) N.y=-N.y; if(dot(N,V)<-.2) N=-N; float S=length(uHm[0].xyz), gum=smoothstep(.35,.65,vH.z), hor=smoothstep(.35,.65,vH.w); vec3 L=vL;
+void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>bfade(rp)) discard; vec3 V=-rp/D, N=normalize(vN), N0=N; if(uMirror>.5) N.y=-N.y; if(dot(N,V)<-.2) N=-N; float S=length(uHm[0].xyz), gum=smoothstep(.35,.65,vH.z), hor=smoothstep(.35,.65,vH.w); vec3 L=vL; float oy=dot(N0,uHm[1].xyz)/S*(vH.x>.5?-1.:1.); // the roof and the floor of the mouth are not hide
+  float pal=smoothstep(-.05,-.45,oy)*smoothstep(1.5,-1.5,abs(L.x)-(vH.x>.5?12.:mix(14.,8.,smoothstep(0.,50.,L.z))))*smoothstep(-24.,-16.,L.z)*smoothstep(7.,3.,vH.x>.5?-L.y-9.:L.y)*(1.-hor); gum=max(gum,pal);
   float an=atan(L.x,L.y-2.-L.z*.02), al0=1.; float wz=L.z*.055; vec2 q=vec2(an/6.2831853*38.,-wz/(6.2831853/38.*.92)*mix(1.15,1.7,smoothstep(0.,55.,L.z))); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5), px=length(fwidth(L))+.0001, nr=smoothstep(1.3,.3,px);
   vec4 g1=tx(L.xz*.021+L.y*.013), g2=tx(L.zy*.061+L.x*.03), g3=tx(L.xy*.23+L.z*.19); vec3 al=mix(vec3(.018,.032,.046),vec3(.056,.088,.096),id*.7+g1.r*.4); al*=mix(1.,mix(.25,1.,smoothstep(0.,.16,s.y)),nr*.85); float und=smoothstep(.2,-.75,normalize(vec3(L.x,L.y+4.,0.)).y)*step(L.y,2.); al=mix(al,vec3(.27,.31,.32)*(.6+.5*g1.g),und*.75);
-  vec3 ho=mix(vec3(.10,.095,.085),vec3(.52,.49,.42),smoothstep(.25,.8,g2.r*.4+length(L.xy-vec2(0.,8.))*.012))*(.65+.5*tx(vec2(atan(L.x,L.y)*.6,length(L)*.02)).g); vec3 gu=mix(vec3(.20,.035,.050),vec3(.34,.08,.09),g2.g)*(.7+.4*g3.r); al=mix(mix(al,ho,hor),gu,gum);
-  float h=mix(mix(g2.r*.6+g3.r*.14,g2.g*.35+tx(vec2(an*2.,length(L)*.06)).r*.6,hor),g2.r*.9+g3.r*.25,gum); { vec2 e=vec2(.05,0.); vec2 hg=clamp(vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.,-3.,3.)*nr*(1.-hor)*(1.-gum); N=bumpQ(N,vP,hg*S*.62,q,1.); N=bumpH(N,vP,h*S*.55,nr*.8); } if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
+  vec3 ho=mix(vec3(.10,.095,.085),vec3(.52,.49,.42),smoothstep(.25,.8,g2.r*.4+length(L.xy-vec2(0.,8.))*.012))*(.65+.5*tx(vec2(atan(L.x,L.y)*.6,length(L)*.02)).g); vec3 gu=mix(vec3(.20,.035,.050),vec3(.34,.08,.09),g2.g)*(.7+.4*g3.r); gu*=mix(1.,.55+.6*smoothstep(-.6,.7,sin(L.z*1.25+abs(L.x)*.55+g2.r*1.5)),pal); al=mix(mix(al,ho,hor),gu,gum);
+  float h=mix(mix(g2.r*.6+g3.r*.14,g2.g*.35+tx(vec2(an*2.,length(L)*.06)).r*.6,hor),g2.r*.9+g3.r*.25+pal*.9*sin(L.z*1.25+abs(L.x)*.55+g2.r*1.5),gum); { vec2 e=vec2(.05,0.); vec2 hg=clamp(vec2(scl(q+e.xy).x-scl(q-e.xy).x,scl(q+e.yx).x-scl(q-e.yx).x)*10.,-3.,3.)*nr*(1.-hor)*(1.-gum); N=bumpQ(N,vP,hg*S*.62,q,1.); N=bumpH(N,vP,h*S*.55,nr*.8); } if(dot(N,V)<0.&&dot(N0,V)>0.) N=normalize(N-V*dot(N,V)*1.05);
   float ao=vH.y*mix(1.,.62+.38*smoothstep(0.,.3,s.y),nr*(1.-hor)*(1.-gum)); vec3 col=hide(al,N,V,mix(mix(.8,.55,hor),1.2,gum),ao*ao,id*.25);
   // small lights along the lips and the brow, the same as down its sides
   { float k=(L.z-3.)/7.2, m=floor(k+.5); float zc=m*7.2+3., yc=5.6-zc*.012+(zc<8.?(8.-zc)*.05:0.); float d=length(vec2(L.z-zc,(L.y-yc)*1.25)), sz=1.25-.018*zc; float on=step(-.5,m)*step(m,6.5)*step(5.,abs(L.x))*(1.-gum)*(1.-hor); col+=uGlowC*uBk.x*on*(smoothstep(sz,sz*.55,d)*1.3+exp(-max(d-sz,0.)*1.6)*.12); }

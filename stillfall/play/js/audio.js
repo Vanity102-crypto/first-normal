@@ -23,9 +23,10 @@ MUSIC[14] = { r: 46, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 9], [5, 7, 9, 12
 // Fathom: down where the light gives out, the slowest and lowest of all (deepsnd.js adds the hum and the calls of the big ones)
 MUSIC.River = { r: 52, sc: [0, 2, 4, 6, 7, 9, 11], ch: [[0, 4, 7, 11], [5, 9, 11, 14], [3, 7, 9, 13], [1, 4, 8, 11]], b: 60, c: 1500 }; AIR.River = [0.03, 110, 0.015, 2600, 0.2, 7, 'glass'];
 MUSIC.Fathom = { r: 38, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 9], [5, 7, 9, 11], [3, 5, 7, 9], [6, 8, 10, 12]], b: 50, c: 420 };
+MUSIC.Ebb = { r: 38, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 11], [5, 7, 9, 12], [2, 4, 6, 9], [3, 6, 8, 10]], b: 54, c: 700 };
 // the room each place is: [small room, big hall, how dark the tail is, how long before it answers]. Cinder is close and hard, Hush and Still go on for ever
 const ROOM = [[0.25, 0.55, 5000, 0.03], [0.10, 0.70, 4200, 0.04], [0.20, 0.60, 6000, 0.03], [0.55, 0.35, 3200, 0.015], [0.10, 0.95, 3800, 0.05], [0.15, 0.70, 5500, 0.04], [0.30, 0.40, 6000, 0.02], [0.20, 0.75, 5000, 0.06], [0.45, 0.50, 5000, 0.03], [0.15, 0.55, 2800, 0.03], [0.10, 0.90, 4500, 0.05]];
-ROOM[14] = [0.05, 1.15, 2600, 0.06]; ROOM.River = [0.10, 1.0, 7000, 0.05]; ROOM.Fathom = [0.30, 0.90, 1800, 0.02];
+ROOM[14] = [0.05, 1.15, 2600, 0.06]; ROOM.River = [0.10, 1.0, 7000, 0.05]; ROOM.Fathom = [0.30, 0.90, 1800, 0.02]; ROOM.Ebb = [0.10, 1.05, 4200, 0.06];
 // the end of the line: up to 0.8 of full scale passes untouched, past it the top is rounded off so nothing can ever clip
 const CEIL = (() => { const n = 2049, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)); } return c; })();
 // bends a low note so it rings a little at two and three times its pitch: a phone that cannot play the note still hears where it is
@@ -78,7 +79,8 @@ export class Sound {
   // how the four-bar line is played this time round. The same place and the same count always play the same, so it never sounds random, only less like a loop
   vary(c) { if (c % 8 === 0) return { rot: 0, reg: 0, rest: false, inv: false, top: 0 }; const m = this.mk, k = typeof m === 'number' ? m : m.charCodeAt(0) + 40; let h = (c * 7919 + k * 104729 + 12345) | 0; h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h = (h ^ (h >>> 16)) >>> 0; return { rot: h & 3, reg: [0, 0, 7, -7][(h >> 2) & 3], rest: (h >> 4) % 4 === 0, inv: (c & 1) === 1, top: (h >> 7) & 3 }; } // every eighth time round it is played as written
   sched() {
-    const a = this.a; if (a.state !== 'running') { this.next = a.currentTime + 0.1; return; } if (this.next < a.currentTime - 0.5) this.next = a.currentTime + 0.05;
+    const a = this.a; if (this.over && a.state === 'running') { this.next = a.currentTime + 0.1; this.over(); return; } // a boss with music of its own (wolfmus.js)
+    if (a.state !== 'running') { this.next = a.currentTime + 0.1; return; } if (this.next < a.currentTime - 0.5) this.next = a.currentTime + 0.05;
     while (this.next < a.currentTime + 0.25) {
       const m = MUSIC[this.mk], q = 60 / m.b / 4, t = this.next, s = this.step, bar = s >> 5, c = m.ch[bar % 4], F = this.flow, V = this.vary(bar >> 2);
       if (s % 32 === 0) { const L = q * 32; for (const [i, d] of c.entries()) { const n = this.note(d) + (i === 0 && V.inv ? 12 : 0); for (const dt of [-7, 6]) { const o = a.createOscillator(), g = a.createGain(); o.type = i % 2 ? 'sawtooth' : 'triangle'; o.frequency.value = hz(n); o.detune.value = dt + (Math.random() - 0.5) * 4; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(i % 2 ? 0.032 : 0.062, t + L * 0.4); g.gain.setValueAtTime(i % 2 ? 0.032 : 0.062, t + L * 0.8); g.gain.linearRampToValueAtTime(0, t + L * 1.35); o.connect(g); g.connect(this.padF); o.start(t); o.stop(t + L * 1.4); } } this.osc('sine', hz(this.note(c[0]) - 12), t, L * 0.3, L * 1.3, 0.10, this.mus); this.padF.frequency.setTargetAtTime(m.c * (0.65 + Math.min(F, 8) * 0.17), t, 1.2);
