@@ -10,7 +10,8 @@ import { BN, B, J, TIP, EYEC, EYEA, WC, build, geometry } from './cyclopsbody.js
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), fr = (x) => x - Math.floor(x), turn = (a) => a - Math.round(a / TAU) * TAU;
 const NB = BN.length;
 // K: model metres to world metres (it is about 96 model metres tall). S: one step, in model metres. SW: how much of each step a foot is off the ground
-const K = 2.6, S = 13.5, SW = 0.38, TC = 7.2, LIFT = 4.2, LOOK = 1500;
+// it was 2.6. Now it towers: about 420 metres, the river runs between its feet and you fly past under its knees. A bigger thing walks slower
+const K = 4.4, S = 13.5, SW = 0.38, TC = 9.4, LIFT = 4.2, LOOK = 2400;
 
 // ---------- its skin and its light
 const VS = `attribute vec4 aC,aBi,aBw; uniform mat4 uB[${NB}]; uniform float uWl; varying vec3 vP,vN,vL,vM; varying vec4 vC;
@@ -129,9 +130,11 @@ export class Cyclops {
   sculpt() {
     const got = (o) => { const g = geometry(o); this.body.geometry = this.mirror.geometry = g; this.ready = true; this.body.visible = true; };
     let w = null; try { w = new Worker(new URL('./cyclopsbody.js', import.meta.url), { type: 'module', name: 'cyclops' }); } catch { w = null; }
-    if (!w) { setTimeout(() => got(build()), 0); return; }
-    w.onmessage = ({ data }) => { got(data); w.terminate(); }; w.onerror = () => { w.terminate(); got(build()); }; w.postMessage(1);
+    if (!w) { setTimeout(() => got(build(this.det())), 0); return; }
+    w.onmessage = ({ data }) => { got(data); w.terminate(); }; w.onerror = () => { w.terminate(); got(build(this.det())); }; w.postMessage(this.det());
   }
+  // how finely it is sculpted: 154 thousand triangles on a good machine, about half that on a weak one (V.q is the game's quality setting)
+  det() { const q = this.V.q; return q === 0 ? 0.62 : q === 1 ? 0.5 : 0.42; }
   // put it down, home at x s. It wanders round there
   place(x, s, ground) {
     this.ground = ground || (() => 0); this.home = { x, s, R: 650 }; this.x = x; this.s = s; this.hd = this.hd || Math.random() * TAU; this.w = 0; this.ph = 0.05; this.T = 0; this.v = this.vmax(); this.y = this.ground(x, s); this.goal = null; this.rings = []; this.rings2 = [];
@@ -150,7 +153,7 @@ export class Cyclops {
   // ---------- every frame
   update(dt, T, p) {
     if (!this.home || !this.ok || !(dt > 0)) { if (this.home) this.sync(); return; } dt = Math.min(dt, 0.1); this.T += dt;
-    this.wander(dt); const sp = this.v, f = this.fwd(this.hd);
+    if (this.route) this.river(dt, p); else this.wander(dt); const sp = this.v, f = this.fwd(this.hd);
     this.x += f.x * sp * dt; this.s += f.s * sp * dt; this.hd += this.w * dt; this.y += (this.ground(this.x, this.s) - this.y) * ex(dt, 2);
     const rate = sp / (2 * S * this.k), p0 = this.ph; this.ph += rate * dt;
     for (let i = 0; i < 2; i++) this.foot(i, p0, dt, rate);
@@ -162,6 +165,14 @@ export class Cyclops {
     const want = Math.atan2(this.goal.x - this.x, this.goal.s - this.s), e = turn(want - this.hd), far = Math.hypot(this.x - H.x, this.s - H.s) > H.R * 1.15, wm = (far ? 1.4 : 1) * this.vmax() / 210, wt = clamp(e * 0.25, -wm, wm);
     this.w += (wt - this.w) * ex(dt, 0.35); this.v += (this.vmax() * (1 - 0.25 * Math.min(1, Math.abs(this.w) / (this.vmax() / 210))) - this.v) * ex(dt, 0.5);
   }
+  // in the soul stage it walks up the river toward you, one foot either side of it, and times its walk so it meets you at route.meet.
+  // route.x(s) is the middle of the river at s. It walks a little faster or slower (never stops) so you pass under it there
+  river(dt, p) {
+    const R = this.route, ah = this.s - 420, want = Math.atan2(R.x(ah) - this.x, ah - this.s), e = turn(want - this.hd), wm = this.vmax() / 260; this.w += (clamp(e * 0.3, -wm, wm) - this.w) * ex(dt, 0.4);
+    let v = this.vmax(); if (p && p.s < R.meet - 50) { const tp = (R.meet - p.s) / Math.max(35, p.vs || 0); v = clamp((this.s - R.meet) / Math.max(tp, 1), 0.45 * v, 1.15 * v); } this.v += (v - this.v) * ex(dt, 0.4);
+  }
+  // what of it you can run into: each leg as two fat bones, hip to knee and knee to ankle, in world metres [ax, ay, as, bx, by, bs, r]
+  legs() { const k = this.k, P = this.P, o = [], w = (b) => this.toW(P[b], {}); for (const [t, s, f] of [[B.thL, B.shL, B.ftL], [B.thR, B.shR, B.ftR]]) { const a = w(t), b = w(s), c = w(f); o.push([a.x, a.y, a.s, b.x, b.y, b.s, 5.6 * k], [b.x, b.y, b.s, c.x, c.y, c.s, 4.4 * k]); } return o; }
   vmax() { return 2 * S * this.k / TC; }
   // one foot: down and still, or up and on its way to where the body will be over it
   foot(i, p0, dt, rate) {
@@ -171,6 +182,8 @@ export class Cyclops {
       const u = clamp(b / SW, 0, 1); if (u < 0.8 || !F.t) F.t = this.aimFoot(i, rate > 1e-4 ? (SW + (1 - SW) * 0.5 - b) / rate : 0);
       const e = u * u * u * (u * (u * 6 - 15) + 10), A = F.a, t = F.t; F.x = A.x + (t.x - A.x) * e; F.s = A.s + (t.s - A.s) * e; F.yaw = A.yaw + turn(t.yaw - A.yaw) * e;
       const g = this.ground(F.x, F.s); F.y = Math.max(g, A.y + (t.y - A.y) * e) + LIFT * k * Math.pow(Math.sin(Math.PI * u), 1.3) * (1 - 0.35 * u); F.pitch = -0.3 * Math.sin(Math.PI * Math.min(1, u * 1.7)) + 0.17 * Math.sin(Math.PI * clamp((u - 0.5) / 0.5, 0, 1)); F.y += k * (Math.max(0, -Math.sin(F.pitch)) * 8 + Math.max(0, Math.sin(F.pitch)) * 3);
+      // water runs off the foot as it comes up out of the lake, in strings that thin as it rises
+      if (u < 0.5 && this.V.part && this.route) { const V = this.V, n = V.q > 1 ? 3 : V.q > 0 ? 2 : 1, c = this.drip || (this.drip = new V3(0.16, 0.2, 0.27)); for (let j = 0; j < n; j++) { if (Math.random() > 1 - u * 1.6) continue; const an = Math.random() * TAU, r = (3 + 3 * Math.random()) * k; V.part(F.x + Math.cos(an) * r, F.y + Math.random() * 3 * k, F.s + Math.sin(an) * r, 0, -2 - Math.random() * 6, 0, c, 0.3, 2.5 + Math.random() * 2.5, 1.2 + Math.random(), 20, 0.6); } }
       if (!up) { F.up = false; F.x = t.x; F.s = t.s; F.y = this.ground(t.x, t.s); F.yaw = t.yaw; F.pitch = 0; this.land(i, F); }
     } else F.pitch *= 1 - ex(dt, 10);
   }
@@ -201,7 +214,7 @@ export class Cyclops {
     fk(B.spine, B.hip, _q.setFromEuler(new THREE.Euler(0.02 + 0.012 * br, -yawP * 0.9, -roll * 0.8, 'YXZ'))); const L = this.look; this.see(dt, pl); L.cy += (clamp(L.ty * 0.35, -0.34, 0.34) * L.lock - L.cy) * ex(dt || 1, 0.7); // when it watches you it turns its shoulders a little too
     fk(B.chest, B.spine, _q.setFromEuler(new THREE.Euler(0.02 + 0.02 * br, -yawP * 0.8 + L.cy, -roll * 0.5 + 0.02 * Math.sin(TAU * ph), 'YXZ')));
     // the head turns to what the eye wants, the eye goes the rest of the way. It blinks now and then, slowly
-    L.hy += (clamp(L.ty * 0.55 - L.cy, -0.62, 0.62) - L.hy) * ex(dt || 1, 1.3); L.hp += (clamp(L.tp * 0.4, -0.32, 0.28) - L.hp) * ex(dt || 1, 1.3);
+    L.hy += (clamp(L.ty * 0.55 - L.cy, -0.62, 0.62) - L.hy) * ex(dt || 1, 1.3); L.hp += (clamp(L.tp * 0.5, -0.55, 0.28) - L.hp) * ex(dt || 1, 1.3);
     fk(B.head, B.chest, _q.setFromEuler(new THREE.Euler(L.hp - 0.04, L.hy + yawP * 0.7, roll * 0.6, 'YXZ'))); // it keeps its head still while the body rolls under it
     { const iq = new Q4().copy(Q[B.head]).invert(), d = _b.copy(L.d).applyQuaternion(iq), e0 = _c.set(...EYEA).normalize(), an = Math.acos(clamp(d.dot(e0), -1, 1)); if (an > 0.75) d.lerp(e0, 1 - 0.75 / an).normalize(); fk(B.eye, B.head, new Q4().setFromUnitVectors(e0, d)); const pit = Math.asin(clamp(d.y, -1, 1)) - Math.asin(e0.y); fk(B.lid, B.head, rx(new Q4(), clamp(pit * 0.6, -0.3, 0.25) - L.bl * 1.35)); }
     // arms hang from the shoulders and swing against the legs, the elbows give a little, and the needles drag their points over the ground behind
