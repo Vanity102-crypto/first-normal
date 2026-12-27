@@ -1,0 +1,251 @@
+// The wolf of Cinder, how he is made. One smooth hide over a real dog's frame: a deep chest and a tucked waist, heavy shoulders and haunches,
+// legs that stand on their toes with the dog's knee and hock, big paws, three necks out of one chest and three long wolf heads whose jaws open.
+// The hide is not stacked shapes: it is one surface pulled over the bones like clay over an armature. The body is written as a sum of soft
+// shapes (an egg for the ribs, cones for the legs and necks) blended into each other, and the skin is found where that sum crosses zero
+// (surface nets). Each point of the skin then follows the bones it lies nearest, so a knee bends as a knee and not as two sticks.
+// Hard things (horns, claws, teeth, spines, the iron on his necks) ride their bone whole. All of it is one mesh and one draw.
+import * as THREE from './three.module.js';
+const V3 = THREE.Vector3, Q4 = THREE.Quaternion, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k;
+const v3 = (x, y, z) => new V3(x, y, z);
+
+// ---------- his bones, at rest. Model units, ground at y 0, his front toward +z. [name, parent, x, y, z]
+const SD = [-1, 1], NX = [-1, 0, 1];
+const BONES = [['hips', null, 0, 90, -62], ['spine', 'hips', 0, 94, -22], ['chest', 'spine', 0, 98, 22]];
+const NB = [[v3(-18, 104, 58), v3(-37, 124, 79), v3(-52, 137, 93)], [v3(0, 107, 61), v3(0, 130, 84), v3(0, 145, 101)], [v3(18, 104, 58), v3(37, 124, 79), v3(52, 137, 93)]]; // each neck: base, middle, the top where the skull sits
+for (let i = 0; i < 3; i++) { const [b, m, a] = NB[i]; BONES.push([`na${i}`, 'chest', b.x, b.y, b.z], [`nb${i}`, `na${i}`, m.x, m.y, m.z], [`head${i}`, `nb${i}`, a.x, a.y, a.z], [`jaw${i}`, `head${i}`, a.x, a.y - 8, a.z + 7]); }
+// fore leg: shoulder blade, the shoulder joint, elbow, wrist, the ball of the paw. Hind: hip, stifle (the dog knee), hock, the ball of the paw
+const FL = (s) => ({ sc: v3(s * 20, 117, 32), sh: v3(s * 30, 78, 54), el: v3(s * 28, 49, 35), wr: v3(s * 27, 15, 46), pw: v3(s * 27, 6, 55) });
+const HL = (s) => ({ hp: v3(s * 26, 86, -68), kn: v3(s * 30, 52, -50), hk: v3(s * 28, 27, -87), pw: v3(s * 28, 6, -77) });
+for (const s of SD) { const f = FL(s), h = HL(s), n = s < 0 ? 'L' : 'R';
+  BONES.push([`sc${n}`, 'chest', f.sc.x, f.sc.y, f.sc.z], [`hu${n}`, `sc${n}`, f.sh.x, f.sh.y, f.sh.z], [`fa${n}`, `hu${n}`, f.el.x, f.el.y, f.el.z], [`fp${n}`, `fa${n}`, f.wr.x, f.wr.y, f.wr.z], [`fw${n}`, `fp${n}`, f.pw.x, f.pw.y, f.pw.z]);
+  BONES.push([`th${n}`, 'hips', h.hp.x, h.hp.y, h.hp.z], [`sh${n}`, `th${n}`, h.kn.x, h.kn.y, h.kn.z], [`mt${n}`, `sh${n}`, h.hk.x, h.hk.y, h.hk.z], [`hw${n}`, `mt${n}`, h.pw.x, h.pw.y, h.pw.z]); }
+const TAIL = [v3(0, 97, -92), v3(0, 90, -118), v3(0, 77, -141), v3(0, 61, -158), v3(0, 46, -169)];
+for (let i = 0; i < 4; i++) BONES.push([`t${i}`, i ? `t${i - 1}` : 'hips', TAIL[i].x, TAIL[i].y, TAIL[i].z]);
+export const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
+export const REST = BONES.map((b) => v3(b[2], b[3], b[4]));
+export const PAR = BONES.map((b) => (b[1] == null ? -1 : BI[b[1]]));
+export const HEAD = [0, 1, 2].map((i) => ({ a: NB[i][2], sc: i === 1 ? 1.3 : 1.12 })); // where each skull sits and how big it is
+export const LEGS = { fore: FL, hind: HL };
+
+// ---------- the soft shapes. e: an egg (centre, radii), c: a cone with round ends (a, ra, b, rb). k: how softly it melts into what came before. sub: carved away
+const P = [], add = (o) => P.push(o);
+const egg = (bone, c, r, k = 10) => add({ t: 'e', bone, c, r, k });
+const cone = (bone, a, ra, b, rb, k = 8) => add({ t: 'c', bone, a, b, ra, rb, k });
+const cut = (bone, c, r, k = 2) => add({ t: 'e', bone, c, r, k, sub: 1 });
+// the trunk: ribs, the hump over the shoulders, the brisket, the loin, the haunches and croup
+egg('chest', v3(0, 85, 24), v3(34, 35, 46), 0); egg('chest', v3(0, 107, 33), v3(24, 15, 30), 14); egg('chest', v3(0, 78, 57), v3(28, 27, 19), 12);
+cone('spine', v3(0, 98, -2), 25, v3(0, 95, -48), 19, 16); egg('spine', v3(0, 101, -20), v3(17, 9, 30), 12);
+egg('hips', v3(0, 90, -67), v3(26, 23, 25), 14); egg('hips', v3(0, 100, -60), v3(19, 10, 26), 12); cone('hips', v3(0, 96, -80), 14, v3(0, 97, -92), 10, 10);
+// the ribs show a little through the hide along each side, and the belly line climbs to the waist
+for (const s of SD) for (let j = 0; j < 4; j++) cone('chest', v3(s * 30, 102 - j * 2, 40 - j * 11), 4.5, v3(s * 28, 64 - j * 1, 28 - j * 9), 3.5, 7);
+for (const s of SD) { const f = FL(s), h = HL(s);
+  // shoulder blade and its muscle, the upper arm and the triceps behind it, the forearm, the pastern, the paw and its toes
+  cone(`sc${s < 0 ? 'L' : 'R'}`, f.sc, 15, f.sh, 15, 12); egg(`sc${s < 0 ? 'L' : 'R'}`, v3(s * 30, 96, 44), v3(9, 20, 14), 8);
+  const n = s < 0 ? 'L' : 'R';
+  cone(`hu${n}`, f.sh, 15, f.el, 11, 9); cone(`hu${n}`, v3(s * 29, 74, 42), 13, v3(s * 28, 52, 33), 9, 8);
+  cone(`fa${n}`, f.el, 11, f.wr, 7.5, 6); cone(`fa${n}`, v3(s * 28.5, 45, 40), 12, v3(s * 27.5, 27, 44), 8, 6); egg(`fa${n}`, v3(s * 28, 49, 33), v3(7, 7, 6), 4); // the point of the elbow
+  cone(`fp${n}`, f.wr, 6.8, f.pw, 6.5, 4);
+  egg(`fw${n}`, v3(s * 27, 6, 60), v3(13, 7, 13.5), 5); for (const [dx, dz] of [[-6.5, 7], [-2.2, 10], [2.2, 10], [6.5, 7]]) egg(`fw${n}`, v3(s * 27 + dx, 4.2, 60 + dz), v3(4.2, 4.4, 4.8), 2.2);
+  // thigh and its great muscle, the second thigh down to the hock, the hock's point, the long bones of the foot, the paw
+  cone(`th${n}`, h.hp, 20, h.kn, 12, 10); egg(`th${n}`, v3(s * 25, 74, -68), v3(14, 24, 21), 10); egg(`th${n}`, v3(s * 28, 68, -55), v3(9, 16, 10), 7);
+  cone(`sh${n}`, h.kn, 11, h.hk, 6.5, 7); cone(`sh${n}`, v3(s * 29, 49, -62), 10.5, v3(s * 28, 31, -82), 6.5, 6);
+  cone(`mt${n}`, h.hk, 6.5, h.pw, 6, 4); egg(`mt${n}`, v3(s * 28, 28.5, -91.5), v3(4.5, 5, 5), 3);
+  egg(`hw${n}`, v3(s * 28, 6, -71), v3(12.5, 6.8, 13), 5); for (const [dx, dz] of [[-6, 6.5], [-2, 9.5], [2, 9.5], [6, 6.5]]) egg(`hw${n}`, v3(s * 28 + dx, 4.2, -71 + dz), v3(4, 4.3, 4.6), 2.2);
+}
+// the necks, thick and corded, a ruff where each leaves the chest
+for (let i = 0; i < 3; i++) { const [b, m, a] = NB[i]; cone(`na${i}`, b.clone().add(v3(0, -4, -6)), 23, m, 16.5, 14); cone(`nb${i}`, m, 16.5, a, 12.5, 9); egg(`na${i}`, b.clone().add(v3(NX[i] * 4, 6, 2)), v3(17, 15, 15), 10); }
+// the heads. In each head's own frame: x across, y up, z down the muzzle. The jaw hangs a little open at rest, so a mouth is really there
+export const JAW0 = 0.24;
+const hp = (i, x, y, z) => { const h = HEAD[i]; return h.a.clone().add(v3(x * h.sc, y * h.sc, z * h.sc)); };
+for (let i = 0; i < 3; i++) { const h = `head${i}`, j = `jaw${i}`, s = HEAD[i].sc, P2 = (x, y, z) => hp(i, x, y, z);
+  egg(h, P2(0, 5, 6), v3(14, 12.5, 16).multiplyScalar(s), 7); // the braincase
+  cone(h, P2(0, 1, 16), 10.5 * s, P2(0, -3, 45), 5.6 * s, 6); cone(h, P2(0, 6, 15), 8.5 * s, P2(0, 1.5, 42), 4.2 * s, 5); // the muzzle and the bridge of the nose
+  for (const x of [-1, 1]) { egg(h, P2(x * 9.5, -1, 11), v3(6.5, 8, 10).multiplyScalar(s), 5); egg(h, P2(x * 7, 8, 13), v3(5, 3.6, 7).multiplyScalar(s), 4); // cheek, and the brow over the eye
+    cone(h, P2(x * 7, 12, 2), 5.2 * s, P2(x * 10, 28, -5), 0.9 * s, 3); } // ears, up and pricked
+  egg(h, P2(0, -1.5, 45.5), v3(5, 3.6, 3.4).multiplyScalar(s), 2); // the nose
+  for (const x of [-1, 1]) cut(h, P2(x * 9.6, 6.2, 19), v3(3.2, 2.4, 4.2).multiplyScalar(s), 1.6); // eye sockets
+  // the jaw, hinged under the ear, a little open
+  const c = Math.cos(JAW0), sn = Math.sin(JAW0), J = (x, y, z) => { const yy = y * c - z * sn, zz = y * sn + z * c; return P2(x, -8 + yy, 7 + zz); };
+  cone(j, J(0, 0, 0), 7.5 * s, J(0, -3, 34), 4.2 * s, 1.2); for (const x of [-1, 1]) egg(j, J(x * 7, 1, 4), v3(5, 6, 8).multiplyScalar(s), 3);
+}
+// the tail, heavy at the root
+for (let i = 0; i < 4; i++) cone(`t${i}`, TAIL[i], [10, 8.5, 7, 5.5][i], TAIL[i + 1], [8.5, 7, 5.5, 3][i], i ? 5 : 8);
+export const PRIMS = P;
+
+// ---------- distance to each shape
+const _p = new V3();
+function dPrim(o, x, y, z) {
+  if (o.t === 'e') { const px = (x - o.c.x) / o.r.x, py = (y - o.c.y) / o.r.y, pz = (z - o.c.z) / o.r.z, k0 = Math.sqrt(px * px + py * py + pz * pz), qx = px / o.r.x, qy = py / o.r.y, qz = pz / o.r.z, k1 = Math.sqrt(qx * qx + qy * qy + qz * qz); return k1 > 1e-9 ? k0 * (k0 - 1) / k1 : -Math.min(o.r.x, o.r.y, o.r.z); }
+  // a round cone (Inigo Quilez)
+  const ax = o.a.x, ay = o.a.y, az = o.a.z, bx = o.b.x - ax, by = o.b.y - ay, bz = o.b.z - az, l2 = bx * bx + by * by + bz * bz, rr = o.ra - o.rb, a2 = l2 - rr * rr, il2 = 1 / l2, px = x - ax, py = y - ay, pz = z - az, yy = px * bx + py * by + pz * bz, zz = yy - l2;
+  const cx = px * l2 - bx * yy, cy = py * l2 - by * yy, cz = pz * l2 - bz * yy, x2 = cx * cx + cy * cy + cz * cz, y2 = yy * yy * l2, z2 = zz * zz * l2, k = Math.sign(rr) * rr * rr * x2;
+  if (Math.sign(zz) * a2 * z2 > k) return Math.sqrt(x2 + z2) * il2 - o.rb; if (Math.sign(yy) * a2 * y2 < k) return Math.sqrt(x2 + y2) * il2 - o.ra; return (Math.sqrt(x2 * a2 * il2) + yy * rr) * il2 - o.ra;
+}
+// the whole body. list: which shapes may matter here
+function sdf(x, y, z, list) { let d = 1e9; for (const i of list) { const o = P[i], e = dPrim(o, x, y, z); if (o.sub) { const k = o.k, h = clamp(0.5 - 0.5 * (d + e) / k, 0, 1); d = lerp(d, -e, h) + k * h * (1 - h); } else if (o.k <= 0 || d > 1e8) d = Math.min(d, e); else { const k = o.k, h = Math.max(k - Math.abs(d - e), 0) / k; d = Math.min(d, e) - h * h * k * 0.25; } } return d; }
+// a rough bound of each shape, to skip the far ones
+const BND = P.map((o) => o.t === 'e' ? { c: o.c, r: Math.max(o.r.x, o.r.y, o.r.z) } : { c: o.a.clone().add(o.b).multiplyScalar(0.5), r: o.a.distanceTo(o.b) / 2 + Math.max(o.ra, o.rb) });
+
+// ---------- the skin: surface nets over the sum, then weights to the bones
+export function buildHide(h = 2.3) {
+  const lo = v3(-78, -4, -182), hi = v3(78, 172, 160), nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1, B = 6;
+  const F = new Float32Array(nx * ny * nz).fill(1e3), id = (i, j, k) => (k * ny + j) * nx + i, all = P.map((_, i) => i), live = new Uint8Array(nx * ny * nz);
+  // blocks of 6 cells: only those near the skin are filled in, each with only the shapes that can reach it
+  for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) for (let bi = 0; bi < nx; bi += B) {
+    const cx = lo.x + (bi + B / 2) * h, cy = lo.y + (bj + B / 2) * h, cz = lo.z + (bk + B / 2) * h, R = B * h * 0.87; let best = 1e9; const dd = BND.map((b, i) => { const d = Math.hypot(cx - b.c.x, cy - b.c.y, cz - b.c.z) - b.r; if (!P[i].sub) best = Math.min(best, d); return d; });
+    if (best > R + 2) continue; const list = all.filter((i) => dd[i] < best + 2 * R + 16); const d0 = sdf(cx, cy, cz, list); if (Math.abs(d0) > R + 1.5) { if (d0 < 0) for (let k = bk; k <= Math.min(nz - 1, bk + B); k++) for (let j = bj; j <= Math.min(ny - 1, bj + B); j++) for (let i = bi; i <= Math.min(nx - 1, bi + B); i++) F[id(i, j, k)] = -1e3; continue; }
+    for (let k = bk; k <= Math.min(nz - 1, bk + B); k++) for (let j = bj; j <= Math.min(ny - 1, bj + B); j++) for (let i = bi; i <= Math.min(nx - 1, bi + B); i++) { const q = id(i, j, k); if (live[q]) continue; live[q] = 1; F[q] = sdf(lo.x + i * h, lo.y + j * h, lo.z + k * h, list); }
+  }
+  // one point per cell the skin passes through, at the mean of where it crosses the cell's edges
+  const VI = new Int32Array(nx * ny * nz).fill(-1), pos = [], E = [[0, 1], [0, 2], [0, 4], [1, 3], [1, 5], [2, 3], [2, 6], [3, 7], [4, 5], [4, 6], [5, 7], [6, 7]], co = [[0, 0, 0], [1, 0, 0], [0, 1, 0], [1, 1, 0], [0, 0, 1], [1, 0, 1], [0, 1, 1], [1, 1, 1]], g = new Float32Array(8);
+  for (let k = 0; k < nz - 1; k++) for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+    let m = 0; for (let c = 0; c < 8; c++) { g[c] = F[id(i + co[c][0], j + co[c][1], k + co[c][2])]; if (g[c] < 0) m |= 1 << c; } if (m === 0 || m === 255) continue;
+    let sx = 0, sy = 0, sz = 0, n = 0; for (const [a, b] of E) { const ga = g[a], gb = g[b]; if ((ga < 0) === (gb < 0)) continue; const t = ga / (ga - gb); sx += co[a][0] + (co[b][0] - co[a][0]) * t; sy += co[a][1] + (co[b][1] - co[a][1]) * t; sz += co[a][2] + (co[b][2] - co[a][2]) * t; n++; }
+    VI[id(i, j, k)] = pos.length / 3; pos.push(lo.x + (i + sx / n) * h, lo.y + (j + sy / n) * h, lo.z + (k + sz / n) * h);
+  }
+  const idx = []; for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[id(i, j, k)] < 0;
+    if ((F[id(i + 1, j, k)] < 0) !== a) { const q = [VI[id(i, j - 1, k - 1)], VI[id(i, j, k - 1)], VI[id(i, j, k)], VI[id(i, j - 1, k)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
+    if ((F[id(i, j + 1, k)] < 0) !== a) { const q = [VI[id(i - 1, j, k - 1)], VI[id(i - 1, j, k)], VI[id(i, j, k)], VI[id(i, j, k - 1)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
+    if ((F[id(i, j, k + 1)] < 0) !== a) { const q = [VI[id(i - 1, j - 1, k)], VI[id(i, j - 1, k)], VI[id(i, j, k)], VI[id(i - 1, j, k)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
+  }
+  // the normal from the slope of the sum, and the bones from how near each shape is: the nearest wins, the next ones share where two meet
+  const N = pos.length / 3, nor = new Float32Array(N * 3), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = 0.6, wb = new Float32Array(BONES.length);
+  for (let v = 0; v < N; v++) { const x = pos[v * 3], y = pos[v * 3 + 1], z = pos[v * 3 + 2]; const list = all.filter((i) => Math.hypot(x - BND[i].c.x, y - BND[i].c.y, z - BND[i].c.z) - BND[i].r < 30);
+    const gx = sdf(x + e, y, z, list) - sdf(x - e, y, z, list), gy = sdf(x, y + e, z, list) - sdf(x, y - e, z, list), gz = sdf(x, y, z + e, list) - sdf(x, y, z - e, list), gl = Math.hypot(gx, gy, gz) || 1; nor[v * 3] = gx / gl; nor[v * 3 + 1] = gy / gl; nor[v * 3 + 2] = gz / gl;
+    wb.fill(0); let dm = 1e9; const ds = list.map((i) => { const d = P[i].sub ? 1e9 : dPrim(P[i], x, y, z); dm = Math.min(dm, d); return d; });
+    list.forEach((i, n) => { if (P[i].sub) return; const s = P[i].bone.startsWith('jaw') || P[i].bone.startsWith('head') ? 1.4 : 3.2; wb[BI[P[i].bone]] += Math.exp(-(ds[n] - dm) / s); });
+    const top = [...wb.keys()].sort((a, b) => wb[b] - wb[a]).slice(0, 4), tw = top.reduce((a, b) => a + wb[b], 0) || 1; top.forEach((b, n) => { si[v * 4 + n] = b; sw[v * 4 + n] = wb[b] / tw; });
+  }
+  return { pos: new Float32Array(pos), nor, idx, si, sw };
+}
+
+// ---------- the hard parts. Each is a list of triangles on one bone. kind: 1 horn, 2 claw or tooth, 3 eye, 4 iron, 5 spine, 6 mouth's inside
+// a tube along a curve that thins to a point, its normals smooth. Each point knows how far along it is (aQ), which the heat climbs
+function sweep(pts, r0, r1, n = 7, m = 16, pw = 1, flat = 1) {
+  const c = new THREE.CatmullRomCurve3(pts), F = c.computeFrenetFrames(m, false), P2 = [], Nn = [], Q = [], I = [];
+  for (let i = 0; i <= m; i++) { const u = i / m, o = c.getPointAt(u), r = Math.max(0.05, lerp(r0, r1, Math.pow(u, pw))); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2, dx = Math.cos(a), dy = Math.sin(a) * flat, nn = F.normals[i].clone().multiplyScalar(dx).addScaledVector(F.binormals[i], dy); P2.push(o.x + nn.x * r, o.y + nn.y * r, o.z + nn.z * r); const nm = F.normals[i].clone().multiplyScalar(dx * flat).addScaledVector(F.binormals[i], Math.sin(a)).normalize(); Nn.push(nm.x, nm.y, nm.z); Q.push(u); } }
+  for (let i = 0; i < m; i++) for (let j = 0; j < n; j++) { const a = i * n + j, b = i * n + (j + 1) % n; I.push(a, a + n, b, b, a + n, b + n); }
+  return { P: P2, N: Nn, Q, I };
+}
+function blob(c, r, n = 8) { const g = new THREE.SphereGeometry(1, n, Math.max(4, n >> 1)); g.scale(r.x, r.y, r.z).translate(c.x, c.y, c.z); const p = g.attributes.position.array, nn = g.attributes.normal.array; return { P: [...p], N: [...nn], Q: new Array(p.length / 3).fill(0), I: [...g.index.array] }; }
+function ring(c, ax, R, r, n = 20, m = 6) { const g = new THREE.TorusGeometry(R, r, m, n); g.lookAt(ax.clone().normalize()); g.translate(c.x, c.y, c.z); const p = g.attributes.position.array, nn = g.attributes.normal.array; return { P: [...p], N: [...nn], Q: new Array(p.length / 3).fill(0.5), I: [...g.index.array] }; }
+
+export function buildHard() {
+  const out = [], put = (bone, kind, g, h = -1) => out.push({ bone, kind, g, h }), C = (a) => new THREE.CatmullRomCurve3(a);
+  for (let i = 0; i < 3; i++) { const P2 = (x, y, z) => hp(i, x, y, z), h = `head${i}`, j = `jaw${i}`, s = HEAD[i].sc;
+    // horns: each head a pair that sweeps back off the brow and curls up and forward, like a ram's but sharper. The middle one also has a blade between them
+    for (const x of [-1, 1]) put(h, 1, sweep([P2(x * 9, 11, 6), P2(x * 15, 17, -3), P2(x * 22, 27, -6), P2(x * 25, 39, 1), P2(x * 21, 47, 11)], 4.6 * s, 0.25, 8, 18, 1.2), i);
+    if (i === 1) put(h, 1, sweep([P2(0, 13, 13), P2(0, 25, 9), P2(0, 40, 4), P2(0, 58, 2)], 3.8, 0.2, 6, 12, 1, 0.45), i);
+    // eyes, set into their sockets and a little slanted
+    for (const x of [-1, 1]) { const e = blob(P2(x * 8.9, 6.1, 19.6), v3(2.4 * s, 1.35 * s, 3 * s), 10); put(h, 3, e, i); }
+    // teeth: the long ones at the corners, a row of small ones behind
+    const c = Math.cos(JAW0), sn = Math.sin(JAW0), J = (x, y, z) => { const yy = y * c - z * sn, zz = y * sn + z * c; return P2(x, -8 + yy, 7 + zz); };
+    for (const x of [-1, 1]) { put(h, 2, sweep([P2(x * 4.4, -6.5, 40), P2(x * 4.6, -11, 40.5), P2(x * 4.3, -15, 39.5)], 1.4 * s, 0.1, 5, 4), i); put(j, 2, sweep([J(x * 3.6, 2.5, 30), J(x * 3.8, 6.5, 30.5), J(x * 3.4, 9.5, 29.8)], 1.1 * s, 0.1, 5, 4), i);
+      for (let k = 0; k < 4; k++) { put(h, 2, sweep([P2(x * (5.6 + k * 0.4), -6, 34 - k * 5), P2(x * (5.6 + k * 0.4), -9, 34 - k * 5)], 0.9 * s, 0.1, 4, 2), i); put(j, 2, sweep([J(x * (4.6 + k * 0.5), 2.5, 25 - k * 5), J(x * (4.6 + k * 0.5), 5, 25 - k * 5)], 0.8 * s, 0.1, 4, 2), i); } }
+    // the inside of the mouth: a dark tongue and throat that light up red before he breathes
+    put(j, 6, blob(J(0, 3, 16), v3(5.5 * s, 2.4 * s, 14 * s), 10), i); put(h, 6, blob(P2(0, -6.5, 24), v3(5.5 * s, 2.2 * s, 17 * s), 10), i);
+    // an iron collar at the root of each neck, spiked, with the ring the chain is fixed to
+    const b = NB[i][0], m = NB[i][1], ax = m.clone().sub(b).normalize(), cc = b.clone().lerp(m, 0.42); put(`na${i}`, 4, ring(cc, ax, 18.5, 2.6, 22, 6), i);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 0.3, side = v3(1, 0, 0).applyAxisAngle(ax, 0), u = side.clone().applyAxisAngle(ax, a), q = cc.clone().addScaledVector(u, 19); put(`na${i}`, 4, sweep([q, q.clone().addScaledVector(u, 9)], 2.2, 0.1, 5, 2), i); }
+    put(`na${i}`, 4, ring(cc.clone().add(v3(NX[i] * 6, -17, 8)), v3(1, 0, 0), 5, 1.6, 12, 5), i);
+    // spines down the back of each neck
+    for (let k = 0; k < 4; k++) { const u = 0.2 + k * 0.22, q = b.clone().lerp(NB[i][2], u).add(v3(0, 13 - k * 1.5, -9)), d = v3(NX[i] * 0.2, 0.8, -0.6).normalize(); put(k < 2 ? `na${i}` : `nb${i}`, 5, sweep([q, q.clone().addScaledVector(d, 10 - k), q.clone().addScaledVector(d, 18 - k * 2).add(v3(0, 0, -4))], 2.8, 0.1, 5, 4)); }
+  }
+  // spines down the back, tallest over the shoulders, then down the tail
+  const back = [[0, 121, 44, 'chest', 22], [0, 123, 30, 'chest', 26], [0, 121, 16, 'chest', 24], [0, 116, 2, 'spine', 20], [0, 111, -12, 'spine', 17], [0, 108, -26, 'spine', 15], [0, 109, -40, 'hips', 15], [0, 111, -54, 'hips', 16], [0, 109, -68, 'hips', 13], [0, 104, -82, 'hips', 10]];
+  for (const [x, y, z, b, L] of back) { const q = v3(x, y - 3, z), d = v3(0, 0.82, -0.57); put(b, 5, sweep([q, q.clone().addScaledVector(d, L * 0.55).add(v3(0, 0, -1)), q.clone().addScaledVector(d, L).add(v3(0, -2, -5))], L * 0.17, 0.12, 6, 6)); }
+  for (let i = 0; i < 4; i++) for (const u of [0.3, 0.8]) { const q = TAIL[i].clone().lerp(TAIL[i + 1], u), r = [8.5, 7, 5.5, 4][i]; put(`t${i}`, 5, sweep([q.clone().add(v3(0, r - 1.5, 0)), q.clone().add(v3(0, r + 5 - i, -6)), q.clone().add(v3(0, r + 7 - i, -12))], 1.8 - i * 0.25, 0.1, 5, 4)); }
+  // the shoulders and haunches each carry a short ridge of blades, like the plates on the pictures
+  for (const s of SD) { const n = s < 0 ? 'L' : 'R'; for (let k = 0; k < 3; k++) { const q = v3(s * 36, 98 - k * 9, 46 - k * 6), d = v3(s * 0.7, 0.5, -0.5).normalize(); put(`sc${n}`, 5, sweep([q, q.clone().addScaledVector(d, 9), q.clone().addScaledVector(d, 15).add(v3(0, -1, -3))], 2.6, 0.1, 5, 4)); }
+    for (let k = 0; k < 3; k++) { const q = v3(s * 39, 88 - k * 8, -62 + k * 4), d = v3(s * 0.75, 0.45, -0.5).normalize(); put(`th${n}`, 5, sweep([q, q.clone().addScaledVector(d, 8), q.clone().addScaledVector(d, 13).add(v3(0, -1, -3))], 2.3, 0.1, 5, 4)); }
+    put(`fa${n}`, 5, sweep([v3(s * 28, 50, 28), v3(s * 28.5, 49, 21), v3(s * 29, 45, 14)], 2.4, 0.1, 5, 4)); // a spur off the elbow
+    // claws, curved down into the ground, and the dew claw higher up
+    for (const [dx, dz] of [[-6.5, 7], [-2.2, 10], [2.2, 10], [6.5, 7]]) { const a = v3(s * 27 + dx * 1.05, 4.6, 63.5 + dz), b = a.clone().add(v3(dx * 0.12, -0.6, 5.5)), c = a.clone().add(v3(dx * 0.18, -4.2, 8.5)); put(`fw${n}`, 2, sweep([a, b, c], 2.2, 0.15, 6, 6)); }
+    for (const [dx, dz] of [[-6, 6.5], [-2, 9.5], [2, 9.5], [6, 6.5]]) { const a = v3(s * 28 + dx * 1.05, 4.4, -67.5 + dz), b = a.clone().add(v3(dx * 0.12, -0.6, 5)), c = a.clone().add(v3(dx * 0.18, -4, 7.5)); put(`hw${n}`, 2, sweep([a, b, c], 2.0, 0.15, 6, 6)); }
+    put(`fp${n}`, 2, sweep([v3(s * 31.5, 14, 48), v3(s * 33, 12, 52), v3(s * 33, 9, 53.5)], 1.4, 0.1, 5, 4));
+  }
+  // the ring on his back the gate's chain is made fast to
+  put('spine', 4, ring(v3(0, 120, -10), v3(0, 0, 1), 7, 2, 14, 6));
+  void C; return out;
+}
+
+// ---------- the rig: bones, the skin over them, and how he stands, steps and looks
+const _q = new Q4(), _q2 = new Q4(), _e = new THREE.Euler(), _a = new V3(), _b = new V3(), _c = new V3(), _m = new THREE.Matrix4();
+const qx = (a, o = new Q4()) => o.setFromAxisAngle(_a.set(1, 0, 0), a);
+const eu = (x, y, z, o = new Q4()) => o.setFromEuler(_e.set(x, y, z, 'YXZ'));
+export const PAWS = ['fwL', 'fwR', 'hwL', 'hwR'], PAIR = [1, 0, 3, 2];
+export class WolfRig {
+  // mat: a material made for a skinned mesh (warden.js). The hide is built once, the first time a wolf is made (about a tenth of a second)
+  constructor(mat) {
+    const H = WolfRig.hide || (WolfRig.hide = buildHide()), K = WolfRig.hard || (WolfRig.hard = buildHard()), nB = BONES.length;
+    let n = H.pos.length / 3; for (const o of K) n += o.g.P.length / 3;
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), kd = new Float32Array(n * 3), idx = [...H.idx];
+    pos.set(H.pos); nor.set(H.nor); si.set(H.si); sw.set(H.sw); let v = H.pos.length / 3; for (let i = 0; i < v; i++) kd[i * 3 + 1] = -1;
+    for (const o of K) { const b = BI[o.bone], m = o.g.P.length / 3; for (let i = 0; i < m; i++) { pos.set(o.g.P.slice(i * 3, i * 3 + 3), (v + i) * 3); nor.set(o.g.N.slice(i * 3, i * 3 + 3), (v + i) * 3); si[(v + i) * 4] = b; sw[(v + i) * 4] = 1; kd[(v + i) * 3] = o.kind; kd[(v + i) * 3 + 1] = o.h; kd[(v + i) * 3 + 2] = o.g.Q[i]; } for (const j of o.g.I) idx.push(v + j); v += m; }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aR', new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute('aK', new THREE.BufferAttribute(kd, 3));
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new V3(0, 80, -10), 260);
+    this.bones = BONES.map((b, i) => { const o = new THREE.Bone(); o.name = b[0]; const p = PAR[i]; o.position.copy(REST[i]).sub(p < 0 ? _a.set(0, 0, 0) : REST[p]); return o; });
+    this.bones.forEach((o, i) => { if (PAR[i] >= 0) this.bones[PAR[i]].add(o); });
+    const mesh = this.mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; mesh.add(this.bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.bones));
+    this.o = { body: this.bones[BI.chest] }; this.Q = REST.map(() => new Q4()); this.P = REST.map((p) => p.clone()); this.nB = nB;
+    this.feet = PAWS.map((nm) => ({ b: BI[nm], w: null, st: null, up: 0, lift: 0 })); this.t = 0; this.step = null; this.air = 0;
+  }
+  // a point on him at rest, carried by its bone, in the world
+  world(name, p, out = new V3()) { const b = typeof name === 'number' ? name : BI[name]; return out.copy(p).sub(REST[b]).applyMatrix4(this.bones[b].matrixWorld); }
+  // where a bone is now, in the world
+  at(name, out = new V3()) { return out.setFromMatrixPosition(this.bones[BI[name]].matrixWorld); }
+  // set bone b to model rotation q, and carry its children's model positions along
+  put(b, q) { this.Q[b].copy(q); const ch = this.kids || (this.kids = REST.map((_, i) => PAR.map((p, j) => (p === i ? j : -1)).filter((j) => j >= 0))); for (const c of ch[b]) this.P[c].copy(REST[c]).sub(REST[b]).applyQuaternion(q).add(this.P[b]); }
+  inh(b) { return PAR[b] < 0 ? _q2.identity() : _q2.copy(this.Q[PAR[b]]); }
+  // turn bone b, from the way it would hang off its parent, the shortest way round so that child c lies toward point t
+  aim(b, c, t, k = 1) { const qi = this.inh(b).clone(), d0 = _a.copy(REST[c]).sub(REST[b]).applyQuaternion(qi).normalize(), d1 = _b.copy(t).sub(this.P[b]).normalize(); _q.setFromUnitVectors(d0, d1); if (k < 1) _q.slerp(new Q4(), 1 - k); this.put(b, _q.multiply(qi)); }
+  // two bones from a to t, the middle joint bending toward pole. Returns the middle joint
+  ik(a, la, lb, t, pole) { const d = _c.copy(t).sub(a), L = clamp(d.length(), Math.abs(la - lb) + 0.5, la + lb - 0.05); d.normalize(); const ca = (la * la + L * L - lb * lb) / (2 * la * L), sa = Math.sqrt(Math.max(0, 1 - ca * ca)), pp = pole.clone().addScaledVector(d, -pole.dot(d)).normalize(); return a.clone().addScaledVector(d, la * ca).addScaledVector(pp, la * sa); }
+  // I: what he is doing (warden.js). M: his root, model to world. gr(x, z): the ground under a model point, in model y
+  pose(I, dt, M, gr) {
+    this.t += dt; const B = this.bones, Q = this.Q, P = this.P, R = REST, bi = BI;
+    // the trunk
+    P[0].copy(R[0]).add(I.hip); this.put(0, eu(I.pitch, I.twist, I.roll));
+    this.put(bi.spine, eu(I.bend * 0.5, I.twist * 0.6, -I.roll * 0.3, new Q4()).premultiply(Q[0]));
+    this.put(bi.chest, eu(I.bend * 0.5 + I.chest, I.twist * 0.6, -I.roll * 0.4, new Q4()).premultiply(Q[bi.spine]));
+    // the necks and heads: each turns a part of the way, the head the rest. Then a nod of its own, and the jaw
+    for (let i = 0; i < 3; i++) { const na = bi[`na${i}`], nb = bi[`nb${i}`], hd = bi[`head${i}`], jw = bi[`jaw${i}`];
+      for (const b of [na, nb, hd]) this.put(b, this.inh(b).clone()); // hang as at rest first, to see where the head would point
+      const fw = _a.set(0, -0.18, 1).normalize().applyQuaternion(Q[hd]), to = _b.copy(I.look[i]).sub(P[hd]).normalize(); const r = new Q4().setFromUnitVectors(fw, to), wk = I.lookW[i];
+      const lim = (q, m) => { const ang = 2 * Math.acos(clamp(Math.abs(q.w), 0, 1)); return ang > m ? new Q4().slerp(q, m / ang) : q; }; const rr = lim(r, 1.5).slerp(new Q4(), 1 - wk);
+      const qc = Q[bi.chest].clone(), np = eu(I.neck[i] * 0.5, 0, 0, new Q4()), np2 = np.clone().multiply(np); // each part of the neck turns a share of the way, the skull all of it
+      this.put(na, new Q4().slerp(rr, 0.32).multiply(qc).multiply(np)); this.put(nb, new Q4().slerp(rr, 0.62).multiply(qc).multiply(np2)); this.put(hd, rr.clone().multiply(qc).multiply(np2).multiply(eu(I.nod[i], 0, I.tilt[i], new Q4())));
+      this.put(jw, qx(-JAW0 + I.jaw[i] * 0.78 + 0.04 * Math.sin(this.t * 9 + i) * I.jaw[i]).premultiply(Q[hd])); }
+    // the tail
+    for (let i = 0; i < 4; i++) { const b = bi[`t${i}`], w = Math.sin(this.t * I.wagF - i * 0.7) * I.wag * (0.3 + i * 0.25); this.put(b, eu(I.tail + i * I.tailC, w, 0, new Q4()).premultiply(this.inh(b).clone())); }
+    // the feet. Each stands where it was put down until it has been left too far behind, then steps, two at most at once and never two of a pair
+    const Mi = _m.copy(M).invert(), home = (f) => { const b = this.feet[f].b, hx = f < 2 ? I.wide : I.wideH; return _c.set(R[b].x * hx, 0, R[b].z).applyMatrix4(M).clone(); };
+    const T = [], ground = I.air < 0.5; this.air = I.air;
+    this.feet.forEach((f, k) => { const front = k < 2, lift = front ? I.front : 0, hw = home(k);
+      if (!f.w) f.w = hw.clone();
+      if (!ground) { f.st = null; f.up = 1; } // in the air: the feet go where the pose says, and are put down where they are when he lands
+      else if (lift > 0.02) { f.st = null; f.up = Math.max(f.up, lift); }
+      else { if (f.up > 0) { f.up = 0; f.w.copy(f.cur || hw); f.w.y = 0; this.onStep?.(k, f.w, I.slam || 1); } // put down hard
+        if (f.st) { f.st.t += dt / f.st.T; if (f.st.t >= 1) { f.w.copy(f.st.b); f.st = null; this.onStep?.(k, f.w, 0.35 + 0.4 * I.heavy); } }
+        else { const far = Math.hypot(f.w.x - hw.x, f.w.z - hw.z), busy = this.feet.filter((o) => o.st).length; if (far > I.stride && busy < 2 && !this.feet[PAIR[k]].st) { const v = I.vel || _a.set(0, 0, 0), T2 = I.stepT; f.st = { a: f.w.clone(), b: hw.clone().addScaledVector(v, T2 * 0.6), t: 0, T: T2 }; } } }
+      // where the foot is now, in his own frame
+      let w; if (f.st) { const u = f.st.t, e = u * u * (3 - 2 * u); w = f.st.a.clone().lerp(f.st.b, e); w.y = 0; } else w = f.w.clone();
+      const m = w.clone().applyMatrix4(Mi); m.y = gr(m.x, m.z) + 0; let up = f.st ? Math.sin(Math.PI * f.st.t) * I.stepH : 0, curl = f.st ? Math.sin(Math.PI * f.st.t) : 0;
+      if (!ground || lift > 0.02) { const pr = R[f.b], tk = front ? I.tuckF : I.tuckH, kk = ground ? lift : 1; const want = _a.set(pr.x * (front ? I.wide : I.wideH), pr.y + tk.y, pr.z + tk.z).add(I.hip); if (!ground) m.copy(want); else m.lerp(want, kk); curl = Math.max(curl, kk * (front ? 0.9 : 0.4)); up = 0; f.cur = m.clone().applyMatrix4(M); }
+      m.y += up + R[f.b].y; T.push([m, curl]); });
+    // fore legs: the blade swings with the stride, the elbow bends back. Hind: the stifle bends forward and the hock back
+    for (let k = 0; k < 4; k++) { const n = k % 2 ? 'R' : 'L', [t, curl] = T[k];
+      if (k < 2) { const sc = bi[`sc${n}`], hu = bi[`hu${n}`], fa = bi[`fa${n}`], fp = bi[`fp${n}`], fw = bi[`fw${n}`];
+        const sw = clamp((t.z - R[fw].z - I.hip.z) / 60, -0.5, 0.5) * 0.35; this.put(sc, qx(sw).premultiply(Q[bi.chest]));
+        const pv = _a.copy(R[fw]).sub(R[fp]).applyQuaternion(qx(curl * 1.3)), wr = t.clone().sub(pv), el = this.ik(P[hu].clone(), R[fa].distanceTo(R[hu]), R[fp].distanceTo(R[fa]), wr, v3(0, -0.15, -1).applyQuaternion(Q[bi.chest]));
+        this.aim(hu, fa, el); this.aim(fa, fp, wr); this.aim(fp, fw, t); this.put(fw, qx(curl * 1.1 + I.pawP)); }
+      else { const th = bi[`th${n}`], sh = bi[`sh${n}`], mt = bi[`mt${n}`], hw = bi[`hw${n}`];
+        const mv = _a.copy(R[hw]).sub(R[mt]).applyQuaternion(qx(-curl * 0.5)), hk = t.clone().sub(mv), kn = this.ik(P[th].clone(), R[sh].distanceTo(R[th]), R[mt].distanceTo(R[sh]), hk, v3(0, 0.1, 1).applyQuaternion(Q[0]));
+        this.aim(th, sh, kn); this.aim(sh, mt, hk); this.aim(mt, hw, t); this.put(hw, qx(curl * 0.8 + I.pawP)); } }
+    // model rotations and places to the bones' own
+    for (let i = 0; i < this.nB; i++) { const p = PAR[i], b = B[i]; if (p < 0) { b.position.copy(P[i]); b.quaternion.copy(Q[i]); } else { b.quaternion.copy(Q[p]).invert().multiply(Q[i]); b.position.copy(R[i]).sub(R[p]); } }
+    this.mesh.updateMatrixWorld(true);
+  }
+}
+// what he does when nothing tells him otherwise
+export function stance() { return { hip: new V3(), pitch: 0, roll: 0, twist: 0, bend: 0, chest: 0, look: [0, 1, 2].map((i) => new V3(NX[i] * 60, 120, 400)), lookW: [1, 1, 1], jaw: [0, 0, 0], nod: [0, 0, 0], tilt: [0, 0, 0], neck: [0, 0, 0], tail: 0.15, tailC: 0.12, wag: 0.12, wagF: 1.3, air: 0, front: 0, tuckF: new V3(0, 30, 10), tuckH: new V3(0, 30, -10), wide: 1, wideH: 1, stride: 26, stepT: 0.42, stepH: 12, heavy: 0.5, vel: null, pawP: 0, slam: 1 }; }
