@@ -15,7 +15,7 @@ export const MIX = {
   // the soul stage
   s_wake: 7.0, s_rear: 7.5, s_slam: -2.5, s_gong: -3.5, s_moan: 3.5, s_breath: 3.0, s_step: -2.5, s_gate: 4.5,
   // the calls in the air
-  c_glass: 4.0, c_cricket: 11.0, c_crackle: 11.0, c_whistle: 24.0, c_choir: 3.5,
+  c_glass: 4.0, c_cricket: 11.0, c_crackle: 6.0, c_whistle: 24.0, c_choir: 3.5,
 };
 // each world's music, evened out to the same loudness
 export const MUS = { 0: 2, 1: 1.5, 2: 2, 3: 2.5, 4: -0.5, 5: 2, 6: 1, 7: 1, 8: 2, 9: 2, 10: 0.5, 14: 0.5, River: -0.5, Fathom: 1 };
