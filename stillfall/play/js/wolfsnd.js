@@ -17,10 +17,10 @@ const three = (S, t, v, f0, f1, dur, r, lp, at, n = 3) => { for (let i = 0; i < 
 // chain: links knocking together, n of them over T
 const chain = (S, t, T, n, v, f = 2600) => { for (let i = 0; i < n; i++) { const u = Math.random(); S.hit(t + u * T, v * (0.5 + 0.5 * Math.random()), f + Math.random() * 1800, 12, 0.07); if (Math.random() < 0.3) S.osc('triangle', 900 + Math.random() * 1400, t + u * T, 0.002, 0.18, v * 0.25, [S.fx, S.rev]); } };
 // a foot, a body or a ball of fire coming down: d how far from you
-const thud = (S, t, v, d = 0) => { const k = clamp(1 - d / 1400, 0.1, 1); S.deep(t, 0.55 * v * k, 70, 24, 1.6, 0.004); S.hit(t, 0.3 * v * k, 220, 0.6, 1.2, 'lowpass'); S.knock(t, 95, 0.3 * v * k, 0.5, 900); S.hit(t + 0.02, 0.12 * v * k, 900, 0.8, 0.5); S.tick(t + 0.05, 0.8, 10, 0.05 * v * k, 700, 2400); };
+const thud = (S, t, v, d = 0) => { const k = clamp(1 - d / 6500, 0.12, 1); S.deep(t, 0.55 * v * k, 70, 24, 1.6, 0.004); S.hit(t, 0.3 * v * k, 220, 0.6, 1.2, 'lowpass'); S.knock(t, 95, 0.3 * v * k, 0.5, 900); S.hit(t + 0.02, 0.12 * v * k, 900, 0.8, 0.5); S.tick(t + 0.05, 0.8, 10, 0.05 * v * k, 700, 2400); };
 
 export function wolfSound(S, n, d, t) {
-  const near = d.s != null && S.at != null ? clamp(1 - Math.abs(d.s - S.at) / 1800, 0.25, 1) : 0.8;
+  const near = d.s != null && S.at != null ? clamp(1 - Math.abs(d.s - S.at) / 8000, 0.25, 1) : 0.8;
   if (n === 'wd_wake') { three(S, t + 0.8, 0.10, 46, 58, 3.4, 22, 380, 1.2); S.deep(t, 0.3, 34, 27, 4.4, 0.6); S.breath(t, 0.14, 70, 260, 4.2, 0.5, 2.2); return true; }
   if (n === 'wd_eye') { growl(S, t, 0.07, [52, 62, 44][d.i ?? 0], [60, 72, 52][d.i ?? 0], 1.4, 30, 480, 0.2); S.breath(t, 0.05, 900, 2400, 1.0, 0.1, 3); return true; }
   if (n === 'wd_rise') { chain(S, t, 1.4, 26, 0.06 * near); S.swell('sawtooth', 48, 40, t, 0.5, 1.6, 0.03 * near, 200, 600); S.hit(t + 0.6, 0.14 * near, 300, 0.6, 1.2, 'lowpass'); return true; }
