@@ -47,13 +47,16 @@ function vent() { // a chimney of black rock, one unit high and one across, a mo
   for (let i = 0; i < 16; i++) { const a = R() * TAU, k = 1.15 + R() * 1.2, h = 0.8 + R() * 1.8, g = new THREE.CylinderGeometry(0.07, 0.09, h, 5, 1, true).translate(Math.cos(a) * k, h / 2, Math.sin(a) * k); out.push([g, 2, (x, y) => y / h]); out.push([new THREE.SphereGeometry(0.17, 6, 4).translate(Math.cos(a) * k, h + 0.08, Math.sin(a) * k), 5, 1]); }
   return mk(out);
 }
-function drifter() { // a bell as big as a hall, lamps round its rim, a spine and veils hanging under it longer than a tower is high. One unit across the rim
-  const prof = [[0.01, 1.0], [0.22, 0.98], [0.42, 0.9], [0.56, 0.76], [0.63, 0.58], [0.6, 0.42], [0.5, 0.3], [0.46, 0.27]].map(([r, y]) => new THREE.Vector2(r, y));
-  const out = [[new THREE.LatheGeometry(prof, 28), 0, (x, y) => 1 - y], [new THREE.LatheGeometry(prof.map((v) => new THREE.Vector2(v.x * 0.7, v.y * 0.92 + 0.02)), 20), 0, (x, y) => 1 - y, 1]];
-  for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; out.push([new THREE.SphereGeometry(0.035, 6, 4).translate(Math.cos(a) * 0.48, 0.29, Math.sin(a) * 0.48), 1, 0, i]); }
-  out.push([new THREE.SphereGeometry(0.11, 10, 8).scale(1, 1.4, 1).translate(0, 0.58, 0), 1, 0, 20]);
-  out.push([tube([new V3(0, 0.5, 0), new V3(0.02, -1, 0), new V3(-0.04, -3, 0.03), new V3(0.03, -5.4, 0)], 0.05, 0.008, 40, 6), 2, (x, y) => clamp((0.5 - y) / 5.9, 0, 1)]);
-  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.3, L = 3.2 + (i % 3) * 0.9, g = new THREE.PlaneGeometry(0.16, L, 1, 36).translate(0, -L / 2 + 0.28, 0).rotateY(-a).translate(Math.cos(a) * 0.4, 0, Math.sin(a) * 0.4); out.push([g, 3, (x, y) => clamp((0.28 - y) / L, 0, 1), i]); }
+function drifter() { // a lantern tower that drifts: a spine hung with lamps, three wheels turning round it each its own way, sails under the top one and a crown of thorns. Up is +y, one unit across
+  const out = [], limb = (a, b, r) => { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, 4, 1, true); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; };
+  out.push([tube([new V3(0, 1.05, 0), new V3(0.02, -1, 0), new V3(-0.03, -3, 0.02), new V3(0.02, -5.2, 0)], 0.06, 0.012, 40, 6), 2, (x, y) => clamp((1.05 - y) / 6.25, 0, 1)]);
+  [[0.62, 0.045, 0.5, 0.32], [0.46, 0.035, -0.55, -0.42], [0.3, 0.028, -1.75, 0.55]].forEach(([R, r, y, tl], i) => { const tilt = (g) => g.rotateZ(tl).translate(0, y, 0), ang = (x, yy, z) => Math.atan2(z, x) / TAU + 0.5;
+    out.push([tilt(new THREE.TorusGeometry(R, r, 6, 56).rotateX(Math.PI / 2)), 0, ang, i]); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; out.push([tilt(limb(new V3(0, 0, 0), new V3(Math.cos(a) * R, 0, Math.sin(a) * R), r * 0.3)), 0, k / 6, i]); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + 0.3; out.push([tilt(new THREE.SphereGeometry(r * 1.3, 6, 4).translate(Math.cos(a) * R, 0, Math.sin(a) * R)), 1, k / 10, 10 + i]); } });
+  out.push([new THREE.SphereGeometry(0.13, 12, 10).scale(1, 1.3, 1).translate(0, 0.95, 0), 1, 0, 20]);
+  for (let k = 0; k < 13; k++) out.push([new THREE.SphereGeometry(0.035 + 0.02 * (k % 2), 6, 4).translate(0, 0.3 - k * 0.42, 0), 1, (0.75 + k * 0.42) / 6.25, 30 + k]);
+  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, g = new THREE.ConeGeometry(0.03, 0.5, 4).translate(0, 0.25, 0).rotateZ(-0.7).rotateY(-a).translate(Math.cos(a) * 0.06, 1.08, Math.sin(a) * 0.06); out.push([g, 4, (x, y) => clamp((y - 1.08) / 0.4, 0, 1), k]); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, L = 3.4 + i * 0.5, g = new THREE.PlaneGeometry(0.55, L, 2, 30), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const t = (L / 2 - p.getY(j)) / L; p.setX(j, p.getX(j) * Math.max(0, 1 - t) ** 0.7); } g.translate(0, -L / 2 + 0.45, 0).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); out.push([g, 3, (x, y) => clamp((0.45 - y) / L, 0, 1), i]); }
   return mk(out);
 }
 
@@ -99,14 +102,17 @@ void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-
 const FADE = `float seen(vec3 rp){ float D=length(rp); return exp(-pow(D*uFog,1.35))*exp(-D*.0011*uMist*.5); }`;
 const driftVS = `${HEAD}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN; varying float vK,vH,vA; varying vec4 vS;
 void main(){ vec3 p=position, n=normal; float t=uTime*.6+iS.y, b=sin(t)*.5+.5;
-  if(aK<.5||aK>.5&&aK<1.5&&aA<15.){ float k=1.+.08*b*smoothstep(.0,.6,aH+.3); p.xz*=k; p.y-=.03*b; } // the bell breathes
-  if(aK>1.5){ float w=aH; p.x+=sin(t*.7-w*4.+aA)*w*.55; p.z+=cos(t*.55-w*3.2+aA*1.7)*w*.4; p.y+=sin(t-w*6.)*w*.05; }
+  float ri=aK<.5?aA:aK<1.5&&aA>9.5&&aA<12.5?aA-10.:-1.; if(ri>-.5){ float a=t*(ri<.5?.42:ri<1.5?-.63:.9); p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; n.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*n.xz; } // the wheels turn
+  float w=clamp((1.05-p.y)/6.25,0.,1.); if(aK>1.5&&aK<3.5||aK>.5&&aK<1.5&&aA>29.5){ p.x+=sin(t*.7-w*4.+aA)*w*.55; p.z+=cos(t*.55-w*3.2+aA*1.7)*w*.4; } // the spine and the sails hang and sway, and the lamps on it go with it
   float cy=cos(iP.w), sy=sin(iP.w); p.xz=mat2(cy,-sy,sy,cy)*p.xz; n.xz=mat2(cy,-sy,sy,cy)*n.xz;
   vP=iP.xyz+p*iS.x; vN=n; vK=aK; vH=aH; vA=aA; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const driftFS = `${HEAD}${FADE}uniform vec3 uDa,uDb; varying vec3 vP,vN; varying float vK,vH,vA; varying vec4 vS;
+const driftFS = `${HEAD}${FADE}
+#define TWO_PI 6.2831853
+uniform vec3 uDa,uDb; varying vec3 vP,vN; varying float vK,vH,vA; varying vec4 vS;
 void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); float fr=pow(1.-abs(dot(N,V)),2.2), t=uTime*.6+vS.y;
   float band=smoothstep(.82,1.,sin(vH*16.-t*2.2+vA)*.5+.5), slow=.6+.4*sin(t*.5+vA);
-  vec3 c=vK<.5?uDa*(fr*.55+.02)+uDb*band*.35*(1.-vH):vK<1.5?uDb*(vA>15.?3.:2.)*slow:vK<2.5?uDa*.2+uDb*band*1.2:uDa*(fr*.35+.05)*(1.-vH*.6)+uDb*band*(1.-vH)*.9;
+  float run=smoothstep(.8,1.,sin(vH*TWO_PI*3.-t*2.5+vA*2.)*.5+.5), down=smoothstep(.7,1.,sin(vA*.9-t*2.)*.5+.5);
+  vec3 c=vK<.5?uDa*(fr*.7+.06)+uDb*run*.9:vK<1.5?uDb*(vA>29.5?.8+2.4*down:vA>19.5?3.2*slow:1.4*(.4+.6*run)):vK<2.5?uDa*.25+uDb*band*1.2:vK<3.5?uDa*(fr*.4+.05)*(1.-vH*.6)+uDb*band*(1.-vH)*.7:uDa*.3+uDb*vH*vH*1.5;
   gl_FragColor=vec4(c*seen(rp)*vS.z,0.); }`;
 // points of light that add up: snow, the droplet's halo, what the currents carry, the vents' smoke
 const snowVS = `${HEAD}${UNDER}attribute vec4 iR; uniform vec4 uB; varying vec2 vU; varying float vA,vL;
