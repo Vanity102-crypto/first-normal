@@ -11,7 +11,7 @@ const v3 = (x, y, z) => new V3(x, y, z);
 // ---------- his bones, at rest. Model units, ground at y 0, his front toward +z. [name, parent, x, y, z]
 const SD = [-1, 1], NX = [-1, 0, 1];
 const BONES = [['hips', null, 0, 90, -62], ['spine', 'hips', 0, 94, -22], ['chest', 'spine', 0, 98, 22]];
-const NB = [[v3(-18, 104, 58), v3(-37, 124, 79), v3(-52, 137, 93)], [v3(0, 107, 61), v3(0, 130, 84), v3(0, 145, 101)], [v3(18, 104, 58), v3(37, 124, 79), v3(52, 137, 93)]]; // each neck: base, middle, the top where the skull sits
+const NB = [[v3(-21, 102, 54), v3(-46, 113, 78), v3(-67, 119, 98)], [v3(0, 108, 60), v3(0, 135, 84), v3(0, 155, 103)], [v3(21, 102, 54), v3(46, 113, 78), v3(67, 119, 98)]]; // each neck: base, middle, the top where the skull sits
 for (let i = 0; i < 3; i++) { const [b, m, a] = NB[i]; BONES.push([`na${i}`, 'chest', b.x, b.y, b.z], [`nb${i}`, `na${i}`, m.x, m.y, m.z], [`head${i}`, `nb${i}`, a.x, a.y, a.z], [`jaw${i}`, `head${i}`, a.x, a.y - 8, a.z + 7]); }
 // fore leg: shoulder blade, the shoulder joint, elbow, wrist, the ball of the paw. Hind: hip, stifle (the dog knee), hock, the ball of the paw
 const FL = (s) => ({ sc: v3(s * 20, 117, 32), sh: v3(s * 30, 78, 54), el: v3(s * 28, 49, 35), wr: v3(s * 27, 15, 46), pw: v3(s * 27, 6, 55) });
@@ -24,7 +24,7 @@ for (let i = 0; i < 4; i++) BONES.push([`t${i}`, i ? `t${i - 1}` : 'hips', TAIL[
 export const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 export const REST = BONES.map((b) => v3(b[2], b[3], b[4]));
 export const PAR = BONES.map((b) => (b[1] == null ? -1 : BI[b[1]]));
-export const HEAD = [0, 1, 2].map((i) => ({ a: NB[i][2], sc: i === 1 ? 1.3 : 1.12 })); // where each skull sits and how big it is
+export const HEAD = [0, 1, 2].map((i) => ({ a: NB[i][2], sc: i === 1 ? 1.42 : 1.24 })); // where each skull sits and how big it is
 export const LEGS = { fore: FL, hind: HL };
 
 // ---------- the soft shapes. e: an egg (centre, radii), c: a cone with round ends (a, ra, b, rb). k: how softly it melts into what came before. sub: carved away
@@ -33,7 +33,7 @@ const egg = (bone, c, r, k = 10) => add({ t: 'e', bone, c, r, k });
 const cone = (bone, a, ra, b, rb, k = 8) => add({ t: 'c', bone, a, b, ra, rb, k });
 const cut = (bone, c, r, k = 2) => add({ t: 'e', bone, c, r, k, sub: 1 });
 // the trunk: ribs, the hump over the shoulders, the brisket, the loin, the haunches and croup
-egg('chest', v3(0, 85, 24), v3(34, 35, 46), 0); egg('chest', v3(0, 107, 33), v3(24, 15, 30), 14); egg('chest', v3(0, 78, 57), v3(28, 27, 19), 12);
+egg('chest', v3(0, 88, 24), v3(33, 31, 46), 0); egg('chest', v3(0, 107, 33), v3(24, 15, 30), 14); egg('chest', v3(0, 82, 57), v3(27, 25, 19), 12);
 cone('spine', v3(0, 98, -2), 25, v3(0, 95, -48), 19, 16); egg('spine', v3(0, 101, -20), v3(17, 9, 30), 12);
 egg('hips', v3(0, 90, -67), v3(26, 23, 25), 14); egg('hips', v3(0, 100, -60), v3(19, 10, 26), 12); cone('hips', v3(0, 96, -80), 14, v3(0, 97, -92), 10, 10);
 // the ribs show a little through the hide along each side, and the belly line climbs to the waist
@@ -45,12 +45,12 @@ for (const s of SD) { const f = FL(s), h = HL(s);
   cone(`hu${n}`, f.sh, 15, f.el, 11, 9); cone(`hu${n}`, v3(s * 29, 74, 42), 13, v3(s * 28, 52, 33), 9, 8);
   cone(`fa${n}`, f.el, 11, f.wr, 7.5, 6); cone(`fa${n}`, v3(s * 28.5, 45, 40), 12, v3(s * 27.5, 27, 44), 8, 6); egg(`fa${n}`, v3(s * 28, 49, 33), v3(7, 7, 6), 4); // the point of the elbow
   cone(`fp${n}`, f.wr, 6.8, f.pw, 6.5, 4);
-  egg(`fw${n}`, v3(s * 27, 6, 60), v3(13, 7, 13.5), 5); for (const [dx, dz] of [[-6.5, 7], [-2.2, 10], [2.2, 10], [6.5, 7]]) egg(`fw${n}`, v3(s * 27 + dx, 4.2, 60 + dz), v3(4.2, 4.4, 4.8), 2.2);
+  egg(`fw${n}`, v3(s * 27, 6.5, 60), v3(15, 8, 15), 5); for (const [dx, dz] of [[-10, 8], [-3.5, 13], [3.5, 13], [10, 8]]) egg(`fw${n}`, v3(s * 27 + dx, 5, 60 + dz), v3(4.6, 5.6, 7), 1.6);
   // thigh and its great muscle, the second thigh down to the hock, the hock's point, the long bones of the foot, the paw
   cone(`th${n}`, h.hp, 20, h.kn, 12, 10); egg(`th${n}`, v3(s * 25, 74, -68), v3(14, 24, 21), 10); egg(`th${n}`, v3(s * 28, 68, -55), v3(9, 16, 10), 7);
   cone(`sh${n}`, h.kn, 11, h.hk, 6.5, 7); cone(`sh${n}`, v3(s * 29, 49, -62), 10.5, v3(s * 28, 31, -82), 6.5, 6);
   cone(`mt${n}`, h.hk, 6.5, h.pw, 6, 4); egg(`mt${n}`, v3(s * 28, 28.5, -91.5), v3(4.5, 5, 5), 3);
-  egg(`hw${n}`, v3(s * 28, 6, -71), v3(12.5, 6.8, 13), 5); for (const [dx, dz] of [[-6, 6.5], [-2, 9.5], [2, 9.5], [6, 6.5]]) egg(`hw${n}`, v3(s * 28 + dx, 4.2, -71 + dz), v3(4, 4.3, 4.6), 2.2);
+  egg(`hw${n}`, v3(s * 28, 6.2, -71), v3(13.5, 7.4, 14), 5); for (const [dx, dz] of [[-9, 7], [-3.2, 11], [3.2, 11], [9, 7]]) egg(`hw${n}`, v3(s * 28 + dx, 4.8, -71 + dz), v3(4.3, 5.2, 6.2), 1.6);
 }
 // the necks, thick and corded, a ruff where each leaves the chest
 for (let i = 0; i < 3; i++) { const [b, m, a] = NB[i]; cone(`na${i}`, b.clone().add(v3(0, -4, -6)), 23, m, 16.5, 14); cone(`nb${i}`, m, 16.5, a, 12.5, 9); egg(`na${i}`, b.clone().add(v3(NX[i] * 4, 6, 2)), v3(17, 15, 15), 10); }
@@ -58,15 +58,15 @@ for (let i = 0; i < 3; i++) { const [b, m, a] = NB[i]; cone(`na${i}`, b.clone().
 export const JAW0 = 0.24;
 const hp = (i, x, y, z) => { const h = HEAD[i]; return h.a.clone().add(v3(x * h.sc, y * h.sc, z * h.sc)); };
 for (let i = 0; i < 3; i++) { const h = `head${i}`, j = `jaw${i}`, s = HEAD[i].sc, P2 = (x, y, z) => hp(i, x, y, z);
-  egg(h, P2(0, 5, 6), v3(14, 12.5, 16).multiplyScalar(s), 7); // the braincase
-  cone(h, P2(0, 1, 16), 10.5 * s, P2(0, -3, 45), 5.6 * s, 6); cone(h, P2(0, 6, 15), 8.5 * s, P2(0, 1.5, 42), 4.2 * s, 5); // the muzzle and the bridge of the nose
-  for (const x of [-1, 1]) { egg(h, P2(x * 9.5, -1, 11), v3(6.5, 8, 10).multiplyScalar(s), 5); egg(h, P2(x * 7, 8, 13), v3(5, 3.6, 7).multiplyScalar(s), 4); // cheek, and the brow over the eye
-    cone(h, P2(x * 7, 12, 2), 5.2 * s, P2(x * 10, 28, -5), 0.9 * s, 3); } // ears, up and pricked
-  egg(h, P2(0, -1.5, 45.5), v3(5, 3.6, 3.4).multiplyScalar(s), 2); // the nose
-  for (const x of [-1, 1]) cut(h, P2(x * 9.6, 6.2, 19), v3(3.2, 2.4, 4.2).multiplyScalar(s), 1.6); // eye sockets
+  egg(h, P2(0, 6, 4), v3(13.5, 11.5, 15).multiplyScalar(s), 7); // the braincase
+  cone(h, P2(0, -1, 13), 8.6 * s, P2(0, -3.8, 49), 3.9 * s, 5); cone(h, P2(0, 5, 14), 5.6 * s, P2(0, 0.2, 48), 2.9 * s, 3); // the muzzle and the bridge of the nose
+  for (const x of [-1, 1]) { egg(h, P2(x * 9.5, -1, 11), v3(6.8, 7.6, 9).multiplyScalar(s), 4); cone(h, P2(x * 3.6, 7.2, 24), 1.9 * s, P2(x * 12, 13.5, 7), 3.4 * s, 2.5); // cheek, and the brow over the eye
+    cone(h, P2(x * 8, 11, -1), 7.4 * s, P2(x * 16, 39, -9), 0.6 * s, 3); cone(h, P2(x * 13.5, 10, -4), 5 * s, P2(x * 16.4, 37, -9.5), 0.6 * s, 2.5); cut(h, P2(x * 12.4, 22, 2.2), v3(3.2, 10.5, 4.6).multiplyScalar(s), 1.5); } // ears, up and pricked
+  egg(h, P2(0, -0.4, 50.5), v3(4.1, 3.3, 3.2).multiplyScalar(s), 1.6); // the nose
+  for (const x of [-1, 1]) cut(h, P2(x * 9.2, 5.6, 18), v3(3.4, 2.2, 4.6).multiplyScalar(s), 1.4); // eye sockets
   // the jaw, hinged under the ear, a little open
   const c = Math.cos(JAW0), sn = Math.sin(JAW0), J = (x, y, z) => { const yy = y * c - z * sn, zz = y * sn + z * c; return P2(x, -8 + yy, 7 + zz); };
-  cone(j, J(0, 0, 0), 7.5 * s, J(0, -3, 34), 4.2 * s, 1.2); for (const x of [-1, 1]) egg(j, J(x * 7, 1, 4), v3(5, 6, 8).multiplyScalar(s), 3);
+  cone(j, J(0, 0, 0), 7 * s, J(0, -2.6, 38), 3.3 * s, 1.2); for (const x of [-1, 1]) egg(j, J(x * 7, 1, 4), v3(5, 6, 8).multiplyScalar(s), 3);
 }
 // the tail, heavy at the root
 for (let i = 0; i < 4; i++) cone(`t${i}`, TAIL[i], [10, 8.5, 7, 5.5][i], TAIL[i + 1], [8.5, 7, 5.5, 3][i], i ? 5 : 8);
@@ -90,7 +90,7 @@ const BND = P.map((o) => o.t === 'e' ? { c: o.c, r: Math.max(o.r.x, o.r.y, o.r.z
 // in steps, so it can be spread over many frames (yield: a little done). buildHide runs it straight through
 export function buildHide(h = 2.3) { const g = hideSteps(h); let r; do r = g.next(); while (!r.done); return r.value; }
 export function* hideSteps(h = 2.3) {
-  const lo = v3(-78, -4, -182), hi = v3(78, 172, 160), nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1, B = 6;
+  const lo = v3(-100, -4, -182), hi = v3(100, 208, 182), nx = Math.ceil((hi.x - lo.x) / h) + 1, ny = Math.ceil((hi.y - lo.y) / h) + 1, nz = Math.ceil((hi.z - lo.z) / h) + 1, B = 6;
   const F = new Float32Array(nx * ny * nz).fill(1e3), id = (i, j, k) => (k * ny + j) * nx + i, all = P.map((_, i) => i), live = new Uint8Array(nx * ny * nz);
   // blocks of 6 cells: only those near the skin are filled in, each with only the shapes that can reach it
   for (let bk = 0; bk < nz; bk += B) for (let bj = 0; bj < ny; bj += B) { yield 1; for (let bi = 0; bi < nx; bi += B) {
@@ -138,13 +138,13 @@ export function buildHard() {
   const out = [], put = (bone, kind, g, h = -1) => out.push({ bone, kind, g, h }), C = (a) => new THREE.CatmullRomCurve3(a);
   for (let i = 0; i < 3; i++) { const P2 = (x, y, z) => hp(i, x, y, z), h = `head${i}`, j = `jaw${i}`, s = HEAD[i].sc;
     // horns: each head a pair that sweeps back off the brow and curls up and forward, like a ram's but sharper. The middle one also has a blade between them
-    for (const x of [-1, 1]) put(h, 1, sweep([P2(x * 9, 11, 6), P2(x * 15, 17, -3), P2(x * 22, 27, -6), P2(x * 25, 39, 1), P2(x * 21, 47, 11)], 4.6 * s, 0.25, 8, 18, 1.2), i);
-    if (i === 1) put(h, 1, sweep([P2(0, 13, 13), P2(0, 25, 9), P2(0, 40, 4), P2(0, 58, 2)], 3.8, 0.2, 6, 12, 1, 0.45), i);
+    for (const x of [-1, 1]) put(h, 1, sweep([P2(x * 6, 13, 3), P2(x * 13, 21, -8), P2(x * 23, 29, -14), P2(x * 30, 42, -8), P2(x * 26, 55, 6)], 4.8 * s, 0.25, 8, 18, 1.2), i);
+    if (i === 1) put(h, 1, sweep([P2(0, 13, 13), P2(0, 25, 9), P2(0, 42, 4), P2(0, 66, 2)], 6.2, 0.15, 6, 12, 1.1, 0.4), i);
     // eyes, set into their sockets and a little slanted
-    for (const x of [-1, 1]) { const e = blob(P2(x * 8.9, 6.1, 19.6), v3(2.4 * s, 1.35 * s, 3 * s), 10); put(h, 3, e, i); }
+    for (const x of [-1, 1]) { const c0 = P2(x * 7.7, 5.7, 18.4), e = blob(v3(0, 0, 0), v3(2.5 * s, 1.35 * s, 3.9 * s), 12), o = new V3(), rt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -x * 0.3, 0)); for (const A of [e.P, e.N]) for (let k = 0; k < A.length; k += 3) { o.fromArray(A, k).applyQuaternion(rt); if (A === e.P) o.add(c0); o.toArray(A, k); } put(h, 3, e, i); }
     // teeth: the long ones at the corners, a row of small ones behind
     const c = Math.cos(JAW0), sn = Math.sin(JAW0), J = (x, y, z) => { const yy = y * c - z * sn, zz = y * sn + z * c; return P2(x, -8 + yy, 7 + zz); };
-    for (const x of [-1, 1]) { put(h, 2, sweep([P2(x * 4.4, -6.5, 40), P2(x * 4.6, -11, 40.5), P2(x * 4.3, -15, 39.5)], 1.4 * s, 0.1, 5, 4), i); put(j, 2, sweep([J(x * 3.6, 2.5, 30), J(x * 3.8, 6.5, 30.5), J(x * 3.4, 9.5, 29.8)], 1.1 * s, 0.1, 5, 4), i);
+    for (const x of [-1, 1]) { put(h, 2, sweep([P2(x * 3.6, -6.2, 44), P2(x * 3.9, -11.5, 44.6), P2(x * 3.5, -16.5, 43.2)], 1.5 * s, 0.1, 5, 4), i); put(j, 2, sweep([J(x * 3.6, 2.5, 30), J(x * 3.8, 6.5, 30.5), J(x * 3.4, 9.5, 29.8)], 1.1 * s, 0.1, 5, 4), i);
       for (let k = 0; k < 4; k++) { put(h, 2, sweep([P2(x * (5.6 + k * 0.4), -6, 34 - k * 5), P2(x * (5.6 + k * 0.4), -9, 34 - k * 5)], 0.9 * s, 0.1, 4, 2), i); put(j, 2, sweep([J(x * (4.6 + k * 0.5), 2.5, 25 - k * 5), J(x * (4.6 + k * 0.5), 5, 25 - k * 5)], 0.8 * s, 0.1, 4, 2), i); } }
     // the inside of the mouth: a dark tongue and throat that light up red before he breathes
     put(j, 6, blob(J(0, 3, 16), v3(5.5 * s, 2.4 * s, 14 * s), 10), i); put(h, 6, blob(P2(0, -6.5, 24), v3(5.5 * s, 2.2 * s, 17 * s), 10), i);
@@ -164,13 +164,42 @@ export function buildHard() {
     for (let k = 0; k < 3; k++) { const q = v3(s * 39, 88 - k * 8, -62 + k * 4), d = v3(s * 0.75, 0.45, -0.5).normalize(); put(`th${n}`, 5, sweep([q, q.clone().addScaledVector(d, 8), q.clone().addScaledVector(d, 13).add(v3(0, -1, -3))], 2.3, 0.1, 5, 4)); }
     put(`fa${n}`, 5, sweep([v3(s * 28, 50, 28), v3(s * 28.5, 49, 21), v3(s * 29, 45, 14)], 2.4, 0.1, 5, 4)); // a spur off the elbow
     // claws, curved down into the ground, and the dew claw higher up
-    for (const [dx, dz] of [[-6.5, 7], [-2.2, 10], [2.2, 10], [6.5, 7]]) { const a = v3(s * 27 + dx * 1.05, 4.6, 63.5 + dz), b = a.clone().add(v3(dx * 0.12, -0.6, 5.5)), c = a.clone().add(v3(dx * 0.18, -4.2, 8.5)); put(`fw${n}`, 2, sweep([a, b, c], 2.2, 0.15, 6, 6)); }
-    for (const [dx, dz] of [[-6, 6.5], [-2, 9.5], [2, 9.5], [6, 6.5]]) { const a = v3(s * 28 + dx * 1.05, 4.4, -67.5 + dz), b = a.clone().add(v3(dx * 0.12, -0.6, 5)), c = a.clone().add(v3(dx * 0.18, -4, 7.5)); put(`hw${n}`, 2, sweep([a, b, c], 2.0, 0.15, 6, 6)); }
+    for (const [dx, dz] of [[-10, 8], [-3.5, 13], [3.5, 13], [10, 8]]) { const a = v3(s * 27 + dx * 1.03, 6.4, 64 + dz), b = a.clone().add(v3(dx * 0.16, 1.2, 9)), c = a.clone().add(v3(dx * 0.26, -5.8, 17)); put(`fw${n}`, 2, sweep([a, b, c], 3.3, 0.12, 6, 8)); }
+    for (const [dx, dz] of [[-9, 7], [-3.2, 11], [3.2, 11], [9, 7]]) { const a = v3(s * 28 + dx * 1.03, 6, -67 + dz), b = a.clone().add(v3(dx * 0.14, 1, 7.5)), c = a.clone().add(v3(dx * 0.22, -5.4, 14)); put(`hw${n}`, 2, sweep([a, b, c], 2.9, 0.12, 6, 8)); }
     put(`fp${n}`, 2, sweep([v3(s * 31.5, 14, 48), v3(s * 33, 12, 52), v3(s * 33, 9, 53.5)], 1.4, 0.1, 5, 4));
   }
   // the ring on his back the gate's chain is made fast to
   put('spine', 4, ring(v3(0, 120, -10), v3(0, 0, 1), 7, 2, 14, 6));
   void C; return out;
+}
+
+// ---------- the coat: overlapping blades of black glass that lie the way a wolf's fur lies, long in the ruff and over the shoulders, along the back
+// and the tail, short on the legs, none on the muzzle, the belly or the paws. Each grows from one point of the hide and moves with it.
+// They are what breaks his outline into a pelt, and their flat faces are what catches the light. H: the hide
+export function buildCoat(H) {
+  let sd = 77; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, n = H.pos.length / 3, ord = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
+  const P2 = [], Nn = [], K2 = [], RT = [], I = [], cell = 9, G = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`, p = v3(), N = v3(), t = v3(), sde = v3(), q = v3();
+  const at = (a, b, c) => p.clone().addScaledVector(sde, a).addScaledVector(t, b).addScaledVector(N, c);
+  for (const v of ord) { p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
+    if (g === 'fw' || g === 'hw') continue;
+    if (nm.startsWith('head')) { const i = +nm[4], h = HEAD[i], x = (p.x - h.a.x) / h.sc, y = (p.y - h.a.y) / h.sc, z = (p.z - h.a.z) / h.sc; if (nm.length < 5) continue; const ey = Math.hypot(Math.abs(x) - 8.6, y - 5.8, (z - 18.4) * 0.6);
+      if (z > 47 || ey < 4.2 || y > 17 || (z > 12 && N.y < -0.45)) continue; const bk = clamp((47 - z) / 42, 0, 1); L = lerp(5.5, y > 6 ? 10 : 15, bk * bk) * h.sc; t.set(Math.sign(x) * 0.35 * bk, z < 8 && y < -2 ? -0.5 : 0.06, -1); lift = lerp(0.1, 0.42, bk * bk); wd = lerp(0.62, 0.36, bk); }
+    else if (nm.startsWith('jaw')) { if (N.y > -0.1) continue; t.set(0, -0.35, -1); L = 9; lift = 0.3; }
+    else if (g === 'na' || g === 'nb') { const i = +nm[2], [B, , A] = NB[i]; t.copy(B).sub(A).normalize(); const under = N.y < -0.25; if (under) t.y -= 0.5; L = g === 'na' ? 25 : 20; if (under) L *= 0.8; lift = 0.5; }
+    else if (g === 't0' || g === 't1' || g === 't2' || g === 't3') { const i = +nm[1]; t.copy(TAIL[i + 1]).sub(TAIL[i]).normalize(); L = 19 - i; lift = 0.45; wd = 0.34; }
+    else if (nm === 'chest') { if (N.y < -0.72) continue; const top = p.y > 100 ? 1 : 0; t.set(0, N.z > 0.45 ? -1.2 : -0.35, N.z > 0.45 ? -0.2 : -1); L = top ? 24 : N.z > 0.45 ? 18 : p.y < 72 ? 8 : 13; lift = top ? 0.42 : 0.24; }
+    else if (nm === 'spine' || nm === 'hips') { if (N.y < -0.45) continue; const top = N.y > 0.55; t.set(0, -0.3, -1); L = top ? 19 : 12; lift = top ? 0.36 : 0.2; }
+    else if (g === 'sc' || g === 'hu') { t.set(0, -0.75, -0.7); L = g === 'sc' ? 17 : 12; lift = 0.26; }
+    else if (g === 'th') { t.set(0, -0.8, -0.6); L = 14; lift = 0.26; }
+    else if (g === 'fa' || g === 'sh') { if (p.y < 20) continue; const bk = N.z < -0.3; t.set(0, -1, bk ? -0.7 : -0.15); L = bk ? 10 : 6; lift = bk ? 0.42 : 0.14; }
+    else if (g === 'mt') { if (N.z > -0.2) continue; t.set(0, -1, -0.5); L = 8; lift = 0.4; } else continue;
+    // room for it: none closer than about half its length
+    const gap = L * 0.36, cx = Math.floor(p.x / cell), cy = Math.floor(p.y / cell), cz = Math.floor(p.z / cell); let ok = true; for (let a = -1; a < 2 && ok; a++) for (let c = -1; c < 2 && ok; c++) for (let d = -1; d < 2 && ok; d++) { const l = G.get(`${cx + a},${cy + c},${cz + d}`); if (l) for (const o of l) if (o.distanceToSquared(p) < gap * gap) { ok = false; break; } } if (!ok) continue; const kk = key(p.x, p.y, p.z); G.has(kk) ? G.get(kk).push(p.clone()) : G.set(kk, [p.clone()]);
+    L *= 0.75 + 0.5 * R(); t.x += (R() - 0.5) * 0.35; t.y += (R() - 0.5) * 0.25; t.addScaledVector(N, -t.dot(N)); if (t.lengthSq() < 0.02) continue; t.normalize(); sde.crossVectors(t, N).normalize(); const w = L * wd * (0.85 + 0.3 * R()), lf = L * lift * (0.75 + 0.5 * R()), id = R(), bow = (R() - 0.5) * w * 0.5;
+    const rl = at(-w * 0.42, -L * 0.08, -1.2), rr = at(w * 0.42, -L * 0.08, -1.2), rc = at(0, -L * 0.1, w * 0.12), ml = at(-w * 0.5 + bow * 0.4, L * 0.42, lf * 0.3), mr = at(w * 0.5 + bow * 0.4, L * 0.42, lf * 0.3), mc = at(bow * 0.4, L * 0.45, lf * 0.3 + w * 0.24), tp = at(bow, L, lf);
+    for (const [a, c, d, e] of [[rl, rc, ml, mc], [rc, rr, mc, mr]]) { const o = P2.length / 3, nn = q.copy(c).sub(a).cross(d.clone().sub(a)).normalize(); if (nn.dot(N) < 0) nn.negate(); const fl = nn.clone(); for (const [vv, u] of [[a, 0], [c, 0], [d, 0.45], [e, 0.45], [tp, 1]]) { P2.push(vv.x, vv.y, vv.z); Nn.push(fl.x, fl.y, fl.z); K2.push(7, id, u); RT.push(v); } I.push(o, o + 1, o + 2, o + 1, o + 3, o + 2, o + 2, o + 3, o + 4); }
+  }
+  return { P: P2, N: Nn, K: K2, root: RT, I };
 }
 
 // ---------- the rig: bones, the skin over them, and how he stands, steps and looks
@@ -181,11 +210,12 @@ export const PAWS = ['fwL', 'fwR', 'hwL', 'hwR'], PAIR = [1, 0, 3, 2];
 export class WolfRig {
   // mat: a material made for a skinned mesh (warden.js). The hide is built once, the first time a wolf is made (about a tenth of a second)
   constructor(mat) {
-    const H = WolfRig.hide || (WolfRig.hide = buildHide()), K = WolfRig.hard || (WolfRig.hard = buildHard()), nB = BONES.length;
-    let n = H.pos.length / 3; for (const o of K) n += o.g.P.length / 3;
+    const H = WolfRig.hide || (WolfRig.hide = buildHide()), K = WolfRig.hard || (WolfRig.hard = buildHard()), F = WolfRig.coat || (WolfRig.coat = buildCoat(H)), nB = BONES.length;
+    let n = H.pos.length / 3; for (const o of K) n += o.g.P.length / 3; n += F.root.length;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), kd = new Float32Array(n * 3), idx = [...H.idx];
     pos.set(H.pos); nor.set(H.nor); si.set(H.si); sw.set(H.sw); let v = H.pos.length / 3; for (let i = 0; i < v; i++) kd[i * 3 + 1] = -1;
     for (const o of K) { const b = BI[o.bone], m = o.g.P.length / 3; for (let i = 0; i < m; i++) { pos.set(o.g.P.slice(i * 3, i * 3 + 3), (v + i) * 3); nor.set(o.g.N.slice(i * 3, i * 3 + 3), (v + i) * 3); si[(v + i) * 4] = b; sw[(v + i) * 4] = 1; kd[(v + i) * 3] = o.kind; kd[(v + i) * 3 + 1] = o.h; kd[(v + i) * 3 + 2] = o.g.Q[i]; } for (const j of o.g.I) idx.push(v + j); v += m; }
+    pos.set(F.P, v * 3); nor.set(F.N, v * 3); kd.set(F.K, v * 3); F.root.forEach((h, i) => { for (let k = 0; k < 4; k++) { si[(v + i) * 4 + k] = H.si[h * 4 + k]; sw[(v + i) * 4 + k] = H.sw[h * 4 + k]; } }); for (const j of F.I) idx.push(v + j);
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aR', new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute('aK', new THREE.BufferAttribute(kd, 3));
     g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new V3(0, 80, -10), 260);
     this.bones = BONES.map((b, i) => { const o = new THREE.Bone(); o.name = b[0]; const p = PAR[i]; o.position.copy(REST[i]).sub(p < 0 ? _a.set(0, 0, 0) : REST[p]); return o; });
