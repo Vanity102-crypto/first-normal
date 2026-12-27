@@ -24,9 +24,10 @@ MUSIC[14] = { r: 46, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 9], [5, 7, 9, 12
 // Fathom: down where the light gives out, the slowest and lowest of all (deepsnd.js adds the hum and the calls of the big ones)
 MUSIC.River = { r: 52, sc: [0, 2, 4, 6, 7, 9, 11], ch: [[0, 4, 7, 11], [5, 9, 11, 14], [3, 7, 9, 13], [1, 4, 8, 11]], b: 60, c: 1500 }; AIR.River = [0.03, 110, 0.015, 2600, 0.2, 7, 'glass'];
 MUSIC.Fathom = { r: 38, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 9], [5, 7, 9, 11], [3, 5, 7, 9], [6, 8, 10, 12]], b: 50, c: 420 };
+MUSIC.Ebb = { r: 38, sc: [0, 2, 3, 5, 7, 8, 10], ch: [[0, 4, 7, 11], [5, 7, 9, 12], [2, 4, 6, 9], [3, 6, 8, 10]], b: 54, c: 700 };
 // the room each place is: [small room, big hall, how dark the tail is, how long before it answers]. Cinder is close and hard, Hush and Still go on for ever
 const ROOM = [[0.25, 0.55, 5000, 0.03], [0.10, 0.70, 4200, 0.04], [0.20, 0.60, 6000, 0.03], [0.55, 0.35, 3200, 0.015], [0.10, 0.95, 3800, 0.05], [0.15, 0.70, 5500, 0.04], [0.30, 0.40, 6000, 0.02], [0.20, 0.75, 5000, 0.06], [0.45, 0.50, 5000, 0.03], [0.15, 0.55, 2800, 0.03], [0.10, 0.90, 4500, 0.05]];
-ROOM[14] = [0.05, 1.15, 2600, 0.06]; ROOM.River = [0.10, 1.0, 7000, 0.05]; ROOM.Fathom = [0.30, 0.90, 1800, 0.02];
+ROOM[14] = [0.05, 1.15, 2600, 0.06]; ROOM.River = [0.10, 1.0, 7000, 0.05]; ROOM.Fathom = [0.30, 0.90, 1800, 0.02]; ROOM.Ebb = [0.10, 1.05, 4200, 0.06];
 // the end of the line: up to 0.8 of full scale passes untouched, past it the top is rounded off so nothing can ever clip
 const CEIL = (() => { const n = 2049, c = new Float32Array(n); for (let i = 0; i < n; i++) { const x = i / (n - 1) * 2 - 1, a = Math.abs(x); c[i] = Math.sign(x) * (a < 0.8 ? a : 0.8 + 0.18 * Math.tanh((a - 0.8) / 0.18)); } return c; })();
 // bends a low note so it rings a little at two and three times its pitch: a phone that cannot play the note still hears where it is

@@ -5,7 +5,7 @@ import * as THREE from './three.module.js';
 import { HEAD, GROUND, UNDER, HIDE } from './shaders.js';
 import { WAVES, soften } from './aqua.js'; // the waves the light under water is made from
 import { amp, height, sea, chop } from './terrain.js';
-import { WORLDS, MADE } from './worlds.js';
+import { WORLDS, MADE, DEEP } from './worlds.js';
 import { MELT, NONE, MAXP, weights, SWELL, swell } from './sections.js';
 import { TideFx } from './tidefx.js'; // moving water: tidal waves, wave pools, whirlpools, and the splash where you touch any water
 import { Reef } from './reef.js'; // what grows and lives in open water you can go under
@@ -221,7 +221,7 @@ export class Deep {
     w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.airK = this.sub > 0.5 ? 15 : undefined; w.chaos = P[top].chaos; this.top = top;
     sea.warp = true; sea.k = wv; chop(ch); const Q = amp.sec(p.s ?? c.s); w.land[8] = Q[8];
     // under the water: the light goes green and close, the sun comes from above through it
-    const Qc = amp.sec(c.s), lv = Qc[9], sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;
+    const Qc = amp.sec(c.s), lv = Qc[9] + (sea.up ? sea.up(c.x, c.s) : 0), sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;
     const mk = Qc[10] > 0.5 ? 1 - clamp(Qc[13], 0, 1) : 0; this.murk = mk; // water you can not see into
     U.uWat.value.set(wl.x, wl.y, wl.z, cl); U.uWat2.value.set(sub, wv, ch, mk);
     if (sub > 0) { const u = this.wet(A, wl, cl, clamp((lv - c.y) / 60, 0, 1), Math.max(0, lv - c.y)); if (mk > 0) { u.uFog += 0.034 * mk; u.uMist = Math.min(1, u.uMist + 0.5 * mk); u.uSunC.multiplyScalar(1 - 0.45 * mk); } lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
@@ -299,17 +299,17 @@ export class Deep {
     this.ring.visible = np > 0; if (np) { const m = this.planets[0]; this.ring.position.copy(m.position); this.ring.scale.setScalar(size[0]); this.ring.rotation.set(-1.15, 0.25, 0.3); const u = this.ring.material.uniforms; u.uA.value.copy(Uc[0]); u.uB.value.copy(Uc[3]); u.uK.value.set(0, 0, sp * 0.85, 0); }
   }
   // the top of the water at x, s if the droplet is on top of it (not under it), for the camera. Null if there is none
-  camWater(x, s, p) { if (!this.on() || typeof amp.sec !== 'function' || p.uw) return null; const Q = amp.sec(s); if (Q[10] < 0.5) return null; const t = Q[9] + swell(x, s, sea.t, Q[14])[0]; return p.y >= t - 0.5 ? t : null; }
+  camWater(x, s, p) { if (!this.on() || typeof amp.sec !== 'function' || p.uw) return null; const Q = amp.sec(s); if (Q[10] < 0.5) return null; const t = Q[9] + swell(x, s, sea.t, Q[14])[0] + (sea.up ? sea.up(x, s) : 0); return p.y >= t - 0.5 ? t : null; }
   // the droplet in the water, and in space. Called after each step of the droplet
   move(p) {
-    if (!this.on() || typeof amp.sec !== 'function') return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
+    if (!this.on() || typeof amp.sec !== 'function') return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] + (sea.up ? sea.up(p.x, p.s) : 0) : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
     const g = p.fall ? FALL_G : FLOAT_G, d = lv - p.y, was = this.under; this.under = lv > NONE + 1 && d > 0;
     if (this.under) { // it floats you up, and lets you dive when you hold
       // deep down the water holds you less and you go slower, the way everything does down there
       const dk = ss((d - 50) / 450), want = p.fall ? 20 + 6 * dk : -(this.w.own ? 17 : 30) * ss(d / 3.5) * (1 - 0.45 * dk), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06);
       const tv = 41 - 6 * dk; if (p.vs > tv && !(p.boost > 0) && !(p.cur > 0.3)) p.vs += (tv - p.vs) * DT * 2.4;
     } else if (gr < 0.999 && !p.grounded && !p.ride) p.vy += Math.min(g, p.gNow ?? g) * (1 - Math.max(0, gr)) * DT; // out past the sky things weigh less
-    if (this.w.own) fmove(p, DT); else p.cur = 0; // the currents, in the deep (fathom.js)
+    if (this.w === WORLDS[DEEP]) fmove(p, DT); else p.cur = 0; // the currents, in the deep (fathom.js)
     if (was !== this.under && lv > NONE + 1) { const v = Math.abs(p.vy); this.sheetU.uRip.value.set(p.x, p.s - this.V.O, 0, Math.min(1.4, 0.3 + v * 0.03)); if (v > 3) { this.V.burst(p.x, lv + 0.3, p.s, Math.round(10 + v), 6 + v * 0.3, new V3(0.85, 0.95, 1).multiplyScalar(1.1), 0, 0.35, 0.8, p.vs * 0.6, 22); this.ev('split', { v: Math.min(1.5, 0.4 + v * 0.03), wet: 1 }); } }
   }
 }

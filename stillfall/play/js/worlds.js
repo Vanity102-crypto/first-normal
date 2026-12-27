@@ -137,3 +137,13 @@ export const DEEP = WORLDS.length; WORLDS.push({ name: 'Fathom', line: 'It goes 
   reed: [0, 1], reedC: ['#205058', '#a0ffe8', 0], stone: '#3c4c58', emis: ['#9ff6ff', 2.0], air: ['#e8fff8', 0.4, 0], music: 1, kit: [],
   late: { sun: [-14, 9], sunC: ['#ffb07a', 3.1], glow: 1.2, zen: '#22407e', mid: '#c48a94', hor: '#ffcfa0', amb: ['#8a84b8', 0.62], cloudC: '#c48c98', mist: 0.55 },
   grade: [0.99, 1.0, 1.02] });
+
+// The night sea where the Bakunawa lives, behind its own gate on the river, past Fathom's. A calm sea under the last of seven moons.
+// Shallows with lantern boats, then the floor drops away. How far the parts reach, and how high the sea stands, change while you fight it. See ebb.js, and bak.js for the fight.
+// The sun of this world is its moon. own and bare as for Fathom: parts of its own, and nothing on its course but the way out
+export const EBB = WORLDS.length; WORLDS.push({ name: 'Ebb', line: 'The last of the seven moons', like: 14, len: 15000, bare: 1, own: 1, calm: 1, still: 1, giants: [], deck: [760, 210, 0.36, 0.8, '#8fa4c4', '#1a2c48', 0.02], land: [4, 8, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#9fc8ff', '#101c30'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [4, 15.5], sunC: ['#cfdcf6', 1.35], disc: 0, glow: 0.42, zen: '#02050d', mid: '#0a1a33', hor: '#2b4a68', amb: ['#4a6ca4', 0.36],
+  sand: '#5f7088', sand2: '#3a4860', wet: 0, spark: 0.4, veins: ['#8affea', 0], cloud: 0.10, cloudC: '#26364e', star: 1.25, neb: ['#22408a', '#4a6a96', 0.28], aur: 0,
+  planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000115, mist: 0.16,
+  reed: [0, 1], reedC: ['#101c28', '#a0e8ff', 0], stone: '#1c2634', emis: ['#ffd9a0', 2.0], air: ['#cfe4ff', 0.25, 0], music: 1, kit: [],
+  late: {}, grade: [0.98, 1.0, 1.05] });

@@ -42,7 +42,7 @@ export const wetOf = (items) => { let L = LISTS.get(items); if (!L || L.n !== it
 const W = { top: 0, base: 0, lake: false, under: false, hz: 0, tide: 0, whirl: null };
 function surf(p, list, x, s, ta) {
   const sec = typeof amp.sec === 'function' ? amp.sec(s) : null, T = p.t + ta; W.lake = !!sec && sec[10] > 0.5; W.hz = 0; W.tide = 0; W.whirl = null;
-  if (W.lake) { const st = sea.t + ta * (sea.k || 1); W.base = sec[9] + swell(x, s, st, sec[14])[0]; W.under = sec[12] > 0.5; }
+  if (W.lake) { const st = sea.t + ta * (sea.k || 1); W.base = sec[9] + swell(x, s, st, sec[14])[0] + (sea.up ? sea.up(x, s) : 0); W.under = sec[12] > 0.5; }
   else { if (!list.length) return null; W.base = height(x, s); W.under = false; } // on the open sea, or anything that looks like it
   let h = W.base;
   for (const o of list) {

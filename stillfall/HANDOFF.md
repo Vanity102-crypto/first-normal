@@ -48,3 +48,12 @@ r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one 
 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
+
+## The Bakunawa (world 15, Ebb)
+A night sea under the last of seven moons, from the Visayan story of the serpent that eats moons and gives the last one back when people beat gongs at it. Its gate stands after Fathom's in the river of time. `play/?see=bakunawa` goes straight to it on the first press.
+- **The fight (bak.js, plain numbers, no drawing):** calm, climb, dark, shards, maw, free. Seven gongs: one to try, two more end the dark, three more end the falling moon, and the seventh is the moon itself, stuck in its throat. `NEED` sets how many, `ATK` holds every warning time and size. Three hits send you back to the start of the part you were in, with your gongs. A new part gives a wing back.
+- **The sea (ebb.js):** its floor parts are moved ahead of you as the fight goes on (`put`), and its level goes up and down (`level`). `sea.up` bends its top (swells, rings, the whirlpool) for the droplet, the camera and the picture alike.
+- **The beast:** bakhead.js sculpts the head off to one side in a worker, bakbody.js wraps skin round lines of points on the graphics card (neck, three arches, two far coils, the tail, one length far down under you). One unit of the head is `HS` = 24 m, so it is about 2.4 km long.
+- **The rest:** baksea.js (water, real reflections, moon, six rings), bakkit.js (gongs, boats, houses, moon rocks, raked light, mist), bakview.js (puts it all where the numbers say, tips the view up), bakhud.js, baksnd.js (sounds, and music that gains a player with each gong).
+- **Tests:** dev/r4-bakunawa. `sim.js` flies it with a pilot that sees everything 0.35 or 0.6 s late: the whole fight in about 3 minutes with no hits. `zip.py` builds the offline zip without the rest of the site.
+- **Not checked:** a real graphics card or phone (only software drawing at phone size), and nobody has listened to it, only measured it.
