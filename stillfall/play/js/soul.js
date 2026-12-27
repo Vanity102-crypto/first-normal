@@ -12,7 +12,7 @@ import { toss, slide } from './sim.js';
 import { soulVS, soulFS, beastSoul } from './soulfx.js';
 import { SOULKINDS, soulBeast } from './soulbeasts.js';
 
-const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
+const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, turn = (a) => a - Math.round(a / TAU) * TAU, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
 const SHELF = ORDER[ORDER.indexOf(3) + 1]; // the world after Cinder
 // souls on the way, the ones that make the gate, the most drawn at once, how close you pass to wake one, the gate's size (the veil is 166 from middle to corner)
 const NS = 1700, NE = 340, MAX = 1300, WAKE = 24, RT = 166;
@@ -69,8 +69,9 @@ export class Soul {
       this.end.push({ x: cx + Math.cos(an) * d, s: s0, y0: this.wl + r(0.6, 2), tx, ty, ts: b + r(-2, 2), c: hue(R()), k: r(0.8, 1.3), ph: R() * TAU, dl: d / 560 * 2.2 + R() * 0.9, du: r(3.0, 4.6), in: in_ }); }
     const at = (k) => { const [d, o] = AT[k]; return [pathX(a + d) + o, a + d]; };
     this.beasts = [];
-    { const [x, s] = at('head'); this.beasts.push({ k: 'head', x, s, y: this.wl + 30, sc: 1.9, yaw: 0, pit: 0, r: 8.6 }); }
-    for (const n of ['hand', 'hand2']) { const [x, s] = at(n); this.beasts.push({ k: 'hand', x, s, sc: 1.65, yaw: 0, fi: 0, cd: 0, n: 0, heads: [0, 1].map((i) => ({ i, st: 'rest', t: 0, th: 0.1, rl: 0, gl: 0, tip: new V3(), hit: false })) }); }
+    { const [x, s] = at('head'); this.beasts.push({ k: 'head', x, s, y: this.wl + 30, sc: 1.9, yaw: Math.PI, pit: 0, r: 8.6 }); }
+    for (const n of ['hand', 'hand2']) { const [x, s] = at(n); this.beasts.push({ k: 'hand', x, s, sc: 1.65, yaw: Math.PI, fi: 0, cd: 0, n: 0, heads: [0, 1].map((i) => ({ i, st: 'rest', t: 0, th: 0.1, rl: 0, gl: 0, tip: new V3(), hit: false })) }); }
+    for (const o of this.beasts) if (o.k === 'hand') this.aim(o);
     { const [x, s] = at('eye'); this.beasts.push({ k: 'eye', x, s, sc: 1.35, vx: 0, vs: 0, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI + 0.25, 0)), gl: 0, run: 0, hit: -9 }); }
     { const [x, s] = at('ghost'); this.beasts.push({ k: 'ghost', x, s, sc: 1.5, yaw: -1.2, v: 0, st: 'roll', t: 0, cd: 2, mo: 0, wa: 0, dir: 0, gl: 0, rp: 0 }); }
     { const s = a + 2500, x = pathX(s) - 1750; this.beasts.push({ k: 'cyclops', x0: x, s0: s, x, s, sc: 4.6, hd: 0.95, ph: 0, ft: [0, 0], wy: 0 }); }
@@ -94,12 +95,14 @@ export class Soul {
   }
   // a hand in the water. When you come close one of its heads rears up and slams down where you are going, and the water jumps out in a ring
   hand(o, p, dt) {
-    const d = Math.hypot(p.x - o.x, p.s - o.s), want = d < 300 ? Math.atan2(-(p.x - o.x), p.s - o.s) : o.yaw; o.yaw += (want - o.yaw) * ex(dt, d < 120 ? 1.6 : 0.5); o.cd -= dt; let lean = 0;
+    // it aims at where you will be when the head comes down, about a second from when it rears up, and holds still while a head is coming down
+    const up = o.heads.find((h) => h.st === 'up'), lead = up ? Math.max(0, 0.98 - up.t) : 0.98, fx = p.x + p.vx * lead, fs = p.s + p.vs * lead, d = Math.hypot(p.x - o.x, p.s - o.s), df = Math.hypot(fx - o.x, fs - o.s);
+    const want = (d < 300 ? Math.atan2(-(fx - o.x), fs - o.s) : o.yaw) + (up ? Math.atan2(up.lat, up.far) : 0); if (!o.heads.some((h) => h.st === 'slam' || h.st === 'down')) o.yaw += turn(want - o.yaw) * ex(dt, up ? 7 : d < 120 ? 3 : 1.2); o.cd -= dt; let lean = 0; o.reach = o.reach || 12.6 * o.sc;
     for (const h of o.heads) {
       h.t += dt; const other = o.heads[1 - h.i];
-      if (h.st === 'rest') { h.th = lerp(h.th, 0.1 + 0.09 * Math.sin(this.T * 0.9 + h.i * 2.2), ex(dt, 3)); h.gl = Math.max(0, h.gl - dt); if (o.cd <= 0 && other.st === 'rest' && d < 58 && p.s < o.s + 18 && h.i === o.n % 2) { h.st = 'up'; h.t = 0; o.n++; this.sfx('rear', { x: o.x, s: o.s }); } }
+      if (h.st === 'rest') { h.th = lerp(h.th, 0.1 + 0.09 * Math.sin(this.T * 0.9 + h.i * 2.2), ex(dt, 3)); h.gl = Math.max(0, h.gl - dt); if (o.cd <= 0 && other.st === 'rest' && Math.abs(df - o.reach) < 3.5 && d < 70 && this.g.mode === 'play' && h.i === o.n % 2) { h.st = 'up'; h.t = 0; o.n++; this.sfx('rear', { x: o.x, s: o.s }); } }
       else if (h.st === 'up') { const u = ease(h.t / 0.78); h.th = lerp(0.1, -0.62, u); h.gl = u * 2.4; lean = Math.min(lean, -0.16 * u); if (h.t > 0.78) { h.st = 'slam'; h.t = 0; } }
-      else if (h.st === 'slam') { const u = clamp(h.t / 0.2, 0, 1); h.th = lerp(-0.62, 2.12, u * u); lean = Math.max(lean, 0.52 * u); h.gl = 2.4; if (u >= 1) { h.st = 'down'; h.t = 0; this.slam(o, h, p); } }
+      else if (h.st === 'slam') { const u = clamp(h.t / 0.2, 0, 1); h.th = lerp(-0.62, 2.12, u * u); lean = Math.max(lean, 0.52 * u); h.gl = 2.4; if (u >= 1) { h.st = 'down'; h.t = 0; this.slam(o, h, p); o.reach = Math.hypot(h.tip.x - o.x, h.tip.s - o.s); } }
       else if (h.st === 'down') { h.th = 2.12 + Math.sin(h.t * 30) * 0.04 * Math.exp(-h.t * 6); lean = Math.max(lean, 0.52); h.gl = Math.max(0, h.gl - dt * 3); if (h.t > 0.5) { h.st = 'back'; h.t = 0; } }
       else if (h.st === 'back') { const u = ease(h.t / 1.2); h.th = lerp(2.12, 0.1, u); lean = Math.max(lean, 0.52 * (1 - u)); if (u >= 1) { h.st = 'rest'; h.t = 0; o.cd = 0.9; } }
     }
@@ -108,6 +111,8 @@ export class Soul {
     this.pose(o); for (const h of o.heads) { const t = h.tip; this.touch(h, p, t.x, t.y, t.s, 2.1 * o.sc, false, 'hand'); if (h.st === 'slam' && !h.hit && Math.hypot(p.x - t.x, p.y - t.y, p.s - t.s) < 3.4 * o.sc) this.knock(h, p, t); }
     this.touch(o, p, o.px, o.py, o.ps, 3.2 * o.sc, true, 'hand');
   }
+  // where each head comes down, in the hand's own frame, so it can turn to put it on you: how far to the side, how far out
+  aim(o) { const k = [o.x, o.s, o.yaw, o.fi], H = o.heads.map((h) => h.th); o.x = 0; o.s = 0; o.yaw = 0; o.fi = 0.52; for (const h of o.heads) h.th = 2.12; this.pose(o); for (const h of o.heads) { h.lat = h.tip.x; h.far = h.tip.s; } [o.x, o.s, o.yaw, o.fi] = k; o.heads.forEach((h, i) => { h.th = H[i]; }); this.pose(o); }
   // the hand's frame, its palm, and the tip of each head, in the world
   pose(o) {
     const M = this.M, sc = o.sc; this.e.set(-o.fi, o.yaw, 0, 'YXZ'); this.q.setFromEuler(this.e); M.compose(this.p3.set(o.x, this.wl - 1.2, -o.s), this.q, this.s3.setScalar(sc)); o.mx = (o.mx || new THREE.Matrix4()).copy(M);
@@ -136,9 +141,9 @@ export class Soul {
   // the ghost on its wheel. It rolls out to meet you, opens its mouth wide, and breathes. The breath fogs the water and ripples it, and pushes you back
   ghost(o, p, dt) {
     const sc = o.sc, d = Math.hypot(p.x - o.x, p.s - o.s), ahead = p.s < o.s + 20; o.t += dt; o.cd -= dt; o.gl = Math.max(0, o.gl - dt);
-    if (o.st === 'roll') { let want = o.yaw; if (d < 1100 && ahead) { const tx = pathX(Math.max(p.s + 120, o.s - 60)), ts = Math.max(p.s + 120, o.s - 60); want = Math.atan2(-(tx - o.x), ts - o.s); } o.yaw += clamp(want - o.yaw, -dt * 0.7, dt * 0.7); o.v = lerp(o.v, d < 1100 && ahead ? 13 : 3, ex(dt, 0.8));
+    if (o.st === 'roll') { let want = o.yaw; if (d < 1100 && ahead) { const tx = pathX(Math.max(p.s + 120, o.s - 60)), ts = Math.max(p.s + 120, o.s - 60); want = Math.atan2(-(tx - o.x), ts - o.s); } o.yaw += clamp(turn(want - o.yaw), -dt * 0.7, dt * 0.7); o.v = lerp(o.v, d < 1100 && ahead ? 13 : 3, ex(dt, 0.8));
       if (o.cd <= 0 && ahead && d < 78) { o.st = 'open'; o.t = 0; this.sfx('moan', { x: o.x, s: o.s }); } }
-    else { o.v = lerp(o.v, 0, ex(dt, 3)); const want = Math.atan2(-(p.x - o.x), p.s - o.s); o.yaw += clamp(want - o.yaw, -dt * 1.2, dt * 1.2); }
+    else { o.v = lerp(o.v, 0, ex(dt, 3)); const want = Math.atan2(-(p.x - o.x), p.s - o.s); o.yaw += clamp(turn(want - o.yaw), -dt * 1.2, dt * 1.2); }
     if (o.st === 'open') { o.mo = ease(o.t / 0.6); o.gl = o.mo * 1.4; if (o.t > 0.6) { o.st = 'breathe'; o.t = 0; this.sfx('breath', { x: o.x, s: o.s }); } }
     else if (o.st === 'breathe') { o.mo = 1 + Math.sin(o.t * 9) * 0.06; o.gl = 1.6; this.breath(o, p, dt); if (o.t > 1.7) { o.st = 'close'; o.t = 0; } }
     else if (o.st === 'close') { o.mo = 1 - ease(o.t / 0.5); if (o.t > 0.5) { o.st = 'roll'; o.t = 0; o.cd = 3.4; } }
@@ -170,7 +175,7 @@ export class Soul {
     o.yb = o.y + Math.sin(this.T * 0.37) * 1.6; let best = null, bd = 1e9; const near = (x, y, s) => { const d = Math.hypot(x - o.x, y - o.yb, s - o.s); if (d < bd) { bd = d; best = [x, y, s]; } };
     near(p.x, p.y, p.s); for (const b of this.beasts) if (b !== o && b.k !== 'cyclops') near(b.x, b.k === 'ghost' ? this.wl + 12 : b.y ?? this.wl + 10, b.s); if (this.lit) for (const L of this.lit) near(L.x, L.y, L.s);
     if (best) { const [x, y, s] = best, h = Math.hypot(x - o.x, s - o.s); o.ty = Math.atan2(-(x - o.x), s - o.s); o.tp = Math.atan2(y - o.yb, h); }
-    o.yaw += ((o.ty ?? 0) - o.yaw) * ex(dt, 1.4); o.pit += (clamp(o.tp ?? 0, -0.7, 0.7) - o.pit) * ex(dt, 1.4); this.touch(o, p, o.x, o.yb, o.s, o.r * o.sc, true, 'head');
+    o.yaw += turn((o.ty ?? 0) - o.yaw) * ex(dt, 1.4); o.pit += (clamp(o.tp ?? 0, -0.7, 0.7) - o.pit) * ex(dt, 1.4); this.touch(o, p, o.x, o.yb, o.s, o.r * o.sc, true, 'head');
   }
   // a ring running out over the water: where, how big to start, how fast, how strong, how quickly it fades
   ring(x, s, r, v, k, f) { this.rings.push({ x, s, r, v, k, f }); if (this.rings.length > 48) { this.rings.sort((a, b) => b.k - a.k); this.rings.length = 40; } }

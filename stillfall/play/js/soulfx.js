@@ -6,8 +6,8 @@
 export const SOULH = `uniform float uSoul; uniform vec4 uSoulZ; uniform vec4 uSoulL[8]; uniform vec3 uSoulC[8]; uniform vec4 uSoulW[16];
 float soulK(vec2 p){ return uSoul*smoothstep(uSoulZ.x,uSoulZ.x+420.,p.y)*smoothstep(uSoulZ.y+160.,uSoulZ.y+10.,p.y); }
 // the world under the lake. It is lit, warm and far away, and you only see it where your wings cut the water open
-vec3 soulUnder(vec3 d){ d.y=-d.y; float y=max(d.y,0.); vec3 c=mix(vec3(1.15,.62,.34),vec3(.95,.55,.62),smoothstep(0.,.22,y)); c=mix(c,vec3(.32,.46,.86),smoothstep(.18,.8,y));
-  vec3 S=normalize(vec3(.3,.22,-1.)); float s=max(dot(d,S),0.); c+=vec3(1.6,1.0,.55)*(pow(s,8.)*.5+pow(s,90.)*2.); vec2 q=d.xz/(d.y+.25); float n=ts(q*.11+uTime*.004).r*.6+ts(q*.31-uTime*.006).g*.4; c=mix(c,vec3(1.25,.95,.86),smoothstep(.55,.8,n)*.55*smoothstep(.0,.3,y)); return c; }
+vec3 soulUnder(vec3 d,vec2 at){ vec2 w=at+vec2(d.x,-d.z)/max(-d.y,.12)*380.; d.y=-d.y; float y=max(d.y,0.); vec3 c=mix(vec3(1.15,.62,.34),vec3(.95,.55,.62),smoothstep(0.,.22,y)); c=mix(c,vec3(.92,.42,.58),smoothstep(.2,.85,y));
+  vec3 S=normalize(vec3(.3,.22,-1.)); float s=max(dot(d,S),0.); c+=vec3(1.6,1.0,.55)*(pow(s,8.)*.5+pow(s,90.)*2.); vec2 q=w*.0021; float n=ts(q+uTime*.003).r*.6+ts(q*2.7-uTime*.005).g*.4; c=mix(c,vec3(1.3,1.0,.9),smoothstep(.5,.78,n)*.7); c*=.8+.35*ts(q*7.).b; return c; }
 // how the souls light a thing: a soft pool round each one
 vec3 soulLit(vec3 P,vec3 N){ vec3 c=vec3(0.); for(int i=0;i<8;i++){ vec4 L=uSoulL[i]; if(L.w<=0.) continue; vec3 q=L.xyz-P; float d2=dot(q,q); c+=uSoulC[i]*L.w*max(dot(N,q*inversesqrt(d2+.01))*.8+.2,0.)*240./(d2+240.); } return c; }
 `;
@@ -28,11 +28,11 @@ vec3 soulWater(vec3 col,vec2 p,vec3 P,vec3 V,float D,vec3 T){ float K=soulK(p); 
   { vec3 q=uShip.xyz-P; float t=dot(q,R); if(t>0.){ vec3 m=q-R*t; m.y*=.42; float d2=dot(m,m); c+=uShipL*(exp(-d2*.8)*1.1+.04/(d2+.6))*fr; } }
   c+=(uSunC*.10+uAmb*.25)*fo;
   // where your wings cut it open you see down into the world underneath
-  float op=smoothstep(.08,.5,T.r*1.2+T.b*.35); if(op>.002){ vec3 dn=refract(-V,vec3(0.,1.,0.),.75); c=mix(c,soulUnder(dn)*(.55+.45*smoothstep(.2,.8,T.r)),op*.92); }
+  float op=smoothstep(.08,.5,T.r*1.2+T.b*.35); if(op>.002){ vec3 dn=refract(-V,vec3(0.,1.,0.),.75); c=mix(c,soulUnder(dn,p)*(.6+.6*smoothstep(.2,.8,T.r)),op*.95); }
   return mix(col,c,K); }
 // the walls your wings throw up: dark water, and the warm light of the world under it coming up through their feet
 vec3 soulWall(vec3 col,vec2 p,float v,vec3 N,vec3 V){ float K=soulK(p); if(K<.003) return col; vec3 R=reflect(-V,N); R.y=abs(R.y)+.01; vec3 c=min(skyMap(normalize(R)),vec3(6.))*.32+soulLit(vec3(p.x,v*3.,-p.y),N)*.25;
-  c+=soulUnder(vec3(V.x,-.4,V.z))*pow(1.-v,3.)*.22; return mix(col,c,K); }
+  c+=soulUnder(vec3(V.x,-.4,V.z),p)*pow(1.-v,3.)*.22; return mix(col,c,K); }
 `;
 
 // a soul: a soft round light with a breath of flame above it. iP xyz size, iC colour and how bright. MIRROR draws it again under the water
