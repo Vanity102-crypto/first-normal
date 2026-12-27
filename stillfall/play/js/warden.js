@@ -7,14 +7,14 @@ import { pathX } from './course.js';
 const V3 = THREE.Vector3, V2 = THREE.Vector2, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 export const WARD = 3; // Cinder
 // K: his size, model metres to world metres. He wakes when the gate is AWAKE off, and can be seen asleep from SEEN off
-const K = 0.8, AWAKE = 1450, SEEN = 3600, R0 = 640, LEASH = 430, BELLY = 32, CROWN = [0, 218, 8];
+const K = 0.8, AWAKE = 1450, SEEN = 3600, R0 = 640, LEASH = 430, BELLY = 32, CROWN = [0, 232, 10];
 
 // ---------- the fight
 export class Warden {
   constructor() { this.see = false; this.reset(); }
   reset() { this.st = 'off'; this.T = 0; this.ext = 0; this.hold = false; this.done = false; this.hits = 0; this.stage = 0; this.wound = 0; this.over = false; this.gate = null; this.b = null; this.act = null; this.next = 0; this.q = []; this.balls = []; this.flood = null; this.pour = 0; this.sl = [1, 1, 1]; this.slT = [1, 1, 1]; this.aw = [0, 0, 0]; this.horn = 0; this.arm = 0; this.reach = 0; this.bars = 0; this.open = 0; this.warn = 0; this.taut = 0; this.life = 0.25; this.hitT = 0; this.lowY = false; this.leanT = 0.3; this.leash = LEASH; this.pp = null; this.its = null; this.po = null; this.lift = null; this.told = 0; this.seeA = this.seeA || 0; }
   // where to come back to after three hits: a little before he wakes, if he was already awake
-  back() { return this.st !== 'off' && this.base ? this.base - AWAKE - 260 : undefined; }
+  back() { return (this.st === 'wake' || this.st === 'fight') && this.base ? this.base - AWAKE - 260 : undefined; }
   // a point on him, from his own frame (metres, his front is +z) to the world
   at(lx, ly, lz, o = {}) { const B = this.b, cl = Math.cos(B.lean), sl = Math.sin(B.lean), cy = Math.cos(B.yaw), sy = Math.sin(B.yaw), y1 = ly * cl - lz * sl, z1 = ly * sl + lz * cl, x2 = lx * cy + z1 * sy, z2 = -lx * sy + z1 * cy; o.x = B.x + x2 * K; o.y = B.y + y1 * K; o.s = B.s - z2 * K; return o; }
   step(dt, w) {
@@ -25,7 +25,7 @@ export class Warden {
     const po = this.po, d = p.s - w.s0;
     if (this.st === 'off') { if (d < w.base - SEEN && !this.see) return; this.st = 'sleep'; const gs = w.s0 + w.base, gx = po ? po.x : 0; this.gate = { s: gs, x: gx, bars: 0, bv: 0, want: 0, hold: false }; this.b = { x: gx, y: 0, s: gs - 170, yaw: 0, lean: 0.34 }; this.park(); this.b.y = this.pk; }
     const G = this.gate, B = this.b; this.T += dt; this.hitT = Math.max(0, this.hitT - dt * 1.4);
-    if (this.st === 'sleep' && d >= w.base - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.ev('wd_wake', this.mark()); }
+    if (this.st === 'sleep' && d >= w.base - AWAKE) { this.st = 'wake'; this.T = 0; G.want = 1; this.ev('wd_wake', this.mark()); this.clear(w.items, p); }
     // the gate's bars: they fall like a weight and come up slowly
     if (G.want > G.bars) { G.bv += 10 * dt; G.bars += G.bv * dt; if (G.bars >= 1) { G.bars = 1; if (G.bv > 0.6) { this.ev('wd_lock', { x: G.x, s: G.s, y: height(G.x, G.s) }); G.bv = -G.bv * 0.10; } else G.bv = 0; } } else if (G.want < G.bars) { G.bv = 0; G.bars = Math.max(G.want, G.bars - dt / 2.8); } else if (G.bv < 0) { G.bars += G.bv * dt; G.bv += 10 * dt; if (G.bars >= 1) { G.bars = 1; G.bv = 0; } }
     const as = Math.min(1, innerWidth / innerHeight / 1.5), far = R0 + (1 - as) * 150;
@@ -40,6 +40,8 @@ export class Warden {
     if (po) { po.s = G.s; po.x = G.x; po.y = height(G.x, G.s); po.on = true; }
     this.ext = this.st === 'sleep' ? 0 : Math.max(0, G.s - (w.s0 + w.base)); this.pp = { x: p.x, y: p.y, s: p.s };
   }
+  // nothing else in the way once he is awake: no spires, stones or beams between you and him
+  clear(items, p) { for (let i = items.length - 1; i >= 0; i--) { const o = items[i]; if (o.s > p.s + 80 && (o.t === 'spire' || o.t === 'stone' || o.t === 'beam')) items.splice(i, 1); } }
   park() { const G = this.gate, s = G.s - 170; this.pk = Math.max(height(G.x, s), height(G.x, s - 80), height(G.x + 60, s), height(G.x - 60, s)) + 108; }
   mark() { const c = this.b ? this.at(0, 40, 0) : { x: 0, y: 0, s: 0 }; return { x: c.x, y: c.y, s: c.s }; }
   home(p) { const G = this.gate, hs = G.s - this.leash, hx = this.see ? p.x : p.x + 26 * Math.sin(this.T * 0.31), g = Math.max(height(hx, hs), height(hx - 70, hs), height(hx + 70, hs), height(hx, hs - 90), height(hx, hs + 60)); return { x: hx, s: hs, g, y: this.lowY ? g + 112 : Math.max(p.y + 58, g + 152) + Math.sin(this.T * 0.9) * 4 }; }
@@ -105,7 +107,7 @@ export class Warden {
       if (u >= 1) { a.ph = 2; a.t0 = a.t; this.ev('wd_snap', this.mark()); } return 'own'; }
     this.go(this.home(p), dt, 4.5, 2, 2.5); this.leanT = -0.15; this.taut = Math.max(this.taut, 1 - (a.t - a.t0) / 1.3); return a.t - a.t0 > 1.5 ? true : 'own'; }
   // three times through the belly and he sleeps. The bars go up and the way on is open
-  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.balls.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.pour = 0; this.slT = [1, 1, 1]; this.gate.hold = false; this.gate.surge = p.s + 1300; this.side = (this.b.x > this.gate.x ? 1 : -1); this.ev('wd_sleep', this.mark()); }
+  win(p) { this.st = 'beaten'; this.T = 0; this.act = null; this.balls.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.pour = 0; this.slT = [1, 1, 1]; this.gate.hold = false; this.gate.surge = p.s + 980; this.side = (this.b.x > this.gate.x ? 1 : -1); this.ev('wd_sleep', this.mark()); }
   asleep(p, dt) {
     const t = this.T, G = this.gate, B = this.b; this.life += (0.15 - this.life) * ex(dt, 0.8); this.horn = Math.max(0, this.horn - dt); this.open = Math.max(0, this.open - dt); this.bars = Math.max(0, this.bars - dt); this.warn = 0; this.reach = Math.max(0, this.reach - dt); this.arm += (-0.35 - this.arm) * ex(dt, 1); this.leanT = 0.5; this.taut = Math.max(0, 1 - t / 1.8); this.lowY = false; this.aw = this.aw.map((v) => v * Math.exp(-dt * 0.8));
     if (this.see) G.hold = false; else if (t < 1.6 && G.surge != null) G.s += (G.surge - G.s) * ex(dt, 2.6); else if (!G.hold) { G.hold = true; this.done = true; G.want = 0; this.ev('wd_open', { x: G.x, s: G.s, y: height(G.x, G.s) }); }
@@ -140,10 +142,10 @@ const ico = (r, p, d = 0, s = [1, 1, 1]) => new THREE.IcosahedronGeometry(r, d).
 function mk(parts, piv) { const P = [], N = [], S = [], E = [], Hh = [], Q = []; for (const [g0, k, h = -1] of parts) { const g = g0.index ? g0.toNonIndexed() : g0; if (piv) g.translate(-piv.x, -piv.y, -piv.z); g.computeVertexNormals(); const a = g.attributes.position.array, n = g.attributes.normal.array, q = g.attributes.aP ? g.attributes.aP.array : null; for (let i = 0; i < a.length; i++) { P.push(a[i]); N.push(n[i]); } for (let i = 0; i < a.length / 3; i++) { S.push(k); E.push(0); Hh.push(h); Q.push(q ? q[i] : 0); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(S, 1)); g.setAttribute('aE', new THREE.Float32BufferAttribute(E, 1)); g.setAttribute('aH', new THREE.Float32BufferAttribute(Hh, 1)); g.setAttribute('aP', new THREE.Float32BufferAttribute(Q, 1)); return g; }
 // where his parts hang from
-const PIV = { head: [v3(-46, 88, 2), v3(0, 100, 4), v3(46, 88, 2)], arm: [v3(-64, 66, -8), v3(64, 66, -8)], low: v3(0, -28, -12) };
-const HEADS = [{ c: v3(-58, 108, 10), w: 38, h: 58, d: 32, i: 0 }, { c: v3(0, 132, 14), w: 48, h: 74, d: 36, i: 1 }, { c: v3(58, 108, 10), w: 38, h: 58, d: 32, i: 2 }];
+const PIV = { head: [v3(-48, 92, 4), v3(0, 104, 6), v3(48, 92, 4)], arm: [v3(-76, 68, -8), v3(76, 68, -8)], low: v3(0, -28, -12) };
+const HEADS = [{ c: v3(-62, 114, 14), w: 42, h: 64, d: 34, i: 0 }, { c: v3(0, 138, 18), w: 52, h: 80, d: 38, i: 1 }, { c: v3(62, 114, 14), w: 42, h: 64, d: 34, i: 2 }];
 // the horns, in his own frame. Side heads have a crescent each that curls in to the crown, the middle one a tall spike and two short ones
-const HORNS = [[[-64, 128, 4], [-80, 146, 0], [-86, 168, -2], [-76, 190, 2], [-50, 204, 5], [-14, 210, 6]], [[0, 162, 10], [0, 184, 9], [0, 208, 7]], [[-14, 158, 6], [-30, 168, 4], [-38, 184, 5], [-33, 198, 6]], [[14, 158, 6], [30, 168, 4], [38, 184, 5], [33, 198, 6]], [[64, 128, 4], [80, 146, 0], [86, 168, -2], [76, 190, 2], [50, 204, 5], [14, 210, 6]]], HORNH = [0, 1, 1, 1, 2];
+const HORNS = [[[-70, 136, 8], [-88, 156, 4], [-94, 180, 2], [-82, 202, 5], [-54, 216, 7], [-15, 222, 8]], [[0, 172, 14], [0, 196, 12], [0, 220, 9]], [[-15, 168, 10], [-32, 178, 8], [-41, 195, 8], [-36, 210, 9]], [[15, 168, 10], [32, 178, 8], [41, 195, 8], [36, 210, 9]], [[70, 136, 8], [88, 156, 4], [94, 180, 2], [82, 202, 5], [54, 216, 7], [15, 222, 8]]], HORNH = [0, 1, 1, 1, 2];
 function headParts(o) {
   const { c, w, h, d, i } = o, P = [], T = (g) => g.translate(c.x, c.y, c.z), z = d / 2;
   P.push([T(dia(w, h, d, 3.6)), 0, i]); // the skull, black glass
@@ -170,24 +172,25 @@ function build() {
   for (let i = 0; i < 9; i++) bars.push([new THREE.BoxGeometry(3.2, 64, 3.2).translate((i - 4) * 6.6, 0, 13.5), 10]);
   bars.push([new THREE.BoxGeometry(60, 2.6, 2.6).translate(0, 15, 13), 10], [new THREE.BoxGeometry(60, 2.6, 2.6).translate(0, -15, 13), 10]);
   // a deep black chest, its plates and shoulders
-  torso.push([new THREE.CylinderGeometry(44, 30, 54, 6).scale(1.40, 1, 1.0).translate(0, 54, -12), 0]);
-  torso.push([new THREE.CylinderGeometry(30, 44, 22, 6).scale(1.40, 1, 1.0).translate(0, 92, -12), 0]);
+  torso.push([new THREE.CylinderGeometry(50, 33, 58, 6).scale(1.46, 1, 1.0).translate(0, 54, -14), 0]);
+  torso.push([new THREE.CylinderGeometry(34, 50, 24, 6).scale(1.46, 1, 1.0).translate(0, 95, -14), 0]);
+  torso.push([new THREE.CylinderGeometry(30, 46, 14, 6).scale(1.5, 1, 1.05).translate(0, 106, -18), 1]);
   for (const sd of [-1, 1]) {
-    torso.push([plate([[4, 40], [40, 56], [46, 70], [24, 76], [4, 70]].map(([x, y]) => [x * sd, y]), 4).rotateY(-0.42 * sd).translate(0, 0, 30), 1]);
-    torso.push([plate([[6, 28], [30, 40], [30, 46], [6, 36]].map(([x, y]) => [x * sd, y]), 3).rotateY(-0.3 * sd).translate(0, 0, 26), 1]);
-    torso.push([seg(v3(sd * 7, 42, 33), v3(sd * 40, 58, 18), 0.8, 0.8, 4), 8]);
-    torso.push([ico(20, v3(sd * 64, 66, -8)), 0]);
-    torso.push([dia(62, 26, 34, 2.5).rotateZ(sd * 0.42).translate(sd * 70, 82, -6), 1], [dia(48, 20, 30, 2.5).rotateZ(sd * 0.6).translate(sd * 82, 66, -4), 0], [seg(v3(sd * 50, 94, 12), v3(sd * 96, 72, 10), 0.8, 0.8, 4), 8]);
-    torso.push([bladeAt(v3(sd * 86, 92, -10), v3(sd * 0.55, 1, -0.25), 44, 14, 5.5), 1]);
-    torso.push([seg(v3(sd * 32, 76, -4), v3(sd * 46, 90, 2), 15, 12, 6), 0], [dia(20, 12, 10, 1).rotateZ(sd * 0.7).translate(sd * 40, 84, 10), 1]);
+    torso.push([plate([[4, 40], [46, 56], [54, 74], [28, 82], [4, 74]].map(([x, y]) => [x * sd, y]), 4).rotateY(-0.42 * sd).translate(0, 0, 34), 1]);
+    torso.push([plate([[6, 28], [34, 40], [34, 47], [6, 36]].map(([x, y]) => [x * sd, y]), 3).rotateY(-0.3 * sd).translate(0, 0, 29), 1]);
+    torso.push([seg(v3(sd * 7, 43, 37), v3(sd * 46, 60, 20), 0.9, 0.9, 4), 8]);
+    torso.push([ico(26, v3(sd * 72, 70, -8)), 0]);
+    torso.push([dia(74, 30, 40, 3).rotateZ(sd * 0.40).translate(sd * 78, 88, -6), 1], [dia(56, 24, 36, 3).rotateZ(sd * 0.6).translate(sd * 92, 70, -4), 0], [seg(v3(sd * 54, 102, 14), v3(sd * 108, 78, 12), 0.9, 0.9, 4), 8]);
+    torso.push([bladeAt(v3(sd * 96, 98, -10), v3(sd * 0.55, 1, -0.25), 52, 16, 6), 1]);
+    torso.push([seg(v3(sd * 32, 80, -4), v3(sd * 48, 94, 4), 17, 14, 6), 0], [dia(22, 13, 10, 1).rotateZ(sd * 0.7).translate(sd * 42, 88, 14), 1]);
     // blades fanned out behind his shoulders, each with a blue line through it
-    for (const [an, L] of [[0.78, 150], [1.22, 168], [1.68, 132]]) { const d = v3(sd * Math.sin(an), Math.cos(an), -0.3), b = v3(sd * Math.sin(an) * 22, 76 + Math.cos(an) * 10, -40); torso.push([bladeAt(b, d, L, 24, 5.5, 0.26), 1], [bladeAt(b.clone().add(d.clone().normalize().multiplyScalar(8)), d, L * 0.76, 3.4, 6.8, 0.4), 8]); }
+    for (const [an, L] of [[0.78, 150], [1.22, 168], [1.68, 132]]) { const d = v3(sd * Math.sin(an), Math.cos(an), -0.3), b = v3(sd * Math.sin(an) * 30, 82 + Math.cos(an) * 12, -44); torso.push([bladeAt(b, d, L, 24, 5.5, 0.26), 1], [bladeAt(b.clone().add(d.clone().normalize().multiplyScalar(8)), d, L * 0.76, 3.4, 6.8, 0.4), 8]); }
     torso.push([dia(34, 16, 24, 2).rotateZ(sd * 0.5).translate(sd * 32, -28, -6), 1]);
   }
-  torso.push([seg(v3(0, 80, -6), v3(0, 102, 4), 17, 13, 6), 0], [dia(14, 46, 8, 1).translate(0, 58, 33), 1], [dia(3.6, 34, 2).translate(0, 58, 37.2), 8], [dia(28, 14, 12, 1.5).translate(0, 98, 16), 1]);
+  torso.push([seg(v3(0, 82, -6), v3(0, 106, 6), 19, 15, 6), 0], [dia(16, 50, 8, 1).translate(0, 60, 36), 1], [dia(4, 38, 2).translate(0, 60, 40.2), 8], [dia(32, 16, 12, 1.5).translate(0, 102, 20), 1]);
   torso.push([dia(56, 16, 30, 2).translate(0, -36, -6), 1]);
   // the ring on his back the chain is made fast to
-  torso.push([new THREE.TorusGeometry(15, 4.4, 6, 18).translate(0, 54, -56), 5], [new THREE.BoxGeometry(10, 26, 16).translate(0, 54, -46), 5]);
+  torso.push([new THREE.TorusGeometry(16, 4.8, 6, 18).translate(0, 56, -64), 5], [new THREE.BoxGeometry(12, 28, 18).translate(0, 56, -54), 5]);
   // under the furnace: a tapering armoured body, a curled sting, and two long legs that end in blades
   low.push([seg(v3(0, -34, -16), v3(0, -66, -20), 38, 30, 6), 0], [seg(v3(0, -56, -19), v3(0, -66, -20), 34, 32.5, 6), 1]);
   low.push([seg(v3(0, -66, -20), v3(0, -96, -22), 29, 21, 6), 0], [seg(v3(0, -88, -21.5), v3(0, -96, -22), 24, 22.5, 6), 1]);
@@ -195,9 +198,9 @@ function build() {
   for (const sd of [-1, 1]) { low.push([seg(v3(sd * 30, -32, -8), v3(sd * 66, -78, 6), 17, 12, 5), 0], [seg(v3(sd * 38, -42, -5), v3(sd * 62, -72, 4), 20, 15, 4), 1], [bladeAt(v3(sd * 66, -78, 6), v3(sd * 0.7, 0.3, -1), 30, 11, 5), 1], [sweep([[sd * 66, -78, 6], [sd * 80, -104, 12], [sd * 88, -132, 24], [sd * 84, -154, 42]], 11, 0.5, 4), 7]); }
   // arms: black under silver, and three long talons on each hand
   for (const [k, sd] of [[0, -1], [1, 1]]) {
-    const A = arms[k], sh = v3(sd * 64, 66, -8), el = v3(sd * 104, 28, 4), wr = v3(sd * 114, -14, 32);
-    A.push([seg(sh, el, 19, 15, 6), 0], [seg(sh.clone().lerp(el, 0.2), sh.clone().lerp(el, 0.78), 21, 17, 4, 0.4), 1], [bladeAt(el, v3(sd * 0.5, -0.1, -1), 30, 10, 4.4), 1]);
-    A.push([seg(el, wr, 15, 12, 6), 0], [seg(el.clone().lerp(wr, 0.16), el.clone().lerp(wr, 0.86), 18.5, 15, 4, 0.4), 1], [seg(el.clone().lerp(wr, 0.2), el.clone().lerp(wr, 0.8), 0.8, 0.8, 4).translate(sd * 12, 0, 9), 8]);
+    const A = arms[k], sh = v3(sd * 76, 68, -8), el = v3(sd * 112, 30, 6), wr = v3(sd * 118, -12, 36);
+    A.push([seg(sh, el, 22, 17, 6), 0], [seg(sh.clone().lerp(el, 0.2), sh.clone().lerp(el, 0.78), 24, 19, 4, 0.4), 1], [bladeAt(el, v3(sd * 0.5, -0.1, -1), 30, 10, 4.4), 1]);
+    A.push([seg(el, wr, 17, 13, 6), 0], [seg(el.clone().lerp(wr, 0.16), el.clone().lerp(wr, 0.86), 21, 16, 4, 0.4), 1], [seg(el.clone().lerp(wr, 0.2), el.clone().lerp(wr, 0.8), 0.8, 0.8, 4).translate(sd * 12, 0, 9), 8]);
     A.push([ico(16, wr, 0, [1.2, 0.9, 1.1]), 0]);
     for (const j of [-1, 0, 1]) { const b = wr.clone().add(v3(j * 10, -8, 10)); A.push([sweep([[b.x, b.y, b.z], [b.x + j * 12, b.y - 18, b.z + 18], [b.x + j * 16, b.y - 40, b.z + 24], [b.x + j * 17, b.y - 58, b.z + 12]], 6.4, 0.5, 4), 7]); }
     const t = wr.clone().add(v3(-sd * 9, 0, 6)); A.push([sweep([[t.x, t.y, t.z], [t.x - sd * 12, t.y - 10, t.z + 10], [t.x - sd * 16, t.y - 24, t.z + 8]], 4.2, 0.4, 4), 7]);
@@ -253,6 +256,10 @@ const DFS = `${HEAD}uniform vec4 uF,uG; varying vec3 vP; varying vec2 vU; varyin
 const PVS = `uniform vec4 uA,uB; varying vec3 vP; varying vec2 vU; void main(){ float u=.5-position.y, a=atan(position.x,position.z); vec3 c=mix(uA.xyz,uB.xyz,u*u)+vec3(0.,0.,uB.w)*sin(u*3.1416)*(1.-u*.5); float r=uA.w*(.65+.55*u+.15*sin(a*3.+u*9.)); vP=c+vec3(sin(a),0.,cos(a))*r; vU=vec2(a*.159+.5,u); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const PFS = `${HEAD}uniform vec4 uA; varying vec3 vP; varying vec2 vU; void main(){ float n=tx(vec2(vU.x*3.,vU.y*.9-uTime*1.6)).r*.6+tx(vec2(vU.x*7.+.3,vU.y*2.-uTime*2.4)).g*.4; if(n<.32+.2*vU.y) discard; vec3 c=mix(vec3(2.4,.55,.06),vec3(3.6,2.4,1.),smoothstep(.5,.85,n))*(.7+.4*n); gl_FragColor=vec4(fogged(c,(vP-cameraPosition)*.6,vP.y+30.),0.); }`;
 
+// a wall of fire along the front of the flood, so you can see it coming over the hills
+const WVS = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ float u=position.x, v=position.y, x=uF.x+u*uF.w*(1.+.04*sin(u*20.+uG.x)), z=uF.z+sin(u*9.+uG.x*2.)*4.; float g=land(vec2(x,-z)).x, H=uG.z*3.4*(1.-pow(abs(u),4.))*(.7+.3*sin(u*13.+uG.x*3.)); vP=vec3(x,g+v*H,z); vU=vec2(u,v); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const WFS = `${HEAD}uniform vec4 uF,uG; varying vec2 vU; varying vec3 vP; void main(){ vec2 q=vec2(vP.x*.028,vU.y*1.1-uTime*1.7); float n=tx(q).r*.6+tx(q*2.1+.5).g*.4, a=smoothstep(.15+vU.y*.75,.85,n+.3*(1.-vU.y))*(1.-vU.y)*(1.-abs(vU.x))*uG.y; vec3 c=mix(vec3(2.6,.6,.08),vec3(3.2,2.2,.9),(1.-vU.y)*n)*a; float D=length(vP-cameraPosition); gl_FragColor=vec4(c*exp(-pow(D*uFog,1.35)*.8),0.); }`;
+
 export class WardenView {
   constructor(V, w) {
     this.V = V; this.w = w; const v = (value) => ({ value }), sc = V.scene, put = (m, o = 1) => { m.frustumCulled = false; m.renderOrder = o; sc.add(m); return m; }, add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
@@ -271,10 +278,11 @@ export class WardenView {
     { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.index = q.index; g.setAttribute('position', q.attributes.position); this.la = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4).setUsage(THREE.DynamicDrawUsage); this.lc = new THREE.InstancedBufferAttribute(new Float32Array(64 * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iA', this.la); g.setAttribute('iC', this.lc); g.instanceCount = 0; this.lg = g; this.glow = put(new THREE.Mesh(g, V.mat(LVS, LFS, add)), 13); }
     // the flood and the fall of lava that feeds it
     { const n = 40, m2 = 90, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, Math.pow(j / m2, 0.8), 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.du = { uF: v(new THREE.Vector4()), uG: v(new THREE.Vector4()) }; this.sheet = put(new THREE.Mesh(g, V.mat(DVS, DFS, { side: THREE.DoubleSide }, this.du))); this.sheet.visible = false; }
+    { const n = 48, m2 = 10, P = [], I = []; for (let j = 0; j <= m2; j++) for (let i = 0; i <= n; i++) P.push(i / n * 2 - 1, j / m2, 0); for (let j = 0; j < m2; j++) for (let i = 0; i < n; i++) { const a = j * (n + 1) + i; I.push(a, a + 1, a + n + 1, a + 1, a + n + 2, a + n + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.wall = put(new THREE.Mesh(g, V.mat(WVS, WFS, { ...add, side: THREE.DoubleSide }, this.du)), 12); this.wall.visible = false; }
     this.pu = { uA: v(new THREE.Vector4()), uB: v(new THREE.Vector4()) }; this.fall = put(new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 18, 24, true), V.mat(PVS, PFS, { side: THREE.DoubleSide }, this.pu))); this.fall.visible = false;
     this.o3 = new THREE.Object3D(); this.tv = new V3(); this.done = false; this.hide();
   }
-  hide() { this.root.visible = this.grate.visible = this.stake.visible = this.chain.visible = this.sheet.visible = this.fall.visible = false; this.balls.forEach((b) => { b.visible = false; }); this.lg.instanceCount = 0; }
+  hide() { this.wall.visible = this.root.visible = this.grate.visible = this.stake.visible = this.chain.visible = this.sheet.visible = this.fall.visible = false; this.balls.forEach((b) => { b.visible = false; }); this.lg.instanceCount = 0; }
   // where a point of the world is drawn
   z(s) { return -(s - this.V.O); }
   update(st, dt) {
@@ -293,14 +301,15 @@ export class WardenView {
     // the gate
     const po = V.po, G = w.gate; this.grate.visible = this.stake.visible = !!po; if (po) { this.grate.position.set(po.x, po.y + 62, this.z(po.s)); this.gu.uLift.value = 1 - G.bars; this.gu.uHot.value = 0.35 + 0.65 * G.bars; }
     // the chain, from the ring on his back down to the block in front of the gate
-    const A = this.tv.set(0, 54, -58).applyMatrix4(this.torso.matrixWorld).clone(), gs = G.s - 16, gx = G.x, Bz = new V3(gx, height(gx, gs) + 7, this.z(gs)); this.stake.position.copy(Bz); this.stake.rotation.set(0, 0, 0); this.chainAt(A, Bz, w);
+    const A = this.tv.set(0, 56, -66).applyMatrix4(this.torso.matrixWorld).clone(), gs = G.s - 16, gx = G.x, Bz = new V3(gx, height(gx, gs) + 7, this.z(gs)); this.stake.position.copy(Bz); this.stake.rotation.set(0, 0, 0); this.chainAt(A, Bz, w);
     // light
     const L = []; for (let i = 0; i < 3; i++) { const e = eye(i); if (e > 0.02) { const o = HEADS[i], q = this.tv.set(o.c.x - PIV.head[i].x, o.c.y + o.h * 0.02 - PIV.head[i].y, o.c.z + o.d / 2 + 6 - PIV.head[i].z).applyMatrix4(this.heads[i].matrixWorld); L.push([q.x, q.y, q.z, (24 + 10 * w.horn) * K * Math.min(1.4, e), 0.3 * e, 0.75 * e, 2.2 * e, 1], [q.x, q.y, q.z, 70 * K * Math.min(1.4, e), 0.03 * e, 0.09 * e, 0.3 * e, 0]); } }
-    const cr = w.at(...CROWN), cz = this.z(cr.s); if (w.horn > 0.02) { const k = clamp((w.horn - 0.55) / 0.45, 0, 1), a = w.act; L.push([cr.x, cr.y, cz, (12 + 46 * k) * K, 2.2 * k, 0.9 * k, 0.25 * k, 1], [cr.x, cr.y, cz, (60 + 80 * k) * K, 0.5 * w.horn, 0.14 * w.horn, 0.02, 0]); this.ball(4, cr.x, cr.y, cz, k * k * 13 * K * (a && a.k === 'fire' && a.i >= a.n ? 0 : 1)); for (let j = 0; j < 5 && dt > 0; j++) this.sparkHorn(w, j); } else this.balls[4].visible = false;
+    { const g = w.at(0, 70, -70); L.push([g.x, g.y, this.z(g.s), 330 * K, 0.03 * (0.3 + w.life), 0.08 * (0.3 + w.life), 0.26 * (0.3 + w.life), 0]); } // a cold light behind him, so he stands out from the fire
+    const cr = w.at(...CROWN), cz = this.z(cr.s); if (w.horn > 0.02) { const k = clamp((w.horn - 0.55) / 0.45, 0, 1), a = w.act; L.push([cr.x, cr.y, cz, (16 + 60 * k) * K, 2.4 * k, 1.0 * k, 0.28 * k, 1], [cr.x, cr.y, cz, (80 + 120 * k) * K, 0.6 * w.horn, 0.16 * w.horn, 0.02, 0]); this.ball(4, cr.x, cr.y, cz, k * k * 18 * K * (a && a.k === 'fire' && a.i >= a.n ? 0 : 1)); for (let j = 0; j < 5 && dt > 0; j++) this.sparkHorn(w, j); } else this.balls[4].visible = false;
     const bl = w.at(0, 0, 18), bz = this.z(bl.s), hb = w.open * 1.3 + w.warn * 0.6; if (hb > 0.02) L.push([bl.x, bl.y, bz, 70 * K * (0.6 + 0.4 * hb), 1.6 * hb, 0.5 * hb, 0.08 * hb, 0], [bl.x, bl.y, bz, 26 * K, 1.4 * w.open, 0.8 * w.open, 0.3 * w.open, 1]);
     if (po && G.bars > 0.05) L.push([po.x, po.y - 18, this.z(po.s) + 12, 160, 0.30 * G.bars, 0.07 * G.bars, 0.01, 0]);
     // fireballs
-    w.balls.forEach((o, i) => { if (i > 3) return; const k = o.boom ? Math.max(0, 1 - o.boom * 5) : 1, z = this.z(o.s); this.ball(i, o.x, o.y, z, 11 * K * (o.boom ? 1 + o.boom * 4 : 1) * k); if (k > 0.01) L.push([o.x, o.y, z, 70 * k, 1.6 * k, 0.5 * k, 0.07 * k, 0], [o.x, o.y, z, 26 * k, 2.4 * k, 1.5 * k, 0.6 * k, 1]); if (!o.boom && dt > 0) for (let j = 0; j < 7; j++) { const c = Math.random() < 0.6 ? new V3(2.4, 0.7, 0.12) : new V3(0.25, 0.2, 0.2); V.part(o.x + rnd(-5, 5), o.y + rnd(-5, 5), o.s + rnd(-5, 5), rnd(-8, 8), rnd(-4, 10), o.vs * 0.15 + rnd(-6, 6), c, c.x > 1 ? 0 : 0.8, c.x > 1 ? rnd(3, 7) : rnd(7, 14), rnd(0.4, 1.0), -6, 3); } });
+    w.balls.forEach((o, i) => { if (i > 3) return; const k = o.boom ? Math.max(0, 1 - o.boom * 5) : 1, z = this.z(o.s); this.ball(i, o.x, o.y, z, 16 * K * (o.boom ? 1 + o.boom * 4 : 1) * k); if (k > 0.01) L.push([o.x, o.y, z, 130 * k, 1.5 * k, 0.45 * k, 0.06 * k, 0], [o.x, o.y, z, 44 * k, 2.6 * k, 1.6 * k, 0.6 * k, 1]); if (!o.boom && dt > 0) for (let j = 0; j < 12; j++) { const c = Math.random() < 0.65 ? new V3(2.6, 0.8, 0.14) : new V3(0.22, 0.18, 0.18), b = Math.random() * dt; V.part(o.x - o.vx * b + rnd(-7, 7), o.y - o.vy * b + rnd(-7, 7), o.s - o.vs * b + rnd(-7, 7), rnd(-10, 10), rnd(-4, 12), o.vs * 0.12 + rnd(-6, 6), c, c.x > 1 ? 0 : 0.8, c.x > 1 ? rnd(5, 11) : rnd(10, 20), rnd(0.5, 1.2), -6, 4); } });
     for (let i = w.balls.length; i < 4; i++) this.balls[i].visible = false;
     this.lava(w, dt, L);
     const n = Math.min(64, L.length); for (let i = 0; i < n; i++) { const q = L[i]; this.la.setXYZW(i, q[0], q[1], q[2], q[3]); this.lc.setXYZW(i, q[4], q[5], q[6], q[7]); } this.lg.instanceCount = n; this.la.needsUpdate = this.lc.needsUpdate = true;
@@ -314,7 +323,7 @@ export class WardenView {
   lava(w, dt, L) {
     const V = this.V, f = w.flood, pour = w.pour && w.open > 0.3; this.fall.visible = !!pour; let top = null;
     if (pour) { top = w.at(0, -22, 18); const g = height(top.x, top.s - 30); this.pu.uA.value.set(top.x, top.y, this.z(top.s), 9 * K); this.pu.uB.value.set(top.x, g + 1, this.z(top.s - 34), 26); L.push([top.x, (top.y + g) / 2, this.z(top.s) + 14, 80, 0.9, 0.25, 0.03, 0]); if (dt > 0) for (let i = 0; i < 6; i++) V.part(top.x + rnd(-12, 12), g + 2, top.s - 34 + rnd(-12, 12), rnd(-20, 20), rnd(10, 40), rnd(-20, 20), new V3(2.4, 0.7, 0.1), 0, rnd(2, 5), rnd(0.4, 0.9), 40); }
-    this.sheet.visible = !!f; if (!f) return; const len = Math.max(1, f.src - f.f); this.du.uF.value.set(f.x, this.z(f.src), this.z(f.f), f.w); this.du.uG.value.set(f.t, f.k, f.H, len);
+    this.sheet.visible = this.wall.visible = !!f; if (!f) return; const len = Math.max(1, f.src - f.f); this.du.uF.value.set(f.x, this.z(f.src), this.z(f.f), f.w); this.du.uG.value.set(f.t, f.k, f.H, len);
     if (dt > 0 && f.k > 0.3) { const gF = height(f.x, f.f); for (let i = 0; i < 16; i++) { const x = f.x + rnd(-1, 1) * f.w * 0.8, g = height(x, f.f); V.part(x, g + rnd(2, f.H), f.f - rnd(0, 6), rnd(-10, 10), rnd(10, 40), -f.v * 0.3 + rnd(-10, 10), i % 3 ? new V3(2.6, 0.8, 0.12) : new V3(0.22, 0.16, 0.15), i % 3 ? 0 : 0.85, i % 3 ? rnd(2, 5) : rnd(8, 16), rnd(0.4, 1.1), i % 3 ? 30 : -4, i % 3 ? 0 : 4); } L.push([f.x, gF + f.H * 0.6, this.z(f.f), f.w * 1.1, 0.9 * f.k, 0.25 * f.k, 0.03, 0]); }
   }
   // what the flight does when he does something: sparks, a shake, a flash. Returns [shake, flash]

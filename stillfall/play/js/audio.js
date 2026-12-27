@@ -91,7 +91,7 @@ export class Sound {
     else if (n === 'wd_charge') { const T = d.T || 1.6; this.breath(t, 0.20, 110, 1100, T + 0.6, 0.86, 0.9); this.deep(t, 0.26, 36, 72, T + 0.5, 0.85); this.osc('sawtooth', 55, t, T * 0.9, T + 0.5, 0.018, [this.fx, this.rev]).frequency.exponentialRampToValueAtTime(110, t + T); }
     else if (n === 'wd_fire') { this.breath(t, 0.30, 1500, 180, 1.6, 0.04, 0.5); this.deep(t, 0.30, 80, 40, 0.9, 0.01); }
     else if (n === 'wd_boom') { const v = Math.max(0.15, 1 - (d.d || 0) / 900); this.deep(t, 0.6 * v, 82, 24, 1.8, 0.005); this.hit(t, 0.35 * v, 520, 0.4, 1.4, 'lowpass'); this.breath(t, 0.16 * v, 1600, 260, 1.4, 0.02, 0.6); }
-    else if (n === 'wd_warn') { for (let i = 0; i < 4; i++) this.clang(t + i * 0.32, 96 + i * 3, 0.026, 0.9); this.hit(t, 0.12, 220, 0.5, 2, 'lowpass'); }
+    else if (n === 'wd_warn') { for (let i = 0; i < 4; i++) this.clang(t + i * 0.32, 96 + i * 3, 0.05, 0.9); this.hit(t, 0.16, 220, 0.5, 2, 'lowpass'); this.deep(t, 0.24, 34, 58, 1.8, 0.9); }
     else if (n === 'wd_bars') { this.clang(t, 74, 0.07, 2.8); this.deep(t, 0.4, 64, 26, 1.4, 0.004); }
     else if (n === 'wd_pour') { this.hit(t, 0.24, 140, 0.5, 4.2, 'lowpass'); this.breath(t, 0.16, 300, 900, 3.6, 0.3, 0.6); }
     else if (n === 'wd_flood') { this.hit(t, 0.32, 110, 0.4, 5, 'lowpass'); this.deep(t, 0.34, 30, 44, 4.6, 0.6); for (let i = 0; i < 10; i++) this.hit(t + Math.random() * 3, 0.06, 1400 + Math.random() * 3000, 2, 0.04); }
@@ -99,7 +99,7 @@ export class Sound {
     else if (n === 'wd_rear') { for (let i = 0; i < 16; i++) this.hit(t + i * 0.08 + Math.random() * 0.04, 0.045, 2000 + Math.random() * 2500, 8, 0.1); this.breath(t, 0.14, 80, 260, 1.6, 0.8, 2); this.deep(t, 0.24, 32, 44, 1.7, 0.8); }
     else if (n === 'wd_lunge') { this.breath(t, 0.42, 220, 1800, 1.0, 0.3, 0.5); this.deep(t, 0.4, 50, 30, 1.0, 0.05); }
     else if (n === 'wd_snap') { this.clang(t, 120, 0.04, 1.2); for (let i = 0; i < 8; i++) this.hit(t + i * 0.05, 0.05, 2600 + Math.random() * 2000, 8, 0.1); this.deep(t, d.hit ? 0.5 : 0.3, 70, 28, 1.2, 0.004); }
-    else if (n === 'wd_hit') { this.bell(t, [49, 44, 41][Math.min(2, (d.n || 1) - 1)], 0.09, 8); this.deep(t, 0.8, 70, 20, 2.6, 0.004); this.hit(t, 0.5, 260, 0.4, 2.2, 'lowpass'); this.breath(t, 0.3, 2400, 200, 2.4, 0.02, 0.5); }
+    else if (n === 'wd_hit') { this.bell(t, [49, 44, 41][Math.min(2, (d.n || 1) - 1)], 0.08, 8); this.deep(t, 0.6, 70, 20, 2.6, 0.004); this.hit(t, 0.5, 260, 0.4, 2.2, 'lowpass'); this.breath(t, 0.3, 2400, 200, 2.4, 0.02, 0.5); }
     else if (n === 'wd_sleep') { this.bell(t, 36.7, 0.1, 11); this.bell(t + 1.4, 55, 0.05, 9); this.glow(t + 1.2, [-7, 0, 4, 7], 0.03, 8, 0.4, 0.5); this.breath(t, 0.16, 300, 70, 6, 0.1, 1.2); }
     else if (n === 'wd_open') { this.breath(t, 0.14, 240, 520, 3.2, 0.5, 5); for (let i = 0; i < 18; i++) this.hit(t + i * 0.16 + Math.random() * 0.05, 0.035, 1800 + Math.random() * 1800, 8, 0.1); this.clang(t + 2.9, 82, 0.04, 2.4); }
   }
