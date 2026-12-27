@@ -11,36 +11,34 @@ def main(p):
         g.evaluate("__vh.mute();document.querySelectorAll('body>div').forEach(e=>{if(e.id!=='ui')e.remove()})")
         def snap(n):
             g.evaluate("__vh.draw()");g.wait_for_timeout(60);g.evaluate("__vh.draw()");g.screenshot(path='/tmp/a.png');a=Image.open('/tmp/a.png').convert('RGB');sh.append((vw[0],n,a))
-        g.evaluate("""()=>{let la=null,nh=0;window.__auto=()=>{const V=__vh,f=V.F;if(f&&f.fin===1)V.act('S');if(!f||f.over)return;if(f.fuel>=f.need)V.act('B');const fl=Math.cos(f.tk||0)<0,go=m=>V.act(fl?({L:'R',R:'L'}[m]||m):m),a=f.a;if(a&&a!==la&&a.ph==='tell'&&a.real&&!a.slip&&a.t>.3){const m={L:'R',R:'L',H:'D',D:'L'}[a.real];if(f.lock[m])go(m);else{go(m);la=a}}else if((f.open>0||f.vul>0||f.frz>0)&&f.t>nh){V.act('S');V.release();nh=f.t+.28}if(nh>f.t+1)nh=0;if(f.mode==='shots'&&Math.abs(f.ring)<.05)V.act('S');if(f.mode==='hold'&&f.hold>=1&&window.__hit)V.act('S')}}""")
-        snap('title');g.evaluate('''document.querySelector('#b1').click()''');g.evaluate("__run(60)");snap('hall')
-        for i in range(11):
-            g.evaluate("__run(300)")
-            if i==0 and vw[0]>500: # lose once on purpose
-                g.evaluate('__vh.F.first=false;__vh.fight("flu");__vh.F.lights=1')
-                for _ in range(60):
-                    if g.evaluate("__vh.F&&__vh.F.over==='lost'"): break
-                    g.evaluate("__run(60)")
-                g.evaluate("__run(100)")
-                if g.locator('#card h2').count(): snap('lost');g.evaluate('__vh.fight("cold")')
-                else: print('could not lose',g.evaluate("[__vh.scene,__vh.F&&__vh.F.lights,__vh.F.t]"))
-            g.evaluate("__run(60)") if i else None
-            if i==5: g.evaluate("for(let i=0;i<200;i++){__auto();__run(1)}");snap('mid');g.evaluate("document.getElementById('pz').click()");snap('pause');g.evaluate("document.getElementById('b1').click()")
-            g.evaluate("window.__hit=%d"%(i%2 if vw[0]<500 else 0))
-            for _ in range(200):
-                r=g.evaluate("()=>{for(let i=0;i<60;i++){__auto();__run(1)}return[__vh.scene,__vh.F&&__vh.F.over,document.getElementById('card').hidden,__vh.F&&__vh.F.k,__vh.F&&__vh.F.hp]}")
-                if not r[2]: break
-                if r[3]=='yours' and r[4]<=0: break
-            print(vw[0],i,r)
-            if i in(0,1,4,8): snap('won'+str(i))
-            if r[3]=='yours': break
-            g.evaluate('''document.querySelector('#card [data-t]').click()''') if g.locator('#card [data-t]').count() else g.evaluate('''document.querySelector('#b1').click()''')
-        print(g.evaluate('[__vh.F.over,__vh.F.mode,__vh.scene]'));g.evaluate("__run(260)");snap('sat');g.evaluate("__run(380)");
-        snap('locks')
-        for _ in range(6): g.evaluate("__vh.act('S');__run(25)")
-        g.evaluate("__run(60)");snap('out');print(g.evaluate('[__vh.F.over,__vh.F.mode,__vh.scene,__vh.pl.cool,document.getElementById("sub").textContent,__q.slice(-6).map(e=>[!!e[0],e[1]-__n])]'));g.set_default_timeout(3000);g.evaluate("__run(560)");snap('end')
-        print('END',g.evaluate('[__vh.scene,document.getElementById("card").innerText,document.getElementById("card").hidden]'))
-        g.evaluate('''document.querySelector('#b3').click()''');snap('rounds');g.evaluate('''document.querySelector('#b1').click()''');snap('title2');g.evaluate('''document.querySelector('#b2').click()''');g.evaluate("__run(100)");snap('night')
-        print(g.evaluate("[__vh.F.night,__vh.F.hp,localStorage['visiting.v1']]"));g.close()
+        AUTO="""()=>{let la=null,nh=0;window.__auto=()=>{const V=__vh,f=V.F;if(f&&f.fin===1)V.act('S');if(!f||f.over)return;if(f.fuel>=f.need)V.act('B');const fl=Math.cos(f.tk||0)<0,go=m=>V.act(fl?({L:'R',R:'L'}[m]||m):m),a=f.a;if(a&&a!==la&&a.ph==='tell'&&a.real&&!a.slip&&a.t>.3){const m={L:'R',R:'L',H:'D',D:'L'}[a.real];if(f.lock[m])go(m);else{go(m);la=a}}else if((f.open>0||f.vul>0||f.frz>0)&&f.t>nh){V.act('S');V.release();nh=f.t+.28}if(nh>f.t+1)nh=0;if(f.mode==='shots'&&Math.abs(f.ring)<.05)V.act('S');if(f.mode==='hold'&&f.hold>=1&&window.__hit)V.act('S')}}""";g.evaluate(AUTO)
+        C="e=>{const b=document.querySelector(e);if(!b||b.disabled)throw Error('no '+e);b.click()}"
+        def click(q): g.wait_for_timeout(450);g.evaluate(C,q)
+        snap('title');click('#b1');snap('n1');log=[];lost=0;n=0
+        while n<70:
+            n+=1;h=g.evaluate("document.getElementById('card').className")
+            if h=='bo':
+                r=g.evaluate("[__vh.run.n,__vh.run.turn,__vh.run.l,__vh.run.fl,__vh.run.L.length]");L=g.evaluate("[...document.querySelectorAll('[data-p]:not([disabled])')].map(e=>e.dataset.p)")
+                if r[0]==6 and r[1]==2 and vw[0]>500 and not lost:  # come back tomorrow
+                    g.reload();g.evaluate(AUTO);g.wait_for_timeout(300);click('#b1');assert g.evaluate("[__vh.run.n,__vh.run.turn,__vh.run.l,__vh.run.fl,__vh.run.L.length]")==r;lost=1;print('reload ok')
+                if r[0] in(5,10) and r[1]==1: snap('list')
+                click(f'[data-p="{L[len(L)//2]}"]');g.evaluate("__run(300)")
+                if r[0]==2 and r[1]==0 and vw[0]>500: g.evaluate("__vh.F.lights=1;__vh.F.fl=0")
+                for _ in range(240):
+                    x=g.evaluate("()=>{for(let i=0;i<60;i++){if(document.getElementById('card').hidden)__auto();__run(1)}return[document.getElementById('card').hidden,__vh.F&&__vh.F.k,__vh.F&&__vh.F.mode,__vh.F&&__vh.F.lights]}")
+                    if not x[0] or x[2]=='sit':break
+                log.append((r,x[1],x[3]))
+                if x[2]=='sit':
+                    g.evaluate("__run(460)");snap('sat')
+                    for _ in range(4):g.evaluate("__vh.act('S');__run(25)")
+                    g.evaluate("__run(560)");snap('end');print(g.evaluate("[document.getElementById('card').innerText,__vh.SV.nb,__vh.run]"));break
+            elif h=='lo': snap('lost');print('fell',log[-1]);click('#b1');g.evaluate("__run(60)");[g.evaluate("()=>{for(let i=0;i<60;i++){if(document.getElementById('card').hidden)__auto();__run(1)}}") for _ in range(90) if g.evaluate("document.getElementById('card').hidden")]
+            elif h=='wo':
+                t=g.locator('[data-t]').count()
+                if t and len(log)<4 or len(log)==1: snap('card')
+                click('[data-t]' if t else '#b1')
+            else: print('??',h,g.evaluate("document.getElementById('card').innerText"));break
+        print(vw,len(log),'patients, last',log[-1]);g.close()
 with S() as p:
     try: main(p)
     except Exception as e: print('STOPPED',str(e)[:200])
