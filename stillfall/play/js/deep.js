@@ -3,6 +3,7 @@
 // the bubbles and light under it, and out in space the near stars, drifting rocks and planets. It also makes the water hold you up, and space let go of you a little.
 import * as THREE from './three.module.js';
 import { HEAD, GROUND, UNDER } from './shaders.js';
+import { WAVES, soften } from './aqua.js'; // the waves the light under water is made from
 import { amp, height, sea, chop } from './terrain.js';
 import { WORLDS, MADE, DEEP } from './worlds.js';
 import { MELT, NONE, MAXP, weights, SWELL, swell } from './sections.js';
@@ -18,7 +19,7 @@ const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b);
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // reef colours, and the colours a school of fish can be
 const CORAL = ['#ff5d8f', '#ff9a52', '#ffd25e', '#6fe6c4', '#a98bff', '#45c2f0', '#f2367e', '#ff6a5a'].map(col);
-const DEEPB = col('#0a3f8a'), NIGHTB = col('#06102e'); // the water's own colour in the twilight, and in the dark
+const DEEPB = col('#0a3f8a'), NIGHTB = col('#0a2350'); // the water's own colour in the twilight, and in the dark
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
 // ---- shaders
@@ -27,7 +28,7 @@ void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(u
   // a long slow swell on top of the ripples, gone by the time it is far off. vG is which way it leans, for the light
   float k=uDeep.z*smoothstep(2600.,400.,length(q)); vec2 a=vec2(.031,.017), b=vec2(-.013,.041), c=vec2(.06,-.045); float pa=dot(p,a)+uSwP.x, pb=dot(p,b)+uSwP.y, pc=dot(p,c)+uSwP.z; // the same swell you ride (sections.js SWELL), its clock and the far origin kept in uSwP
   float h=k*(sin(pa)*.55+sin(pb)*.35+sin(pc)*.15); vG=k*(a*cos(pa)*.55+b*cos(pb)*.35+c*cos(pc)*.15); vP=vec3(p.x,W.x+h,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const sheetFS = `${HEAD}${UNDER}uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
+const sheetFS = `${HEAD}${UNDER}${WAVES}uniform vec3 uSkZ,uSkH,uSkS; uniform vec4 uRip; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 vec2 rip(vec2 p,float t){ float c=1.+uWat2.z*1.6; vec2 a=vec2(t*.035,t*.021), b=vec2(-t*.027,t*.034); return (tx(p*.011+a).rg-.5)*.55+(tx(p*.029+b).gb-.5)*.45*c+(tx(p*.083-a*1.9).rb-.5)*.32*c*c; }
 void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(vP.x,-vP.z); float t=uTime*uWat2.y;
   vec2 s=rip(p,t)*mix(1.,.12,smoothstep(60.,1600.,D)); if(uRip.w>0.){ float d=distance(p,uRip.xy), e=d-uRip.z; s+=normalize(p-uRip.xy+.001)*sin(e*1.3)*exp(-e*e*.02)*uRip.w*.7; }
@@ -39,10 +40,12 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     float sh=smoothstep(1.6,0.,dep)*(.55+.45*sin(uTime*1.4-dep*3.+tx(p*.04).r*8.)); c+=(uSunC*.25+uAmb*.6)*sh*.35; A=max(A,sh*.35);
     c=fogged(c/max(A,.001),rp,vP.y+30.); A*=pk; gl_FragColor=vec4(c*A,A);
   } else {
-    vec3 R=refract(-V,-N,1.33); float win=dot(R,R)>.01?1.:0.; vec3 up=skyBase(normalize(vec3(R.x,abs(R.y)+.05,R.z)))*1.3+uSunC*pow(max(dot(R,uSun),0.),40.)*2.;
-    // outside the window the top of the water is a mirror, and what it shows is the deep under you. The window's edge burns a little
-    vec3 dn=reflect(-V,-N), tir=skyBase(normalize(vec3(dn.x,0.,dn.z)))*.85+uWat.rgb*uAmb*.25; float e=win*smoothstep(0.,.05,R.y)*smoothstep(.22,.04,R.y);
-    vec3 c=mix(mix(uWat.rgb*(uAmb*.8+uSunC*.3)*1.1,tir,(1.-win)*.6),up,win*smoothstep(0.,.25,R.y))+uSunC*mix(uWat.rgb,vec3(1.),.5)*pow(max(1.-length(s)*1.4,0.),5.)*.35+up*e*.35;
+    // from below: inside a circle over your head you see out, the whole sky squeezed into it. Outside it the water is a mirror of the deep. The waves tear at the edge of the two
+    vec3 I=-V; float fw=D*.0016/max(abs(I.y),.03); vec2 w1=wavs(p,uUw.w,fw), w2=wavs(mat2(.8,.6,-.6,.8)*p*.71+91.,uUw.w*.84,fw*.71); vec2 g=mix(w1,w2*mat2(.8,.6,-.6,.8),smoothstep(.3,.7,tx(p*.0031).r))*1.25+(tx(p*.21+t*.03).rg-.5)*.16*smoothstep(60.,8.,D)+vG*.5; if(uRip.w>0.){ float d=distance(p,uRip.xy), e=d-uRip.z; g+=normalize(p-uRip.xy+.001)*sin(e*1.3)*exp(-e*e*.02)*uRip.w*.5; }
+    N=normalize(vec3(-g.x,1.,g.y)); float ci=max(dot(I,N),.001), s2=1.7689*(1.-ci*ci); vec3 dn=reflect(I,-N); dn.y=min(dn.y,-.02); vec3 mir=watL(normalize(dn))*1.15+uUwU*.10; vec3 c;
+    if(s2<1.){ float ct=sqrt(1.-s2); vec3 T=normalize(I*1.33+N*(ct-1.33*ci)); float fr=.02+.98*pow(1.-ct,5.); float ty=max(T.y,0.); vec3 up=mix(uSkH,uSkZ,smoothstep(0.,.75,ty)); vec3 S=normalize(uSkS); float sd=max(dot(T,S),0.); up+=uSunC*(pow(sd,220.)*16.+pow(sd,18.)*.55+pow(sd,4.)*.12); c=mix(up*exp(-max(vL-cameraPosition.y,0.)*vec3(.018,.006,.005)),mir,clamp(fr,0.,1.)); c+=uUwU*smoothstep(.16,.0,ct)*.5; }
+    else c=mir+uUwU*smoothstep(1.35,1.,s2)*.55; // the edge of the window burns
+    float cu=1.-length(g)*2.2; c+=uUwU*pow(max(cu,0.),6.)*.16;
     gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
 const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
@@ -50,21 +53,28 @@ void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.x
   float sw=iS.z*aH*aH*iS.x; p.x+=sin(uTime*.8+iP.x*.07+iP.z*.05+aH*1.5)*sw; p.z+=cos(uTime*.6+iP.x*.05-aH)*sw*.7;
   vP=iP.xyz+p; vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}uniform vec3 uCor[8]; varying vec3 vP,vN,vL; varying float vH; varying vec4 vS;
-void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float k=vS.w; vec3 b=k>3.5&&k<4.5?mix(vec3(.22,.42,.12),vec3(.62,.52,.16),fract(vS.y*.37)):uCor[int(vS.y)]; // weed is green and gold, coral is anything
+void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; float k=vS.w; vec3 b=k>3.5&&k<4.5?mix(vec3(.10,.15,.045),vec3(.34,.29,.075),fract(vS.y*.37)):uCor[int(vS.y)]; // weed is green and gold, coral is anything
   if(k>.5&&k<1.5){ float h=tx(vL.xy*.9+vS.y).r*.6+tx(vL.xy*2.3).g*.4; if(abs(h-.5)>.17&&length(vL.xy-vec2(0.,.5))<.9) discard; } // the fan is lace
   float g=k>1.5&&k<2.5?smoothstep(.04,.0,abs(tx(vL.xz*.7+vL.y*.3).r-.5))*.6:0.; // the brain has its folds
-  vec3 al=mix(b*.38,b,smoothstep(0.,1.,vH))*(1.-g)+b*.15*g; float nl=max(dot(N,uSun),0.)*.8+.2;
-  vec3 c=al*(uSunC*nl*.6+uAmb*1.2+.18*uDeep.x)+b*(.08+pow(vH,4.)*.45)*uDeep.x; c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
-const fishVS = `${HEAD}attribute vec4 iA,iB; attribute float aT; varying vec3 vP,vN,vL; varying vec4 vB;
+  vec3 al=mix(b*.38,b,smoothstep(0.,1.,vH))*(1.-g)+b*.15*g; float nl=max(dot(N,uSun),0.)*.85+.10; vec3 V=-rp/length(rp); bool wd=k>3.5&&k<4.5; float bk=max(dot(-V,uSun),0.), gr=tx(vP.xz*.35+vP.y*.21).g; al*=.70+.60*gr;
+  float ao=wd?mix(.45,1.,smoothstep(0.,.35,vH)):mix(.30,1.,smoothstep(-.05,.55,vH)), rim=pow(1.-abs(dot(N,V)),3.); // dark down between things, and the light finds the edges
+  float D=length(rp); if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(3.5,9.,D)) discard;
+  vec3 c=al*(uSunC*nl*.8+uAmb*1.2+uSunC*(.20-.14*N.y)+.10*uDeep.x)*ao+al*(uSunC*(wd?.55+1.8*bk*bk:.12+.5*bk*bk)+uUwU*(wd?.9:.15))*(1.-nl*.5)*ao*(wd?vec3(1.2,1.1,.45):vec3(1.))+(uUwU*.35+uSunC*.10)*rim*(al+.08)*ao+(wd?vec3(0.):b*pow(vH,5.)*.16*uDeep.x); c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
+const fishVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aT,aH; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
 void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.14,-sin(a)*r*.62);
-  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.28,-cos(a)*r*.62)*sign(iB.y)), sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd);
-  vec3 p=position*iB.z; p.x+=sin(uTime*(9.+abs(iB.y)*6.)+iA.w*5.-aT*2.6)*aT*aT*.22*iB.z;
-  vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*normal.x+up*normal.y+f*normal.z; vL=position; vB=iB; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const fishFS = `${HEAD}${UNDER}uniform vec3 uFa[8],uFb[8]; varying vec3 vP,vN,vL; varying vec4 vB;
-void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uFa[i], b=uFb[i];
-  float belly=smoothstep(.05,-.12,vL.y), st=i==2||i==7?smoothstep(.2,.1,abs(fract(vL.z*1.6+.3)-.5)):0.; vec3 al=mix(a,b,max(belly,st*.9));
-  float nl=max(dot(N,uSun),0.)*.75+.25; vec3 V=-normalize(rp); float sp=pow(max(dot(reflect(-uSun,N),V),0.),30.);
-  vec3 c=al*(uSunC*nl*.55+uAmb*1.15+.15*uDeep.x)+uSunC*sp*.4; c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
+  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.28,-cos(a)*r*.62)*sign(iB.y));
+  { vec3 d=c-uDeepS.xyz; float l=length(d), k=max(0.,1.-l/17.); c+=d/max(l,.01)*k*k*22.; f=normalize(f+d/max(l,.01)*k*1.6); vec3 e=c-cameraPosition; l=length(e); c+=e/max(l,.01)*max(0.,9.-l); } // they scatter from you, and come together again behind
+  vec3 sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd); float w=uTime*(6.+abs(iB.y)*5.)+iA.w*5.;
+  vec3 p=position*iB.z; p.x+=(sin(w-aT*3.0)*aT*aT*.16+aH*sin(w*.7-aT*4.-position.y*5.)*.05)*iB.z; vec3 n=normal; n.z+=cos(w-aT*3.)*aT*.5*n.x;
+  vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*n.x+up*n.y+f*n.z; vL=position; vB=iB; vH=aH; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const fishFS = `${HEAD}${UNDER}uniform sampler2D uHid; uniform vec3 uFa[8],uFb[8]; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uFa[i], b=uFb[i]; float D=length(rp), nv=abs(dot(N,V)), bk=max(dot(-V,uSun),0.), fn=smoothstep(.0,.08,vH), nr=smoothstep(60.,8.,D);
+  vec4 sc=texture2D(uHid,vL.zy*vec2(1.35,1.6)+vB.x); float ed=smoothstep(.02,.16,sc.r); vec3 al=mix(a*.55,b,smoothstep(.16,-.14,vL.y)); al=mix(al,mix(a,b,.5+.5*sin(vL.z*13.+vL.y*6.+vB.x*9.)),.35)*mix(1.,.55+.55*ed,nr); // dark back, pale belly, small scales
+  float nl=max(dot(N,uSun),0.)*.8+.2; vec3 ir=.5+.5*cos(6.283*(nv*.9+sc.g*.25+vec3(0.,.33,.67))); // the skin changes colour with the angle, like oil
+  vec3 c=al*(uSunC*nl*.55+uAmb*1.2+.10*uDeep.x)+(uUwU*.9+uSunC*.12)*ir*pow(1.-nv,2.)*.45+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*ed*.35;
+  float ray=.55+.45*sin(vL.y*70.+vL.z*22.); vec3 q=mix(a,b,.35+.5*vH)*(uSunC*(.16+.9*bk*bk)+uAmb*.8+uUwU*.55)*(.55+.45*ray)+b*smoothstep(.80,1.,vH)*uUwU*.5; c=mix(c,q,fn);
+  float ey=length((vL.zy-vec2(.44,.045))*vec2(1.,1.)); if(fn<.5&&abs(vL.x)>.02) c=mix(c,vec3(.01)+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),80.),smoothstep(.050,.038,ey)); // an eye
+  c=underL(c,vP,N,al); float cov=mix(1.,mix(.85,.22,vH)*(.6+.4*ray),fn)*smoothstep(2.5,7.,D); if(cov<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>cov) discard; gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // little lights in a box round the camera: bubbles under the water, stars out in space
 const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varying vec2 vU; varying float vA,vT;
 void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
@@ -89,7 +99,7 @@ void main(){ vec3 k=normalize(iQ.xyz); float a=iQ.w+uTime*.05*(.5+fract(iQ.w*3.)
 const rockFS = `${HEAD}uniform vec3 uStone; varying vec3 vP,vN,vL; void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); float g=tx(vL.xy*.5+vL.z*.3).r; vec3 al=mix(vec3(.30,.28,.33),vec3(.55,.52,.58),g)*.9;
   float nl=max(dot(N,uSun),0.); vec3 V=-normalize(rp); float rim=pow(1.-max(dot(N,V),0.),3.); vec3 c=al*(uSunC*nl*.7+uAmb*.6)+uNeb2*rim*.25; gl_FragColor=vec4(fogged(c,rp,200.),0.); }`;
 const domeVS = `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*8200.,1.); }`;
-const domeFS = `${HEAD}varying vec3 vD; void main(){ vec3 d=normalize(vD); gl_FragColor=vec4(skyBase(vec3(d.x,max(d.y,0.)+.012,d.z)),0.); }`;
+const domeFS = `${HEAD}varying vec3 vD; void main(){ gl_FragColor=vec4(watL(normalize(vD)),0.); }`;
 const planetVS = `varying vec3 vN,vW; void main(){ vN=normalize(normal); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 const planetFS = `uniform vec3 uSun,uSunC,uAmb; uniform sampler2D uTex; uniform vec3 uA,uB; uniform vec4 uK; varying vec3 vN,vW;
 void main(){ vec3 n=normalize(vN), V=normalize(cameraPosition-vW); float lat=n.y, lon=atan(n.x,n.z); vec3 c;
@@ -103,7 +113,7 @@ void main(){ float r=vR.x; if(r<1.45||r>2.35) discard; float b=texture2D(uTex,ve
 const ringVS = `varying vec3 vN,vW; varying vec2 vR; void main(){ vR=vec2(length(position.xy),0.); vN=vec3(0.,0.,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
 // ---- shapes. Each vertex knows how far up it is (aH), so it can sway and take its colour
-function join(list) { const P = [], N = [], H = []; for (const [g, h] of list) { const q = g.index ? g.toNonIndexed() : g; q.computeVertexNormals(); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); return g; }
+function join(list) { const P = [], N = [], H = []; for (const [g, h] of list) { const q = soften(g); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); return g; }
 function limb(a, b, r0, r1, n = 5, cap = false) { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, n, 1, !cap); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; }
 function shapes() {
   const R = hash(7, 3), hy = (top) => (x, y) => clamp(y / top, 0, 1);
@@ -112,14 +122,21 @@ function shapes() {
   for (let i = 0; i < 3; i++) { const t = i / 3 * TAU + R(); grow(new V3(Math.cos(t) * 0.25, -0.3, Math.sin(t) * 0.25), new V3(Math.cos(t) * 0.45, 1, Math.sin(t) * 0.45).normalize(), 0.24, 2); } const branch = join(br.map((g) => [g, hy(4.5)]));
   const fan = join([[new THREE.CircleGeometry(1.6, 26).scale(1, 1.15, 1).translate(0, 1.55, 0), hy(3.3)], [limb(new V3(0, -0.3, 0), new V3(0, 0.6, 0), 0.16, 0.12), 0]]);
   const brain = join([[new THREE.IcosahedronGeometry(1.4, 3).scale(1.15, 0.72, 1).translate(0, 0.25, 0), hy(1.3)]]);
-  const tubes = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), d = i ? 0.55 + R() * 0.5 : 0, h = 1.2 + R() * 2.4, r = 0.28 + R() * 0.2, g = new THREE.CylinderGeometry(r, r * 0.8, h, 9, 1, true).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d); tubes.push([g, hy(3.6)]); }
+  const tubes = []; for (let i = 0; i < 6; i++) { const a = i / 6 * TAU + R(), d = i ? 0.55 + R() * 0.5 : 0, h = 1.2 + R() * 2.4, r = 0.28 + R() * 0.2, g = new THREE.LatheGeometry([[0.62, 0], [0.7, 0.2], [0.74, 0.6], [0.86, 0.88], [1.06, 0.97], [1.08, 1], [0.92, 0.99], [0.72, 0.86], [0.6, 0.5]].map(([a, b]) => new V2(a * r, (b - 0.5) * h)), 16).translate(Math.cos(a) * d, h / 2 - 0.2, Math.sin(a) * d); tubes.push([g, hy(3.6)]); }
   const tube = join(tubes);
-  const kelp = []; for (let i = 0; i < 5; i++) { const a = R() * TAU, h = 8 + R() * 10, g = new THREE.PlaneGeometry(0.7 + R() * 0.4, h, 1, 14).translate(0, h / 2 - 0.3, 0); const p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j); p.setX(j, p.getX(j) * (1 - 0.35 * y / h) + Math.sin(y * 0.5 + i) * 0.35); } g.rotateY(a).translate(Math.cos(a) * 0.6, 0, Math.sin(a) * 0.6); kelp.push([g, hy(16)]); }
+  // kelp: a few long stems that lean and wander, each with ruffled blades all the way up it, smaller toward the top
+  const kelp = []; { const Q = (P, I) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; }; for (let i = 0; i < 3; i++) { const a0 = i / 3 * TAU + R(), h = 11 + R() * 6, px = R() * 6, at = (y) => new V3(Math.cos(a0) * (0.35 + y * 0.05) + Math.sin(y * 0.42 + px) * 0.4 * Math.min(1, y * 0.3), y - 0.3, Math.sin(a0) * (0.35 + y * 0.05) + Math.cos(y * 0.36 + px) * 0.4 * Math.min(1, y * 0.3));
+      { const P = [], I = [], n = 14; for (let k = 0; k <= n; k++) { const c = at(h * k / n), r = 0.075 * (1 - 0.7 * k / n); for (let m = 0; m < 4; m++) P.push(c.x + Math.cos(m / 4 * TAU) * r, c.y, c.z + Math.sin(m / 4 * TAU) * r); if (k < n) for (let m = 0; m < 4; m++) { const u = k * 4 + m, v = k * 4 + (m + 1) % 4; I.push(u, u + 4, v, v, u + 4, v + 4); } } kelp.push([Q(P, I), hy(16)]); }
+      for (let y = 1.2, k = 0; y < h; y += 0.40 + R() * 0.2, k++) { const c = at(y), an = k * 2.4 + R() * 0.7, up = y / h, L = (2.5 - 1.3 * up) * (0.75 + R() * 0.5), w = 0.19 * (1 - 0.35 * up), P = [], I = [], n = 5, dx = Math.cos(an), dz = Math.sin(an), ph = R() * 6; for (let m = 0; m <= n; m++) { const t = m / n, r = L * t * 0.85, yy = L * (0.55 * t - 0.75 * t * t) + 0.05, wd = w * Math.sin(Math.PI * Math.min(1, t * 0.86 + 0.12)) ** 0.7, rf = Math.sin(t * 9 + ph) * 0.09 * t; P.push(c.x + dx * r - dz * wd, c.y + yy + rf + wd * 0.25, c.z + dz * r + dx * wd, c.x + dx * r, c.y + yy, c.z + dz * r, c.x + dx * r + dz * wd, c.y + yy - rf + wd * 0.25, c.z + dz * r - dx * wd); if (m < n) for (const o of [0, 1]) { const u = m * 3 + o; I.push(u, u + 3, u + 1, u + 1, u + 3, u + 4); } } kelp.push([Q(P, I), hy(16)]); } } }
   const weed = join(kelp);
   const table = join([[limb(new V3(0, -0.3, 0), new V3(0, 1.2, 0), 0.35, 0.25, 7), 0.2], [new THREE.CylinderGeometry(2.2, 1.1, 0.4, 16).translate(0, 1.35, 0), 1]]);
-  // a fish, nose forward. aT is how far back along it a vertex is, for the tail
-  const body = new THREE.SphereGeometry(1, 10, 6).scale(0.17, 0.34, 0.62), tail = new THREE.BufferGeometry(); tail.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0.3, -0.95, 0, -0.3, -0.95, 0, 0.28, 0.05, 0, 0.55, -0.25, 0, 0.26, -0.35], 3));
-  const fish = join([[body, (x, y, z) => clamp(-z / 0.62, 0, 1) * 0.6], [tail, (x, y, z) => clamp(-z, 0, 1)]]); fish.setAttribute('aT', fish.attributes.aH);
+  // a veilfish, nose forward: a slim body and long sheer fins that trail off it. aT is how far back along it a vertex is, aH is 0 on the body and up to 1 out on a fin
+  const P = [], I = [], T = [], H = [], hh = (u) => 0.27 * Math.pow(Math.sin(Math.PI * Math.min(1, Math.pow(u, 0.62) * 0.94 + 0.03)), 0.85) + 0.012; { const n = 16, m = 12; for (let i = 0; i <= n; i++) { const u = i / n, r = hh(u), z = 0.62 - u * 1.2; for (let k = 0; k < m; k++) { const a = k / m * TAU; P.push(Math.cos(a) * r * 0.46, Math.sin(a) * r * (Math.sin(a) < 0 ? 0.85 : 1), z); T.push(clamp(u * 0.8, 0, 1)); H.push(0); if (i < n) { const v = i * m + k, w = i * m + (k + 1) % m; I.push(v, v + m, w, w, v + m, w + m); } } } }
+  const fin = (n, m, f) => { const b = P.length / 3; for (let i = 0; i <= n; i++) for (let k = 0; k <= m; k++) { const [x, y, z] = f(i / n, k / m); P.push(x, y, z); T.push(clamp(0.5 - z * 0.62, 0, 1.6)); H.push(0.05 + 0.95 * k / m); if (i < n && k < m) { const v = b + i * (m + 1) + k; I.push(v, v + 1, v + m + 1, v + 1, v + m + 2, v + m + 1); } } };
+  for (const d of [1, -1]) fin(4, 7, (u, v) => [0, d * (0.03 + v * (0.10 + 0.42 * u)), -0.52 - v * (0.62 + 0.55 * u * u)]); // the tail, two long halves
+  fin(9, 4, (u, v) => { const z = 0.30 - u * 0.72, r = hh((0.62 - z) / 1.2); return [0, r * 0.9 + v * 0.34 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.12)), z - v * (0.18 + 0.42 * u)]; }); fin(8, 4, (u, v) => { const z = 0.08 - u * 0.52, r = hh((0.62 - z) / 1.2); return [0, -r * 0.78 - v * 0.30 * Math.sin(Math.PI * Math.min(1, u * 0.8 + 0.14)), z - v * (0.16 + 0.40 * u)]; });
+  for (const d of [1, -1]) fin(3, 5, (u, v) => [d * (0.09 + v * 0.30), -0.05 - v * 0.12 - u * 0.05, 0.22 - u * 0.12 - v * (0.16 + 0.22 * u)]);
+  const fish = new THREE.BufferGeometry(); fish.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); fish.setAttribute('aT', new THREE.Float32BufferAttribute(T, 1)); fish.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); fish.setIndex(I); fish.computeVertexNormals();
   const rock = new THREE.IcosahedronGeometry(1, 1); { const p = rock.attributes.position, R2 = hash(5, 9); const seen = new Map(); for (let i = 0; i < p.count; i++) { const k = `${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`; if (!seen.has(k)) seen.set(k, 0.72 + R2() * 0.5); const m = seen.get(k); p.setXYZ(i, p.getX(i) * m * 1.25, p.getY(i) * m * 0.8, p.getZ(i) * m); } rock.computeVertexNormals(); }
   return { coral: [branch, fan, brain, tube, weed, table], fish, rock };
 }
@@ -137,7 +154,7 @@ export class Deep {
     const G = shapes(); this.G = G;
     // the surface. A sheet round the camera, fine near you and coarse far off
     { const n = 150, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-      this.sheetU = { uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
+      this.sheetU = { uSkZ: v(new V3()), uSkH: v(new V3()), uSkS: v(new V3(0, 1, 0)), uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
     // the reef
     this.corU = { uCor: v(CORAL) }; const cm = mat(coralVS, coralFS, { side: THREE.DoubleSide }, this.corU); this.cor = G.coral.map((geo) => { const [g, A] = inst(geo, 220, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, cm), 1); m.visible = false; return { g, A, m }; });
     { const [g, A] = inst(G.fish, 520, [['iA', 4], ['iB', 4]]); this.fishU = { uFa: v(FISH.map((f) => col(f[0]))), uFb: v(FISH.map((f) => col(f[1]))) }; this.fish = { g, A, m: put(new THREE.Mesh(g, mat(fishVS, fishFS, { side: THREE.DoubleSide }, this.fishU)), 1) }; this.fish.m.visible = false; }
@@ -175,7 +192,7 @@ export class Deep {
   frame(st, dt) {
     const V = this.V, U = V.U, w = WORLDS[V.world]?.own ? WORLDS[V.world] : WORLDS[MADE]; if (w !== this.w) this.setup(w); if (st.p?.s != null && V.world === MADE) this.last = { s: st.p.s, x: st.p.x }; // where the droplet got to, for the maker
     if (!this.on()) this.cos?.off();
-    if (!this.on()) { if (this.was) { this.was = false; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); this.sub = 0; U.uWat2.value.x = 0; U.uDeep.value.set(1, 0, 0, 0); this.abyss?.off(); } if (amp.sec?.own) this.secU(amp.sec, V.O); return; }
+    if (!this.on()) { if (this.was) { this.was = false; U.uUw.value.x = 0; U.uSecN.value = 0; sea.k = 1; sea.warp = false; chop(0); this.show(0, 0, 0); this.sub = 0; U.uWat2.value.x = 0; U.uDeep.value.set(1, 0, 0, 0); this.abyss?.off(); } if (amp.sec?.own) this.secU(amp.sec, V.O); return; }
     this.was = true; const P = this.parts, c = st.cam, p = st.p, O = V.O, k = this.at(c.s, this.k), kp = this.at(p.s ?? c.s, this.kp), { PAL, LATE, lerpPal } = this.pal;
     // the ground's parts, for the shaders
     this.secU(this.idx === MADE && amp.sec ? amp.sec : this.w.sec, O);
@@ -190,19 +207,21 @@ export class Deep {
     const mk = Qc[10] > 0.5 ? 1 - clamp(Qc[13], 0, 1) : 0; this.murk = mk; // water you can not see into
     U.uWat.value.set(wl.x, wl.y, wl.z, cl); U.uWat2.value.set(sub, wv, ch, mk);
     if (sub > 0) { const u = this.wet(A, wl, cl, clamp((lv - c.y) / 60, 0, 1), Math.max(0, lv - c.y)); if (mk > 0) { u.uFog += 0.034 * mk; u.uMist = Math.min(1, u.uMist + 0.5 * mk); u.uSunC.multiplyScalar(1 - 0.45 * mk); } lerpPal(A, A, u, sub); lerpPal(B, B, u, sub); }
+    { const Uw = U.uUw.value, vx = p.vx || 0, vy = p.vy || 0, vs = p.vs || 40, l = Math.hypot(vx, vy, vs) || 1, L = this.lamp || (this.lamp = new V3(0, 0, -1)), kk = 1 - Math.exp(-dt * 3.2); Uw.x = sub; Uw.y = lv; Uw.z = sub * (1 - mk) * 0.115 * Math.exp(-Math.max(0, lv - c.y) * 0.0012); if (mk > 0) { U.uUwE.value.x += 0.034 * mk; U.uUwE.value.y += 0.034 * mk; U.uUwE.value.z += 0.034 * mk; }
+      L.x += (vx / l * 0.7 - L.x) * kk; L.y += (vy / l * 0.6 - 0.16 - L.y) * kk; L.z += (-vs / l - L.z) * kk; const n = L.length() || 1; U.uUwD.value.set(L.x / n, L.y / n, L.z / n, sub * ss((lv - c.y - 70) / 200)); } // your lamp comes on as the sun goes, and points where you are going
     // for the shaders: how much of the sun's light got down to the camera, how bright the droplet is down here, how big the swell on the top is, and that the deep is on
     this.dm = sub > 0 ? Math.max(0, lv - c.y) : 0; U.uDeep.value.set(sub > 0 ? 1 + ((this.gC ?? 1) - 1) * sub : 1, (0.12 + 1.15 * ss((this.dm - 25) / 260)) * sub, Qc[14] || (w.own ? 0.9 : 0.35), 1);
     { const T = sea.t, ph = (b, w) => ((b * O + w * T) % TAU + TAU) % TAU; this.sheetU.uSwP.value.set(ph(SWELL[0][1], SWELL[0][2]), ph(SWELL[1][1], SWELL[1][2]), ph(SWELL[2][1], SWELL[2][2])); } // the swell's phase, kept small for the picture U.uDeepC.value.copy(U.uCore.value);
   }
-  // the palette under the water, made from the one above it
+  // the palette under the water, made from the one above it. dm: metres down
   wet(A, c, cl, dp, dm = 0) {
-    const u = this.up || (this.up = {}), { lerpPal } = this.pal; lerpPal(u, A, A, 0); const W = (x, k) => x.clone().set(c.x * k, c.y * k, c.z * k);
-    u.uZen.set(c.x * 1.5 + 0.12, c.y * 1.5 + 0.16, c.z * 1.5 + 0.18); u.uMid = W(c, 0.75); u.uHor = W(c, 0.32); u.uAmb.set(c.x * 0.9 + 0.08, c.y * 0.9 + 0.1, c.z * 0.9 + 0.12); u.uSunC.multiply(new V3(0.6 - 0.15 * dp, 0.9 - 0.08 * dp, 0.97)).multiplyScalar(0.85 - 0.35 * dp); u.uAmb.multiplyScalar(1.25 - 0.35 * dp);
-    u.uSun.set(A.uSun.x * 0.3, Math.max(0.9, A.uSun.y), A.uSun.z * 0.3); u.uFog = 0.0021 + (1 - cl) * 0.011; u.uMist = 0.4; u.uStar = 0; u.uCloud = 0; u.uAur = 0; u.uBH = 0; u.uGlow = 0.25; u.uDisc = 0; u.uNebK = 0; u.uPl.w = 0; u.uRing.set(0, 0, 0, 0); u.uDeck.z = 0;
-    // and deeper: the red goes first, then the blue thins out, and past the twilight there is nothing but what makes its own light (abyss.js)
-    const g = Math.exp(-dm * 0.0075), t0 = ss(dm / 120), t1 = ss(dm / 230), t2 = ss((dm - 260) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), gz = Math.pow(g, 0.5) * 1.6 + 0.004, gm = Math.pow(g, 0.8);
-    u.uZen.lerp(bc.clone().multiplyScalar(gz), t0); u.uMid.lerp(bc.clone().multiplyScalar(0.8 * gm + 0.002), t0); u.uHor.lerp(bc.clone().multiplyScalar(0.34 * g + 0.0012), t0); this.gC = Math.max(0.025, g);
-    u.uSunC.multiplyScalar(this.gC); u.uAmb.lerp(bc.clone().multiplyScalar(0.9 * gm + 0.01), t0).multiplyScalar(Math.max(0.03, gm)); u.uFog += 0.0008 * t1; u.uMist *= 1 - 0.5 * t1; u.uGlow *= g; return u;
+    const u = this.up || (this.up = {}), { lerpPal } = this.pal, U = this.V.U; lerpPal(u, A, A, 0); const sl = clamp((A.uSunC.x * 0.3 + A.uSunC.y * 0.6 + A.uSunC.z * 0.1) / 2.4, 0.25, 1.15);
+    this.sheetU.uSkZ.value.copy(A.uZen).lerp(A.uMid, 0.35).multiplyScalar(1.5); this.sheetU.uSkH.value.copy(A.uHor).multiplyScalar(1.25); { const S = this.sheetU.uSkS.value.copy(A.uSun); S.y = Math.max(S.y, 0.62); S.normalize(); }
+    // the red goes first, then the green, then the blue thins out, and past the twilight there is little but what makes its own light (abyss.js). It never goes quite black: a film lit for night still has a blue in it
+    const g = Math.exp(-dm * 0.0062), t1 = ss(dm / 210), t2 = ss((dm - 230) / 330), bc = (this._bc || (this._bc = new V3())).set(c.x, c.y, c.z).lerp(DEEPB, t1).lerp(NIGHTB, t2), lv = sl * (Math.pow(g, 0.9) * 0.50 + 0.10 + 0.22 * t2), up = sl * (Math.pow(g, 0.7) * 1.25 + 0.24 + 0.5 * t2), cu = this._cu || (this._cu = new V3());
+    U.uUwC.value.copy(bc).multiplyScalar(lv); cu.copy(bc).lerp(this._sf || (this._sf = new V3(0.42, 0.86, 0.90)), 0.30 * (1 - t1)); U.uUwU.value.copy(cu).multiplyScalar(up); U.uUwE.value.set(0.016 - 0.004 * t1 + (1 - cl) * 0.02, 0.0066 - 0.0014 * t1 + (1 - cl) * 0.012, 0.0054 - 0.0014 * t1 + (1 - cl) * 0.011, 0.012); this.gC = Math.max(0.03, g);
+    u.uZen.copy(U.uUwU.value); u.uMid.copy(U.uUwC.value).lerp(U.uUwU.value, 0.35); u.uHor.copy(U.uUwC.value); u.uSunC.multiply(new V3(0.62 - 0.2 * dp, 0.92 - 0.06 * dp, 0.97)).multiplyScalar(0.95 * this.gC); u.uAmb.set(bc.x * 0.8 + 0.035, bc.y * 0.8 + 0.05, bc.z * 0.8 + 0.06).multiplyScalar(sl * (Math.pow(g, 0.8) + 0.02));
+    u.uSun.set(A.uSun.x * 0.42, Math.max(0.9, A.uSun.y), A.uSun.z * 0.42); u.uFog = 0.0021 + (1 - cl) * 0.011 + 0.0008 * t1; u.uMist = 0.4 - 0.2 * t1; u.uStar = 0; u.uCloud = 0; u.uAur = 0; u.uBH = 0; u.uGlow = 0; u.uDisc = 0; u.uNebK = 0; u.uPl.w = 0; u.uRing.set(0, 0, 0, 0); u.uDeck.z = 0; if (u.uMoon) u.uMoon.w = 0; return u;
   }
   // after the sky is worked out: the ground's colour changes where one part meets the next, the same way two worlds meet
   after(st, dt) {
@@ -215,7 +234,7 @@ export class Deep {
     this.draw(st, dt);
   }
   pr(v) { const t = clamp(((v ?? 0) - 0.22) / 0.56, 0, 1); return t * t * (3 - 2 * t); }
-  show(w, u, s) { this.sheet.visible = !!w; if (!w) this.dome.visible = false; this.cor.forEach((o) => { o.m.visible = !!w && o.g.instanceCount > 0; }); this.fish.m.visible = !!w && this.fish.g.instanceCount > 0; this.bub.m.visible = this.shaft.visible = !!u; this.trail.visible = !!w; this.star.m.visible = this.rock.m.visible = !!s; if (!s) { this.planets.forEach((m) => { m.visible = false; }); this.ring.visible = false; } }
+  show(w, u, s) { this.sheet.visible = !!w; if (!w) this.dome.visible = false; this.cor.forEach((o) => { o.m.visible = !!w && o.g.instanceCount > 0; }); this.fish.m.visible = !!w && this.fish.g.instanceCount > 0; this.bub.m.visible = !!u; this.shaft.visible = false; /* the shafts are drawn from the waves now (aqua.js) */ this.trail.visible = !!w; this.star.m.visible = this.rock.m.visible = !!s; if (!s) { this.planets.forEach((m) => { m.visible = false; }); this.ring.visible = false; } }
   // everything this draws, for this frame
   draw(st, dt) {
     const V = this.V, U = V.U, P = this.parts, c = st.cam, O = V.O, q = V.q, near = 1500; let wet = false, sp = false; const y = c.s - this.b0();

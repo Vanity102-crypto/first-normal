@@ -8,6 +8,7 @@ import { amp, height } from './terrain.js';
 import { pathX, rng } from './course.js';
 import { WORLDS, DEEP } from './worlds.js';
 import { BASE, currents, vents } from './fathom.js';
+import { soften } from './aqua.js';
 import { DeepSound } from './deepsnd.js';
 
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -21,7 +22,7 @@ const LURE = ['#5affc8', '#4ab8ff', '#c47aff'], LC = LURE.map((c) => col(c));
 // ---- shapes. Every corner knows what it is (aK), how far along it is (aH), and one number for its part (aA)
 function mk(list) {
   const P = [], N = [], K = [], H = [], A = [];
-  for (const [g0, k, h, a = 0] of list) { const g = g0.index ? g0.toNonIndexed() : g0; g.computeVertexNormals(); const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); K.push(k); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); A.push(a); } }
+  for (const [g0, k, h, a = 0] of list) { const g = soften(g0); const p = g.attributes.position.array, n = g.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); K.push(k); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); A.push(a); } }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 1)); return g;
 }
 const tube = (pts, r0, r1, n = 16, rs = 5) => { const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, rs, false), p = g.attributes.position, L = pts.length; for (let i = 0; i <= n; i++) { const t = i / n, o = c.getPointAt(t), r = r0 + (r1 - r0) * t; for (let j = 0; j <= rs; j++) { const k = i * (rs + 1) + j; p.setXYZ(k, o.x + (p.getX(k) - o.x) * r, o.y + (p.getY(k) - o.y) * r, o.z + (p.getZ(k) - o.z) * r); } } return g; };
@@ -32,19 +33,19 @@ function glint() { // a crescent blade with a seed of light at its heart and two
   return mk(out);
 }
 function lure() { // a dome on the floor with petals closed over its top, and a stalk with a lamp on it. Up is +y, it leans to +x
-  const out = [[new THREE.SphereGeometry(1.4, 16, 8, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1), 0, (x, y) => y]];
-  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.2, g = new THREE.PlaneGeometry(1.15, 2.1, 2, 6), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) + 1.05, x = p.getX(j); p.setXYZ(j, x * (1 - 0.45 * y / 2.1), y, -0.38 * (y / 2.1) ** 2 - 0.12 * (x * x)); } g.rotateX(-0.55).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * 1.2, 0.32, Math.sin(a) * 1.2); out.push([g, 3, (x, y) => clamp((y - 0.3) / 2, 0, 1), a]); }
+  const out = [[new THREE.SphereGeometry(1.4, 28, 12, 0, TAU, 0, Math.PI / 2).scale(1, 0.72, 1), 0, (x, y) => y]];
+  for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.2, g = new THREE.PlaneGeometry(1.35, 2.1, 6, 12), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) + 1.05, x = p.getX(j), t = y / 2.1; p.setXYZ(j, x * (0.55 + 0.75 * t - 1.22 * t * t * t) , y + Math.cos(x * 5) * 0.05 * t, -0.42 * t * t - 0.55 * x * x * (0.4 + t) + Math.sin(x * 11) * 0.03 * t); } g.rotateX(-0.55).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * 1.2, 0.32, Math.sin(a) * 1.2); out.push([g, 3, (x, y) => clamp((y - 0.3) / 2, 0, 1), a]); }
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, g = new THREE.ConeGeometry(0.1, 0.55, 5).rotateZ(-0.5).rotateY(-a).translate(Math.cos(a) * 0.85, 0.75, Math.sin(a) * 0.85); out.push([g, 4, 0.5]); }
-  out.push([tube([new V3(0, 0.7, 0), new V3(0.25, 3, 0.1), new V3(1.1, 5.6, 0.3), new V3(1.9, 7.3, 0.2), new V3(1.75, 8.1, 0.1)], 0.16, 0.06, 18, 5), 2, (x, y) => clamp(y / 8.1, 0, 1)]);
-  out.push([new THREE.SphereGeometry(0.46, 10, 8).translate(1.75, 8.45, 0.1), 1, 1], [new THREE.TorusGeometry(0.62, 0.03, 4, 18).rotateX(Math.PI / 2).translate(1.75, 8.45, 0.1), 1, 1]);
+  out.push([tube([new V3(0, 0.7, 0), new V3(0.25, 3, 0.1), new V3(1.1, 5.6, 0.3), new V3(1.9, 7.3, 0.2), new V3(1.75, 8.1, 0.1)], 0.17, 0.05, 40, 9), 2, (x, y) => clamp(y / 8.1, 0, 1)]);
+  out.push([new THREE.SphereGeometry(0.46, 20, 14).translate(1.75, 8.45, 0.1), 1, 1], [new THREE.TorusGeometry(0.62, 0.03, 4, 18).rotateX(Math.PI / 2).translate(1.75, 8.45, 0.1), 1, 1]);
   return mk(out);
 }
 function vent() { // a chimney of black rock, one unit high and one across, a mouth of heat on top and a ring of worms round its foot
   const R = rng(91), out = []; const st = [[0, 0.32, 1.0, 0.82], [0.3, 0.57, 0.86, 0.62], [0.55, 0.81, 0.68, 0.5], [0.79, 1.0, 0.54, 0.42]];
-  for (const [a, b, r0, r1] of st) { const g = new THREE.CylinderGeometry(r1, r0, b - a, 9, 2, true), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const k = 1 + (R() - 0.5) * 0.22; p.setX(j, p.getX(j) * k); p.setZ(j, p.getZ(j) * k); } g.translate((R() - 0.5) * 0.1, (a + b) / 2, (R() - 0.5) * 0.1); out.push([g, 0, (x, y) => y]); }
+  for (const [a, b, r0, r1] of st) { const g = new THREE.CylinderGeometry(r1, r0, b - a, 26, 7, true), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const x = p.getX(j), z = p.getZ(j), y = p.getY(j), an = Math.atan2(z, x), k = 1 + 0.13 * Math.sin(an * 3 + y * 9 + a * 20) * Math.sin(y * 17 + a * 7) + 0.09 * Math.sin(an * 7 - y * 13 + a * 31) + 0.05 * Math.sin(an * 13 + y * 37); p.setX(j, x * k); p.setZ(j, z * k); } g.translate((R() - 0.5) * 0.1, (a + b) / 2, (R() - 0.5) * 0.1); out.push([g, 0, (x, y) => y]); }
   out.push([new THREE.TorusGeometry(0.44, 0.1, 5, 14).rotateX(Math.PI / 2).translate(0, 1, 0), 1, 1], [new THREE.CircleGeometry(0.42, 12).rotateX(-Math.PI / 2).translate(0, 0.97, 0), 1, 1.2]);
-  for (let i = 0; i < 6; i++) { const a = R() * TAU, g = new THREE.IcosahedronGeometry(0.3 + R() * 0.35, 0).translate(Math.cos(a) * 1.1, 0.05, Math.sin(a) * 1.1); out.push([g, 6, 0]); }
-  for (let i = 0; i < 16; i++) { const a = R() * TAU, k = 1.15 + R() * 1.2, h = 0.8 + R() * 1.8, g = new THREE.CylinderGeometry(0.07, 0.09, h, 5, 1, true).translate(Math.cos(a) * k, h / 2, Math.sin(a) * k); out.push([g, 2, (x, y) => y / h]); out.push([new THREE.SphereGeometry(0.17, 6, 4).translate(Math.cos(a) * k, h + 0.08, Math.sin(a) * k), 5, 1]); }
+  for (let i = 0; i < 6; i++) { const a = R() * TAU, g = new THREE.IcosahedronGeometry(0.3 + R() * 0.35, 2).translate(Math.cos(a) * 1.1, 0.05, Math.sin(a) * 1.1); out.push([g, 6, 0]); }
+  for (let i = 0; i < 16; i++) { const a = R() * TAU, k = 1.15 + R() * 1.2, h = 0.8 + R() * 1.8, g = new THREE.CylinderGeometry(0.06, 0.09, h, 8, 3, true).translate(Math.cos(a) * k, h / 2, Math.sin(a) * k); out.push([g, 2, (x, y) => y / h]); out.push([new THREE.SphereGeometry(0.15, 10, 8).scale(1, 1.5, 1).translate(Math.cos(a) * k, h + 0.08, Math.sin(a) * k), 5, 1]); }
   return mk(out);
 }
 function drifter() { // a lantern tower that drifts: a spine hung with lamps, three wheels turning round it each its own way, sails under the top one and a crown of thorns. Up is +y, one unit across
@@ -83,7 +84,7 @@ const lureFS = `${HEAD}${UNDER}uniform vec3 uLc[3]; varying vec3 vP,vN,vL; varyi
 float h3(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453); }
 void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 L=uLc[int(vS.w)]; float rx=vS.y, br=.55+.45*sin(uTime*1.7+vS.z*5.);
   vec3 al=vK<.5?vec3(.16,.05,.09):vK>2.5&&vK<3.5?mix(vec3(.30,.07,.12),vec3(.75,.32,.4),vH):vK>4.5?vec3(.5,.1,.1):vec3(.12,.08,.1);
-  float nl=max(dot(N,uSun),0.)*.7+.3; vec3 c=al*(uSunC*nl*.6+uAmb*1.1); c=underL(c,vP,N,al);
+  float nl=max(dot(N,uSun),0.)*.7+.3; float gr=tx(vL.xy*.31+vL.z*.27).r*.6+tx(vL.zx*.9).g*.4; al*=.55+.9*gr; vec3 c=al*(uSunC*nl*.6+uAmb*1.1)*mix(.5,1.,clamp(vL.y*.6,0.,1.)); c=underL(c,vP,N,al); float rm=pow(1.-abs(dot(N,V)),2.5); c+=(al*1.4+L*.05)*rm*(uUwU*.8+L*.22*br+uDeepC*uDeep.y*.05);
   float dots=vK<.5||vK>2.5&&vK<3.5?step(.86,h3(vL*7.))*(.5+.5*sin(uTime*2.+h3(vL*7.+3.)*30.)):0.; // little lights all over it, slow
   if(vK>.5&&vK<1.5) c+=L*(1.6+2.4*rx)*br*(1.+4.*rx);
   c+=L*dots*(.25+1.6*rx); if(vK>3.5&&vK<4.5) c+=L*rx*2.6; if(vK>2.5&&vK<3.5) c+=L*rx*rx*(1.-vH)*.9*pow(max(dot(N,V),0.),.5);
@@ -94,8 +95,9 @@ void main(){ vec3 p=position, n=normal; if(aK>1.5){ p.xz*=iS.y; if(aK<2.5){ p.x+
 const ventFS = `${HEAD}${UNDER}varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
 void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; float hot=vS.z, fl=.75+.25*sin(uTime*7.+vS.w*9.+vL.y*.4)*sin(uTime*3.1+vS.w);
   float g=tx(vec2(atan(vL.z,vL.x)*.3,vL.y*.05)+vS.w).r; vec3 al=vK<.5||vK>5.5?mix(vec3(.05,.045,.05),vec3(.16,.12,.1),g):vK>1.5&&vK<2.5?vec3(.85,.8,.72):vec3(.2,.05,.04);
+  { vec3 q=vL*.42; vec2 u=vec2(atan(vL.z,vL.x)*1.3,vL.y*.16+vS.w); float a=tx(u).r, b=tx(u*3.1+.3).g, e=tx(u*7.7).b; if(vK<.5||vK>5.5){ vec3 Tn=normalize(cross(vec3(0.,1.,.01),N)); N=normalize(N+Tn*((a-tx(u+vec2(.02,0.)).r)*5.+(b-tx(u*3.1+.3+vec2(.03,0.)).g)*2.2)+vec3(0.,1.,0.)*((a-tx(u+vec2(0.,.02)).r)*4.+(e-.5)*.35)); al*=.45+1.1*b*e+.35*a; al=mix(al,vec3(.42,.30,.10),smoothstep(.58,.78,a*.6+e*.5)*.55); } } // crusted rock, with sulphur in the hollows
   vec3 c=al*(uSunC*(max(dot(N,uSun),0.)*.6+.3)+uAmb); c=underL(c,vP,N,al);
-  vec3 heat=vec3(1.,.36,.08); if(vK<.5) c+=heat*pow(vH,6.)*hot*fl*1.2*smoothstep(.62,.4,g); // the heat shows in the cracks near the top
+  vec3 heat=vec3(1.,.36,.08); if(vK<.5) { float ck=smoothstep(.07,.0,abs(tx(vec2(atan(vL.z,vL.x)*.55,vL.y*.11)+vS.w).g-.5)); c+=heat*(pow(vH,5.)*.9*smoothstep(.62,.4,g)+ck*(.10+pow(vH,2.)*2.2))*hot*fl; } // the heat shows in the cracks near the top
   if(vK>.5&&vK<1.5) c+=heat*hot*fl*(vH>1.1?5.:2.2); if(vK>4.5&&vK<5.5) c+=vec3(1.,.15,.12)*(.8+.4*sin(uTime*2.+vL.x*9.))*.9; // the mouth, and red tips on the worms
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // these glow by themselves and add up, so they need no light. How much of them the water lets through, by distance
@@ -174,8 +176,8 @@ export class Abyss {
   draw(st, dt) {
     const D = this.D, V = this.V, U = V.U, c = st.cam, p = st.p, O = V.O, q = V.q, sub = D.sub, own = D.w === W; this.t += dt;
     // snow, and your own light, in any water you are under
-    const n = Math.round([80, 150, 230][q] * Math.min(1, sub * 2)); // a few, not a blizzard this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
-    this.halo.visible = sub > 0.05 && U.uDeep.value.y > 0.05 && !st.hide;
+    const n = Math.round([60, 100, 150][q] * Math.min(1, sub * 2)); // a few, not a blizzard this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
+    this.halo.visible = false; // the glow round you is drawn in the water itself now (aqua.js)
     this.snd.update(V, st, D, own, dt);
     if (!own) { for (const m of [this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); return; }
     const L = this.plan(); if (!L) return; const y = c.s - BASE;
