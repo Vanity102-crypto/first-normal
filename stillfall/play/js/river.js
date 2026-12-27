@@ -158,7 +158,7 @@ export function River(g) {
   // ---- where to start: just before a world's gate, or just out of it when you come back
   O.home = (i, out) => {
     if (!list.length) lay(); const e = (out && O.last?.mine && g.world === MADE ? O.last : null) || list.find((x) => x.i === i) || list[0];
-    going = null; release(); g.launch(RIVER, { auto: true, at: e.off + (out ? 30 : -430) });
+    going = null; release(); g.launch(RIVER, { auto: true, at: e.off + (out ? 30 : -430) }); for (const w of V.whales) w.on = 0; // no rays left over from the world you came out of
     const p = g.p; if (out) { const c = where(e, 0); p.x = c.x - e.side * 8; p.y = Y0 + 4; p.vx = -e.side * 14; p.vs = 70; g.snap(); const q = pool.find((o) => o.e === e); if (q) q.fl = 1; V.burst(p.x, p.y, c.s + 2, 90, 30, e.A.clone().multiplyScalar(1.5), 0, 1.0, 1.4, 40, 4); }
     lastS = null; if (e.i != null) g.select(e.i);
   };
