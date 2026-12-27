@@ -2,6 +2,7 @@
 import { height, slope, sea, water } from './terrain.js';
 import { BEASTS } from './sim.js';
 import { KIT } from './levels.js';
+import { SKIT } from './spacekit.js'; // what is out in space is spacelay.js's, not a thing on the way
 import { settle } from './settle.js';
 import { wilds } from './wild.js';
 import { foes, clearFoes } from './foes.js'; // the things out to get you
@@ -101,6 +102,7 @@ function made(world, s0, all, R) {
     else if (c === 'w') { const sd = n % 2 ? 1 : -1; o = { t: 'worm', s: Math.max(s0 + 60, s - 1120), cs: s, x, y: 0, dx: sd * 0.94, ds: 0.34, H: 500 * z, R: 300 * z, r: 36 * z, len: 2.5, rate: 0.30, sea: sea_ ? 1 : 0, st: [1, 0.2, 1, 0.5, 1, 0] }; }
     else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined, hg: 'm' + n, pin: 1 }; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
     if (sea_) { if ('gate stone node lift'.includes(o.t)) o.hy = o.y - g; else if (o.t === 'ruin' || o.t === 'spire') { o.y -= 26; o.h += 26; } } o.mine = n; out.push(o); });
+  for (let i = out.length - 1; i >= 0; i--) if (out[i].mine != null && SKIT[world.made.things[out[i].mine]?.[0]]) out.splice(i, 1);
   settle(out.filter((o) => o.t !== 'beast' || o.pin), 4000 + world.seed); // yours stay where you put them, only they keep out of the scenery when they wander, and what you put down sits into the slope
   return out;
 }

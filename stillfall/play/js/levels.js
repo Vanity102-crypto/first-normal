@@ -1,6 +1,7 @@
 // Levels made in the level maker. A level is only a small list of numbers, so it fits in a file or in a link.
 import { WORLDS, MADE } from './worlds.js';
 import { profile, NONE, MELT, MAXP } from './sections.js';
+import { SKIT, SGROUP } from './spacekit.js'; // what you can put down out in space
 
 // To put a level in the game: save it as a file in the maker, then paste what is in the file in here, with a comma after it
 export const LEVELS = [
@@ -39,6 +40,7 @@ export const KIT = {
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
 export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
+Object.assign(KIT, SKIT); GROUPS.push(SGROUP); // worlds, rock belts, black holes, stars, gas and comets (spacekit.js)
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js
 export const LAND = [['Dunes', 40, 0], ['Hills', 60, 1], ['Long swells', 40, 2], ['Mountains', 260, 3], ['Flat tops', 110, 4], ['High sides', 280, 5], ['Deep drops', 140, 7], ['Moving waves', 62, 8]];
 export const SHAPES = [['Dunes', [24, 24, 0, 0, 0, 95, 1, 70, 0]], ['Hills', [8, 48, 10, 0, 0, 80, 0.5, 60, 0]], ['Flat', [3, 5, 5, 0, 0, 30, 0, 20, 0]], ['Mountains', [7, 14, 0, 170, 0, 250, 0.3, 70, 0]], ['Flat tops', [6, 10, 0, 0, 55, 110, 0.5, 60, 0]], ['Big waves', [4, 6, 0, 0, 0, 70, 0, 50, 48]]];
