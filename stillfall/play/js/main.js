@@ -435,6 +435,7 @@ V.alive.ev = (k, d) => {
   else if (k === 'devil') { p.vy = Math.max(p.vy, 0) + (chill ? 24 : 34); p.water = Math.min(1, p.water + 0.25); shake = Math.max(shake, 0.6); cam.dv = 10 * save.set.sway; if (mode === 'play') say('Up you go', 0.9); }
 };
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
+window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });
 V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); V.warm(); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu

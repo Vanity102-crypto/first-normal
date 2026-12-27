@@ -38,7 +38,7 @@ export class Sound {
     if (this.a) { this.a.resume(); return; } const A = window.AudioContext || window.webkitAudioContext; if (!A) return; let a; try { a = this.a = new A(); } catch { return; }
     const g = (v, to) => { const n = a.createGain(); n.gain.value = v; if (to) n.connect(to); return n; }, f = (type, fr, q, to) => { const n = a.createBiquadFilter(); n.type = type; n.frequency.value = fr; n.Q.value = q; if (to) n.connect(to); return n; };
     // a little glue that holds it together, then a limiter, then a soft ceiling. this.cmp is where everything comes in (deepsnd.js puts the water in front of it)
-    const out = g(1, a.destination), clip = a.createWaveShaper(); clip.curve = CEIL; clip.oversample = '2x'; clip.connect(out);
+    const out = g(1, a.destination), clip = a.createWaveShaper(); clip.curve = CEIL; clip.connect(out);
     const lim = this.lim = a.createDynamicsCompressor(); lim.threshold.value = -3; lim.knee.value = 0; lim.ratio.value = 20; lim.attack.value = 0.001; lim.release.value = 0.15; lim.connect(clip);
     const cmp = this.cmp = a.createDynamicsCompressor(); cmp.threshold.value = -20; cmp.knee.value = 10; cmp.ratio.value = 2; cmp.attack.value = 0.015; cmp.release.value = 0.4; cmp.connect(lim);
     this.master = g(LIFT, cmp); this.mt = g(1, this.master); this.mus = g(this.vol.music, this.mt); this.fx = g(this.vol.fx, this.master);
@@ -46,7 +46,7 @@ export class Sound {
     const wl = f('lowpass', 150, 0.7), ws = a.createWaveShaper(), wh = f('highpass', 170, 0.6), wt = f('lowpass', 900, 0.5), wg = this.warm = g(0.22, this.master); ws.curve = WARM; wl.connect(ws); ws.connect(wh); wh.connect(wt); wt.connect(wg); this.mus.connect(wl); this.fx.connect(wl);
     // two rooms, a small one and a hall (the browser evens out how loud each is). Every place mixes its own, darker or brighter, sooner or later (see ROOM)
     const ir = (sec, dark, curve) => { const len = a.sampleRate * sec | 0, b = a.createBuffer(2, len, a.sampleRate); let e = 0; for (let c = 0; c < 2; c++) { const d = b.getChannelData(c); let l = 0; for (let i = 0; i < len; i++) { const t = i / len; l += ((Math.random() * 2 - 1) - l) * (0.8 - dark * t); d[i] = l * (1 - t) ** curve * Math.min(1, i / (a.sampleRate * 0.004)); } } return b; };
-    this.rev = g(1); const pre = this.pre = a.createDelay(0.2); pre.delayTime.value = 0.03; this.rev.connect(pre); this.tone = f('lowpass', 5000, 0.5); pre.connect(this.tone); const cA = a.createConvolver(), cB = a.createConvolver(); cA.buffer = ir(1.4, 0.4, 4); cB.buffer = ir(5.2, 0.62, 2.6);
+    this.rev = g(1); const pre = this.pre = a.createDelay(0.2); pre.delayTime.value = 0.03; this.rev.connect(pre); this.tone = f('lowpass', 5000, 0.5); pre.connect(this.tone); const cA = a.createConvolver(), cB = a.createConvolver(); cA.buffer = ir(1.2, 0.4, 4); cB.buffer = ir(4.2, 0.62, 2.6);
     this.rA = g(0, this.master); this.rB = g(0.8, this.master); this.tone.connect(cA); this.tone.connect(cB); cA.connect(this.rA); cB.connect(this.rB);
     const nb = this.nb = a.createBuffer(1, a.sampleRate * 3, a.sampleRate); { const d = nb.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; }
     // the air of the place goes through env, so it can be taken away (under the water there is no wind)
@@ -76,7 +76,7 @@ export class Sound {
   // crackles that come faster and faster until t + T, like something about to go
   tick(t, T, n, v, f0 = 1800, f1 = 4200) { for (let i = 0; i < n; i++) { const u = 1 - (1 - i / n) ** 2; this.hit(t + u * T + Math.random() * 0.02, v * (0.4 + 0.6 * u), f0 + Math.random() * (f1 - f0), 7, 0.08); } }
   // how the four-bar line is played this time round. The same place and the same count always play the same, so it never sounds random, only less like a loop
-  vary(c) { const m = this.mk, k = typeof m === 'number' ? m : m.charCodeAt(0) + 40; let h = Math.imul((c + 1) ^ 0x9e37, 2654435761) ^ Math.imul(k + 1, 40503); h ^= h >>> 15; h = Math.imul(h, 0x85ebca6b) >>> 0; return { rot: h & 3, reg: [0, 0, 7, -7][(h >> 2) & 3], rest: (h >> 4) % 5 === 0, inv: (c & 1) === 1, top: (h >> 7) & 3 }; }
+  vary(c) { if (c % 8 === 0) return { rot: 0, reg: 0, rest: false, inv: false, top: 0 }; const m = this.mk, k = typeof m === 'number' ? m : m.charCodeAt(0) + 40; let h = (c * 7919 + k * 104729 + 12345) | 0; h = Math.imul(h ^ (h >>> 16), 0x7feb352d); h = Math.imul(h ^ (h >>> 15), 0x846ca68b); h = (h ^ (h >>> 16)) >>> 0; return { rot: h & 3, reg: [0, 0, 7, -7][(h >> 2) & 3], rest: (h >> 4) % 4 === 0, inv: (c & 1) === 1, top: (h >> 7) & 3 }; } // every eighth time round it is played as written
   sched() {
     const a = this.a; if (a.state !== 'running') { this.next = a.currentTime + 0.1; return; } if (this.next < a.currentTime - 0.5) this.next = a.currentTime + 0.05;
     while (this.next < a.currentTime + 0.25) {
