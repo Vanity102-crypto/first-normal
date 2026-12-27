@@ -1,1 +1,0 @@
-cd /tmp/L; A=${1:-w0@1500,w6@1500,w9@2500,w7@3000}; B=${2:-w3@800,w8@1500,w4@800,w10@2500}; (timeout 118 python3 tour.py ${P:-8301} ${O:-new} 640x360 $A | grep -v ^w ) & (timeout 118 python3 tour.py ${P:-8301} ${O:-new} 640x360 $B | grep -v ^w)& wait;  cd ${O:-new}; python3 ../sheet.py ../s3.jpg 2 $(echo $A,$B | tr ',' '\n' | sed 's/@/_/; s/+.*//; s/$/.png/')

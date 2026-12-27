@@ -18,7 +18,7 @@ export const AQUAH = `uniform vec4 uUw,uUwE,uUwD; uniform vec3 uUwC,uUwU; unifor
 // how much sun lands at q on the way down, 1 on average. Two patches turned against each other, so it never shows that it repeats
 float cauS(vec2 q,float lod){ float a=textureLod(uCau,q*.015625,lod).r, b=textureLod(uCau,mat2(.8,.6,-.6,.8)*q*.0113+.37,lod).r; return mix(a,b,smoothstep(.30,.70,ts(q*.0029).g)); }
 // the light the water itself sends you from a direction
-vec3 watL(vec3 d){ float u=d.y; vec3 c=mix(uUwC*vec3(.05,.12,.20),uUwC,smoothstep(-.75,.10,u)); c=mix(c,uUwU,smoothstep(-.02,.72,u)); float s=max(dot(d,uSun),0.); return c+uUwU*(s*s*s*.35+pow(s,14.)*.5); }
+vec3 watL(vec3 d){ float u=d.y; vec3 c=mix(uUwC*vec3(.05,.12,.20),uUwC,smoothstep(-.75,.10,u)); c=mix(c,uUwU,smoothstep(-.02,.72,u)); c+=uUwU*exp(-u*u*55.)*.16; float s=max(dot(d,uSun),0.); return c+uUwU*(s*s*s*.35+pow(s,14.)*.5); }
 vec3 watF(vec3 c,vec3 d,float D){ vec3 t=exp(-D*uUwE.rgb); return c*t+watL(d)*(1.-exp(-D*mix(uUwE.rgb,uUwE.bbb,.6))); }
 `;
 export const aquaU = (v) => ({ uUw: v(new V4()), uUwE: v(new V4(0.03, 0.0095, 0.008, 0.02)), uUwC: v(new V3()), uUwU: v(new V3()), uUwD: v(new V4(0, 0, -1, 0)), uCau: v(null) });
@@ -35,9 +35,9 @@ void main(){ float z=textureLod(dep,v,0.).r; vec4 w=uInv*vec4(v*2.-1.,z*2.-1.,1.
   float R=min(D,150.); if(rd.y>.001) R=min(R,max(L-uCam.y,0.)/rd.y); vec2 sl=uSun.xz/max(uSun.y,.2)*vec2(1.,-1.);
   float a=0.,pt=0.,cn=0.; bool lamp=uUwD.w>.01; vec3 so=uDeepS.xyz-uCam;
   for(float i=0.;i<uSteps;i++){ float u=(i+j)/uSteps, t=R*u*(.35+.65*u), dt=t-pt; pt=t; vec3 p=uCam+rd*t; float dp=L-p.y; if(uUw.z>.004){ vec2 q=vec2(p.x,-p.z)+sl*dp; float c=cauS(q,max(2.6+dp*.012,log2(max(dt,.01)*8.)-.6)); c=max(c-.92,0.); c*=c*1.5; a+=c*exp(-t*uUwE.g*1.1-max(dp-(L-uCam.y),-60.)*uUwE.w)*smoothstep(1.,9.,t)*dt; }
-    if(lamp){ vec3 l=p-uDeepS.xyz; float e=length(l), ca=dot(l,uUwD.xyz)/max(e,.1); if(ca>.8) cn+=smoothstep(.93,.995,ca)*exp(-e*.016)/(1.+e*e*.0009)*smoothstep(1.,7.,e)*(.45+1.1*ts(vec2(p.x+p.y*.7,p.z-p.y*.5)*.013+uTime*.004).r)*dt; } }
+    if(lamp){ vec3 l=p-uDeepS.xyz; float e=length(l), ca=dot(l,uUwD.xyz)/max(e,.1); if(ca>.9) cn+=smoothstep(.90,1.,ca)*smoothstep(.90,1.,ca)*1.5*exp(-e*.016)/(1.+e*e*.0009)*smoothstep(1.,7.,e)*(.45+1.1*ts(vec2(p.x+p.y*.7,p.z-p.y*.5)*.013+uTime*.004).r)*dt; } }
   col+=uSunC*mix(uWat.rgb,vec3(1.),.35)*min(a,18.)*uUw.z*(.16+.62*pow(max(mu,0.),2.)+1.2*pow(max(mu,0.),12.));
-  if(lamp){ vec3 lc=mix(uDeepC,vec3(.55,.85,1.),.6); col+=lc*uUwD.w*(cn*.0050+glow(so,rd,D,2.2)*.0020); }
+  if(lamp){ vec3 lc=mix(uDeepC,vec3(.55,.85,1.),.6); float ax=smoothstep(.80,.985,dot(rd,uUwD.xyz)); col+=lc*uUwD.w*(cn*.0050*mix(1.,.16,ax)+glow(so,rd,D,3.5)*.0011); }
   for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 q=o.xyz-uCam; col+=uDeepQ[i]*exp(-length(q)*uUwE.rgb*.8)*glow(q,rd,D,3.4)*o.w*.055; }
   gl_FragColor=vec4(min(col,vec3(12.))*uUw.x,1.); }`;
 

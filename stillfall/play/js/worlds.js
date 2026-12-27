@@ -35,7 +35,7 @@ export const WORLDS = [
     late: { sun: [5, 17], sunC: ['#ff5038', 2.7], disc: 7, glow: 0.85, zen: '#05060c', mid: '#1c1020', hor: '#8c2a20', amb: ['#40527e', 0.54], cloud: 0.62, cloudC: '#1c1420', star: 0.5, veins: ['#ff7a20', 1.15], mist: 0.36 },
     grade: [1.03, 0.98, 0.97] },
   { name: 'Hush', ice: 1, snake: 2.0, wave: 0.05, calm: 1, giants: [['longneck', 4], ['skywhale', 2]], deck: [96, 58, 0.46, 0.8, '#ffffff', '#c8d8ff', 0.03], line: 'Nothing here has ever fallen', land: [18, 24, 0, 92, 0, 130, 0.8, 80], herds: [['ram', 4, 6], ['puff', 5, 3], ['pip', 5, 6]], rays: 2, beast: ['#ffffff', '#9fb2d8'], danger: 0.4, stones: 0.75, beams: 0,
-    sun: [-30, 21], sunC: ['#ffe2c4', 2.7], disc: 0.8, glow: 0.6, zen: '#4a86c8', mid: '#a4c4e8', hor: '#ffe6da', amb: ['#7c9ce4', 0.60],
+    sun: [-30, 21], sunC: ['#ffe2c4', 2.7], disc: 0.8, glow: 0.6, zen: '#4a86c8', mid: '#a4c4e8', hor: '#ffe6da', amb: ['#92a8dc', 0.66],
     sand: '#e6e9f4', sand2: '#b9c6e4', wet: 0.05, spark: 1.4, veins: ['#a0d0ff', 0], cloud: 0.34, cloudC: '#d2d8ea', star: 0, neb: ['#80a0d0', '#e0c0d0', 0], aur: 0,
     planet: [17, 25, 0.27], pl: ['#ffffff', '#d3dcf2', '#a3b4dc'], ring: [-0.42, 0.82, 0.38, 1], bh: 0, bhd: 30, fog: 0.00030, mist: 0.42,
     reed: [0.12, 1.1], reedC: ['#8fa4c8', '#ffffff', 0.1], stone: '#5f6f92', emis: ['#ffffff', 1.6], air: ['#ffffff', 0.9, 3], music: 4, kit: ['shards', 'pillars', 'steps', 'ruin1'],
@@ -137,3 +137,13 @@ export const DEEP = WORLDS.length; WORLDS.push({ name: 'Fathom', line: 'It goes 
   reed: [0, 1], reedC: ['#205058', '#a0ffe8', 0], stone: '#3c4c58', emis: ['#9ff6ff', 2.0], air: ['#e8fff8', 0.4, 0], music: 1, kit: [],
   late: { sun: [-14, 9], sunC: ['#ffb07a', 3.1], glow: 1.2, zen: '#22407e', mid: '#c48a94', hor: '#ffcfa0', amb: ['#8a84b8', 0.62], cloudC: '#c48c98', mist: 0.55 },
   grade: [0.99, 1.0, 1.02] });
+
+// The night sea where the Bakunawa lives, behind its own gate on the river, past Fathom's. A calm sea under the last of seven moons.
+// Shallows with lantern boats, then the floor drops away. How far the parts reach, and how high the sea stands, change while you fight it. See ebb.js, and bak.js for the fight.
+// The sun of this world is its moon. own and bare as for Fathom: parts of its own, and nothing on its course but the way out
+export const EBB = WORLDS.length; WORLDS.push({ name: 'Ebb', line: 'The last of the seven moons', like: 14, len: 15000, bare: 1, own: 1, calm: 1, still: 1, giants: [], deck: [760, 210, 0.36, 0.8, '#8fa4c4', '#1a2c48', 0.02], land: [4, 8, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#9fc8ff', '#101c30'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [4, 15.5], sunC: ['#cfdcf6', 1.35], disc: 0, glow: 0.42, zen: '#02050d', mid: '#0a1a33', hor: '#2b4a68', amb: ['#4a6ca4', 0.36],
+  sand: '#5f7088', sand2: '#3a4860', wet: 0, spark: 0.4, veins: ['#8affea', 0], cloud: 0.10, cloudC: '#26364e', star: 1.25, neb: ['#22408a', '#4a6a96', 0.28], aur: 0,
+  planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000115, mist: 0.16,
+  reed: [0, 1], reedC: ['#101c28', '#a0e8ff', 0], stone: '#1c2634', emis: ['#ffd9a0', 2.0], air: ['#cfe4ff', 0.25, 0], music: 1, kit: [],
+  late: {}, grade: [0.98, 1.0, 1.05] });

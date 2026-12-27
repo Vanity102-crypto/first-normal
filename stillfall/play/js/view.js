@@ -301,6 +301,7 @@ export class View {
     this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
     this.deep.after(st, dt); this.aqua.draw(dt, this.deep.sheet.visible || U.uSecN.value > 0.5 || (this.q > 0 && Math.max(U.uWet.value.x, U.uWet.value.y) > 0.5));
+    this.bak?.tone(); // the Bakunawa takes the moon out of the sky (bakview.js)
     this.bake(c.x, c.s); this.paint(st.live); this.track(p);
     this.pulses.forEach((u) => { u.r += u.sp * dt; u.k *= Math.exp(-dt * 0.95); }); this.pulses = this.pulses.filter((u) => u.k > 0.02); for (let i = 0; i < 6; i++) { const u = this.pulses[i]; if (u) U.uPulse.value[i].set(u.x, u.s - O, u.r, u.k); else U.uPulse.value[i].w = 0; }
     this.camY = c.y; this.cam.position.set(c.x, c.y, -(c.s - O)); this.cam.up.set(Math.sin(c.roll || 0), Math.cos(c.roll || 0), 0); this.cam.lookAt(c.tx, c.ty, -(c.ts - O)); this.cam.fov = c.fov * (this.cam.aspect < 1 ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
@@ -310,6 +311,7 @@ export class View {
     this.bud?.update(st, dt); // the seated one in Hush (budfx.js)
     this.mount?.update(st, dt); // the seated mountain at the end of Hush (mountfx.js)
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
+    this.bak?.update(st, dt); // the Bakunawa, its sea and its moon (bakview.js)
     this.wild.update(st, dt);
     this.foes.update(st, dt);
     this.rav.update(st, dt);
@@ -324,6 +326,7 @@ export class View {
     s.position.set(p.x, p.y, -(p.s - this.O)); const pit = Math.atan2(p.vy, p.vs); this.pit = (this.pit ?? 0) + (pit - (this.pit ?? 0)) * (1 - Math.exp(-dt * 9)); const bank = -(st.steer || 0) * 0.62 - p.vx * 0.0085, lead = (st.steer || 0) * 0.30, spin = p.roll > 0 ? -p.rollD * TAU * (1 - (p.roll * p.roll * (3 - 2 * p.roll))) : 0; this.bank = (this.bank ?? 0) + (bank - (this.bank ?? 0)) * (1 - Math.exp(-dt * 10)); this.yaw = (this.yaw ?? 0) + (-Math.atan2(p.vx, p.vs) * 0.9 - lead - (this.yaw ?? 0)) * (1 - Math.exp(-dt * 11)); s.rotation.set(this.pit, this.yaw, this.bank + spin, 'YXZ');
     this.oS = (this.oS ?? 1) + ((st.open ? 1 : 0) - (this.oS ?? 1)) * (1 - Math.exp(-dt * 3.2)); this.wings.forEach((w, i) => { const d = i ? -1 : 1, fl = Math.sin(this.time * 2.1) * 0.035 * o; w.rotation.set(0, -d * (1 - o) * 1.22, d * (0.05 + 0.16 * o + fl - (1 - o) * 0.1)); w.scale.set(0.42 + 0.58 * o, 1, 0.75 + 0.25 * o); w.position.x = d * (0.18 + 0.34 * o); });
     regrow(this, dt); // wings that grew back at a new world (heal.js)
+    s.rotation.z += this.wtR || 0; // the ground pushing a wing back up when it digs in too deep (wingtouch.js)
     const hs = 0.6 + o * 1.35; this.halo.scale.setScalar(hs);  this.halo.position.z = 0.9 - o * 0.4; const jet = Math.min(1, (p.jet || 0) * 1.6), ch = jet + Math.min(1, (p.vs - 50) / 70) + Math.min(p.flow || 0, 8) * 0.07; U.uCharge.value = Math.max(0, ch) * 0.6 + (1 - o) * 0.5; this.gm.uniforms.uK.value = (0.9 + o * 1.2 + ch) ;
     U.uShip.value.set(p.x, p.y, -(p.s - this.O), 1); { const vi = Math.max(p.vio || 0, Math.min(1, p.sup || 0)), k = vi * vi * (vi >= 1 ? 0.8 + 0.2 * Math.sin(this.time * 7) : 0.7); (this._vc || (this._vc = new V3())).copy(this.core).lerp(this._vv || (this._vv = new V3(1.25, 0.28, 2.6)), k); U.uCore.value.copy(this._vc); U.uShipL.value.copy(this._vc).multiplyScalar(0.16 + 0.35 * Math.max(0, ch) + k * 0.5); } s.visible = !st.hide;
     if (this.kick > 0.01) { U.uShipL.value.multiplyScalar(1 + this.kick * 2.6); this.kick *= Math.exp(-dt * 4.5); }

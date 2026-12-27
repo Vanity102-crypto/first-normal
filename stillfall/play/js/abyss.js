@@ -175,7 +175,7 @@ export class Abyss {
   off() { this.big.off(); for (const m of [this.snow, this.halo, this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); this.snd.off(); }
   // every frame, from deep.js while its water is on
   draw(st, dt) {
-    const D = this.D, V = this.V, U = V.U, c = st.cam, p = st.p, O = V.O, q = V.q, sub = D.sub, own = !!D.w?.own; this.t += dt;
+    const D = this.D, V = this.V, U = V.U, c = st.cam, p = st.p, O = V.O, q = V.q, sub = D.sub, own = D.w === W; this.t += dt;
     // snow, and your own light, in any water you are under
     const n = Math.round([60, 100, 150][q] * Math.min(1, sub * 2)); // a few, not a blizzard this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
     this.halo.visible = false; // the glow round you is drawn in the water itself now (aqua.js)
