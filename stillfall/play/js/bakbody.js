@@ -24,7 +24,7 @@ vec4 scl(vec2 q){ float r=floor(q.y), f=q.y-r; vec2 o=vec2(q.x+.5*mod(r-1.,2.),r
 vec3 hide(vec3 al,vec3 N,vec3 V,float gl,float ao,float irid){ float nl=dot(N,uSun), nv=max(dot(N,V),0.), iv=1.-nv; vec3 H=normalize(V+uSun); float nh=max(dot(N,H),0.);
   vec3 am=uAmb*(.55+.45*N.y)+mix(uHor,uMid,.5+.5*N.y)*.22; vec3 c=al*(uSunC*smoothstep(-.12,.9,nl)*1.05+am)*ao; vec3 R=reflect(-V,N); R.y=abs(R.y)+.02;
   float fr=.035+.965*iv*iv*iv*iv*iv; vec3 sk=skyBase(normalize(R)); vec3 ir=mix(vec3(.10,.55,.62),vec3(.50,.26,.78),.5+.5*sin(iv*5.+irid*6.28)); c+=ir*iv*iv*(uAmb*.9+uSunC*.10)*.42*ao;
-  c+=sk*fr*.75*ao*gl+uSunC*(pow(nh,34.)*.30+pow(nh,240.)*2.0)*gl*smoothstep(-.05,.25,nl)*ao;
+  c+=sk*fr*.75*ao*gl+uSunC*(pow(nh,34.)*.30+pow(nh,240.)*2.0*smoothstep(.05,.45,nv))*gl*smoothstep(-.05,.25,nl)*ao;
   float bk=pow(max(dot(-V,uSun),0.),3.); c+=uSunC*pow(iv,3.6)*(.10+.9*bk)*ao*(.35+.65*gl);
   // with the moon gone it is the sea that lights it: cold from below, and a thin edge all round
   c+=uEcl.x*(vec3(.045,.15,.25)*(pow(iv,2.6)*.95+.02*gl)+al/(.6+2.2*dot(al,vec3(.33)))*vec3(.42,.98,1.35)*(.22+.78*smoothstep(.75,-.75,N.y)))*ao*.72; return c; }
@@ -52,7 +52,7 @@ const seen = `
   gl_FragColor=vec4(clamp(fogged(col,rp,max(vP.y,0.)+30.)+(dp>0.&&uSea.z>.5?EM*exp(-length(rp)*vec3(.0026,.0010,.0008))*1.5:vec3(0.)),0.,60.),uMirror>.5?1.:0.);`;
 const bodyFS = `${HEAD}${UNDER}${BU}${BF}${MARK}varying vec3 vP,vN; varying vec4 vQ; varying vec2 vS;
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); if(fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>bfade(rp)) discard; vec3 V=-rp/D, N=normalize(vN), N0=N; if(uMirror>.5) N.y=-N.y; float a=vQ.y, r=vQ.z, w=vQ.x;
-  float NV=38., px=length(fwidth(vP))+.001; vec2 q=vec2(a/6.2831853*NV,w/(6.2831853/NV*.92)); float cell=6.2831853*r/NV, nr=smoothstep(.42,.10,px/cell)*smoothstep(.02,.34,abs(dot(N0,V))); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5);
+  float NV=38., px=length(fwidth(vP))+.001; vec2 q=vec2(a/6.2831853*NV,w/(6.2831853/NV*.92)); float cell=6.2831853*r/NV, nr=smoothstep(.34,.07,px/cell)*smoothstep(.06,.46,abs(dot(N0,V))); vec4 s=scl(q); float id=fract(sin(dot(s.zw,vec2(12.98,78.23)))*43758.5);
   float be=smoothstep(2.05,2.35,abs(a)+(tx(vec2(w*.21,.3)).r-.5)*.25); // the belly
   float pw=w*2.6, pf=fract(pw), ph=pf*.8+.25*smoothstep(1.,.9,pf)-.9*smoothstep(.14,.0,pf); // its plates
   vec4 g1=tx(vec2(a*1.1,w*.9)), g2=tx(vP.xz*.021+vP.y*.017), g3=tx(vP.zy*.083+vP.x*.05), g4=tx(q*.43);

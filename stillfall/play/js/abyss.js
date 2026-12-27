@@ -9,6 +9,7 @@ import { pathX, rng } from './course.js';
 import { WORLDS, DEEP } from './worlds.js';
 import { BASE, currents, vents } from './fathom.js';
 import { soften } from './aqua.js';
+import { Big } from './abyssbig.js'; // the big shapes in the dark
 import { DeepSound } from './deepsnd.js';
 
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -70,7 +71,7 @@ void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*
   float t=uTime*(5.+abs(iB.y)*4.)+iA.w*7.; if(aK<.5) p.y+=sin(t)*aH*aH*.22*iB.z; if(aK>1.5){ p.x+=sin(t-aH*3.)*aH*.25*iB.z; p.y+=cos(t*.8-aH*2.6)*aH*.2*iB.z; }
   vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*normal.x+up*normal.y+f*normal.z; vK=aK; vH=aH; vB=iB; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const glintFS = `${HEAD}${UNDER}uniform vec3 uGa[3],uGb[3]; varying vec3 vP,vN; varying float vK,vH; varying vec4 vB;
-void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(vB.w); vec3 a=uGa[i], b=uGb[i];
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(floor(vB.w+.02)); vec3 a=uGa[i], b=uGb[i];
   float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),3.); vec3 c=a*(uSunC*nl*.6+uAmb*1.1)+b*fr*.25*uDeep.x; c=underL(c,vP,N,a);
   c+=b*(vK>.5&&vK<1.5?2.6:vK>1.5?.55*(1.-vH):fr*.35)*(i==0?.35:1.); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const lureVS = `${HEAD}${UNDER}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
@@ -80,12 +81,12 @@ void main(){ vec3 p=position, n=normal; float rx=iS.y, t=uTime*.7+iS.z;
   if(aK>.5&&aK<2.5){ float k=aK<1.5?1.:aH*aH; p.x+=(sin(t)*.5-rx*1.6)*k; p.z+=cos(t*.8)*.35*k; p.y-=rx*.8*k; } // the stalk sways, and pulls back when it opens
   float cy=cos(iP.w), sy=sin(iP.w); p*=iS.x; p.xz=mat2(cy,-sy,sy,cy)*p.xz; n.xz=mat2(cy,-sy,sy,cy)*n.xz;
   vP=iP.xyz+p; vN=n; vL=position; vK=aK; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const lureFS = `${HEAD}${UNDER}uniform vec3 uLc[3]; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
+const lureFS = `${HEAD}${UNDER}uniform sampler2D uHid; uniform vec3 uLc[3]; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
 float h3(vec3 p){ return fract(sin(dot(floor(p),vec3(12.9898,78.233,37.719)))*43758.5453); }
-void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 L=uLc[int(vS.w)]; float rx=vS.y, br=.55+.45*sin(uTime*1.7+vS.z*5.);
+void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 L=uLc[int(floor(vS.w+.02))]; float rx=vS.y, br=.55+.45*sin(uTime*1.7+vS.z*5.);
   vec3 al=vK<.5?vec3(.16,.05,.09):vK>2.5&&vK<3.5?mix(vec3(.30,.07,.12),vec3(.75,.32,.4),vH):vK>4.5?vec3(.5,.1,.1):vec3(.12,.08,.1);
   float nl=max(dot(N,uSun),0.)*.7+.3; float gr=tx(vL.xy*.31+vL.z*.27).r*.6+tx(vL.zx*.9).g*.4; al*=.55+.9*gr; vec3 c=al*(uSunC*nl*.6+uAmb*1.1)*mix(.5,1.,clamp(vL.y*.6,0.,1.)); c=underL(c,vP,N,al); float rm=pow(1.-abs(dot(N,V)),2.5); c+=(al*1.4+L*.05)*rm*(uUwU*.8+L*.22*br+uDeepC*uDeep.y*.05);
-  float dots=vK<.5||vK>2.5&&vK<3.5?step(.86,h3(vL*7.))*(.5+.5*sin(uTime*2.+h3(vL*7.+3.)*30.)):0.; // little lights all over it, slow
+  vec4 pt=texture2D(uHid,vK<.5?vec2(atan(vL.z,vL.x)*.32,vL.y*.21):vec2(vL.x+vL.z,vL.y)*.16); float dots=vK<.5||vK>2.5&&vK<3.5?smoothstep(.16,.50,pt.r)*smoothstep(.70,.80,pt.g)*(.35+.65*pow(.5+.5*sin(uTime*1.6+pt.g*40.),2.))*.8:0.; // little lights all over it, slow
   if(vK>.5&&vK<1.5) c+=L*(1.6+2.4*rx)*br*(1.+4.*rx);
   c+=L*dots*(.25+1.6*rx); if(vK>3.5&&vK<4.5) c+=L*rx*2.6; if(vK>2.5&&vK<3.5) c+=L*rx*rx*(1.-vH)*.9*pow(max(dot(N,V),0.),.5);
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
@@ -134,7 +135,7 @@ const smokeFS = `varying vec2 vU; varying float vA,vT,vL; void main(){ float r=l
 
 // a soft light: the lures' lamps, the vents' mouths, and the seeds of the schools, so they show from far off across the dark
 const sprVS = `${HEAD}${FADE}attribute vec4 iP,iC; varying vec2 vU; varying vec4 vC; void main(){ vU=position.xy; vec3 rp=iP.xyz-cameraPosition; vC=vec4(iC.rgb*iC.a*seen(rp),0.); vec4 v=viewMatrix*vec4(iP.xyz,1.); v.xy+=position.xy*iP.w; gl_Position=projectionMatrix*v; }`;
-const sprFS = `varying vec2 vU; varying vec4 vC; void main(){ float r=length(vU); if(r>1.) discard; float a=exp(-r*r*5.)*.7+exp(-r*r*40.)*.6; gl_FragColor=vec4(vC.rgb*a,0.); }`;
+const sprFS = `varying vec2 vU; varying vec4 vC; void main(){ float r=length(vU); if(r>1.) discard; float e=1.-r*r, a=(exp(-r*r*7.)*.42+exp(-r*r*44.)*.6)*e*e; gl_FragColor=vec4(vC.rgb*a,0.); }`;
 const seedVS = `${HEAD}${FADE}${UNDER}attribute vec4 iA,iB; uniform vec3 uGb[3]; varying vec2 vU; varying vec4 vC;
 void main(){ vU=position.xy; float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.16,-sin(a)*r*.62); vec3 d=c-uDeepS.xyz; float l=length(d); c+=d/max(l,.01)*max(0.,15.-l)*.9;
   vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.32,-cos(a)*r*.62)*sign(iB.y)); c+=f*.2*iB.z; int i=int(iB.w); vC=vec4(uGb[i]*(i==0?0.:.55)*seen(c-cameraPosition)*(.7+.3*sin(uTime*2.+iA.w*9.)),0.);
@@ -159,7 +160,7 @@ export class Abyss {
     { const per = 26, n = 40 * per, g = new THREE.InstancedBufferGeometry(), b = quad(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.smV = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); g.setAttribute('iV', this.smV); g.setAttribute('iR', new THREE.InstancedBufferAttribute(Float32Array.from({ length: n * 4 }, Math.random), 4)); g.instanceCount = 0; this.sm = hide(put(new THREE.Mesh(g, mat(smokeVS, smokeFS, add)), 12)); this.smG = g; this.per = per; }
     { const n = 160, g = new THREE.InstancedBufferGeometry(), b = quad(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.spP = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.spC = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.spP); g.setAttribute('iC', this.spC); g.instanceCount = 0; this.spG = g; this.spr = hide(put(new THREE.Mesh(g, mat(sprVS, sprFS, add)), 12)); }
     { const g = new THREE.InstancedBufferGeometry(), b = quad(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iA', this.gl.A.iA); g.setAttribute('iB', this.gl.A.iB); g.instanceCount = 0; this.seed = hide(put(new THREE.Mesh(g, mat(seedVS, sprFS, add, { uGb: this.gl.m.material.uniforms.uGb })), 12)); }
-    this.cell = null; this.lay = null; this.lit = []; this.t = 0; this.base = BASE;
+    this.big = new Big(V, put); this.cell = null; this.lay = null; this.lit = []; this.t = 0; this.base = BASE;
   }
   // everywhere the deep's creatures are, laid out once, the same every time
   plan() {
@@ -171,7 +172,7 @@ export class Abyss {
     dr.push({ s: 3550, x: pathX(BASE + 3550) - 380, y: -230, sc: 56, R: 140, T: 420, ph: 0.4 }, { s: 5750, x: pathX(BASE + 5750) + 340, y: -520, sc: 84, R: 120, T: 560, ph: 2.1 });
     return (this.lay = { sch, lur, ve, dr });
   }
-  off() { for (const m of [this.snow, this.halo, this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); this.snd.off(); }
+  off() { this.big.off(); for (const m of [this.snow, this.halo, this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); this.snd.off(); }
   // every frame, from deep.js while its water is on
   draw(st, dt) {
     const D = this.D, V = this.V, U = V.U, c = st.cam, p = st.p, O = V.O, q = V.q, sub = D.sub, own = D.w === W; this.t += dt;
@@ -179,7 +180,8 @@ export class Abyss {
     const n = Math.round([60, 100, 150][q] * Math.min(1, sub * 2)); // a few, not a blizzard this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
     this.halo.visible = false; // the glow round you is drawn in the water itself now (aqua.js)
     this.snd.update(V, st, D, own, dt);
-    if (!own) { for (const m of [this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.lights(null); return; }
+    if (!own) { for (const m of [this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.big.off(); this.lights(null); return; }
+    this.big.draw(c, O, U.uTime.value, dt);
     const L = this.plan(); if (!L) return; const y = c.s - BASE;
     // the schools and lures near you, put in again only when you have gone a little way
     const key = Math.floor(y / 150) + ',' + O + ',' + q; if (key !== this.cell) { this.cell = key; this.fill(L, y, O, q); }

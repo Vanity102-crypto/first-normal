@@ -46,6 +46,7 @@ export function River(g) {
     const w = e.w, l = e.lv || e.mine, rad = Math.PI / 180, sky = l?.sky, sand = l?.sand;
     e.A = col(w.hor); e.B = col(sky ? mixHex(sky, w.hor, 0.55) : w.mid); e.Cz = col(sky || w.zen); e.D = col(sand || w.sand); e.E = col(sand ? mixHex(sand, '#241a34', 0.38) : w.sand2);
     e.S = col(l?.sun || w.sunC[0], w.sunC[1] * 0.5); e.G = new V4(w.sun[0] * rad, w.sun[1] * rad, w.disc || 0, w.star || 0);
+    if (e.i === SOUL) { e.A = new V3(0.30, 0.52, 1.25); e.B = new V3(0.05, 0.07, 0.16); e.Cz = new V3(0.75, 0.88, 1.45); e.S = new V3(0.5, 0.7, 1.2); } // Still: its gate burns cold, the colour of its souls, not of its black water
   }
   const mixHex = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
   const locked = (e) => e.lv || e.mine ? false : g.locked(e.i);
@@ -66,7 +67,7 @@ export function River(g) {
   const v = (value) => ({ value }), blend = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor };
   const plane = new THREE.PlaneGeometry(2, 2), pool = [];
   for (let n = 0; n < POOL; n++) {
-    const own = { uA: v(new V3()), uB: v(new V3()), uC: v(new V3()), uD: v(new V3()), uE: v(new V3()), uS: v(new V3()), uG: v(new V4()), uL: v(0), uH: v(0), uF: v(0), uK: v(0), uI: v(n) };
+    const own = { uA: v(new V3()), uB: v(new V3()), uC: v(new V3()), uD: v(new V3()), uE: v(new V3()), uS: v(new V3()), uG: v(new V4()), uL: v(0), uH: v(0), uF: v(0), uK: v(0), uI: v(n), uSo: v(0) };
     const veil = new THREE.Mesh(V.veil.geometry, V.mat(S.dropVS, S.HEAD + gateFS, blend, own)), frame = new THREE.Mesh(V.portal.geometry, V.mat(S.objVS, S.HEAD + S.GROUND + frameFS, { side: THREE.DoubleSide }, own));
     const tag = new THREE.Mesh(plane, V.mat(S.dropVS, S.HEAD + labelFS, blend, { uT: v(null), uK: v(0), uA: own.uA }));
     for (const [m, o] of [[frame, 1], [veil, 8], [tag, 9]]) { m.frustumCulled = false; m.renderOrder = o; m.visible = false; V.scene.add(m); }
@@ -131,7 +132,7 @@ export function River(g) {
       const z = -(c.s - Oo), d = c.s - p.s, lk = locked(c.e), u = q.own; if (!q.tag.material.uniforms.uT.value?.ok) q.tag.material.uniforms.uT.value = label(c.e);
       q.veil.position.set(c.x, Y0, z); q.frame.position.copy(q.veil.position); q.tag.position.set(c.x, Y0 + R + 24, z); q.tag.scale.set(13 * 6.4, 13, 1);
       q.fl = Math.max(0, q.fl - dt * 1.6); const k = ss(3300, 2500, d) * ss(-200, -60, d);
-      u.uK.value = k; u.uL.value = lk ? 1 : 0; u.uF.value = q.fl; u.uH.value += ((aim && aim.e === c.e && aim.k === c.k ? 1 : 0) - u.uH.value) * (1 - Math.exp(-dt * 3)); q.tag.material.uniforms.uK.value = k * (lk ? 0.42 : 1);
+      u.uK.value = k; u.uL.value = lk ? 1 : 0; u.uSo.value = c.e.i === SOUL ? 1 : 0; u.uF.value = q.fl; u.uH.value += ((aim && aim.e === c.e && aim.k === c.k ? 1 : 0) - u.uH.value) * (1 - Math.exp(-dt * 3)); q.tag.material.uniforms.uK.value = k * (lk ? 0.42 : 1);
     }
     // the four nearest, for the light they throw on the water
     const four = L.slice().sort((a, b) => Math.abs(a.s - p.s + 300) - Math.abs(b.s - p.s + 300)).slice(0, 4);
@@ -157,6 +158,7 @@ export function River(g) {
   function motes(dt, p, cam, L) {
     moteT += dt * 46; const c1 = new V3(0.7, 0.85, 1.6), c2 = new V3(1.1, 0.6, 1.5);
     while (moteT > 1) { moteT--; const s = cam.s + 20 + Math.random() ** 1.4 * 520, x = pathX(s) + (Math.random() - 0.5) * 150, y = height(x, s) + 0.4 + Math.random() ** 2 * 18; V.part(x, y, s, (Math.random() - 0.5) * 2, 0.6 + Math.random() * 1.6, 9 + Math.random() * 8, Math.random() < 0.6 ? c1 : c2, 0, 0.18 + Math.random() * 0.4, 2.5 + Math.random() * 3); }
+    for (const c of L) { const d = c.s - p.s; if (c.e.i !== SOUL || d < 0 || d > 1100 || Math.random() > dt * 22) continue; const a = Math.random() * Math.PI * 2, r = R * (1.3 + Math.random() * 1.6), x = c.x + Math.cos(a) * r, y = Math.max(1, Y0 + Math.sin(a) * r * 0.6), sp = 0.5 + Math.random() * 0.5; V.part(x, y, c.s + 30 + Math.random() * 60, (c.x - x) * sp, (Y0 - y) * sp, -40 * sp - Math.random() * 20, new V3(0.55, 0.85, 1.7).multiplyScalar(locked(c.e) ? 0.8 : 1.4), 0, 0.5 + Math.random() * 0.7, 1.9 + Math.random()); } // souls drifting in to Still, even while it is barred
     for (const c of L) { const d = c.s - p.s; if (d < 0 || d > 900 || locked(c.e) || Math.random() > dt * 14) continue; const a = Math.random(), b = Math.random() * 0.9 - 0.45, y = Y0 + R * b, w = (1 - b) * 0.57735 * R * (Math.random() * 2 - 1); V.part(c.x + w, Math.max(0.6, y), c.s - 1, (Math.random() - 0.5) * 3, 1 + Math.random() * 2, -6 - Math.random() * 10, (a < 0.5 ? c.e.A : c.e.Cz).clone().multiplyScalar(1.6), 0, 0.35 + Math.random() * 0.5, 3 + Math.random() * 2); }
   }
 

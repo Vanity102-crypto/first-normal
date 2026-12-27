@@ -15,7 +15,11 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
   - Shelf at night under a blood moon (bloodmoon.js), damage heals at every new world (heal.js), wing sparks only from wings you have, ten new droplet shapes with harder unlocks (forms2.js, feats.js).
 
 ## Not live, half done
-- **Three-headed wolf boss**, branch `r3-wolf` (use commit 5af39b0 or later, older ones have a syntax error). Built: smooth skinned body (wolfbody.js), fight in wolf.js with three burning chain rings to fly through (each drops a third of the health bar), five attacks with tells, win by reaching the gate, soul portal after (soulgate.js), health bar (wardhud.js), sounds (wolfsnd.js). Dodge test: 20 of 20 human-like runs won. Why it is off: in Cinder it does not read as a wolf (it looks like a glowing mass). Next steps: stand it up on its legs in idle and wake poses, thin the red fog on it, more contrast in the hide against the red sky, then render front, side and three quarter in play next to the reference images.
+- **Three-headed wolf boss: LIVE from cache 48.** He is about 2,700 m tall (`K` in wolf.js), stands over Cinder's last gate and is on the horizon from the start of the level.
+  - wolf.js is the fight: three burning rings on chains, fly through each one. Ring one gone: his chest opens (`schest`, `lava`, `seaStep`) and lava floods the land, the heat lifts you unless you dive. Ring two gone: he pounces over you (`spounce`), fly out between his legs. Ring three gone: he howls, burns apart, and a wind carries you to the gate and the soul stage. Distances are the constants at the top (`HOME`, `NEAR`, `RING.d`); attack warnings are in `TELL`.
+  - wolfbody.js is his body (skin, blades of fur, bones), warden.js draws him and his attacks, wolfair.js is the haze, smoke banks, ruins and falling lumps of lava, wardfx.js is what he does to the ground and sky, wolfsnd.js and wolfmus.js are his sounds and music, wardhud.js his health bar, soulgate.js the portal after him.
+  - Checks, in dev/r3-wolf/rig: `sh cb2.sh human 0 19` runs 20 fights with a 0.25 s reaction (20 of 20 won, 0 hits at cache 48). `WHAT=roar,mv_chest_1_1.8 node game.mjs p4.js` renders moments of the real game in Node. `sg.js` plays from the wake to the soul stage. Needs `npm i gl@10.0.0-rc.3 jsdom` next to the scripts and the path in host.mjs.
+  - Not checked: a real graphics card or phone, and the sound by ear.
 - Whirlpools, wave pools and reef life are in, but had no fresh visual check in the last pass.
 - Space rock belts at the highest maker density cannot always be dodged; consider a lower cap.
 - The cyclops body is about 150k triangles, drawn twice with its reflection. Lower its mesh resolution in cyclopsbody.js if phones struggle.
@@ -26,7 +30,6 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - The seated giant now reads as a calm Buddha (closed lids, long ears, topknot, no cowl, smoother stone, upright). Its palm strikes still pass the dodge test. Its eyes light up as a warning but strike no lightning, and the monks on silk lines were never built.
 - The ferryman has a warm lamp, but his hood and robe are still mostly dark. Next: stronger or longer reaching light, and check his robe material takes the soul lights.
 - The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
-- Wolf: /tmp patch hide-dark.patch (in this folder) darkens the hide cracks, halves the chest light and thins the rim. Unchecked on screen. Render from about 4950 to 5000 m into Cinder to see him.
 - Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
 
 ## Branches

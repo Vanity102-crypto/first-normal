@@ -1,0 +1,11 @@
+// node run.mjs script.js [W H]: opens the game without a graphics card and runs the script in it. A line "//SHOT name" takes a picture there. OUT= where to
+import { createRequire } from 'module'; import fs from 'fs'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [,, f, W = 640, H = 360] = process.argv, OUT = process.env.OUT || '/home/claude/out', UI = process.env.UI === '1', parts = fs.readFileSync(f, 'utf8').split(/^\/\/SHOT (\S+)\s*$/m);
+const b = await chromium.launch({ executablePath: '/tmp/chromium', headless: true, args: ['--ignore-gpu-blocklist', '--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-zygote', '--disable-setuid-sandbox', '--autoplay-policy=no-user-gesture-required'] });
+const pg = await b.newPage({ viewport: { width: +W, height: +H } }), logs = []; pg.on('console', (m) => logs.push(m.text())); pg.on('pageerror', (e) => logs.push('ERR ' + e));
+await pg.addInitScript('window.__test=true; window.F=(n,dt=1/20)=>{for(let i=0;i<n;i++)__sf.frame(dt)};'); const t0 = Date.now(), T = () => ((Date.now() - t0) / 1000).toFixed(1);
+await pg.goto(process.env.URL_ || 'http://127.0.0.1:8316/stillfall/play/', { timeout: 200000 }); await pg.waitForSelector('#boot.off', { state: 'attached', timeout: 150000 }); console.log('up', T());
+await pg.evaluate(() => { const o = __sf.frame, gl = __sf.V.r.getContext(), px = new Uint8Array(4); __sf.frame = (dt) => { o(dt); gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); }; });
+for (let i = 0; i < parts.length; i += 2) { let r; try { r = await pg.evaluate('(async()=>{' + parts[i] + '\n})()'); } catch (e) { r = 'EXC ' + String(e).slice(0, 500); } if (r != null) console.log(T(), JSON.stringify(r));
+  if (i + 1 < parts.length) { if (!UI) await pg.evaluate(() => { for (const e of document.body.children) if (e.id !== 'c') e.style.setProperty('display', 'none', 'important'); }); await pg.screenshot({ path: `${OUT}/${parts[i + 1]}.png`, timeout: 300000 }); console.log('shot', parts[i + 1], T()); } }
+for (const l of [...new Set(logs)]) if (!/AudioContext|KHR_parallel|GPU stall/.test(l)) console.log(l.slice(0, 700)); await b.close(); process.exit(0);

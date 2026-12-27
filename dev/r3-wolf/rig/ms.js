@@ -1,0 +1,3 @@
+// JS time of a frame in each part of the fight, drawing off
+globalThis.w=sf.warden; const o=[]; const tm=(n,k)=>{ const t=[]; for(let i=0;i<k;i++){ const a=performance.now(); sf.s.p.inv=1; w.wound=0; NR(1,1/60); t.push(performance.now()-a);} t.sort((a,b)=>a-b); o.push(n+' med '+t[k>>1].toFixed(2)+' p95 '+t[Math.floor(k*.95)].toFixed(2)+' max '+t[k-1].toFixed(1)); };
+GO(2,2000,60); tm('other world',200); GO(3,3000,400); tm('cinder asleep',200); GO(3,4300,5); for(let i=0;i<900&&w.st!=='fight';i++) NR(1); tm('fight',300); w.next=9; w.act=null; w.cmd('chest',sf.s.p); NR(110); tm('flood '+!!w.sea,120); return o.join('\n');

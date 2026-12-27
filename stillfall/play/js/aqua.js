@@ -37,7 +37,7 @@ void main(){ float z=textureLod(dep,v,0.).r; vec4 w=uInv*vec4(v*2.-1.,z*2.-1.,1.
   for(float i=0.;i<uSteps;i++){ float u=(i+j)/uSteps, t=R*u*(.35+.65*u), dt=t-pt; pt=t; vec3 p=uCam+rd*t; float dp=L-p.y; if(uUw.z>.004){ vec2 q=vec2(p.x,-p.z)+sl*dp; float c=cauS(q,max(2.6+dp*.012,log2(max(dt,.01)*8.)-.6)); c=max(c-.92,0.); c*=c*1.5; a+=c*exp(-t*uUwE.g*1.1-max(dp-(L-uCam.y),-60.)*uUwE.w)*smoothstep(1.,9.,t)*dt; }
     if(lamp){ vec3 l=p-uDeepS.xyz; float e=length(l), ca=dot(l,uUwD.xyz)/max(e,.1); if(ca>.8) cn+=smoothstep(.93,.995,ca)*exp(-e*.016)/(1.+e*e*.0009)*smoothstep(1.,7.,e)*(.45+1.1*ts(vec2(p.x+p.y*.7,p.z-p.y*.5)*.013+uTime*.004).r)*dt; } }
   col+=uSunC*mix(uWat.rgb,vec3(1.),.35)*min(a,18.)*uUw.z*(.16+.62*pow(max(mu,0.),2.)+1.2*pow(max(mu,0.),12.));
-  if(lamp){ vec3 lc=mix(uDeepC,vec3(.55,.85,1.),.6); col+=lc*uUwD.w*(cn*.0050+glow(so,rd,D,2.2)*.0035); }
+  if(lamp){ vec3 lc=mix(uDeepC,vec3(.55,.85,1.),.6); col+=lc*uUwD.w*(cn*.0050+glow(so,rd,D,2.2)*.0020); }
   for(int i=0;i<4;i++){ vec4 o=uDeepP[i]; if(o.w<=0.) continue; vec3 q=o.xyz-uCam; col+=uDeepQ[i]*exp(-length(q)*uUwE.rgb*.8)*glow(q,rd,D,3.4)*o.w*.055; }
   gl_FragColor=vec4(min(col,vec3(12.))*uUw.x,1.); }`;
 
