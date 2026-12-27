@@ -455,3 +455,4 @@ V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
 if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
 window.__sf.warden = warden; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
+window.__sf.feats = feats; // for the tests of what the later shapes ask for
