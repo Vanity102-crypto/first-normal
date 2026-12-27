@@ -30,9 +30,11 @@ export const BEASTS = {
   longneck: { r: 4.9, ry: 4.6, y: 17.4, L: 1.7, go: 40, sp: 0.02, gait: 0.5, big: 1, hip: 16.5, sw: 0.2, legs: [[3.1, -5.2, 1.5, 0], [-3.1, -5.2, 1.5, 3.14], [3.3, 5, 1.5, 3.14], [-3.3, 5, 1.5, 0]], nz: -7, neck: [[22.5, -10, 2.4], [26, -12.3, 2.1], [29.5, -13.4, 2], [33, -14, 1.9], [36.5, -14.3, 1.9], [40, -14.7, 1.9], [44.2, -17.6, 2.6]] },
 };
 export function beastAt(o, t) { // fills in where it is now
-  const B = BEASTS[o.k], a = o.ph + t * B.sp * 2.2, b = o.ph * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * B.go; o.bs = o.s + Math.sin(b) * B.go * 0.55;
-  const vx = Math.cos(a) * B.go * B.sp * 2.2, vs = Math.cos(b) * B.go * 0.55 * B.sp * 1.5; o.hd = Math.atan2(vx, vs); o.v = Math.hypot(vx, vs); o.gt = o.ph + t * B.gait * (2 + B.go * B.sp * 1.7) / Math.sqrt(o.z);
-  if (B.fly) { if (o.g0 == null || water(o.s)) { o.g0 = height(o.x, o.s); if (B.big || B.long) for (let d = -240; d <= 240; d += 60) o.g0 = Math.max(o.g0, height(o.x, o.s + d), height(o.x + d * 0.5, o.s)); } const u = o.ph * 7.77; o.by = o.g0 + B.fly[0] + (u - Math.floor(u)) * (B.fly[1] - B.fly[0]) + Math.sin(t * 0.6 + o.ph) * (B.big ? 9 : 2.5); }
+  const B = BEASTS[o.k], G = o.go ?? B.go, w = o.wp ?? o.ph, a = w + t * B.sp * 2.2, b = w * 1.7 + t * B.sp * 1.5; o.bx = o.x + Math.sin(a) * G; o.bs = o.s + Math.sin(b) * G * 0.55;
+  if (o.j) { o.bx += Math.sin(o.ph * 3 + t * 0.37) * o.j; o.bs += Math.cos(o.ph * 2 + t * 0.29) * o.j; } // a herd walks together, each one a little on its own inside it
+  const vx = Math.cos(a) * G * B.sp * 2.2, vs = Math.cos(b) * G * 0.55 * B.sp * 1.5; o.hd = Math.atan2(vx, vs); o.v = Math.hypot(vx, vs); o.gt = o.ph + t * B.gait * (2 + G * B.sp * 1.7) / Math.sqrt(o.z);
+  if (B.fly) { if (o.g0 == null || water(o.s)) { o.g0 = height(o.x, o.s); if (!B.big && !water(o.s)) for (let k = 0; k < 6; k++) o.g0 = Math.max(o.g0, height(o.x + Math.cos(k * 1.047) * G, o.s + Math.sin(k * 1.047) * G * 0.55)); if (B.big || B.long) for (let d = -240; d <= 240; d += 60) o.g0 = Math.max(o.g0, height(o.x, o.s + d), height(o.x + d * 0.5, o.s)); } const u = o.ph * 7.77; o.by = o.g0 + B.fly[0] + (u - Math.floor(u)) * (B.fly[1] - B.fly[0]) + Math.sin(t * 0.6 + o.ph) * (B.big ? 9 : 2.5); }
+  else if (B.legs) { const c = Math.cos(o.hd), q = Math.sin(o.hd); let h = 0; for (const l of B.legs) { const al = -l[1] * o.z, ac = l[0] * o.z; h += height(o.bx + al * q + ac * c, o.bs + al * c - ac * q); } o.by = h / B.legs.length; } // the big ones stand on their feet, not on the middle of them
   else o.by = height(o.bx, o.bs) + crest(o.bx, o.bs) * 0.9;
   if (B.hop) { const h = t * 1.15 + o.ph * 3; o.up = Math.abs(Math.sin(h)); o.by += o.up * B.hop * o.z; } return B; }
 // it threw you: up if you came down on it, aside if you flew into its flank
