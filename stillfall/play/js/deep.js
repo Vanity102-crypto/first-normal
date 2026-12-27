@@ -252,13 +252,13 @@ export class Deep {
   }
   // the droplet in the water, and in space. Called after each step of the droplet
   move(p) {
-    if (!this.on()) return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
+    if (!this.on() || typeof amp.sec !== 'function') return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
     const g = p.fall ? FALL_G : FLOAT_G, d = lv - p.y, was = this.under; this.under = lv > NONE + 1 && d > 0;
     if (this.under) { // it floats you up, and lets you dive when you hold
       // deep down the water holds you less and you go slower, the way everything does down there
       const dk = ss((d - 50) / 450), want = p.fall ? 20 + 6 * dk : -17 * ss(d / 3.5) * (1 - 0.45 * dk), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06);
       const tv = 41 - 6 * dk; if (p.vs > tv && !(p.boost > 0) && !(p.cur > 0.3)) p.vs += (tv - p.vs) * DT * 2.4;
-    } else if (gr < 0.999 && !p.grounded && !p.ride) p.vy += g * (1 - gr) * DT; // out past the sky things weigh less
+    } else if (gr < 0.999 && !p.grounded && !p.ride) p.vy += Math.min(g, p.gNow ?? g) * (1 - Math.max(0, gr)) * DT; // out past the sky things weigh less
     if (this.w.own) fmove(p, DT); else p.cur = 0; // the currents, in the deep (fathom.js)
     if (was !== this.under && lv > NONE + 1) { const v = Math.abs(p.vy); this.sheetU.uRip.value.set(p.x, p.s - this.V.O, 0, Math.min(1.4, 0.3 + v * 0.03)); if (v > 3) { this.V.burst(p.x, lv + 0.3, p.s, Math.round(10 + v), 6 + v * 0.3, new V3(0.85, 0.95, 1).multiplyScalar(1.1), 0, 0.35, 0.8, p.vs * 0.6, 22); this.ev('split', { v: Math.min(1.5, 0.4 + v * 0.03), wet: 1 }); } }
   }

@@ -80,6 +80,7 @@ export function step(p, input, items, cursor, ev, opt) {
       p.vs = p.rideV; p.vy = 0; p.x += p.vx * dt; p.s += p.vs * dt; let g = height(p.x, p.s) + 14; for (let d = 1; d < 6; d++) g = Math.max(g, height(p.x + p.vx / p.vs * d * 55, p.s + d * 55) + 16); if (g > p.rideY) p.rideY += (g - p.rideY) * (1 - Math.exp(-dt * 1.7)); p.rideY = Math.max(p.rideY, height(p.x, p.s) + 5); p.y = p.rideY; // only a mountain in the way can lift it
       if (fill(p, dt, 0.03)) ev('violet', null); p.inv = Math.max(0, p.inv - dt); p.lastS = p.s; p.lift = 0; if (p.worms.length) worms(p, ev); things(p, items, cursor, ev); if (p.ride) { p.vs = p.rideV; p.vy = 0; p.rideY = p.y; p.boost = 0; } return; } }
   const v0 = Math.hypot(p.vs, p.vy), aim = p.fall && !p.grounded ? Math.max(-1, Math.min(1, input.aim || 0)) : 0, g = p.fall ? FALL_G * (aim < 0 ? 1 - 0.9 * aim : 1 - 0.55 * aim) : (FLOAT_G - Math.max(0, Math.min(7, (v0 / F - 60) * 0.11))) / K.h * (p.vy < 0 && !p.grounded ? K.g : 1); // speed is lift
+  p.gNow = g; // what pulled you this step, so space can lighten exactly that
   if (p.fall) { if (!p.was && !p.grounded) p.vy -= 8 * (aim < 0 ? 1 - aim : 1 - 0.75 * aim); p.held += dt; } // the drop bites at once
   else { if (p.was && p.grounded && p.held > 0.12) { const up = slope(p.x, p.s)[1]; if (up > 0.06) { p.vy = p.vs * up + rise(p.x, p.s) + 5 + p.vs * 0.07; p.y += 0.5; p.grounded = false; ev('pop', null); } } p.held = 0; }
   p.was = p.fall;
