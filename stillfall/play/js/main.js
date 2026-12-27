@@ -16,7 +16,7 @@ import { SKIES } from './skies.js';
 import { River } from './river.js';
 import { RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
-import { DEEP } from './worlds.js'; import { EBB } from './worlds.js'; import { Bak } from './bak.js'; import { BakView } from './bakview.js'; // the Bakunawa and its sea
+import { DEEP } from './worlds.js'; import { EBB } from './worlds.js'; import { Bak } from './bak.js'; import { BakView } from './bakview.js'; import { BakHud } from './bakhud.js'; import { BakSnd } from './baksnd.js'; // the Bakunawa and its sea
 import { Soul } from './soul.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
 import { Droplet, MCOL } from './skinui.js';
@@ -37,7 +37,7 @@ const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, sho
 let V; try { V = new View($('c')); } catch (e) { console.error(e); $('bootT').textContent = 'This browser could not start 3D graphics. Try turning on hardware acceleration, or another browser.'; throw e; }
 V.ward = new WardenView(V, warden);
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
-const bak = new Bak(); V.bak = new BakView(V, bak); // the Bakunawa in Ebb (bak.js, bakview.js)
+const bak = new Bak(), bakHud = BakHud(bak), bakSnd = new BakSnd(snd); V.bak = new BakView(V, bak); // the Bakunawa in Ebb (bak.js, bakview.js)
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
 { const f = soul.sfx.bind(soul); soul.sfx = (k, d) => snd.wrap('s_' + k, d, () => f(k, d)); } // the soul stage's sounds get their level and side like the rest (audio.js wrap)
@@ -59,7 +59,7 @@ const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {
 let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * [0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k]) : WORLDS[i].land;
 const amps = (i, j, s) => Object.assign(amp, { a: LAND(i), b: LAND(j), s0: s, w: 900, sec: i === MADE ? WORLDS[MADE].sec : WORLDS[i].sec || null }); // a world with parts of its own keeps them under the next one until that one lays its own land (fathom.js)
 let daily = null; // today's fall: one world, the same course for everybody, and the autopilot's own score to beat
-const len = () => long(WORLDS[world]) + warden.ext;
+const len = () => long(WORLDS[world]) + warden.ext + (world === EBB ? bak.ext : 0);
 const seed = (i) => i === MADE ? 5000 + (WORLDS[i].seed || 1) * 13 : 1000 + i * 77 + (daily ? daily.n : lap) * 7919;
 const today = () => { const d = new Date(), n = Math.floor((d - d.getTimezoneOffset() * 6e4) / 864e5); return { n, w: FREE[n % FREE.length] }; };
 function par() { // fly it once without drawing it
@@ -80,7 +80,7 @@ function dailyEnd() {
   show('end'); snd.hush?.();
 }
 function launch(i, o = {}) {
-  warden.reset();
+  warden.reset(); bak.reset();
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
@@ -90,7 +90,7 @@ function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
 function begin(i, o = {}) { snd.start(); fadeOut(() => { launch(i, o); mode = 'play'; run = { from: i, full: !o.at, t0: p.t, T: 0, sum: 0, legs: 0, hi: 0, w: {}, t: 0, perfect: 0, clean: 0, bounce: 0, boosts: 0, top: 0 }; show(null); $('hud').classList.add('on'); $('hud').classList.toggle('chill', chill); card(daily ? 'Today: ' + WORLDS[i].name : WORLDS[i].name, daily ? `Gold is ${Math.ceil(daily.par * MED[0][1]).toLocaleString('en-US')}` : WORLDS[i].line); hint = save.taught === 2 ? 0 : save.taught ? 5 : i === ORDER[0] || daily ? 1 : 0; hintT = 0; $('c').focus({ preventScroll: true }); }); }
 // three times is all you get. Back to the start of this one, with everything you did before it kept
-function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift; launch(world, { drift: d, at: warden.back() }); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
+function again() { fadeTo = 1; fadeCb = () => { if (mode !== 'play') return; const r = run, d = drift, b = world === EBB ? bak.back() : null; launch(world, { drift: d, at: warden.back() }); bak.resume(b); mode = 'play'; run = r; run.t0 = p.t; run.full = true; card(WORLDS[world].name, 'Again'); }; }
 // a missed ring. Everything under you is swapped while the light is too bright to see
 let warpTo = 0; function warp() {
   const k = SKIES[warpTo], land = k.land || WORLDS[world].land, L = items.filter((o) => o.s > p.s - 700 && o.t !== 'ruin' && o.t !== 'worm'), g = items.map((o) => height(o.x, o.s)); Object.assign(amp, { a: land, b: land, s0, w: 900 });
@@ -125,6 +125,7 @@ function teach(dt) {
 function ev(n, d) {
   if (n.startsWith('bd_') || n.startsWith('rv_')) { const k = n[0] === 'b' ? V.bud.fx(n, d, p, chill) : n === 'rv_under' ? [0.35, 0.3, -5, 0] : n === 'rv_in' ? [0.2, 0.35, -6, 0] : [0, 0, 0, 0]; shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('b_' + n, d, () => budSound(snd, n, d)); } return; } // the seated one and the ravines (budsnd.js)
   const live = mode === 'play';
+  if (n.startsWith('bk_')) { const k = V.bak.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); if (n === 'bk_rear' || n === 'bk_shut' || n === 'bk_free') show_ = Math.max(show_, n === 'bk_shut' ? 1.6 : 2.4); if (n === 'bk_say') say(d.t, d.n, true); else snd.wrap('k_' + n, d, () => bakSnd.ev(n, d, p)); if (n === 'bk_free') { cam.dv = 0; snapCam(); V.trails.forEach((t) => { t.h = []; }); ps = { ...p }; earn('bakunawa'); } return; } // the Bakunawa (bakview.js, baksnd.js)
   if (n.startsWith('wt_')) { const k = V.deep.tfx.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); if (!auto) snd.wrap('w_' + n, d, () => wsound(snd, n, d)); } // water: splashes, whirlpools, the tidal wave
   feats.on(n, d);
   if (n.startsWith('fo_') || n === 'bounce' || n === 'hurt') { const k = V.foes.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('f_' + n, d, () => foeSound(snd, n, d, d && d.x != null && d.s != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); } }
@@ -275,10 +276,11 @@ function tick() {
   soul.step(DT); // the soul stage and its creatures, see soul.js
   if (auto && world === SOUL) { const k = soul.steer(p); if (k != null) input.steer = k; } // the autopilot goes round what comes up out of the lake, and through the gates of light
   ravStep(p, items, cur, ev, hurt); // a ravine's bridge is stone (ravine.js)
+  bak.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === EBB && (mode === 'play' || mode === 'pause' || mode === 'photo') && !auto, chill, ev }); bakHud.tick(DT, mode === 'play' && !auto); // the one that eats moons (bak.js)
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
   medalTick();
   feats.tick(DT);
-  if (!nextBuilt && !warden.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
+  if (!nextBuilt && !warden.hold && !bak.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;

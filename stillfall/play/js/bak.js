@@ -29,13 +29,15 @@ export class Bak {
   back() { return this.st === 'off' || this.st === 'calm' || this.st === 'free' ? undefined : { st: this.st === 'maw' ? 'maw' : this.rung >= NEED[0] ? 'shards' : this.dark > 0.5 ? 'dark' : 'climb', rung: this.rung }; }
   resume(b, p) { if (!b) return; this.back0 = b; } // called after the flight is set up again (main.js again)
   say(k, t, n) { if (this.said[k]) return; this.said[k] = 1; this.ev('bk_say', { t, n }); }
-  go(st) { this.st = st; this.T = 0; this.n = 0; this.next = 0; this.ev('bk_act', { st }); }
+  go(st) { if (st === 'maw' || st === 'free') this.gongs = this.gongs.filter((g) => g.rung); this.st = st; this.T = 0; this.n = 0; this.next = 0; this.ev('bk_act', { st }); }
   // ---- once a step
   step(dt, w) {
     if (!w.live) { if (this.st !== 'off') this.reset(); return; } const p = w.p, H = this.H; this.ev = w.ev; this.chill = w.chill; this.t += dt; this.T += dt; this.s0 = w.s0; this.p = p;
     if (this.its !== w.items) { this.its = w.items; let m = Infinity; for (const o of w.items) if (o.t === 'portal' && o.s >= w.s0 && o.s < m) { m = o.s; this.po = this.po && w.items.includes(this.po) ? this.po : o; } }
     if (this.st === 'off') { SEA.on = true; H.s = p.s + 4000; const b = this.back0; this.back0 = null; if (b) { this.rung = b.rung; this.start(b.st, p); } else this.go('calm'); if (this.st === 'calm') this.village(w.s0); }
     this.hold = !this.done; const d = p.s - w.s0;
+    // the whole sea is on the move here, and it takes you along: quicker than flat water has any right to be
+    { const v = this.st === 'calm' ? 74 : 84; if (!p.dead && p.vs < v && SEA.lv - p.y < 1) p.vs += (v - p.vs) * dt * 0.9 + 14 * dt; else if (!p.dead && SEA.lv - p.y > 2 && p.vs < 80) p.vs += (84 - p.vs) * dt * 4; }
     this['do_' + this.st](p, dt, d);
     // the tide
     const lv = SEA.lv + clamp((this.lvT - SEA.lv) * ex(dt, 0.9), -this.lvR * 40 * dt, this.lvR * 40 * dt); if (Math.abs(lv - SEA.lv) > 1e-6) level(lv);
@@ -107,7 +109,9 @@ export class Bak {
   }
   fight(p, dt, pat, o) {
     // one gong always on its way to you, and something always coming at you between them
-    if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(1150 + this.R() * 200, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length]; this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
+    if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(1150 + this.R() * 200, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
+    // nothing is thrown at you that would still be going on when you get to the gong: first you dodge, then you ring
+    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.1, blade: 3.6, shards: 5.2 }[k] || 0) + 1.7) return; } this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
     if (k === 'tail') this.slam(p); else if (k === 'blade') this.rake(p); else if (k === 'shards') this.volley(p, o.many ?? 5); else if (k === 'arch') { const s = p.s + 1500; this.arch(pathX(s) + (this.R() - 0.5) * 120, s, (this.R() - 0.5) * 0.5, 980, 900, 290); this.next += 1.2; }
   }
   busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.shards.some((q) => q.t < 0.25)); }
