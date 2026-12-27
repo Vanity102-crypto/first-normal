@@ -121,6 +121,7 @@ export function meet(p, o, ev, dt, ride) {
     o.ps = side; return; }
   if (o.t === 'embers') { for (const e of o.e) { if (e.gone) continue; const q = emberAt(o, e, t, Q), ex = p.x - q[0], ey = p.y - q[1], es = p.s - q[2], d = Math.hypot(ex, ey, es);
       // it flares when you come near, and goes off a moment later. Fly fast and it goes off behind you
+      if (e.f == null && !o.wm && d < EMB.near * e.z * 3.4) { o.wm = 1; ev('fo_warm', { x: q[0], y: q[1], s: q[2] }); } // the handful starts to glow and tick as you come, a long moment before any of it can go off
       if (e.f == null) { if (d < EMB.near * e.z) { e.f = t; ev('fo_flare', { x: q[0], y: q[1], s: q[2] }); } continue; }
       if (t - e.f < EMB.fuse) continue; e.gone = t; e.at = [q[0], q[1], q[2]]; ev('fo_pop', { x: q[0], y: q[1], s: q[2], d });
       if (d < EMB.blast * e.z && !ride && p.inv <= 0) { const k = 1 / (d || 1); p.vx += ex * k * 30; p.vy = Math.max(p.vy, 14 + ey * k * 20); cost(p, { slow: 0.22, water: 0.25, flow: 1, ev: 'fo_burn' }, ev, { x: q[0], y: q[1], s: q[2], k: 'ember' }); }

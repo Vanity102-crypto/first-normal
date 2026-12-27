@@ -29,7 +29,7 @@ export function tideH(o, w, x, s) {
 }
 // ---- a wave pool: rows of crests rolling at you over a stretch of water. x, s its middle, L long, Wd half wide, A how tall, k how close together, c how fast
 export function poolH(o, x, s, T) {
-  const u = Math.abs(s - o.s) / o.L, v = Math.abs(x - o.x) / o.Wd; if (u > 1 || v > 1) return 0; const env = ss((1 - u) * 5) * ss((1 - v) * 4), q = o.k * (s + o.c * T) + o.ph;
+  const u = Math.abs(s - o.s) / o.L, v = Math.abs(x - o.x) / o.Wd; if (u > 1 || v > 1) return 0; const env = ss((1 - u) * 5) * ss((1 - v) * 4); let q = o.k * (s + o.c * T) + o.ph; q += 0.6 * Math.sin(q); // the face coming at you steep, the back long (tidefx.js draws the same)
   return o.A * env * Math.exp(2.2 * (Math.sin(q) - 1));
 }
 // ---- a whirlpool: the water sinks into a funnel and goes round. R how wide, D how deep in the middle, dir which way round
