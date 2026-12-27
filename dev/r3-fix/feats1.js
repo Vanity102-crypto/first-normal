@@ -1,4 +1,4 @@
-const sf=__sf, S=sf.save, f=sf.feats, r={}; S.st={}; S.won={}; const go=(w,o={})=>{ const p0=sf.s.p; sf.begin(w,o); for(let i=0;i<80&&(sf.s.p===p0||sf.s.mode!=='play');i++) sf.frame(0.05); sf.frame(0.05); };
+__sf.V.render=()=>{}; const sf=__sf, S=sf.save, f=sf.feats, r={}; S.st={}; S.won={}; const go=(w,o={})=>{ const p0=sf.s.p; sf.begin(w,o); for(let i=0;i<80&&(sf.s.p===p0||sf.s.mode!=='play');i++) sf.frame(0.05); sf.frame(0.05); };
 // rolls through rings
 go(0); let gs=sf.s.items.filter(o=>o.t==='gate'&&o.on).slice(0,6); let n=0;
 for(const o of gs){ const p=sf.s.p; p.x=o.x; p.y=o.y; p.s=o.s-4; p.vs=70; p.vx=0; p.vy=0; p.roll=1; p.inv=1; sf.frame(0.05); sf.frame(0.05); if(!o.on) n++; }
