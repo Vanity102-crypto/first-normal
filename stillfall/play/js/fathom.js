@@ -35,7 +35,7 @@ const LINES = [
   { k: 'fall', r: 46, v: 30, pts: [[2560, 0, -6], [2760, 0, -60], [3000, 6, -190], [3320, 0, -300], [3700, -20, -360]] }, // over the wall and down the face of it
   { k: 'river', r: 60, v: 34, pts: [[3700, -20, -360], [4000, 10, -380], [4250, 0, -440], [4500, -10, -640], [4800, 0, -790]] }, // the twilight river, and down off the second wall
   { k: 'rise', r: 70, v: 38, pts: [[6420, 0, -835], [6680, 0, -650], [6900, 0, -440], [7120, 0, -300], [7420, 0, -150], [7700, 0, -50]] }, // the vents' heat, all of it, going back up the slope
-  { k: 'breach', r: 40, v: 46, pts: [[8150, 0, -30], [8300, 0, -14], [8400, 0, 10]] }, // and out
+  { k: 'breach', r: 42, v: 52, pts: [[8140, 0, -34], [8220, 0, -24], [8275, 0, -2], [8310, 0, 26]] }, // and out
 ];
 // the vents on the abyss floor, each with its own column of warm water going straight up. Made once, the first time anybody asks with the deep's ground under them
 let VENTS = null;

@@ -117,7 +117,7 @@ const snowFS = `${HEAD}uniform vec3 uCol; varying vec2 vU; varying float vA,vL; 
 const haloVS = `${HEAD}${UNDER}varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uDeepS.xyz,1.); v.xy+=position.xy*(2.5+uDeep.y*3.5); v.z+=1.; gl_Position=projectionMatrix*v; }`;
 const haloFS = `${HEAD}${UNDER}varying vec2 vU; void main(){ float r=length(vU); float a=exp(-r*r*4.5)*.5+exp(-r*r*30.)*.25; gl_FragColor=vec4(mix(uDeepC,vec3(.5,.85,1.),.5)*a*uDeep.y*.22*smoothstep(1.,.7,r),0.); }`;
 const streakVS = `${HEAD}${FADE}attribute vec4 iP,iD; varying vec2 vU; varying float vA;
-void main(){ vU=position.xy; vec3 P=iP.xyz, d=iD.xyz; vec3 rp=P-cameraPosition; vec3 s=normalize(cross(d,rp)); vec3 Q=P+d*position.y*iD.w+s*position.x*.09; vA=iP.w*seen(rp); gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }`;
+void main(){ vU=position.xy; vec3 P=iP.xyz, d=iD.xyz; vec3 rp=P-cameraPosition; vec3 s=normalize(cross(d,rp)); vec3 Q=P+d*position.y*iD.w+s*position.x*.16; vA=iP.w*seen(rp); gl_Position=projectionMatrix*viewMatrix*vec4(Q,1.); }`;
 const streakFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float a=(1.-abs(vU.x))*(1.-vU.y*vU.y); gl_FragColor=vec4(uCol*a*vA,0.); }`;
 const smokeVS = `${HEAD}${FADE}${UNDER}attribute vec4 iV,iR; varying vec2 vU; varying float vA,vT,vL;
 void main(){ vU=position.xy; float t=fract(uTime*(.05+.04*iR.x)+iR.y), H=70.+iR.z*60.; vec3 P=iV.xyz+vec3((iR.z-.5)*2.+sin(uTime*.4+iR.w*20.)*t*7.,t*H,(iR.w-.5)*2.+cos(uTime*.3+iR.x*20.)*t*7.);

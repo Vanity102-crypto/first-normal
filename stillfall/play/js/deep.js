@@ -67,7 +67,7 @@ const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varyi
 void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
   if(uK.w<.5) o+=vec3(sin(t*1.7+iR.w*40.)*.4,t*(1.2+iR.w*2.6),cos(t*1.3+iR.w*30.)*.4); else o+=vec3(t*.6,0.,t*1.4)*iR.w;
   vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.65,1.,max(abs(d.x),max(abs(d.y),abs(d.z))));
-  vA=edge*(uK.w<.5?step(P.y,uB.w):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.05+iR.w*.18:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
+  vA=edge*(uK.w<.5?step(P.y,uB.w)*smoothstep(1.5,5.,length(P-cameraPosition)):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.05+iR.w*.18:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
   v.xy+=position.xy*sz; gl_Position=projectionMatrix*v; }`;
 const dotFS = `uniform vec4 uK; uniform vec3 uCol; uniform float uTime; varying vec2 vU; varying float vA,vT; void main(){ float r=length(vU); if(r>1.) discard;
   float a; vec3 c=uCol; if(uK.w<.5) a=smoothstep(1.,.78,r)*smoothstep(.42,.8,r)*.9+smoothstep(.35,.0,length(vU-vec2(-.35,.35)))*.8; else { a=exp(-r*r*9.)*1.6+exp(-r*r*60.)*3.; c=mix(vec3(.75,.82,1.),vec3(1.,.86,.62),fract(vT*7.))*(.7+.3*sin(uTime*(2.+vT*5.)+vT*90.)); }
