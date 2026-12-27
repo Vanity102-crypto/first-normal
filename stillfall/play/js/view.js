@@ -297,6 +297,7 @@ export class View {
     U.uPx.value = this.H / (2 * Math.tan(this.cam.fov * Math.PI / 360)); for (const r of this.rings) { const q = r.uCell.value * 2, off = 0; r.uOrg.value.set(Math.floor(c.x / q) * q, Math.floor((c.s - O + off) / q) * q); }
     { const d = this.cam.getWorldDirection(this._f || (this._f = new V3())), l = Math.hypot(d.x, d.z) || 1; d.x /= l; d.z /= l; this._fc = Math.abs(d.y) > 0.6 ? -2 : Math.cos(Math.min(3, Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * Math.max(1, this.cam.aspect)) * 1.12)); } this.poseShip(st, dt); this.split.update(st, dt); this.wake(st, dt); this.motes(st); this.life(st, dt); this.alive.update(st, dt, this.skC != null ? SKIES[this.skC].air : WORLDS[this.to].airK ?? WORLDS[this.to].like ?? this.to, this.pr ?? 0); this.heaven.update(st, dt, WORLDS[this.to]); this.shards(dt); this.parts(dt); this.drift(st, dt); this.place(st.items, c.s, st.cur); this.sh0 = c.s; this.walk(p.t || 0, dt, p, WORLDS[this.to].calm || st.soft < 1); this.worm(p.worms || [], p.t || 0); this.lines(st, dt);
     this.ward?.update(st, dt); // the warden of Cinder, his gate and his chain
+    this.bud?.update(st, dt); // the seated one in Hush (budfx.js)
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
     this.wild.update(st, dt);
     this.foes.update(st, dt);

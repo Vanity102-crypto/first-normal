@@ -41,7 +41,11 @@ export function ravFill(cuts, keep, made) {
 }
 // the bridge is stone. Fly into its deck or its arch and it hurts like anything else that is solid. hurt is sim.js hurt
 export function ravStep(p, items, cur, ev, hurt) {
-  for (const c of CUT.L) { if (p.s < c.a - 20 || p.s > c.b + 20) continue; const b = bridgeOf(c); if (!b) continue; if (Math.abs(p.s - b.s) > BRIDGE.half + 1.4) { c.near = Math.abs(p.s - b.s) < 260 && p.s < b.s; continue; }
+  for (const c of CUT.L) { if (p.s < c.a - 20 || p.s > c.b + 20) continue; const k = ravIn(p.x, p.y, p.s), u = p.s - c.a, L = c.b - c.a;
+    // what you hear: the walls closing round you, the water under you, and the way out
+    if (k > 0.35 && !c.inS) { c.inS = 1; ev('rv_in', { x: p.x, y: p.y, s: p.s }); } if (c.inS === 1 && u > L - ROUT * 0.5 && p.y > lipY(c, p.s) - 4) { c.inS = 2; ev('rv_out', { x: p.x, y: p.y, s: p.s }); }
+    if (k > 0.8 && u > RIN && u < L - ROUT * 0.55) { const x = midX(c, u); if (Math.abs(p.x - x) < floorW(c, u) * 0.2 && p.y - height(x, p.s) < 5 && (c.wT = (c.wT || 0) - 1) <= 0) { c.wT = 14; ev('rv_water', { x: p.x, y: p.y, s: p.s, k: 1 }); } }
+    const b = bridgeOf(c); if (!b) continue; if (!c.ub && p.s > b.s - 6 && p.s < b.s + 20 && p.y < b.y && Math.abs(p.x - b.x) < b.half) { c.ub = 1; ev('rv_under', { x: p.x, y: b.y, s: b.s }); } if (Math.abs(p.s - b.s) > BRIDGE.half + 1.4) { c.near = Math.abs(p.s - b.s) < 260 && p.s < b.s; continue; }
     const dx = p.x - b.x; if (Math.abs(dx) > b.half + 3) continue; const top = b.y + 1.4, und = archY(b, p.x) - 1.2; if (p.y < top && p.y > und) hurt(p, ev, { t: 'bridge', x: b.x, y: p.y, s: b.s }, dx); }
 }
 // how deep in one you are right now, 0 to 1, for the picture and the sound

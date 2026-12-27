@@ -6,6 +6,7 @@ import { settle } from './settle.js';
 import { wilds } from './wild.js';
 import { foes, clearFoes } from './foes.js'; // the things out to get you
 import { ravines, ravFill } from './ravine.js'; // the ground opening under you
+import { seated, budFill } from './buddha.js'; // the one sitting in Hush
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const LEN = 5200, INTRO = 260, long = (w) => w.len || LEN;
 export const pathX = (s) => 92 * Math.sin(s / 830) + 38 * Math.sin(s / 337 + 1);
@@ -79,6 +80,7 @@ function lay(world, s0, seed, chill) {
   if (world.worm) { const [n, H, Rr, rr, open, fins, belly, glow, mouth, eye] = world.worm; for (let i = 0; i < n; i++) { const cs = s0 + 1330 + (L - 1900) * (i + 0.5 * R()) / n, sd = (i + seed) % 2 ? 1 : -1, a = r(-0.5, 0.5), k = r(0.85, 1.12); add({ t: 'worm', s: Math.max(s0 + 60, cs - 1120), cs, x: pathX(cs) + r(-30, 30), y: 0, dx: sd * Math.cos(a), ds: Math.sin(a), H: H * k, R: Rr * k, r: rr * r(0.85, 1.15), len: 2.5, rate: chill ? 0.22 : 0.30, sea: world.wet > 0.5 ? 1 : 0, st: [open, fins, belly, glow, mouth, eye] }); } }
   wilds(world, s0, L, seed, add, chill, out); // on the cliffs, in the air, and under the ground. See wild.js
   foes(world, s0, L, seed, add, chill, out); // and the few that are out to get you. See foes.js
+  seated(world, s0, L, seed, add); // and the mountain that sits and strikes (buddha.js)
   // scenery, each world with its own kit, and a few giants on the horizon
   const kit = world.kit, solid = { ruin0: 1, ruin3: 1, tree: 1 };
   for (let s = s0 + 100; s < end; s += r(60, 150)) { const side = R() < 0.5 ? -1 : 1, x = pathX(s) + side * (95 + 480 * Math.pow(R(), 1.4)), k = kit[Math.floor(R() * kit.length)]; if (homes.some(([a, b]) => Math.hypot(a - x, b - s) < 130)) continue; add({ t: 'ruin', x, y: height(x, s), s, r: r(7, 19), h: r(40, 170) * (0.6 + Math.abs(x) / 500), a: r(0, 6.28), k, solid: !!solid[k] }); }
@@ -89,8 +91,8 @@ function lay(world, s0, seed, chill) {
   const keep = out.filter((o) => { if (o.t !== 'spire' && o.t !== 'stone') return true; return !homes.some(([a, b]) => Math.hypot(a - o.x, b - o.s) < 70) && !lifts.some((l) => Math.hypot(l.x - o.x, l.s - o.s) < l.r + 16) && !motes.some((m) => Math.abs(m.s - o.s) < 26 && Math.abs(m.x - o.x) < o.r + 9 && (o.t === 'spire' || Math.abs(m.y - o.y) < o.r + 8)); });
   settle(keep, seed);
   clearFoes(keep);
-  if (world.made) return finish(ravFill(cuts, made(world, s0, keep, R), 1));
-  return finish(ravFill(cuts, keep));
+  if (world.made) return finish(ravFill(cuts, budFill(made(world, s0, keep, R).concat(keep.filter((o) => o.t === 'buddha'))), 1));
+  return finish(ravFill(cuts, budFill(keep)));
 }
 const finish = (l) => l.filter((o) => o.t !== 'mote').sort((a, b) => a.s - b.s).map((o, i) => { o.id = i; o.on = true; return o; });
 // a level out of the maker: what you asked to have filled in, and then everything you put down yourself, exactly where you put it
