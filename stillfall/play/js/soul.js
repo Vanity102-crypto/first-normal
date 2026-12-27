@@ -234,11 +234,11 @@ export class Soul {
       if (b < 0.004) continue; const x = o.x + (o.dx || 0), k = n * 4; P[k] = x; P[k + 1] = y; P[k + 2] = -(o.s - O); P[k + 3] = (0.55 + b * 0.75) * z; Cc[k] = o.c[0]; Cc[k + 1] = o.c[1]; Cc[k + 2] = o.c[2]; Cc[k + 3] = b * 1.25; n++;
       if (b > 0.3) best.push({ x, y, s: o.s, b, c: o.c });
     }
-    if (this.lant2 && n < MAX) { const k = n * 4, L = this.lant2, f = 1 + 0.08 * Math.sin(T * 7.3) * Math.sin(T * 3.1); P[k] = L[0]; P[k + 1] = L[1]; P[k + 2] = -(L[2] - O); P[k + 3] = 2.6 * f; Cc[k] = 1.0; Cc[k + 1] = 0.72; Cc[k + 2] = 0.4; Cc[k + 3] = 2.6 * f; n++; } // the flame of his lamp, flickering
+    if (this.lant2 && n < MAX) { const k = n * 4, L = this.lant2, f = 1 + 0.08 * Math.sin(T * 7.3) * Math.sin(T * 3.1); P[k] = L[0]; P[k + 1] = L[1]; P[k + 2] = -(L[2] - O); P[k + 3] = 3.6 * f; Cc[k] = 1.0; Cc[k + 1] = 0.72; Cc[k + 2] = 0.4; Cc[k + 3] = 3.2 * f; n++; } // the flame of his lamp, flickering
     this.sq.instanceCount = n; this.iP.needsUpdate = this.iC.needsUpdate = true; this.chime -= dt;
     // the brightest near you light the water and the creatures
     if (this.lant && Math.abs(this.lant[2] - c.s) < 1500) best.push({ x: this.lant[0], y: this.lant[1], s: this.lant[2], b: 2.4, c: [0.7, 0.88, 1.0] }); // the ferryman's lantern
-    if (this.lant2 && Math.abs(this.lant2[2] - c.s) < 1500) best.push({ x: this.lant2[0], y: this.lant2[1], s: this.lant2[2], b: 3.4, c: [1.0, 0.7, 0.38], pri: 4 }); // the small warm lamp he holds by his hands, so you see his hood, robe, oar and boat
+    if (this.lant2 && Math.abs(this.lant2[2] - c.s) < 1500) best.push({ x: this.lant2[0], y: this.lant2[1], s: this.lant2[2], b: 4.2, c: [1.0, 0.7, 0.38], pri: 4 }); // the small warm lamp he holds by his hands, so you see his hood, robe, oar and boat
     for (const o of best) o.w = o.b * (o.pri || 1) / (1 + Math.hypot(o.x - c.x, o.y - c.y, o.s - c.s) / 70); best.sort((a, b) => b.w - a.w); this.lit = best.slice(0, 8);
     for (let i = 0; i < 8; i++) { const o = this.lit[i], L = U.uSoulL.value[i]; if (!o) { L.w = 0; continue; } L.set(o.x, o.y, -(o.s - O), o.b * 1.6); U.uSoulC.value[i].set(o.c[0], o.c[1], o.c[2]); }
     // rings: run out, fade, and the strongest near you go to the water
