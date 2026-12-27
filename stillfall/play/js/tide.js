@@ -22,7 +22,7 @@ export function tideAt(o, st, T) {
 const T4 = [0, 0, 0, 0];
 export function tideH(o, w, x, s) {
   const dx = x - o.x, cs = w[0] + 0.00011 * dx * dx, e = 1 - Math.pow(Math.abs(dx) / o.W, 4); T4[0] = 0; if (e <= 0) return T4;
-  const Hx = w[1] * e * (0.86 + 0.14 * Math.sin(dx * 0.0093 + o.ph)), F = o.H * 2.4, B = o.H * 3.4, u = s - cs; T4[1] = cs; T4[2] = Hx;
+  const Hx = w[1] * e * (0.86 + 0.14 * Math.sin(dx * 0.0093 + o.ph)), F = o.H * 1.5, B = o.H * 3.4, u = s - cs; T4[1] = cs; T4[2] = Hx;
   if (u < -F || u > B) return T4; if (u <= 0) { const v = (u + F) / F; T4[0] = Hx * (1 - Math.cos(v * Math.PI / 2)); T4[3] = -1; } else { const v = u / B; T4[0] = Hx * (1 - v * v * (3 - 2 * v)); T4[3] = 1; } return T4;
 }
 // ---- a wave pool: rows of crests rolling at you over a stretch of water. x, s its middle, L long, Wd half wide, A how tall, k how close together, c how fast

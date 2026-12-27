@@ -30,7 +30,7 @@ void main(){ if(vK<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*vK,vK); }`;
 // ---- the draw back: a dark glassy band sucked out in front of the wave, with foam lines rushing toward it
 const drawVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uT,uT2; uniform float uDB; varying vec3 vP; varying float vA,vV;
-void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*2.4, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
+void main(){ float x=uT2.x+position.x*uT2.y, dx=x-uT2.x, e=clamp(1.-pow(abs(dx)/uT2.y,4.),0.,1.), cs=uT.x+.00011*dx*dx, F=uT.z*1.5, s=cs-F-position.y*uDB, y=wbase(vec2(x,s))+.7;
   vP=vec3(x,y,-s); vA=e*smoothstep(0.,.12,position.y)*smoothstep(1.,.55,position.y); vV=position.y; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const drawFS = `${HEAD}uniform vec4 uT3; uniform vec3 uBody; varying vec3 vP; varying float vA,vV;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec2 q=vec2(vP.x,-vP.z); float t=uTime;
@@ -96,7 +96,7 @@ export class TideFx {
       if (o.t === 'tide' && wi < 2) { const stt = p.tw?.['k' + Math.round(o.s)]; const w = stt && tideAt(o, stt, T); if (!w) continue; const W = this.waves[wi++]; this.prof(W, o, w); W.u.uT.value.set(w[0] - O, w[1], o.H, 0); W.u.uT2.value.set(o.x, o.W, o.ph, 0); W.u.uBody.value.copy(bc);
         const a = w[3], dk = ss((a - 0.3) / 1.2) * (1 - ss((a - TIDE.lead - 0.6) / 1.5)); W.u.uT3.value.set(ss((a - TIDE.lead + 1.2) / 1) * (1 - w[2]), dk, 0, 0); W.du.uDB.value = o.H * 3.2 * (0.4 + 0.6 * ss(a / 3)); W.m.visible = true; W.d.visible = dk > 0.01; W.o = o;
         if (w[2] > 0.05 && w[2] < 0.95 && Math.random() < dt * 30) for (let k = 0; k < 3; k++) { const x = c.x + (Math.random() - 0.5) * 700, cs = w[0] + 0.00011 * (x - o.x) ** 2 - o.H * w[2] * 0.9, y = this.base(x, cs) + w[1] * (0.4 + Math.random() * 0.4); V.part(x, y, cs, (Math.random() - 0.5) * 12, 10 + Math.random() * 18, -o.c - Math.random() * 20, new V3(0.9, 0.95, 1).multiplyScalar(0.7), 0.2, 3 + Math.random() * 5, 1.2 + Math.random(), 9, 3); } // the white of it coming down
-        else if (w[3] > TIDE.line + TIDE.up * 0.5 && Math.random() < dt * 10) { const x = c.x + (Math.random() - 0.5) * 500, t4 = tideH(o, w, x, w[0]), cs = t4[1]; V.part(x, this.base(x, cs) + t4[2] * 0.98, cs - 1, (Math.random() - 0.5) * 6, 5 + Math.random() * 6, -o.c * 0.6, new V3(0.9, 0.95, 1).multiplyScalar(0.45), 0.15, 1.5 + Math.random() * 2.5, 1 + Math.random(), 6, 2); } } // spray blown off its top
+        else if (w[3] > TIDE.line + TIDE.up * 0.5 && Math.random() < dt * 26) { const x = c.x + (Math.random() - 0.5) * 500, t4 = tideH(o, w, x, w[0]), cs = t4[1]; V.part(x, this.base(x, cs) + t4[2] * 1.02, cs - 1, (Math.random() - 0.5) * 6, 8 + Math.random() * 10, -o.c * 0.6, new V3(0.9, 0.95, 1).multiplyScalar(0.6), 0.15, 2.5 + Math.random() * 3.5, 1 + Math.random(), 6, 2); } } // spray blown off its top
       else if (o.t === 'pool' && pi < 3 && Math.abs(o.s - c.s) < 1600) { const P = this.pools[pi++]; P.u.uQ.value.set(o.x, o.s - O, o.L, o.Wd); P.u.uQ2.value.set(o.A, o.k, ((o.ph + o.k * O + o.k * o.c * T) % TAU + TAU) % TAU, 0); P.u.uBody.value.copy(bc); P.m.visible = true; }
       else if (o.t === 'whirl' && hi < 4 && Math.abs(o.s - c.s) < 2400) { const H = this.whirls[hi++], sec = typeof amp.sec === 'function' ? amp.sec(o.s) : null; H.u.uW.value.set(o.x, o.s - O, o.R, o.D); H.u.uW2.value.set(o.dir, sec && sec[10] > 0.5 ? 1 : 0, 1, 0); H.u.uBody.value.copy(bc); H.m.visible = true;
         if (Math.random() < dt * 14) { const a = Math.random() * TAU, r = o.R * (0.85 + Math.random() * 0.3), x = o.x + Math.cos(a) * r, s = o.s + Math.sin(a) * r; V.part(x, this.base(x, s) + 0.5, s, -Math.sin(a) * 14 * o.dir, 3 + Math.random() * 6, Math.cos(a) * 14 * o.dir, new V3(0.85, 0.92, 1).multiplyScalar(0.5), 0.15, 2.5 + Math.random() * 3, 1.4, 4, 2.5); } } } // mist off its rim, so it shows from far off
@@ -110,12 +110,12 @@ export class TideFx {
   }
   // the wave's profile for this moment: [along, up, foam, strip] for each row, along in units of its full height
   prof(W, o, w) {
-    const P = W.u.uP.value, br = w[2], F = 2.4, B = 3.4, Hs = w[1] / o.H || 1e-3, th = 0.5 + 2.2 * br; let i = 0;
+    const P = W.u.uP.value, br = w[2], F = 1.5, B = 3.4, Hs = w[1] / o.H || 1e-3, th = 1.3 + 1.6 * br; let i = 0;
     const put = (u, h, f, k = 1) => P[i++].set(u, h, f, k);
     // the face, from its foot to the top: steepest just under the top
-    for (let j = 0; j < 24; j++) { const v = j / 23; put(-F + F * v, 1 - Math.cos(v * Math.PI / 2), ss((v - 0.82) / 0.18) * 0.8, j ? 1 : 0); }
+    for (let j = 0; j < 24; j++) { const v = j / 23, q = v * Math.PI / 2; put(-F + F * v, 1 - Math.cos(q), ss((v - 0.7) / 0.3) * 0.9, j ? 1 : 0); } // the same face the droplet rides (tide.js tideH)
     // the lip, thrown forward and falling as it breaks. h is in units of the wave's height now, u of its full height
-    for (let j = 1; j <= 8; j++) { const a = j / 8 * th, Lr = 0.12 + 0.55 * br; put(-Math.sin(a) * Lr * Hs, 1 + Math.sin(a) * 0.06 - (1 - Math.cos(a)) * Lr, 0.9, j === 8 ? 0.6 : 1); }
+    for (let j = 1; j <= 8; j++) { const a = j / 8 * th, Lr = 0.26 + 0.42 * br; put(-Math.sin(a) * Lr * 1.3 * Hs, 1 + Math.sin(a) * 0.14 - (1 - Math.cos(a)) * Lr, 1, j === 8 ? 0.6 : 1); } // the lip curls over the face even before it breaks
     // the back, from the top down to the sea behind it
     for (let j = 0; j < NR - 32; j++) { const v = j / (NR - 33); put(B * v * v, 1 - ss(v), 0.15 * (1 - v), j === NR - 33 ? 0 : 1); }
   }
