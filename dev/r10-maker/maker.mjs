@@ -1,7 +1,7 @@
 // The level maker, used the way a first timer and an old hand would, inside the real game in Node with software graphics.
 //   W=640 H=360 xvfb-run -a node maker.mjs [OUTDIR]      OUTDIR: also saves pictures there
 import * as h from '../r8-shared/test/host.mjs'; import fs from 'node:fs'; const out = process.argv[2]; if (out) fs.mkdirSync(out, { recursive: true });
-let n = 0, bad = 0; const errs = [], ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } }; const E0 = console.error; console.error = (...a) => { errs.push(a.map((x) => x?.stack || String(x)).join(' ').slice(0, 400)); };
+let n = 0, bad = 0; const errs = [], ok = (c, m) => { n++; if (!c) { bad++; console.log('FAIL', m); } }; const E0 = console.error; console.error = (...a) => { const t = a.map((x) => x?.stack || String(x)).join(' '); if (!t.includes('MODULE_TYPELESS')) errs.push(t.slice(0, 400)); };
 for (const e of ['unhandledRejection', 'uncaughtException']) process.on(e, (x) => { console.log('STOPPED', x?.stack?.slice(0, 1500), errs.slice(0, 2)); process.exit(1); });
 globalThis.fetch = async () => { throw new Error('off'); }; globalThis.Worker = undefined; const HP = h.win.HTMLElement.prototype; HP.scrollIntoView = () => {}; HP.setPointerCapture = () => {}; h.win.HTMLCanvasElement.prototype.setPointerCapture = () => {}; Object.defineProperty(HP, 'offsetParent', { configurable: true, get() { return this.parentNode; } });
 h.win.addEventListener('error', (e) => errs.push('WIN ' + (e.error?.stack || e.message))); const T0 = Date.now(), at = () => ((Date.now() - T0) / 1000).toFixed(1);

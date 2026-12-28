@@ -1,5 +1,7 @@
 // How the newer pieces of the level maker look (maker.js, makerlight.js). The older ones are in play/index.html
 const CSS = `
+#mk::before{content:"";position:absolute;left:0;right:0;top:0;height:170px;background:linear-gradient(rgba(8,6,16,.66),rgba(8,6,16,.4) 50%,transparent);pointer-events:none}#mk.shot::before{display:none}
+#mkP{grid-template-columns:minmax(0,1fr)}.mg.mgw{display:grid;justify-items:start;gap:0;padding-top:8px}
 .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 #mkT{gap:0;padding:0;display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid rgba(255,255,255,.16);flex:none}#mkT button{text-align:center;font-size:18px;min-height:52px;opacity:.68;border-bottom:3px solid transparent;margin-bottom:-1px}#mkT button[aria-pressed=true]{text-decoration:none;opacity:1;border-color:#fff}#mkP{padding-top:10px}
 #mkO[aria-pressed=true]{text-decoration:underline;text-underline-offset:7px}#mkB{gap:4px 18px}.mkud{gap:4px 10px}
@@ -16,6 +18,6 @@ const CSS = `
 .mlt{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}.mlt button{display:grid;gap:4px;font-size:15px;font-weight:500;min-height:0;opacity:.88}.mlt button:hover{opacity:1}.mlt i{display:block;height:22px}
 .mpad{display:block;width:100%;height:150px;touch-action:none;cursor:grab}.mpad:active{cursor:grabbing}.mfl{display:grid;gap:8px}.mfl[hidden]{display:none}
 #mkP .seg button{min-height:44px}.mkto{display:none;position:absolute;right:calc(var(--pad)*.6 + 46px + env(safe-area-inset-right));top:calc(6px + env(safe-area-inset-top));width:46px;height:46px;place-items:center;pointer-events:auto}.mkto svg{width:25px;height:25px;filter:drop-shadow(0 0 4px rgba(0,0,0,.6))}#hud.testing.on .mkto{display:grid}#hud.testing #score{margin-right:104px}
-@media(max-width:760px){#mkT button{font-size:17px;min-height:46px}.mtl{grid-template-columns:repeat(4,minmax(0,1fr))}.mst{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mlk{grid-template-columns:repeat(4,minmax(0,1fr))}.mpad{height:120px}#mkB .mbi{font-size:16px}}
+@media(max-width:760px){#mk::before{height:210px}#mkT button{font-size:17px;min-height:46px}.mtl{grid-template-columns:repeat(4,minmax(0,1fr))}.mst{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.mlk{grid-template-columns:repeat(4,minmax(0,1fr))}.mpad{height:120px}#mkB .mbi{font-size:16px}}
 @media(max-height:500px) and (min-width:761px){#mkT button{min-height:40px;font-size:16px}.mpad{height:110px}}`;
 export function dressMaker() { if (document.getElementById('mkCss')) return; const e = document.createElement('style'); e.id = 'mkCss'; e.textContent = CSS; document.head.append(e); }
