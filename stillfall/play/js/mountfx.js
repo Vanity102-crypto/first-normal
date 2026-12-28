@@ -174,6 +174,8 @@ export class MountView {
       const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(L.filter((_, i) => i % 4 < 3), 3)); q.setAttribute('aS', new THREE.Float32BufferAttribute(L.filter((_, i) => i % 4 === 3), 1)); this.lamps = new THREE.Points(q, V.mat(LAMPV, LAMPF, add, { uAir: U.uAir, uPw: V.U.uPx })); this.lamps.frustumCulled = false; this.lamps.matrixAutoUpdate = false; this.lamps.renderOrder = 7; A.add(this.lamps);
       const b = new THREE.InstancedBufferGeometry(), n = 54; b.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -0.5, 0, 0, 0.4, 1, 0, 0.12, 0, 0, -0.5, 0, 0, 0.4, -1, 0, 0.12], 3)); const I = []; for (let i = 0; i < n; i++) { const f = i / 9 | 0; I.push(f, R(), R(), R()); } b.setAttribute('iR', new THREE.InstancedBufferAttribute(new Float32Array(I), 4)); this.birds = new THREE.Mesh(b, V.mat(BIRDV, BIRDF, { side: THREE.DoubleSide }, { uAir: U.uAir })); this.birds.frustumCulled = false; this.birds.matrixAutoUpdate = false; this.birds.renderOrder = 3; A.add(this.birds); }
     this.ready = true;
+    // the seated one in Hush is carved from the same, so it is made now too, and all their shaders and pictures go to the card in the background, long before either is near (view.js sweep)
+    if (V.bud && !V.bud.g) V.bud.build(this); V.sweep();
   }
   // a head with its two eyes and their lids. The one in the level maker has the same (budfx.js)
   makeHead(k4, air, own = {}, df = {}) { const { mesh, mat, nm, V, U } = this, H = new THREE.Group(); H.matrixAutoUpdate = false; H.add(mesh('head', mat({ MAP: 1, HEADP: 1, ...df }, { ...nm('head'), uK4: k4, ...own }))); const lm = mat({ ...df }, { uK4: k4, ...own, uSk: v(new V4(0, 0, 1, 0)) });

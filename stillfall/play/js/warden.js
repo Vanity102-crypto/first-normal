@@ -5,7 +5,7 @@ import { HEAD } from './shaders.js';
 import { height } from './terrain.js';
 import { WolfFx } from './wardfx.js';
 import { SoulGate } from './soulgate.js';
-import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, buildCoat, buildHard } from './wolfbody.js';
+import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, coatSteps, buildHard } from './wolfbody.js';
 import { Warden, WARD, K, RING } from './wolf.js';
 import { WolfAir, AIR } from './wolfair.js';
 export { Warden, WARD };
@@ -156,9 +156,10 @@ export class WardenView {
   step(k, p, f) { const w = this.w; if (!this.rig || w.st === 'off' || w.st === 'sleep') return; const s = this.V.O - p.z, x = p.x, g = height(x, s); this.fx2.step(x, g, s, f); if (f > 0.3 && w.ev) w.ev('wd_step', { x, y: g, s, k: f }); void k; }
   // his hide takes a moment to build, so it is built a little each frame from when Cinder starts (wolf.js sets pre), a few milliseconds at a time
   prep() { if (WolfRig.hide) return this.prep2(); this.gen ||= hideSteps(); const t0 = performance.now(); let r; do r = this.gen.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) WolfRig.hide = r.value; }
-  prep2() { if (!WolfRig.coat) WolfRig.coat = buildCoat(WolfRig.hide); else if (!WolfRig.hard) WolfRig.hard = buildHard(); }
+  // and once he is all there, he is made out of sight and his shaders are built in the background (view.js sweep), long before he wakes
+  prep2() { if (!WolfRig.coat) { this.gc ||= coatSteps(WolfRig.hide); const t0 = performance.now(); let r; do r = this.gc.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) WolfRig.coat = r.value; } else if (!WolfRig.hard) WolfRig.hard = buildHard(); else if (!this.made) { this.make(); this.V.sweep(); } }
   update(st, dt) {
-    const w = this.w, V = this.V; if (w.pre && !this.made && !(WolfRig.hide && WolfRig.coat && WolfRig.hard)) { this.prep(); if (!w.see) { if (w.st === 'off' || w.st === 'sleep') return; } } if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; V.cam.far = 9000; V.clearSky = false; } this.done = false; return; } this.make(); this.vis = true; V.cam.far = 17000; V.clearSky = w.st !== 'sleep' && !w.done;
+    const w = this.w, V = this.V; if (w.pre && !this.made) { this.prep(); if (!w.see) { if (w.st === 'off' || w.st === 'sleep') return; } } if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; V.cam.far = 9000; V.clearSky = false; } this.done = false; return; } this.make(); this.vis = true; V.cam.far = 17000; V.clearSky = w.st !== 'sleep' && !w.done;
     if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done; if (w.see) V.ship.visible = false;
     const B = w.b, r = this.root, T = V.time, u = this.u; r.visible = true;
     // the cloud opens round him

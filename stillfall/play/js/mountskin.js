@@ -4,7 +4,11 @@ import { FING } from './mountain.js';
 const un = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
 let got = null;
 export function skins() { return got || (got = load().catch((e) => { console.warn('mountain', e); got = null; throw e; })); }
-async function load() {
+// unpacked off to one side (skinwork.js), so the picture never waits for it. Where a worker can not do it, here as before, a piece at a time
+async function load() { let d = null; try { d = await away(); } catch (e) { console.warn('mountain worker', e); } return make(d || await unpack()); }
+function away() { return new Promise((y, n) => { let w; try { w = new Worker(new URL('./skinwork.js', import.meta.url), { type: 'module' }); } catch (e) { n(e); return; } let t = setTimeout(() => { t = setTimeout(() => { w.terminate(); n(new Error('took too long')); }, 2000); }, 90000); /* a second wait, in case its answer is queued behind a busy page */ w.onmessage = ({ data }) => { clearTimeout(t); w.terminate(); if (data && data.g) y(data); else n(new Error(data && data.err || 'nothing came back')); }; w.onerror = (e) => { clearTimeout(t); w.terminate(); n(e.message || e); }; w.postMessage(1); }); }
+// the numbers only: points, directions, what bends with what, and the pictures. Nothing here needs the page
+export async function unpack() {
   const { HEAD, SKIN, PIC } = await import('./buddata.js'), raw = new Uint8Array(await new Response(new Blob([un(SKIN)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), G = {}, M = {};
   for (const k in HEAD) { const h = HEAD[k], n = h.v, m = h.i; let o = h.o; const u16 = (c) => { const a = new Uint16Array(c); for (let i = 0; i < c; i++) a[i] = raw[o + i] | raw[o + c + i] << 8; o += c * 2; return a; };
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n * 2), B = new Float32Array(n * 3), I = new Uint16Array(m);
@@ -12,9 +16,16 @@ async function load() {
     { const e = u16(m); let hw = -1; for (let i = 0; i < m; i++) { if (e[i] === 0) I[i] = ++hw; else I[i] = hw - e[i] + 1; } }
     for (let i = 0; i < n; i++) { let x = (raw[o + i] - 128) / 127, y = (raw[o + n + i] - 128) / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; A[i * 2] = raw[o + n * 2 + i] / 255; A[i * 2 + 1] = raw[o + n * 3 + i] / 255; }
     const w = BEND[k]; if (w) for (let i = 0; i < n; i++) { const q = w(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); B[i * 3] = q[0]; B[i * 3 + 1] = q[1]; B[i * 3 + 2] = q[2]; }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aO', new THREE.BufferAttribute(A, 2)); g.setAttribute('aB', new THREE.BufferAttribute(B, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); G[k] = g;
-    for (const [s, key] of [['m', k], ['mb', k + 'b']]) if (h[s]) { const im = await createImageBitmap(new Blob([un(PIC[key])], { type: 'image/jpeg' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; M[key] = { t, r: h[s] }; }
+    G[k] = { P, N, A, B, I };
+    for (const [s, key] of [['m', k], ['mb', k + 'b']]) if (h[s]) { const im = await createImageBitmap(new Blob([un(PIC[key])], { type: 'image/jpeg' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); M[key] = { im, r: h[s] }; }
     await new Promise((r) => setTimeout(r, 0)); }
+  return { g: G, m: M };
+}
+// what the page makes of them
+function make({ g, m }) {
+  const G = {}, M = {};
+  for (const k in g) { const { P, N, A, B, I } = g[k], q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', new THREE.BufferAttribute(N, 3)); q.setAttribute('aO', new THREE.BufferAttribute(A, 2)); q.setAttribute('aB', new THREE.BufferAttribute(B, 3)); q.setIndex(new THREE.BufferAttribute(I, 1)); G[k] = q; }
+  for (const key in m) { const t = new THREE.Texture(m[key].im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; M[key] = { t, r: m[key].r }; }
   return { G, M };
 }
 // ---------- what bends. Every point goes with one bone or is shared between two: [bone, the other one, how much of the other]
