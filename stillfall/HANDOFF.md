@@ -127,6 +127,22 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
 
+## The Kunpeng (branch r9-kun)
+The Peng is now one whale-bird, and the fight has a second half. All its parts are drawn from numbers, so the picture and what can hurt you always agree.
+- `peng.js`: the fight. Parts: calm, wake, climb, storm, beak, then `turn` (it rolls you off and climbs away), `fall` (through cloud, over an ocean, it dives past you), `kun` (beside you over the sea) and `free`. In `kun` it runs moves (`mv_quill`, `mv_shed`, `mv_sweep`, `mv_leap`), then `mv_tire`: a wing hangs with ice on it, and you dive through the ice. Three of those win. `OUT` says which moves come before each. No words anywhere: each move has its own call, wind-up and mark on the water, and the eyes in its feathers open before it acts (`eyes`).
+- `kun.js`: where its whole body is. Only the head decides; the rest follows the head's own path. `kunview.js` hangs the wings, mantle, crest, whiskers and tail feathers on it. `kunsea.js` is the ocean, the stone pillars, the birds and its reflection.
+- `penghead.js` is the sculpted head, `pengbody.js` the body, the feathers and the standing feathers on its back (`pileVS`), `roost.js` the ground of its back and of the ocean.
+- Tests: `node dev/r9-kun/fair.mjs all 2` tries every attack from many places, speeds and drifts (RE is how late you react, ST how hard you steer). `fairbak.mjs` does the same for the Bakunawa. `fight.mjs 0.6 6` flies the whole fight.
+- Attack times are in `ATK` at the top of `peng.js` and `bak.js`. If you change one, run the tests again.
+
+## Publishing, step by step
+1. Commit, `git fetch origin main`, merge main. If only the import map in `play/index.html` conflicts, take either side: stamp.py writes it again.
+2. `node --input-type=module --check < file` for every file in `play/js`.
+3. `python3 stillfall/tools/stamp.py` (new cache number, addresses, and glcheck, which must be clean).
+4. `python3 dev/r4-bakunawa/zip.py . <path to esbuild>` for the offline zip.
+5. Commit, push the branch and `HEAD:main`. Never force.
+6. Wait for the Pages deployment (`gh api repos/Vanity102-crypto/first-normal/deployments?per_page=1`, then its statuses) and check that `stillfall/sw.js` on the site has the new number.
+Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss fights for anything that changed, and a new, an old and a finished save.
 ## The Far Shore (levels people made)
 - **What it is:** Player levels on the start screen, the second gate on the river, and a plain web page at `stillfall/levels/`. Find a level, press it and fly, like it, go on to the next. Post is in the maker.
 - **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` picks a level's picture, `farshots.js` lists them (made by `pics.py`, never edit it by hand), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
@@ -141,6 +157,9 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Reports:** three different people reporting a level take it down until you look (more for one with over 150 players). Pick a maker name in the game, then run `select stillfall.make_mod('Name');` once in Supabase's SQL editor, and that player gets Hide and Feature buttons.
 - **Never tried on the live server:** posting, liking and taking down a level from a real browser with 3D. The same steps pass against a copy of the server.
 - **Next, best first:** race the ghost of the best flight. A first visit that puts you in a level at once. Start your own level from one you liked. News for makers on how many flew theirs. A new theme every week. A photo of each posted level itself, taken by a scheduled job that runs `shoot.mjs`.
+
+## Where the round nine tests are
+The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish.
 
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
@@ -166,3 +185,13 @@ Ground shapes, wind and currents in the ten worlds between the bosses, put where
 - **Measuring:** `dev/r9-flow/flow.mjs 0,6` flies worlds with a quick and a slow pilot and sets the slow one down every 130 m. `all.sh 1` does them all in half a minute. `QUIET.md` has the stretches from before and after.
 - After changing `PLAN`: run flow.mjs, groundcheck.js, and take the medal times again (`REF` in medals.js is only for browsers where the worker can't run).
 - **Not checked:** speed on a real graphics card, a phone, and the sound by ear.
+
+## The soul stage, rebuilt
+A long way down under the lake and back up, 12100 m, about 90 seconds. In order: lake 0, falls 330, stair 800, ravine 2700, the floor that drops 3560, the bearers 5000, the high river 6460, the hall that folds 7720, the giant's lake 9320, the climb 10350, the gate at the end.
+- soulland.js: the ground as a table (floor height, width, walls, bends), the same numbers for the flight and the picture. terrain.js asks it first while you are down there (`SOUL.on`).
+- soulrun.js: everything that moves and what it does to you, no drawing: slabs off the walls, dropping floor, bridges, teeth, frames, doors, bells, the river's pull, the spiral hands. Hits only cost speed.
+- soulreach.js and soulhands.js: Callum's spiral hands, shape and look. soulkit.js: the stone pieces and the bearers. soulview.js: the light of each stretch, shaders, where things stand.
+- soulmus.js: the music, one part for each stretch. The danger sounds are in soulriver.js `sfx` (names that start with so_). No words anywhere.
+- Test without a browser: `node dev/r9-soul/fair.mjs fly 9` flies the whole stage with a pilot that reacts 0.6 s late, `way` tries every danger from every place at 56 to 140 m/s. Last run: 3816 tries, 15 touched, none at the slowest speed.
+- New files need the import map: run stamp.py when you publish.
+- Not checked: frame rate on a real card, the sound by ear, a phone.
