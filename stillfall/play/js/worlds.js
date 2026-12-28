@@ -88,8 +88,11 @@ export const WORLDS = [
     red: { sunC: ['#ff3a1a', 1.7], disc: 5, glow: 1.1, zen: '#080104', mid: '#2a0408', hor: '#7c100a', amb: ['#4a1e2a', 0.38], cloudC: '#20070a', sand: '#3c1a18', sand2: '#1c0a0e', stone: '#1c0c0e', emis: ['#ff3a18', 2.8], veins: ['#ff2a10', 0.9], deck: [330, 120, 0.68, 1.2, '#2c0c10', '#ff2a10', 0.14], fog: 0.00040, mist: 0.9, air: ['#ff6a40', 1.0, 1], beast: ['#7a3a34', '#1c0a0e'] },
     grade: [1.0, 1.0, 1.0] },
 ];
-// the way through. New worlds go on the end of the list above so nobody's save breaks, and in here wherever they belong
-export const ORDER = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10], LAST = 10, FREE = ORDER.filter((i) => i !== LAST); // the last one is a fight, so it stays out of endless and today's fall
+// the way through, filled in at the end of this file once every world has its number (WAY). New worlds go on the end of WORLDS so nobody's save breaks, and into WAY wherever they belong
+// CORE: the eleven first worlds, the ones with places, ciphers and medals. FREE: those that endless and today's fall pick from; the last one is a fight, so it stays out
+export const ORDER = [], CORE = [], LAST = 10, FREE = [];
+// the order before the bosses' worlds joined the path. Saves from then keep how far they got by it (main.js)
+export const ORDER12 = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10];
 
 // the spare place at the end. Whatever is open in the level maker goes in here, see levels.js
 export const MADE = WORLDS.length; WORLDS.push({ ...WORLDS[0], name: 'Made', like: 0, made: { fill: {}, things: [] } });
@@ -165,3 +168,8 @@ export const MOORING = WORLDS.length; WORLDS.push({ name: 'Mooring', line: 'Some
   planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000028, mist: 0.03,
   reed: [0, 1], reedC: ['#1a1830', '#d0c8ff', 0], stone: '#2a2838', emis: ['#ffd68a', 2.0], air: ['#e0e4ff', 0.25, 0], music: 1, kit: [],
   late: {}, grade: [1.0, 0.99, 1.04] });
+// The way through, every world in the order its bosses grow: a small one first, the biggest last, and a calmer world after each fight.
+// Amber, Lull (the cyclops), Tide, Fathom, Bloom, Cinder (Threnody), the soul stage, Crown, Roost (the Kunpeng), Shelf, Hush (the Buddha), Squall, Ebb (the Bakunawa), Horizon, Mooring (Klin), then Vigil (Everwake) to end it.
+// A new world goes in here where it belongs. New ones out in space go in SPACE_AT, just before Vigil
+export const WAY = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, MOORING, LAST], SPACE_AT = WAY.indexOf(LAST);
+ORDER.push(...WAY); CORE.push(...ORDER.filter((i) => i < MADE)); FREE.push(...CORE.filter((i) => i !== LAST));
