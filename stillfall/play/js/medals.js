@@ -1,7 +1,7 @@
 // Gold, silver and bronze for every main world, and what they and the fights unlock.
 // The medal times come from the game's own autopilot (medalw.js): the better of its plain run and its boosting run is the mark.
 // Bronze is a little slower than that, silver a little faster than plain, gold beats the boosting autopilot. Like Trackmania, where gold, silver and bronze sit at set steps over the author's own time.
-import { WORLDS, ORDER } from './worlds.js';
+import { WORLDS, CORE as ORDER } from './worlds.js'; // medals, ciphers and golds are the first eleven worlds'
 import { BOSS, SHAPE } from './names.js';
 export const MED = [['gold', 0.95], ['silver', 1.08], ['bronze', 1.25]], MNAME = ['', 'Bronze', 'Silver', 'Gold'];
 // what the autopilot did when this was written, in case the worker cannot run (opened from a file, or an old browser)

@@ -2,7 +2,7 @@
 // A level is cut along its length into parts. Each part has its own land, sky, water or space, and they melt into each other as you fly (sections.js)
 import { BOSS, BEAST } from './names.js';
 import * as THREE from './three.module.js';
-import { WORLDS, MADE, ORDER } from './worlds.js';
+import { WORLDS, MADE, CORE as ORDER } from './worlds.js'; // a made level can look like any of the first eleven
 import { LEVELS, STARTS, KIT, GROUPS, LAND, SHAPES, KINDS, GAP, PARTF, fresh, clean, apply, toLink, fromLink } from './levels.js';
 import { height } from './terrain.js';
 import { pathX, long, LEN } from './course.js';
