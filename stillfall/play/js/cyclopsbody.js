@@ -8,8 +8,8 @@ const both = (f) => [1, -1].flatMap(f), hyp = Math.hypot;
 // the bones. L is +x. Each one turns about its own joint, J
 export const BN = ['hip', 'spine', 'chest', 'head', 'eye', 'lid', 'upL', 'foL', 'ndL', 'upR', 'foR', 'ndR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR', 'clF', 'clB'];
 export const B = Object.fromEntries(BN.map((n, i) => [n, i]));
-const EYE = [0, 90.2, -15.6], ER = 3.35, EA = [0, 0.5, -0.866]; // the eye: where, how big, which way it looks when it is still
-export const J = [[0, 31, 1], [0, 38, 0], [0, 54, -1], [0, 80, -8], EYE, EYE,
+const EYE = [0, 94.6, -19.4], ER = 3.35, EA = [0, 0.5, -0.866]; // the eye: where, how big, which way it looks when it is still
+export const J = [[0, 31, 1], [0, 38, 0], [0, 54, -1], [0, 83, -9], EYE, EYE,
   [23.5, 84, -3], [26.6, 53, -6.2], [26.2, 24, -7.4], [-23.5, 84, -3], [-26.6, 53, -6.2], [-26.2, 24, -7.4],
   [9.6, 30, 0.5], [10.4, 16.5, -1.6], [10.8, 4.6, 0.6], [-9.6, 30, 0.5], [-10.4, 16.5, -1.6], [-10.8, 4.6, 0.6], [0, 37, -11], [0, 37, 10]];
 export const TIP = [25.6, 0.4, -6.9]; // the needle's point on the left (the right one is the mirror)
@@ -31,20 +31,22 @@ function prims() {
   add(B.hip, E(0, 33, 2.5, 13.5, 7.5, 9.5, { k: 3 }), ...both((d) => [E(d * 7, 31, 5, 7.5, 7, 7, { k: 2.5 })]));
   add(B.spine, E(0, 41, -0.5, 10.8, 8, 9.0, { k: 3.5 }), E(0, 47.5, -4, 9.6, 9, 7.2, { k: 3, rot: [0.12, 0, 0] }), ...both((d) => [E(d * 8.6, 44, -2, 3.8, 8.5, 5.6, { k: 2.5, rot: [0, 0, d * 0.18] })]));
   add(B.chest, E(0, 63, -2.5, 15, 13.5, 10.5, { k: 4, rot: [0.28, 0, 0] }), E(0, 75.5, 4, 16.5, 10.5, 10, { k: 4.5, rot: [0.5, 0, 0] }), E(0, 82, 0.5, 11, 6, 8, { k: 3.5 }),
-    ...both((d) => [E(d * 13.6, 64, 2.5, 6, 12.5, 6.4, { k: 3.2, rot: [0.15, 0, d * 0.42] }), E(d * 10.5, 86.2, -0.5, 9.8, 5, 6.6, { k: 3.2, rot: [0, 0, d * -0.36] }),
+    ...both((d) => [E(d * 12.6, 68.5, 0.6, 5.6, 16, 7.2, { k: 4, rot: [0.12, 0, d * -0.30] }), E(d * 10.5, 86.2, -0.5, 9.8, 5, 6.6, { k: 3.2, rot: [0, 0, d * -0.36] }),
       ]));
   // the stomach in three rows, the way he drew it
-  for (const [y, z, w] of [[56.5, -12.0, 3.3], [50.8, -11.6, 3.1], [45.2, -11.0, 2.9]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 2.6, 1.15, { k: 1.8 })]));
-  // the head: small, low and forward, with no neck to speak of. The eye sits on top of it in a socket ringed with flesh
+  for (const [y, z, w] of [[57.2, -10.5, 3.5], [51.2, -10.2, 3.3], [45.2, -9.6, 3.1]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 3.0, 1.2, { k: 2.6 })]));
+  // the head: small, carried forward and low on a thick neck, like someone who has held a weight up for a long time. The eye sits on top of it in a socket ringed with flesh
   const ax = EA, so = [EYE[0] + ax[0] * 0.4, EYE[1] + ax[1] * 0.4, EYE[2] + ax[2] * 0.4];
-  add(B.head, cut(E(0, 85.9, -12.0, 6.9, 6.3, 6.5, { k: 2.4 }), so, ER + 0.35), cut(E(0, 82.6, -13.0, 5.4, 3.4, 4.6, { k: 2.4 }), so, ER + 0.35),
-    cut(T(EYE, ax, ER + 0.15, 0.95, { k: 1.2 }), so, ER + 0.25));
-  add(B.chest, E(0, 81.5, -8.5, 6.4, 5.5, 6.2, { k: 3 }), E(0, 70.5, -9.6, 14.5, 6.2, 3.0, { k: 3.4, rot: [0.40, 0, 0] }));
-  // shoulders: high round caps. The arms come after with a small blend, so they hang free of the trunk
-  add(B.upL, E(23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, 0.25] })); add(B.upR, E(-23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, -0.25] }));
+  add(B.head, cut(E(0, 90.3, -15.8, 6.6, 6.3, 6.5, { k: 2.0 }), so, ER + 0.35), cut(E(0, 86.4, -17.4, 4.9, 3.2, 4.3, { k: 2.0 }), so, ER + 0.35),
+    cut(T([EYE[0] - ax[0] * 0.25, EYE[1] - ax[1] * 0.25, EYE[2] - ax[2] * 0.25], ax, ER + 0.95, 1.25, { k: 1.5 }), so, ER + 0.35));
+  add(B.head, C([0, 82, -7.5], [0, 87.6, -12.6], 5.3, 4.5, { k: 2.2 })); add(B.chest, C([0, 77, -1.5], [0, 82.5, -7.6], 6.6, 5.5, { k: 3 }), ...both((d) => [C([d * 3.4, 86.4, -11.0], [d * 2.2, 77.2, -10.6], 1.25, 1.0, { k: 1.6 }), C([d * 2.4, 76.8, -10.4], [d * 17.5, 82.0, -6.4], 1.5, 1.3, { k: 3.0 })]), E(0, 80.5, -7.6, 7.2, 4.6, 4.6, { k: 3 }), ...both((d) => [E(d * 8.5, 82.4, -4.6, 6.5, 4.0, 4.4, { k: 3 })]), ...both((d) => [E(d * 7.4, 71.8, -8.6, 9.0, 5.6, 3.0, { k: 3.0, rot: [0.34, d * -0.24, d * 0.06] })]));
+  // shoulders: the back slopes down into them, and the muscle over the joint runs on into the arm. Nothing is stuck on
+  for (const d of [1, -1]) { const u = d > 0 ? B.upL : B.upR;
+    add(B.chest, C([d * 3.5, 85.6, -4.0], [d * 18.6, 82.6, -2.2], 4.0, 4.4, { k: 4 }), C([d * 9, 73.5, -8.2], [d * 19.6, 78.4, -4.8], 3.2, 3.0, { k: 3.4 }), C([d * 12, 70, 4.6], [d * 19.8, 78.6, 0.2], 4.4, 3.2, { k: 3.6 }));
+    add(u, E(d * 21.9, 80.6, -2.9, 4.6, 5.2, 4.9, { k: 3.8, rot: [0, 0, d * 0.5] }), C([d * 21.4, 81.2, -3.0], [d * 24.9, 69.6, -4.2], 4.7, 3.0, { k: 3.2 })); }
   for (const d of [1, -1]) {
     const S = (p) => [p[0] * d, p[1], p[2]], u = d > 0 ? B.upL : B.upR, f = d > 0 ? B.foL : B.foR, n = d > 0 ? B.ndL : B.ndR;
-    add(u, C(S([23.5, 82, -3]), S([26.6, 54, -6.2]), 3.7, 2.4, { k: 1.1 }), E(d * 25.6, 70, -6.2, 2.4, 7.5, 2.2, { k: 1.6 }), E(d * 25.1, 72, -1.2, 2.6, 8, 2.5, { k: 1.6 }), E(d * 27.2, 53.4, -4.9, 2.1, 2.4, 2.0, { k: 0.8 }));
+    add(u, C(S([22.6, 80, -3]), S([26.6, 54, -6.2]), 3.7, 2.4, { k: 1.6 }), E(d * 25.6, 70, -6.2, 2.4, 7.5, 2.2, { k: 1.6 }), E(d * 25.1, 72, -1.2, 2.6, 8, 2.5, { k: 1.6 }), E(d * 27.2, 53.4, -4.9, 2.1, 2.4, 2.0, { k: 0.8 }));
     add(f, C(S([26.6, 52.5, -6.2]), S([26.2, 25, -7.4]), 2.35, 1.45, { k: 0.8 }), E(d * 27.6, 46, -6.9, 2.1, 6.5, 1.9, { k: 0.8, rot: [0, 0, d * 0.04] }));
     // where a hand would be, the fingers have grown into one: a knot, and the needle comes out of it (needle() below)
     add(n, E(d * 26.2, 23.6, -7.4, 1.9, 2.8, 1.8, { k: 0.9 }), ...[-1, 0, 1].map((i) => C(S([26.2 + i * 0.75, 25, -7.4 + i * 0.25]), S([26.1 + i * 0.25, 19.8, -7.2]), 0.62, 0.45, { k: 0.6 })));
@@ -96,7 +98,8 @@ export function build(h = 0.42) {
   for (const d of [1, -1]) rigid(needle(d), d > 0 ? B.ndL : B.ndR, ND, HORN, (x, y) => 0.6 + 0.4 * Math.min(1, (22 - y) / 6));
   // the eye: a ball that turns in its socket, and a lid over the top of it that comes down when it blinks
   { const g = new THREE.SphereGeometry(ER, 40, 28); g.rotateX(Math.PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.eye, EY, [1, 1, 1]); }
-  { const g = new THREE.SphereGeometry(ER + 0.3, 36, 14, Math.PI * 1.08, Math.PI * 0.84, 0.04, Math.PI * 0.56); g.rotateX(0.62); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.lid, LD, SKIN, () => 0.8); }
+  // it is a band that runs from the front edge up over the ball and far down behind it, so when it closes nothing opens at the back
+  { const g = new THREE.SphereGeometry(ER + 0.3, 40, 26, 0, 2.9, 0.1, Math.PI - 0.2), p = g.attributes.position, nn = g.attributes.normal; for (const at of [p, nn]) for (let i = 0; i < p.count; i++) { const x = at.getY(i), a0 = at.getX(i), b0 = at.getZ(i), c = Math.cos(0.39), s = Math.sin(0.39); /* x = -cos, z = sin of the sweep: from the front (-z) up (+y) and back */ const f = -a0, u = b0; at.setXYZ(i, x, f * s + u * c, -(f * c - u * s)); } const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.lid, LD, SKIN, () => 0.8); }
   // the world it carries on its back, rough as a stone, with the lights of whoever still lives on it (the shader finds them)
   { const g = new THREE.SphereGeometry(1, 64, 44), P = g.attributes.position, R = (x, y, z) => Math.sin(x * 2.1 + Math.sin(z * 3.3)) * Math.sin(y * 2.7 + 1.3) * Math.sin(z * 1.9 + Math.sin(x * 4.1)) + 0.4 * Math.sin(x * 7.3 + y * 5.1) * Math.sin(z * 6.7 - y * 3.9);
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = WR * (1 + 0.035 * R(x, y, z) + 0.012 * Math.sin(x * 23 + y * 17) * Math.sin(z * 19)); P.setXYZ(i, x * r + WC[0], y * r + WC[1], z * r + WC[2]); } g.computeVertexNormals(); rigid(g, B.chest, WD, [0.30, 0.31, 0.33], (x, y, z) => clamp01(0.45 + 0.55 * (y - WC[1] + WR) / (WR * 1.3))); }

@@ -17,7 +17,7 @@ const DIST = [6400, 6000, 5600]; // how far off he is with each eye open
 // the eyes, in his own units. 0 his right (on your left), 1 his left, 2 the one between the brows
 export const EYES = [[-0.0350, 0.787, 0.104], [0.0350, 0.787, 0.104], [0, 0.821, 0.114]];
 // a palm of earth. L: from the wrist to the fingertips, in metres. The shape it hits with is the shape you see: the same bones as the sculpture
-export const HL = 0.206, FING = [[-0.0355, -0.0960, -0.17, 0.0760, 0.0118], [-0.0120, -0.1010, -0.055, 0.0885, 0.0126], [0.0120, -0.1000, 0.055, 0.0835, 0.0123], [0.0345, -0.0930, 0.18, 0.0680, 0.0110]];
+export const HL = 0.218, FING = [[-0.0355, -0.0960, -0.17, 0.0866, 0.0118], [-0.0120, -0.1010, -0.055, 0.1009, 0.0126], [0.0120, -0.1000, 0.055, 0.0952, 0.0123], [0.0345, -0.0930, 0.18, 0.0775, 0.0110]];
 const THUMB = [[-0.026, -0.022], [-0.0840, -0.1010], 0.0140];
 export const PALM = { form: 1.1, aim: 1.0, fall: 0.42, stay: 1.3, back: 1.4, high: 250 }; PALM.tell = PALM.form + PALM.aim + PALM.fall;
 const BOLT = 1.2, ROW = 1.8, RB = 21; // how long a mark is on the ground before the lightning comes, and how wide it is

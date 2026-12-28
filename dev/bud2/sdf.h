@@ -95,29 +95,33 @@ static F lidsd(V p) { V q = mulk(p, 1 / HS); F r = len(q), roll = 0.010f * expf(
 static F folds(F t) { F s = fract(t) * 2 - 1; F a = 1 - fabsf(s); return a * a * (3 - 2 * a); } // a round ridge and a tight valley
 static F robeline(V p) { // which side of the hem you are on: over his left shoulder (+x), under his right arm. >0 is covered
   F ln = p.x + 0.205f - (p.y - 0.30f) * 0.98f + (p.y > 0.55f ? (p.y - 0.55f) * 0.55f : 0); return p.z > -0.06f ? ln : ln + (-0.06f - p.z) * 2.2f; }
-static F torso(V p) { F X = fabsf(p.x); V m = v(X, p.y, p.z);
+static F torso(V p) { F X = sqrtf(p.x * p.x + 0.0009f); V m = v(X, p.y, p.z);
   F d = ell(p, v(0, 0.285f, 0.005f), v(0.212f, 0.140f, 0.165f)); d = smin(d, ell(p, v(0, 0.455f, -0.028f), v(0.225f, 0.150f, 0.150f)), 0.08f);
   d = smin(d, ell(m, v(0.085f, 0.485f, 0.050f), v(0.110f, 0.078f, 0.072f)), 0.07f); // the chest, full and at ease
   d = smin(d, ell(m, v(0.205f, 0.535f, -0.035f), v(0.085f, 0.075f, 0.082f)), 0.07f); // shoulders
   d = smin(d, cap(m, v(0, 0.61f, -0.045f), v(0.18f, 0.568f, -0.045f), 0.066f, 0.058f), 0.06f); d = smin(d, cap(p, v(0, 0.57f, -0.03f), v(0, 0.70f, -0.005f), 0.075f, 0.050f), 0.05f);
   d = smin(d, ell(p, v(0, 0.19f, -0.01f), v(0.245f, 0.10f, 0.185f)), 0.06f);
-  d = smax(d, -cap(m, v(0.02f, 0.415f, 0.135f), v(0.13f, 0.425f, 0.125f), 0.004f, 0.003f), 0.02f); // under the chest
   F rb = robeline(p), on = sst(-0.004f, 0.006f, rb), th = 0.008f; d -= th * on;
   { F hem = expf(-powf((rb - 0.012f) / 0.0095f, 2)); d -= 0.0042f * hem; }
   { // the cloth hangs in long curves from his left shoulder across to his right side
     V s = v(0.215f, 0.60f, -0.02f); F r = hypotf(p.x - s.x, (p.y - s.y)), a = atan2f(p.x - s.x, -(p.y - s.y)); F t = (r * 0.9f + 0.10f * cosf(a * 1.1f + 0.5f)) * 21 + fbm(p.x * 5, p.y * 5, 1, 2) * 0.8f, am = 0.0085f * sst(0.0f, 0.05f, rb) * sst(0.02f, 0.10f, r); d -= (folds(t) - 0.5f) * am; if (FINE) d -= (folds(t * 2.0f + 0.3f) - 0.5f) * am * 0.22f; }
   return d; }
-static F legs(V p) { F X = fabsf(p.x);
-  V kn[2] = { v(-0.435f, 0.085f, 0.185f), v(0.435f, 0.085f, 0.185f) };
+static F legs(V p) { F X = sqrtf(p.x * p.x + 0.0004f);
   F d = ell(p, v(0, 0.165f, -0.02f), v(0.265f, 0.115f, 0.205f));
-  for (int i = 0; i < 2; i++) { F s = i ? 1 : -1; d = smin(d, cap(p, v(s * 0.12f, 0.130f, -0.03f), kn[i], 0.112f, 0.080f), 0.05f); }
-  F s1 = cap(p, kn[0], v(0.13f, 0.090f, 0.315f), 0.075f, 0.050f), s2 = cap(p, kn[1], v(-0.13f, 0.128f, 0.305f), 0.075f, 0.048f); F sh = smin(s1, s2, 0.025f); d = smin(d, sh, 0.045f);
-  // cloth over the legs: folds that run round each knee and fan out in the middle
-  F r = hypotf(X - 0.435f, p.z - 0.185f), a = atan2f(p.y - 0.085f, 0.45f - X); F t = X * 13 - (p.z - 0.1f) * 9 * sst(0.0f, 0.3f, X) + fbm(p.x * 4, p.y * 4, p.z * 4, 2) * 1.0f; F am = 0.0085f * sst(0.62f, 0.35f, X) * sst(0.02f, 0.08f, X); d -= (folds(t) - 0.5f) * am; if (FINE) d -= (folds(t * 2 + 0.2f) - 0.5f) * am * 0.2f; (void)r; (void)a;
-  // the feet on top of it, soles up
-  for (int i = 0; i < 2; i++) { F s = i ? 1 : -1; V c = i ? v(0.155f, 0.128f, 0.255f) : v(-0.155f, 0.165f, 0.235f); V q = ry(sub(p, c), s * 0.35f); F f = ell(q, v(0, 0, 0), v(0.090f, 0.024f, 0.037f)); f = smin(f, ell(q, v(s * 0.075f, 0.004f, 0.0f), v(0.030f, 0.024f, 0.028f)), 0.02f); for (int k = 0; k < 5; k++) f = smin(f, ell(q, v(-s * (0.092f - k * 0.004f), 0.006f, -0.026f + k * 0.0135f), v(0.017f, 0.009f, 0.0066f)), 0.006f); d = smin(d, f, 0.012f); }
+  for (int i = 0; i < 2; i++) { F q = i ? 1 : -1; d = smin(d, cap(p, v(q * 0.12f, 0.130f, -0.03f), v(q * 0.430f, 0.085f, 0.170f), 0.112f, 0.080f), 0.05f); }
+  // his right shin lies on the rock and goes in under the other leg. his left lies over it, and that foot rests up on the thigh with its sole to the sky
+  F s1 = smin(cap(p, v(-0.430f, 0.085f, 0.175f), v(-0.08f, 0.078f, 0.318f), 0.078f, 0.062f), cap(p, v(-0.08f, 0.078f, 0.318f), v(0.24f, 0.070f, 0.235f), 0.062f, 0.050f), 0.03f);
+  F s2 = smin(cap(p, v(0.430f, 0.085f, 0.175f), v(0.10f, 0.112f, 0.312f), 0.078f, 0.064f), cap(p, v(0.10f, 0.112f, 0.312f), v(-0.075f, 0.140f, 0.287f), 0.064f, 0.040f), 0.05f);
+  F sh = smin(s1, s2, 0.018f); d = smin(d, sh, 0.045f);
+  // the cloth is drawn from knee to knee: long folds that sag in the middle and gather at the ends
+  { F ang = atan2f(p.y - 0.085f, p.z - 0.20f + 0.10f * X), w = fbm(p.x * 3.2f + 2, p.y * 5, p.z * 5, 2); F t = ang * 1.75f + 1.1f * X * X * 6 + w * 1.5f + (p.x > 0 ? 0.35f : 0) * sst(0, 0.1f, X), g = sst(-0.45f, 0.25f, noise(p.x * 5 + 9, ang * 1.3f, 3.3f)); F am = 0.0125f * g * sst(0.50f, 0.36f, X) * sst(-0.02f, 0.06f, p.z) * sst(0.26f, 0.18f, p.y) * sst(0.02f, 0.06f, p.y); d -= (folds(t) - 0.45f) * am; if (FINE) d -= (folds(t * 2.3f + 0.2f) - 0.45f) * am * 0.22f; }
+  { V h = v(-0.070f, 0.152f, 0.286f), e = v(-0.252f, 0.176f, 0.203f), ax = nrm(sub(e, h)), up = nrm(v(-0.12f, 0.86f, 0.50f)); up = nrm(sub(up, mulk(ax, dot(up, ax)))); V sd = crs(ax, up), q = sub(p, h); F L = len(sub(e, h)), u = dot(q, ax), w = dot(q, sd), n = dot(q, up); // u: heel to toes, w: across, n: out of the sole
+    F k = cl(u / L, 0, 1), W = mix(0.0270f, 0.0385f, sst(0.15f, 0.75f, k)), T = mix(0.0270f, 0.0150f, sst(0.05f, 0.8f, k)); F ft = ell(v(u, w, n), v(0.020f, 0, 0), v(0.040f, 0.0285f, 0.0270f)); { V z = v(u - cl(u, 0.02f, L - 0.028f), w, n); F a = z.y / W, b = z.z / T, c = z.x / 0.022f, K = sqrtf(a * a + b * b + c * c); ft = smin(ft, (K - 1) * T, 0.012f); }
+    ft = smin(ft, ell(v(u, w, n), v(L * 0.70f, 0.004f, 0.0040f), v(0.026f, 0.034f, 0.0150f)), 0.010f); ft = smax(ft, -ell(v(u, w, n), v(L * 0.40f, -0.016f, 0.0370f), v(0.050f, 0.024f, 0.0180f)), 0.016f); // the ball of the foot, and its arch
+    for (int i = 0; i < 5; i++) { F y0 = -0.0285f + i * 0.0142f + (i ? 0.003f : 0), ln = i == 0 ? 0.0300f : 0.0270f - i * 0.0030f, r = i == 0 ? 0.0105f : 0.0076f - i * 0.0004f; F st = L - 0.016f - (i > 1 ? (i - 1) * 0.0045f : 0); F tt = cap(v(u, w, n), v(st, y0 * 0.94f, 0.0f), v(st + ln, y0 * 1.02f, 0.0030f), r * 0.92f, r); ft = smin(ft, tt, 0.0045f); }
+    ft = smax(ft, -n - 0.030f, 0.01f); d = smin(d, ft, 0.014f); }
   // a fan of cloth in front, under the crossed shins
-  { V q = sub(p, v(0, 0.045f, 0.315f)); F an = atan2f(q.x, 0.12f - q.y * 0.2f + fmaxf(q.z, -0.05f)); F f = ell(p, v(0, 0.040f, 0.27f), v(0.20f, 0.030f, 0.135f)); f -= (folds(an * 5.5f) - 0.5f) * 0.010f; d = smin(d, f, 0.02f); }
+  { V q = sub(p, v(0, 0.045f, 0.315f)); F an = atan2f(q.x, 0.12f - q.y * 0.2f + fmaxf(q.z, -0.05f)); F f = ell(p, v(0, 0.040f, 0.27f), v(0.20f, 0.030f, 0.135f)); f -= (folds(an * 2.9f + 0.5f * noise(p.x * 9, 1, 5)) - 0.5f) * 0.008f * (0.6f + 0.6f * noise(p.x * 7, 4, 2)); d = smin(d, f, 0.02f); }
   return d; }
 // the mountain: ridges that come down off his back and shoulders, and the shelf he sits on
 static F mountain(V p) { F X = fabsf(p.x); F n = ridge(p.x * 2.1f + 1.7f, p.y * 1.0f, p.z * 1.6f, FINE ? 5 : 3);
@@ -125,33 +129,48 @@ static F mountain(V p) { F X = fabsf(p.x); F n = ridge(p.x * 2.1f + 1.7f, p.y * 
   F d1 = (p.y - top) * 0.5f; d1 = smax(d1, p.z + 0.13f + (0.45f - p.y) * 0.05f - (n - 0.5f) * 0.16f - sst(0.30f, 0.9f, X) * 0.16f, 0.05f); // behind him
   F sh = 0.035f + 0.03f * noise(p.x * 4, 1.0f, p.z * 4); F R = hypotf(p.x / 0.74f, (p.z - 0.02f) / 0.52f); F d2 = smax((p.y - sh), (R - 1 - (n - 0.5f) * 0.18f - (0.03f - p.y) * 0.35f) * 0.42f, 0.03f); // the shelf
   F d = smin(d1, d2, 0.05f); if (FINE) { d += strata(p, 34) * 0.0055f + fbm(p.x * 22, p.y * 14, p.z * 22, 4) * 0.007f; } else d += strata(p, 34) * 0.003f; return d; }
-static F figsd(V p) { F d = smin(torso(p), legs(p), 0.035f); return (d + weather(p, 1)) * 0.85f; }
+static F figsd(V p) { F d = smin(torso(p), legs(p), 0.060f); return (d + weather(p, FINE ? 0.55f : 0.5f)) * 0.85f; }
 static F mountsd(V p) { return mountain(p) * 0.6f; }
 static F bodysd(V p) { return smin(figsd(p), mountsd(p), 0.03f); }
 
+static F cloth(F an, F y, F f, F sl, F seed) { F c = cosf(an), q = sinf(an), w = fbm(c * 0.9f + seed, y * f * 0.35f, q * 0.9f, 2) * 1.5f, t = y * f + sl * cosf(an - 0.6f) + w, a = folds(t) - 0.45f, g = sst(-0.25f, 0.35f, noise(c * 1.1f + seed * 3, y * f * 0.55f, q * 1.1f)); F b = folds(y * f * 0.62f - sl * 1.7f * sinf(an + 0.4f) + seed + w * 0.7f) - 0.45f; return a * g * 0.75f + b * (1 - g) * 0.8f; } // about -.4 to .5
 // ---------- an arm, hanging straight down from the shoulder: 0 to -0.32 to the elbow, -0.61 to the wrist. Bent by the game
-static F armsd(V p) { F d = cap(p, v(0, 0, 0), v(0, -0.32f, 0), 0.068f, 0.050f); d = smin(d, ell(p, v(0.004f, -0.045f, 0), v(0.076f, 0.095f, 0.074f)), 0.04f); d = smin(d, ell(p, v(0, -0.17f, 0.014f), v(0.060f, 0.10f, 0.060f)), 0.03f); d = smin(d, cap(p, v(0, -0.32f, 0), v(0, -0.61f, 0), 0.050f, 0.036f), 0.03f); d = smin(d, ell(p, v(0, -0.385f, 0.004f), v(0.058f, 0.090f, 0.054f)), 0.035f);
+static F armsd(V p) { F d = cap(p, v(0, 0, 0), v(0, -0.32f, 0), 0.068f, 0.050f); d = smin(d, ell(p, v(0.004f, -0.045f, 0), v(0.076f, 0.095f, 0.074f)), 0.04f); d = smin(d, ell(p, v(0, -0.17f, 0.014f), v(0.060f, 0.10f, 0.060f)), 0.03f); d = smin(d, cap(p, v(0, -0.32f, 0), v(0, -0.61f, 0), 0.050f, 0.0250f), 0.03f); d = smin(d, ell(p, v(0, -0.395f, 0.004f), v(0.056f, 0.105f, 0.052f)), 0.045f);
   // a sleeve of cloth down to past the elbow
-  F an = atan2f(p.x, p.z); F t = p.y * 17 + 0.9f * cosf(an + 0.4f) + fbm(p.x * 9, p.y * 7, p.z * 9, 2) * 1.6f; F on = sst(-0.475f, -0.465f, p.y); d -= on * (0.007f + (folds(t) - 0.5f) * 0.009f * (0.45f + 0.55f * cosf(an - 0.5f))); { F e = (p.y + 0.468f) / 0.007f; d -= 0.006f * expf(-e * e); }
-  return (d + weather(p, 0.8f)) * 0.85f; }
+  F an = atan2f(p.x, p.z), on = sst(-0.475f, -0.465f, p.y), gather = expf(-powf((p.y + 0.325f) / 0.075f, 2)); d -= on * (0.008f + cloth(an, p.y, 9, 1.7f, 1.3f) * (0.012f + 0.009f * gather) * (0.55f + 0.45f * cosf(an - 0.3f)) * sst(0.05f, -0.03f, p.y) + (FINE ? cloth(an, p.y, 21, 1.3f, 4.1f) * 0.0016f * sst(0.05f, -0.03f, p.y) : 0)); { F e = (p.y + 0.468f) / 0.006f; d -= 0.0045f * expf(-e * e); }
+  return (d + weather(p, 0.45f)) * 0.85f; }
+
+// his right arm, which the robe leaves bare: round at the shoulder, soft, no hard muscle
+static F baresd(V p) { F d = cap(p, v(0, 0, 0), v(0, -0.32f, 0), 0.062f, 0.0440f); d = smin(d, ell(p, v(0.002f, -0.050f, 0.002f), v(0.072f, 0.100f, 0.070f)), 0.05f); d = smin(d, ell(p, v(0, -0.185f, 0.016f), v(0.053f, 0.105f, 0.050f)), 0.05f); d = smin(d, ell(p, v(0, -0.200f, -0.018f), v(0.050f, 0.110f, 0.046f)), 0.05f);
+  d = smin(d, cap(p, v(0, -0.32f, 0), v(0, -0.61f, 0), 0.0440f, 0.0250f), 0.03f); d = smin(d, ell(p, v(0, -0.405f, 0.002f), v(0.054f, 0.110f, 0.048f)), 0.05f); d = smin(d, ell(p, v(0, -0.322f, -0.030f), v(0.024f, 0.028f, 0.020f)), 0.03f);
+  if (FINE) { F e = (p.y + 0.318f) / 0.0016f; d += 0.0012f * expf(-e * e) * sst(0.0f, 0.03f, p.z); e = (p.y + 0.588f + 0.10f * p.x * p.x / 0.03f) / 0.0011f; d += 0.0008f * expf(-e * e); } // the bend of the elbow, the line at the wrist
+  return (d + weather(p, 0.22f)) * 0.88f; }
 
 // ---------- the open hand: palm toward +z, fingers down -y, spread a little. Bones are in sculpt.c, the same numbers
 typedef struct { F x, y, a, l[3], r; } Fin; // where it starts, how it leans, the length of each bone, how thick
-static const Fin FG[4] = { { -0.0355f, -0.0960f, -0.17f, { 0.0360f, 0.0225f, 0.0175f }, 0.0108f }, { -0.0120f, -0.1010f, -0.055f, { 0.0420f, 0.0270f, 0.0195f }, 0.0116f }, { 0.0120f, -0.1000f, 0.055f, { 0.0395f, 0.0250f, 0.0190f }, 0.0113f }, { 0.0345f, -0.0930f, 0.18f, { 0.0315f, 0.0200f, 0.0165f }, 0.0100f } };
+static const Fin FG[4] = { { -0.0355f, -0.0960f, -0.17f, { 0.0410f, 0.0256f, 0.0199f }, 0.0108f }, { -0.0120f, -0.1010f, -0.055f, { 0.0479f, 0.0308f, 0.0222f }, 0.0116f }, { 0.0120f, -0.1000f, 0.055f, { 0.0450f, 0.0285f, 0.0217f }, 0.0113f }, { 0.0345f, -0.0930f, 0.18f, { 0.0359f, 0.0228f, 0.0188f }, 0.0100f } };
 static V fj(int f, int k) { const Fin *g = &FG[f]; F L = 0; for (int i = 0; i < k; i++) L += g->l[i]; F s = sinf(g->a), c = cosf(g->a); return v(g->x + s * L, g->y - c * L, 0.002f + L * 0.05f); }
 static const V TH[4] = { { -0.026f, -0.022f, 0.006f }, { -0.0555f, -0.0520f, 0.0135f }, { -0.0740f, -0.0800f, 0.0165f }, { -0.0840f, -0.1010f, 0.0165f } };
-static F handsd(V p) { F d = 1; V w = v(p.x, p.y, p.z);
-  // the palm: a slab that is fuller at the heel and hollow in the middle
-  { V q = v(p.x, p.y + 0.052f, p.z); F wd = 0.0420f + 0.0050f * cl((-p.y - 0.02f) * 14, 0, 1); V c = v(fabsf(q.x) - wd + 0.012f, fabsf(q.y) - 0.050f + 0.012f, fabsf(q.z) - 0.0155f + 0.012f); d = len(v(fmaxf(c.x, 0), fmaxf(c.y, 0), fmaxf(c.z, 0))) + fminf(fmaxf(c.x, fmaxf(c.y, c.z)), 0) - 0.012f; }
-  d = smin(d, ell(p, v(-0.027f, -0.038f, 0.0105f), v(0.0195f, 0.0330f, 0.0160f)), 0.012f); d = smin(d, ell(p, v(0.029f, -0.040f, 0.0095f), v(0.0155f, 0.0340f, 0.0130f)), 0.012f); d = smin(d, ell(p, v(0, -0.0870f, 0.0085f), v(0.040f, 0.0125f, 0.0110f)), 0.010f);
-  d = smax(d, -ell(p, v(0.002f, -0.0580f, 0.0330f), v(0.020f, 0.024f, 0.0190f)), 0.012f);
-  d = smin(d, cap(p, v(0, 0.030f, 0), v(0, -0.020f, 0), 0.0345f, 0.0330f), 0.020f); // the wrist
-  // lines worn into the palm
-  if (FINE && p.z > 0) { F a = cap(v(p.x, p.y, 0), v(-0.046f, -0.080f, 0), v(-0.004f, -0.030f, 0), 0, 0), b = cap(v(p.x, p.y, 0), v(-0.040f, -0.0800f, 0), v(0.036f, -0.060f, 0), 0, 0), c = cap(v(p.x, p.y, 0), v(0.044f, -0.078f, 0), v(-0.018f, -0.0925f, 0), 0, 0); F e = fminf(a, fminf(b, c)) / 0.0013f; d += 0.0016f * expf(-e * e); }
-  for (int f = 0; f < 4; f++) { V a = fj(f, 0), b = fj(f, 1), c = fj(f, 2), e = fj(f, 3); F r = FG[f].r; V a0 = add(a, mulk(sub(a, b), 0.55f)); F g = cap(w, a0, b, r * 1.04f, r * 0.96f); g = smin(g, cap(w, b, c, r * 0.96f, r * 0.88f), 0.004f); g = smin(g, cap(w, c, e, r * 0.90f, r * 0.70f), 0.004f);
-    for (int k = 0; k < 3; k++) { V m0 = mulk(add(fj(f, k), fj(f, k + 1)), 0.5f); m0.z += r * 0.36f; g = smin(g, ell(w, m0, v(r * 0.78f, FG[f].l[k] * 0.44f, r * 0.80f)), 0.004f); } // the pads
-    if (FINE) { for (int k = 1; k < 3; k++) { V j = fj(f, k), n = nrm(sub(fj(f, k), fj(f, k - 1))); F q = dot(sub(w, j), n); if (p.z > j.z) g += 0.0011f * expf(-powf(q / 0.0011f, 2)); } }
-    if (FINE && p.z < 0) { V tip = fj(f, 3); F q = ell(w, v(tip.x, tip.y + 0.004f, tip.z - r * 0.74f), v(r * 0.52f, 0.0078f, r * 0.30f)); g = smin(g, q, 0.0012f); }
-    d = smin(d, g, 0.0060f); }
-  { F g = smin(cap(w, TH[0], TH[1], 0.0165f, 0.0128f), cap(w, TH[1], TH[2], 0.0125f, 0.0112f), 0.006f); g = smin(g, cap(w, TH[2], TH[3], 0.0113f, 0.0082f), 0.005f); d = smin(d, g, 0.012f); }
-  return (d + weather(v(p.x * 2, p.y * 2, p.z * 2), 0.28f)) * 0.9f; }
+static F along(F x, const F (*T)[2], int n) { if (x <= T[0][0]) return T[0][1]; for (int i = 1; i < n; i++) if (x < T[i][0]) { F t = (x - T[i - 1][0]) / (T[i][0] - T[i - 1][0]); t = t * t * (3 - 2 * t); return mix(T[i - 1][1], T[i][1], t); } return T[n - 1][1]; }
+static F bez(F x, F y, const F *c) { F best = 1, px = c[0], py = c[1]; for (int i = 1; i <= 10; i++) { F t = i / 10.0f, u = 1 - t, qx = u * u * c[0] + 2 * u * t * c[2] + t * t * c[4], qy = u * u * c[1] + 2 * u * t * c[3] + t * t * c[5]; F dx = qx - px, dy = qy - py, k = cl(((x - px) * dx + (y - py) * dy) / (dx * dx + dy * dy), 0, 1), d = hypotf(x - px - dx * k, y - py - dy * k) + 0.0012f * powf(fabsf((i - 1 + k) / 5 - 1), 6); best = fminf(best, d); px = qx; py = qy; } return best; }
+// a finger, long and even: one smooth tube along its bones, a little fuller where the pulp of the tip is, barely narrower between the joints
+static F finger(V p, V a, V e, F r, const F *l, int nl, F back) { V ax = sub(e, a); F L = len(ax); ax = mulk(ax, 1 / L); V q = sub(p, a); F s = dot(q, ax); V up = nrm(sub(v(0, 0, 1), mulk(ax, ax.z))), sd = crs(up, ax); F u = dot(q, sd), w = dot(q, up); F E = L - r * 0.72f, t = cl(s, -back, E), k = cl(t / L, 0, 1);
+  F R = r * (1.03f - 0.17f * k - 0.17f * k * k * k); F c = 0; for (int i = 0; i < nl; i++) { c += l[i]; R += r * 0.030f * expf(-powf((t - c) / (r * 0.75f), 2)); } // the joints
+  F pulp = r * 0.085f * expf(-powf((t - (L - r * 1.35f)) / (r * 1.0f), 2)); F ww = w > 0 ? w / 1.03f : w / 0.93f; F d = sqrtf(u * u + ww * ww + (s - t) * (s - t)) - R - (w > 0 ? pulp * cl(w / R, 0, 1) : 0);
+  if (FINE) { c = 0; for (int i = 0; i < nl; i++) { c += l[i]; F g = expf(-powf((s - c) / 0.00075f, 2)) + (i == 0 ? 0.6f * expf(-powf((s - c - 0.0026f) / 0.0007f, 2)) : 0); if (w > 0) d += 0.00050f * g * sst(0.15f, 0.7f, w / R); else d += 0.00022f * sinf((s - c) * 3000) * expf(-powf((s - c) / 0.0030f, 2)) * sst(0.4f, 0.8f, -w / R); }
+    if (w < 0) { F ns = (s - (L - r * 0.62f)) / (r * 0.78f), nu = u / (r * 0.56f), n = sqrtf(ns * ns * (ns < 0 ? 1 : 0.75f) + nu * nu); d += 0.00055f * expf(-powf((n - 1) / 0.10f, 2)) - 0.00025f * sst(1.0f, 0.85f, n); } } // the nail
+  return d; }
+static F handsd(V p) { F d;
+  // from the wrist to the knuckles: oval, wider and thinner as it goes, and rounded off along the line of the knuckles
+  static const F WD[6][2] = { { -0.112f, 0.0415f }, { -0.090f, 0.0440f }, { -0.062f, 0.0425f }, { -0.030f, 0.0365f }, { -0.004f, 0.0305f }, { 0.012f, 0.0285f } }, TK[6][2] = { { -0.112f, 0.0100f }, { -0.090f, 0.0125f }, { -0.055f, 0.0155f }, { -0.025f, 0.0190f }, { -0.004f, 0.0225f }, { 0.012f, 0.0235f } };
+  { F W = along(p.y, WD, 6), T = along(p.y, TK, 6), a = fabsf(p.x - 0.001f) / W, b = fabsf(p.z + 0.0005f) / T, P = 2.5f, k = powf(powf(a, P) + powf(b, P), 1 / P), m = powf(fmaxf(k, 1e-3f), 1 - P), gx = powf(a, P - 1) * m / W, gz = powf(b, P - 1) * m / T; d = (k - 1) / fmaxf(hypotf(gx, gz), 1 / W); d = smax(d, -p.y - 0.1125f + 5.5f * (p.x - 0.002f) * (p.x - 0.002f), 0.012f); d = smax(d, p.y - 0.020f, 0.020f); }
+  d = smin(d, cap(p, v(-0.013f, -0.022f, 0.0070f), v(-0.0440f, -0.0480f, 0.0110f), 0.0165f, 0.0128f), 0.024f); // the ball of the thumb
+  d = smin(d, ell(p, v(0.0265f, -0.040f, 0.0060f), v(0.0155f, 0.0400f, 0.0130f)), 0.022f); // the other side of the heel
+  d = smin(d, ell(p, v(0.001f, -0.0930f, 0.0050f), v(0.0390f, 0.0150f, 0.0095f)), 0.018f); // the pad under the fingers
+  d = smax(d, -ell(p, v(0.003f, -0.0600f, 0.0345f), v(0.022f, 0.028f, 0.0190f)), 0.020f); // the hollow
+  for (int f = 0; f < 4; f++) { V a = fj(f, 0), b = fj(f, 1); if (p.z < 0) d -= 0.0007f * expf(-powf((p.x - a.x) / 0.0050f, 2)) * expf(-powf((p.y - a.y) / 0.0075f, 2)) + 0.00035f * expf(-powf((p.x - a.x * mix(1, 0.4f, cl((p.y - a.y) / 0.08f, 0, 1))) / 0.0022f, 2)) * sst(-0.085f, -0.070f, p.y) * sst(-0.02f, -0.04f, p.y); (void)b; } // knuckles, and the cords of the back
+  if (FINE && p.z > 0) { static const F LN[3][6] = { { -0.0415f, -0.0750f, 0.0060f, -0.0640f, -0.0065f, -0.0130f }, { -0.0415f, -0.0765f, -0.0050f, -0.0730f, 0.0290f, -0.0520f }, { 0.0430f, -0.0800f, 0.0120f, -0.0790f, -0.0080f, -0.0965f } }; F e = 1; for (int i = 0; i < 3; i++) e = fminf(e, bez(p.x, p.y, LN[i])); d += 0.00080f * expf(-powf(e / 0.0010f, 2)); }
+  for (int f = 0; f < 4; f++) d = smin(d, finger(p, fj(f, 0), fj(f, 3), FG[f].r, FG[f].l, 2, 0.020f), 0.0085f);
+  { V m = TH[1]; F l1 = len(sub(TH[2], TH[1])); V tip = add(TH[3], mulk(nrm(sub(TH[3], TH[2])), 0.0085f)); F g = cap(p, TH[0], TH[1], 0.0150f, 0.0118f); (void)l1; g = smin(g, cap(p, m, TH[2], 0.0119f, 0.0110f), 0.010f); static const F none[1] = { 0 }; g = smin(g, finger(p, TH[2], tip, 0.0112f, none, 0, 0.002f), 0.008f);
+    g = smin(g, cap(p, v(-0.0440f, -0.0570f, 0.0070f), v(-0.0360f, -0.0780f, 0.0030f), 0.0085f, 0.0070f), 0.016f); d = smin(d, g, 0.016f); } // the thumb, and the skin between it and the first finger
+  return (d + (FINE ? fbm(p.x * 40, p.y * 40, p.z * 40, 3) * 0.0006f : 0)) * 0.88f; }

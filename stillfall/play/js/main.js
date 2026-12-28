@@ -158,7 +158,7 @@ function teach(dt) {
 // ---------- the seated mountain: what he does to the picture, the sound and the words on the screen
 function mountEv(n, d) {
   const k = V.mount.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); snd.wrap('m_' + n, d, () => mountSound(snd, n, d, d && d.x != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); mountHud.ev(n, d, mount);
-  if (n === 'bm_wake') { Object.assign(amp, { a: LAND(HUSH), b: FLAT, s0: p.s + 1500, w: 900 }); mount.flat = true; V.fresh(); }
+  if (n === 'bm_wake') { Object.assign(amp, { a: LAND(HUSH), b: FLAT, s0: p.s + 1500, w: 900 }); mount.flat = true; V.renew(p.s + 1400); }
   if (n === 'bm_go' && d.eye === 0 && !save.silk) say('Fly through the gold silk to cut it', 4.5, true); if (n === 'bm_cut') { did('gate'); if (d.n === 1 && mount.eye === 0 && !save.silk) { save.silk = 1; store(); say('Cut every line and that eye closes', 3.4, true); } }
   if (n === 'bm_shut') heal({ V, p, snd, boss, warden, live: true }); if (n === 'bm_end') { if (cine > 0.5) slowT = 1.2; heal({ V, p, snd, boss, warden, live: true }); } if (n === 'bm_done') { save.won = { ...save.won, mount: 1 }; store(); }
 }

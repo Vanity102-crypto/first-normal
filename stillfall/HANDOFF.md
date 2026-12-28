@@ -87,3 +87,21 @@ The bird from the Zhuangzi whose back is no one knows how many miles across. Win
 
 ## Names
 Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
+
+## Worms and serpents (cache 66)
+- Worms are items `t:'worm'` made in course.js. The first one of a world always comes 1,900 m in, 250 m high and thick, so the whole arch fits in the view. The others stay as tall as the world says and never come before 2,600 m.
+- `wake()` in sim.js works out from your speed when it should rise, so its back is up just before you get there. It waits under the ground until then (`wormHead` never goes below -0.5). The ground shakes and sand flies 1.2 s before. Worms put down in the maker have no `wait` and rise at once, as before.
+- `snakes: [how many, smallest, biggest]` on a world puts down the great serpents (Tide and Horizon). They have their own dice, so nothing else in the level moves. Every part of a long animal now follows the ground under it (`bend` in sim.js, used by the picture and by touch).
+- `V.prep(w)` builds the worm's shader ahead. Tests: `dev/r6-land` (up.sh starts a page and keeps it, one.sh runs a test in it, stop.sh closes it with its browser).
+
+## Creature models (branch r7-models)
+The bosses, the wild ones and everything in the sea were looked at from all sides and in motion, and whatever was lumpy, floating or made no sense was made again. The Rower is as it was.
+- **New files:** `clay.js` (limbs, hands, heads and eyelids as smooth shapes, `limb()` gives back a list, so write `...limb(...)`) and `strange.js` (the thirteen land creatures, exactly as they were in cache 64, moved out of creatures.js). Both need the import map, so run stamp.py before publishing.
+- **Buddha:** hands, right arm and foot carved again (`dev/bud2`, `buddata.js`).
+- **Land creatures:** same bodies as cache 64. New is only that they stand on the ground as it is drawn, and the low ones tilt with it. A cleaned up set comes on its own branch.
+- **The giant in the soul stage:** a neck, collarbones and shoulders that run on into the arms (cyclopsbody.js). `node look.mjs OUTDIR giant` draws him standing still.
+- **Sea:** `reef.js` has rays, ribbon eels and anemones (still called mantle, coil and cup inside). `abyss.js` has schools of real fish and great jellies, and hides them while you are above the water.
+- **Threnody:** `rig.shift(d)` moves the planted paws along when the world's origin moves 4096 m. Without it all legs fold up in the air for a few seconds.
+- **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
+- **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
+- **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.

@@ -226,6 +226,8 @@ export class WolfRig {
   }
   // a point on him at rest, carried by its bone, in the world
   world(name, p, out = new V3()) { const b = typeof name === 'number' ? name : BI[name]; return out.copy(p).sub(REST[b]).applyMatrix4(this.bones[b].matrixWorld); }
+  // the world's origin has moved on by d (view.js rebase): the places his paws stand on move with it, or he would hang in the air with his legs folded until he had stepped all the way back to them
+  shift(d) { for (const f of this.feet) for (const v of [f.w, f.cur, f.st?.a, f.st?.b]) if (v) v.z += d; }
   // where a bone is now, in the world
   at(name, out = new V3()) { return out.setFromMatrixPosition(this.bones[BI[name]].matrixWorld); }
   // set bone b to model rotation q, and carry its children's model positions along
@@ -256,7 +258,7 @@ export class WolfRig {
     const Mi = _m.copy(M).invert(), home = (f) => { const b = this.feet[f].b, hx = f < 2 ? I.wide : I.wideH; return _c.set(R[b].x * hx, 0, R[b].z).applyMatrix4(M).clone(); };
     const T = [], ground = I.air < 0.5; this.air = I.air;
     this.feet.forEach((f, k) => { const front = k < 2, lift = front ? I.front : 0, hw = home(k);
-      if (!f.w) f.w = hw.clone();
+      if (!f.w || Math.hypot(f.w.x - hw.x, f.w.z - hw.z) > 1500 && ground && !f.up) { f.w = hw.clone(); f.st = null; } // set down somewhere new
       if (!ground) { f.st = null; f.up = 1; } // in the air: the feet go where the pose says, and are put down where they are when he lands
       else if (lift > 0.02) { f.st = null; f.up = Math.max(f.up, lift); }
       else { if (f.up > 0) { f.up = 0; f.w.copy(f.cur || hw); f.w.y = 0; this.onStep?.(k, f.w, I.slam || 1); } // put down hard

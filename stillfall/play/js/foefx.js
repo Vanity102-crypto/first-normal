@@ -2,7 +2,7 @@
 // Every hit throws what the thing is made of: rock chips off the climbers, glass off the fins and the twins, water off anything in the sea, sparks off the fire ones.
 import * as THREE from './three.module.js';
 import * as S from './shaders.js';
-import { height, glsl } from './terrain.js';
+import { height, glsl, ground } from './terrain.js';
 import { WORLDS } from './worlds.js';
 import { WHO, MAW, mawShut, mawAng, HOLD, holdAt, FIN, finAt, finTop, EMB, emberAt } from './foes.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, R = Math.random, r = (a, b) => a + R() * (b - a), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -60,7 +60,7 @@ export class Foes {
     const dk = this.dk || 0, br = 0.5 + 0.5 * Math.sin(t * 1.3 + o.ph), gl = 0.25 + dk * (0.6 + 0.5 * br) + w * (1.6 + dk * 1.2) * (0.8 + 0.2 * Math.sin(t * 9)) + (T < 0.5 ? 3 * (1 - T * 2) : 0) + (o.caught && T < 2 ? 1.5 : 0) + 0.15 * Math.sin(t * 2.2 + o.ph);
     // the eye at the bottom of the pit turns to follow you as you come over
     { const k = d < 260 ? ss(260, 120, d) : 0, da = Math.atan2(p.x - o.x, p.s - o.s) - Math.PI, an = Math.PI + k * Math.atan2(Math.sin(da), Math.cos(da)), fx = Math.sin(an), fs = Math.cos(an); this.put('mawBase', o.x, o.gy - 0.25 * z, o.s, fx, 0, fs, 0, 1, 0, z, 0, 0, gl, o.ph); }
-    if (!o.oa) { o.oa = []; for (let k = 0; k < 6; k++) { const a = o.ph + k * 1.0472, x = o.x + Math.cos(a) * R0, s = o.s + Math.sin(a) * R0, gy = height(x, s) - 0.15, tx = o.x + Math.cos(a) * (R0 + L), ts = o.s + Math.sin(a) * (R0 + L); o.oa.push([x, gy, s, Math.PI - Math.asin(clamp((height(tx, ts) + 0.55 - gy) / L, -0.6, 0.6)), Math.cos(a), Math.sin(a)]); } }
+    if (!o.oa) { o.oa = []; for (let k = 0; k < 6; k++) { const a = o.ph + k * 1.0472, x = o.x + Math.cos(a) * R0, s = o.s + Math.sin(a) * R0, gy = ground(x, s) - 0.7, tx = o.x + Math.cos(a) * (R0 + L), ts = o.s + Math.sin(a) * (R0 + L); o.oa.push([x, gy, s, Math.PI - Math.asin(clamp((ground(tx, ts) + 0.55 - gy) / L, -0.6, 0.6)), Math.cos(a), Math.sin(a)]); } }
     for (let k = 0; k < 6; k++) { const [x, gy, s, th0, ca, sa] = o.oa[k], tr = o.ts == null ? (w > 0.3 ? Math.sin(t * 37 + k * 2) * 0.03 * w : 0) - Math.max(0, Math.sin(t * 0.9 - k * 1.047 + o.ph)) ** 3 * 0.05 * (1 - w) : 0, th = th0 + (MAW.shut - th0) * u + tr, ix = -ca, is = -sa, cf = Math.cos(th), sf = Math.sin(th);
       this.put('mawPlate', x, gy, s, ix * cf, sf, is * cf, -ix * sf, cf, -is * sf, z, 0, 0, gl * 0.8, o.ph + k); }
     if (!(dt > 0) || d > 520) return; const sand = V.sandCol(1), em = V.U.uEmis.value;
