@@ -98,4 +98,4 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Threnody:** `rig.shift(d)` moves the planted paws along when the world's origin moves 4096 m. Without it all legs fold up in the air for a few seconds.
 - **The stall when the Buddha woke:** `V.first(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
-- **Merged in:** main at cache 64 and r4-light at 9be73c6, with the conflicts in reef.js, terrain.js and view.js settled.
+- **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
