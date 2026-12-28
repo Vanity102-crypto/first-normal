@@ -26,10 +26,20 @@ function level(b) {
   if (!l.things.length) throw new Bad('Put something down in it first.'); if (JSON.stringify(l).length > BIG) throw new Bad('That level is too big.', 413); return l;
 }
 
-// a short print of what the rules do with a level that has one of everything in it, to tell if this server and the game agree (test.mjs prints the right one)
-export const proof = async () => { const l = clean({ look: 3, len: 9000, things: Object.keys(KIT).flatMap((k, i) => [[k, i * 9, 300 + i * 90, 9999, 99, 999], [k, -i, 200 + i * 80]]), sec: [0, 1, 2, 3, 4].map((k) => ({ at: 1000 + k * 1100, kind: k, look: k * 2, see: k & 1 })) }); return (await sha(print(l) + JSON.stringify(picOf(l)) + guess(l) + LEAST(l.len))).slice(0, 12); };
+// a JPEG out of its base64, of exactly the right size, looked at before anything is unpacked
+export const PW = 960, PH = 540;
+function jpegOf(t) {
+  const no = () => { throw new Bad('That is not a picture from the maker.'); }; if (typeof t !== 'string' || t.length < 4000 || t.length > 175000 || !/^[A-Za-z0-9+/]+={0,2}$/.test(t)) no(); let u; try { u = Uint8Array.from(atob(t), (c) => c.charCodeAt(0)); } catch { no(); }
+  if (u[0] !== 0xff || u[1] !== 0xd8 || u[2] !== 0xff || u.at(-2) !== 0xff || u.at(-1) !== 0xd9) no(); let i = 2, seen = 0;
+  while (i + 9 < u.length) { if (u[i] !== 0xff) no(); const k = u[i + 1], n = u[i + 2] * 256 + u[i + 3]; if (k === 0xda) break; if (k >= 0xc0 && k <= 0xcf && k !== 0xc4 && k !== 0xc8 && k !== 0xcc) { if (k > 0xc2 || seen++ || u[i + 4] !== 8 || u[i + 5] * 256 + u[i + 6] !== PH || u[i + 7] * 256 + u[i + 8] !== PW || u[i + 9] !== 3) no(); } if (n < 2) no(); i += 2 + n; } if (!seen) no(); return u;
+}
+// the picture made anew: only its pixels are kept. null if there is nothing in it. J is jpeg-js, handed in because Deno and Node find it in different places
+export const remaker = (J) => (u) => { const q = J.decode(u, { useTArray: true, maxResolutionInMP: 1, maxMemoryUsageInMB: 64, formatAsRGBA: true }); if (q.width !== PW || q.height !== PH) return null; let a = 0, b = 0, n = 0; for (let i = 0; i < q.data.length; i += 404) { const v = q.data[i] * 0.3 + q.data[i + 1] * 0.6 + q.data[i + 2] * 0.1; a += v; b += v * v; n++; } if (b / n - (a / n) ** 2 < 12) return null; return new Uint8Array(J.encode({ data: q.data, width: PW, height: PH }, 82).data); };
 
-export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}) {
+// a short print of what the rules do with a level that has one of everything in it, to tell if this server and the game agree (test.mjs prints the right one)
+export const proof = async () => { const l = clean({ look: 3, len: 9000, things: Object.keys(KIT).flatMap((k, i) => [[k, i * 9, 300 + i * 90, 9999, 99, 999], [k, -i, 200 + i * 80]]), air: { w: 99, az: -500, sc: '#ABCDEF', fg: 0.123, no: 1 }, eve: { el: 500, mu: 2.4 }, sec: [0, 1, 2, 3, 4].map((k) => ({ at: 1000 + k * 1100, kind: k, look: k * 2, see: k & 1, air: { pw: k * 2 } })) }); return (await sha(print(l) + JSON.stringify(picOf(l)) + guess(l) + LEAST(l.len))).slice(0, 12); };
+
+export function makeApi(sql, { salt = 'stillfall', now = () => Date.now(), remake = null } = {}) {
   // simple limits, counted per scrambled address (or per player) in fixed windows
   async function count(who, secs) { const [r] = await sql`insert into stillfall.hits(who,slot) values(${who + ':' + secs},${Math.floor(now() / 1000 / secs) * secs}) on conflict(who,slot) do update set n=stillfall.hits.n+1 returning n`; return r.n; }
   const limit = async (who, max, secs, say = 'That was a lot at once. Wait a little and try again.') => { if (await count(who, secs) > max) throw new Bad(say, 429); };
@@ -42,7 +52,7 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
   }
   const need = (p, k) => { if (!p?.[k]) throw new Bad('That is not yours to change.', 403); };
   // a level as everybody sees it. Never an id, never the key
-  const cols = (p) => sql`l.code,l.name,l.line,coalesce(o.name,case when l.owner is null then 'Stillfall' else 'A traveler' end) as by,l.owner is null as house,l.len,l.things,l.looks,l.kinds,l.pic,l.diff,l.tries>=${RATED} as rated,case when l.tries>=${RATED} then round(100.0*l.clears/l.tries)::int end as rate,l.plays,l.clears,l.likes,l.featured_at is not null as featured,
+  const cols = (p) => sql`l.code,l.name,l.line,coalesce(o.name,case when l.owner is null then 'Stillfall' else 'A traveler' end) as by,l.owner is null as house,l.len,l.things,l.looks,l.kinds,l.pic,l.diff,l.tries>=${RATED} as rated,case when l.tries>=${RATED} then round(100.0*l.clears/l.tries)::int end as rate,l.plays,l.clears,l.likes,l.featured_at is not null as featured,(select left(s.sha,8) from stillfall.shots s where s.level_id=l.id) as shot,
     (select min(m.best) from stillfall.marks m where m.level_id=l.id) as best,coalesce(me.liked,false) as liked,me.best as mine_best,coalesce(l.owner=${p?.id ?? null}::uuid,false) as mine,l.state,to_char(l.created_at,'YYYY-MM-DD') as made`;
   const from = (p) => sql`from stillfall.levels l left join stillfall.players o on o.id=l.owner left join stillfall.marks me on me.level_id=l.id and me.player_id=${p?.id ?? null}::uuid`;
   const card = ({ state, ...r }) => r.mine || state !== 'live' ? { ...r, state } : r;
@@ -108,9 +118,18 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
       if (f.print === o.print) { await sql`update stillfall.levels set name=${w.name},line=${w.line},looked=false,updated_at=now() where id=${o.id}`; return { code: c }; }
       const ms = finished(b, l); await same(f.print, c); delete l.name; delete l.line;
       await sql.begin(async (t) => { await t`update stillfall.levels set name=${w.name},line=${w.line},data=${t.json(l)},print=${f.print},len=${l.len},things=${l.things.length},looks=${f.looks},kinds=${f.kinds},pic=${t.json(f.pic)},guess=${f.guess},diff=${f.guess},made_ms=${ms},tries=0,clears=0,looked=false,featured_at=null,updated_at=now() where id=${o.id}`;
-        await t`update stillfall.marks set best=null,best_at=null where level_id=${o.id}`; await t`delete from stillfall.runs where level_id=${o.id}`; await t`insert into stillfall.marks(level_id,player_id,best,best_at) values(${o.id},${p.id},${ms},now()) on conflict(level_id,player_id) do update set best=excluded.best,best_at=excluded.best_at`; }); return { code: c, fresh: true };
+        await t`delete from stillfall.shots where level_id=${o.id}`; await t`update stillfall.marks set best=null,best_at=null where level_id=${o.id}`; await t`delete from stillfall.runs where level_id=${o.id}`; await t`insert into stillfall.marks(level_id,player_id,best,best_at) values(${o.id},${p.id},${ms},now()) on conflict(level_id,player_id) do update set best=excluded.best,best_at=excluded.best_at`; }); return { code: c, fresh: true };
     },
     async 'PATCH /level/:c'(req, b, ip, c) { const p = await player(req, ip, true), o = await find(c, p); if (o.owner !== p.id) need(null); if (p.banned) throw new Bad('This player can not post levels.', 403); const w = words(b); await limit('ren:' + p.id, 20, 3600); await sql`update stillfall.levels set name=${w.name},line=${w.line},looked=false,updated_at=now() where id=${o.id}`; return { code: c, ...w }; },
+    // ---- the picture of a level, taken inside it. Only its own maker can send one. It has to be a JPEG of exactly PW by PH, and what is kept is drawn again from its pixels,
+    // so nothing else that was in the file comes along. It goes when the level goes, when its shape changes, and it is out of sight whenever the level is
+    async 'GET /level/:c/pic'(req, b, ip, c) { const l = await find(c, null), [s] = await sql`select jpg from stillfall.shots where level_id=${l.id}`; if (!s) throw new Bad('No picture.', 404); return new Response(s.jpg, { headers: { ...CORS, 'content-type': 'image/jpeg', 'cache-control': 'public,max-age=600', 'x-content-type-options': 'nosniff', 'content-security-policy': "default-src 'none'; sandbox", 'content-disposition': 'inline; filename="level.jpg"' } }); },
+    async 'PUT /level/:c/pic'(req, b, ip, c) {
+      const p = await player(req, ip, true), o = await find(c, p); if (o.owner !== p.id) need(null); if (p.banned) throw new Bad('This player can not post levels.', 403); if (!remake) throw new Bad('Pictures are off right now.', 503); await limit('pic:' + p.id, 20, 3600); await limit('pic:' + ip, 60, 3600);
+      const raw = jpegOf(b.jpg); let jpg; try { jpg = remake(raw); } catch { throw new Bad('That picture could not be read. Take it again.'); } if (!jpg) throw new Bad('That picture is empty. Take it again.');
+      const h = [...new Uint8Array(await crypto.subtle.digest('SHA-256', jpg))].map((x) => x.toString(16).padStart(2, '0')).join(''); await sql`insert into stillfall.shots(level_id,jpg,sha) values(${o.id},${jpg},${h}) on conflict(level_id) do update set jpg=excluded.jpg,sha=excluded.sha,made_at=now()`; await sql`update stillfall.levels set looked=false where id=${o.id}`; return { shot: h.slice(0, 8) };
+    },
+    async 'DELETE /level/:c/pic'(req, b, ip, c) { const p = await player(req, ip, true), o = await find(c, p); if (o.owner !== p.id && !p.mod) need(null); await sql`delete from stillfall.shots where level_id=${o.id}`; return { ok: true }; },
     async 'DELETE /level/:c'(req, b, ip, c) { const p = await player(req, ip, true), o = await find(c, p); if (o.owner !== p.id) need(null); await sql`delete from stillfall.levels where id=${o.id}`; return { ok: true }; },
     // ---- you
     async 'GET /me'(req, b, ip) { const p = await player(req, ip); if (!p) return { name: null, levels: [], mod: false }; const rows = await sql`select ${cols(p)} ${from(p)} where l.owner=${p.id} order by l.created_at desc`; return { name: p.name, mod: p.mod, levels: rows.map(card) }; },
@@ -119,8 +138,8 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
     // ---- looking after it
     async 'GET /reported'(req, b, ip) { const p = await player(req, ip); need(p, 'mod'); const rows = await sql`select ${cols(p)},l.state,(select count(m.report)::int from stillfall.marks m where m.level_id=l.id) as reports,(select array_agg(distinct m.report) from stillfall.marks m where m.level_id=l.id and m.report is not null) as why ${from(p)} where l.state<>'live' or not l.looked and exists(select 1 from stillfall.marks m where m.level_id=l.id and m.report is not null) order by l.state='held' desc,l.updated_at desc limit 100`; return { rows }; },
     async 'POST /level/:c/mod'(req, b, ip, c) {
-      const p = await player(req, ip); need(p, 'mod'); const l = await find(c, p), act = { feature: sql`featured_at=now()`, unfeature: sql`featured_at=null`, hide: sql`state='hidden',featured_at=null`, show: sql`state='live',looked=true` }[b.act]; if (!act) throw new Bad('Unknown.');
-      await sql`update stillfall.levels set ${act} where id=${l.id}`; const [r] = await sql`select ${cols(p)} ${from(p)} where l.id=${l.id}`; return r;
+      const p = await player(req, ip); need(p, 'mod'); const l = await find(c, p), act = { feature: sql`featured_at=now()`, unfeature: sql`featured_at=null`, hide: sql`state='hidden',featured_at=null`, show: sql`state='live',looked=true`, nopic: sql`looked=looked` }[b.act]; if (!act) throw new Bad('Unknown.');
+      await sql`update stillfall.levels set ${act} where id=${l.id}`; if (b.act === 'nopic') await sql`delete from stillfall.shots where level_id=${l.id}`; const [r] = await sql`select ${cols(p)} ${from(p)} where l.id=${l.id}`; return r;
     },
   };
   return async (req) => {
@@ -131,7 +150,7 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
       const f = Object.hasOwn(routes, `${req.method} ${m ? `/${m[1]}/:c${m[3] || ''}` : path}`) && routes[`${req.method} ${m ? `/${m[1]}/:c${m[3] || ''}` : path}`]; if (!f) throw new Bad('Not found.', 404);
       const ip = (await sha(salt + (req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0]).trim() + Math.floor(now() / 864e5))).slice(0, 24); await limit('all:' + ip, 400, 60);
       let b = {}; if (req.method !== 'GET' && req.method !== 'DELETE') { if (Number(req.headers.get('content-length') || 0) > BIG * 2) throw new Bad('That level is too big.', 413); const t = await req.text(); if (t.length > BIG * 2) throw new Bad('That level is too big.', 413); try { b = JSON.parse(t || '{}'); } catch { throw new Bad('Bad request.'); } if (!b || typeof b !== 'object' || Array.isArray(b)) throw new Bad('Bad request.'); }
-      return reply(await f(req, b, ip, c, u.searchParams));
+      const a = await f(req, b, ip, c, u.searchParams); return a instanceof Response ? a : reply(a);
     } catch (e) { if (e instanceof Bad) return reply({ error: e.message }, e.status); console.error(e); return reply({ error: 'The server had a problem.' }, 500); }
   };
 }

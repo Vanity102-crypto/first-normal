@@ -54,6 +54,12 @@ create index if not exists runs_player on stillfall.runs(player_id);
 
 create table if not exists stillfall.hits(who text not null,slot bigint not null,n int not null default 1,primary key(who,slot));
 
+create table if not exists stillfall.shots(        -- the picture of a level, taken inside it by its maker. Made anew on the server from its pixels
+  level_id uuid primary key references stillfall.levels(id) on delete cascade,
+  jpg bytea not null check(octet_length(jpg) < 400000), sha text not null, made_at timestamptz not null default now()
+);
+
+alter table stillfall.shots enable row level security;
 alter table stillfall.players enable row level security;
 alter table stillfall.levels enable row level security;
 alter table stillfall.marks enable row level security;
