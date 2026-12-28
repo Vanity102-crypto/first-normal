@@ -1,0 +1,1 @@
+const m=await import('/home/claude/first-normal/stillfall/play/js/carrybody.js'); for(const h of [1.5,1.2]){ const t=Date.now(); const g=m.body(h); console.log(h,g.P.length/3,g.I.length/3,Date.now()-t,'ms'); }
