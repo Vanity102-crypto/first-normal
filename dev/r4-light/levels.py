@@ -1,0 +1,8 @@
+# levels.py PORT w,at : what the reef draws on each of its five levels, in thousands of triangles
+import sys; sys.path.insert(0,'/tmp/L')
+from pw import *
+J="""async([w,at])=>{ const sf=__sf,V=sf.V,D=V.deep; V.render=()=>{}; sf.begin(w,{at}); for(let i=0;i<80&&sf.s.mode!=='play';i++) sf.frame(.05); V.render=function(st,dt){ this.time+=dt; this.camY=st.cam.y; this.rebase(st.cam.s); this.deep.frame(st,dt); }; sf.keys[' ']=true; for(let i=0;i<90;i++) sf.frame(1/30); V.q=2; const R=[]; const t=o=>o.g.instanceCount*(o.g.index?o.g.index.count:o.g.attributes.position.count)/3, k=a=>Math.round(a.reduce((x,y)=>x+y,0)/1000)+'k', n=a=>a.reduce((x,o)=>x+o.g.instanceCount,0);
+ for(let l=4;l>=0;l--){ D.less=4-l; for(let i=0;i<300;i++){ D.reef(sf.s.cam,V.O,2); if(!D.owed) break; } R.push('level '+l+': plants '+n(D.cor)+' ('+k(D.cor.map(t))+', near ones '+k(D.cor.slice(0,11).map(t))+'), tall ferns '+n([D.cor[4],D.cor[15]])+' ('+k([t(D.cor[4]),t(D.cor[15])])+'), rocks '+n(D.rocks)+' ('+k(D.rocks.map(t))+'), arches '+D.arch.g.instanceCount+' ('+k([t(D.arch)])+')'); } const c=(o)=>Math.round(t(o)/Math.max(1,o.g.instanceCount)); return R.join('\\n')+'\\none fern near '+D.cor[4].g.index.count/3+' far '+D.cor[15].g.index.count/3; }"""
+with sync_playwright() as p:
+    b=browser(p); pg=b.new_page(viewport={'width':320,'height':180}); pg.set_default_timeout(100000)
+    pg.add_init_script("window.__test=true;"); pg.goto(f'http://127.0.0.1:{sys.argv[1]}/stillfall/play/',timeout=100000); pg.wait_for_selector('#boot.off',state='attached',timeout=100000); print(pg.evaluate(J,[int(x) for x in sys.argv[2].split(',')])); b.close()

@@ -52,6 +52,18 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Land:** `land` has 13 numbers. The last four are relief: spurs, washes, ledges, crags. It's gentle within 30 m of the path and full from 180 m. Ledges on steep ground turn into stripes, so keep them low there. The ninth number is water: from 4 up the sea is level, with waves and no valleys.
 - **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Whatever grows stands on the lowest ground under its whole foot (`low` in deep.js, `foot` in reef.js), and nothing grows where that would half bury it. `dev/r4-light/roots.py` measures every arm of every plant. Drops on the camera glass are off under water, they read as bubbles. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
 - **Reefs (deep.js):** otherworldly on purpose, never a copy of an Earth reef. Eleven kinds, from `shapes()`: branching antlers, rolled croziers, spiral shells, open-mouthed tubes, kelp, tilted halos, barrels, pillars, leaf flowers, rubble and sea grass, each in a near and a light far version. `patch()` lays out one 26 m square: heaps of rock with ledges, growth crowded on them, thinning into sand, shelves down slopes, and a way through kept open. `TH` gives each stretch three colours of its own. `grow()` roots everything on the lowest point under its foot; after a change run `roots.py PORT 14,1900`. `reef()` works out only a few new squares a frame. `reeftri.py` counts triangles.
+- **Tall ferns (`weedVS`, `weedFS`):** the tallest plant has its own material. `aW` holds how far each corner lies from its blade's middle line, so blades fold down to nothing near the camera, or between it and the droplet. Never bring the dotted fade back for them.
+- **How much reef is drawn:** `LEVEL` in deep.js, five levels, measured in Fathom's thickest stretches with `levels.py PORT 14,300`. Settings Light, Fine and Full start on 0-based levels 1, 2 and 4, and phones one lower.
+
+| Level | Grows out to | Fine shapes within | Most of each plant, near and far | Most of each rock | Share of plants kept | Triangles |
+|---|---|---|---|---|---|---|
+| 0 | 130 m | 12 m | 14 and 110 | 70 | 45% | about 0.28 million |
+| 1 | 156 m | 18 m | 30 and 180 | 100 | 65% | about 0.65 million |
+| 2 | 208 m | 24 m | 60 and 300 | 150 | 85% | about 1.2 million |
+| 3 | 234 m | 29 m | 95 and 450 | 210 | all | about 1.6 million |
+| 4 | 260 m | 34 m | 130 and 640 | 260 | all | about 2.0 million |
+
+  `pace()` watches frame times under water. Over 11.8 ms (85 a second), or 1.3 times the screen's best, it goes down a step at a time and keeps the change only if frames got 4.5% faster. It goes back up after a smooth spell. Shadows only at Full. `pace.mjs JSDIR` plays it against made-up machines. It's off in tests (`__test`).
 - **Stone arches:** one every 190 m of reef (`arcAt`), most over the way through and 34 m or more wide. `bump()` turns the droplet aside.
 - **Out at sea (course.js):** `seaKind()` takes away what walks and swaps stairs, dishes and trees for ruins that can stand drowned. `fit()` in view.js puts a ruin's foot under the lowest trough. `gc.py` lists anything over water that hangs.
 - **Sky behind you:** `skyMap` runs the painted sky on past its right edge and melts it into the left one, so there's no seam or mirror. `back.py PORT OUT ids` looks straight back.
