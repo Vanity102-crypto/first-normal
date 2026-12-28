@@ -46,7 +46,7 @@ const MAKE = {
 Object.assign(MAKE, MORE);
 Object.assign(MAKE, FOES);
 export const KINDS = Object.keys(MAKE);
-const COAT = { whirl: 1, keeper: 2, climber: 2, holder: 3, twin: 3, twinSad: 3 };
+const COAT = {}; // every animal keeps the skin it had. A kind with a coat of its own goes here
 export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null, COAT[k]); }
 // the arch the long ones are bent into. See wormVS for what the numbers mean
 export function wormShape() {

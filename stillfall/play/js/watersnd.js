@@ -14,6 +14,6 @@ export function wsound(S, n, d) {
   else if (n === 'wt_slam') { S.hit(t, 0.5, 200, 0.4, 2.2, 'lowpass'); S.deep(t, 0.5, 80, 26, 1.4, 0.005); S.breath(t, 0.3, 2800, 300, 2.2, 0.03, 0.5); S.knock(t, 130, 0.25, 0.4, 1500); }
   else if (n === 'wt_whirl') { S.breath(t, 0.2, 160, 520, 3.4, 0.45, 1.8); S.deep(t, 0.2, 38, 30, 3, 0.4); S.swell('triangle', 180, 120, t, 1, 3, 0.02, 600, 300); glug(t + 0.6, 8, 0.015); }
   else if (n === 'wt_eye') { if (d?.under) { S.deep(t, 0.4, 70, 28, 1.2, 0.01); glug(t, 14, 0.03); S.breath(t, 0.2, 1200, 160, 1.4, 0.05, 0.5); } else { S.breath(t, 0.32, 200, 2400, 1.4, 0.15, 0.5); S.hit(t, 0.2, 700, 0.6, 0.8); S.deep(t, 0.3, 50, 90, 0.8, 0.05); } }
-  else if (n === 'wt_mantle') { S.breath(t, 0.05, 300, 700, 1.2, 0.3, 1); }
+  else if (n === 'wt_mantle') { glug(t, 12, 0.02); S.breath(t, 0.05, 300, 700, 1.2, 0.3, 1); }
   else if (n === 'wt_coil') { for (const [m, k] of [[0, 1], [7, 0.6], [12, 0.4]]) S.osc('sine', 660 * 2 ** (m / 12) * (1 + r * 0.03), t + m * 0.01, 0.01, 1.2, 0.012 * k, [S.fx, S.rev]); S.breath(t, 0.04, 1200, 3000, 0.6, 0.2, 2); }
 }
