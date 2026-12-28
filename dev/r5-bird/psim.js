@@ -1,0 +1,16 @@
+let L=[]; const log=(m)=>L.push(m); const {floor}=await import('./js/roost.js'); f.begin(EBB,{at:0}); quiet(40); run(1); if(opt.chill!=null) f.chill=opt.chill;
+await ready(); if(opt.st){ peng.reset(); peng.resume({st:opt.st,rung:opt.rung}); }
+const inp={set steer(v){G.axes[0]=v/1.15;},set fall(v){G.buttons[7].pressed=!!v;},set boost(v){f.input.boost=v;},set aim(v){G.axes[1]=-v/1.1;}}; let hist=[],lastR=0; const E={}, acts=[]; let hitN=0;
+for(const k of ['quill','rake','volley','strike']){ const o=peng[k]; peng[k]=function(...a){ E[k]=(E[k]||0)+1; return o.apply(this,a); }; }
+{ const go=peng.go.bind(peng); peng.go=(s)=>{ log('ACT '+s+' t='+f.s.p.t.toFixed(1)+' s='+(f.s.p.s-f.s.s0|0)+' rung='+peng.rung); go(s); }; const sl=peng.constructor.prototype.slap; peng.slap=function(p,x,s,why){ if(!(p.inv>0||this.over||p.dead)){ hitN++; log('HIT '+why+' '+this.st+' t='+p.t.toFixed(1)+' x='+p.x.toFixed(0)+' h='+(p.y-floor(p.x,p.s)).toFixed(0)+' vs='+p.vs.toFixed(0)+' '+JSON.stringify(dbg)); if(opt.god){p.inv=1.5;return;} } return sl.call(this,p,x,s,why); }; const fl=peng.flinch.bind(peng); peng.flinch=(p)=>{log('ice '+peng.rung+' t='+p.t.toFixed(1)); fl(p);}; }
+let dbg={}, i=0;
+const bot=()=>{ const p=f.s.p; if(!p) return; const now=p.t; const seen={rows:peng.rows.filter(r=>!r.out).map(r=>({s:r.s,gx:r.gx})),sw:peng.sweep&&{t:peng.sweep.t,tell:peng.sweep.tell,fire:peng.sweep.fire},q:peng.shards.filter(q=>q.t>0&&q.t<q.T+4).map(q=>({x:q.x,s:q.s,r:q.r})),pk:peng.peck&&{x:peng.peck.x,s:peng.peck.s,last:peng.peck.last,hit:peng.peck.hit},g:peng.pins.find(g=>!g.hit&&g.s>p.s-20),K:peng.stuck};
+ hist.push([now,seen]); while(hist.length>1&&hist[1][0]<now-(opt.re||0.35)) hist.shift(); const v=hist[0][1];
+ let tx=pathX(p.s+60), fall=false; const g=v.g; if(g&&g.s>p.s-20){ tx=g.x; if(g.s-p.s<150&&g.s-p.s>-15&&Math.abs(g.x-p.x)<60) fall=true; }
+ const r=v.rows.filter(r=>r.s>p.s)[0]; if(r){ if(Math.abs(p.x-r.gx)>25||!g) tx=r.gx; fall=false; }
+ if(v.pk&&!v.pk.hit&&!v.pk.last){ const d=p.x-v.pk.x; const sd=v.pk.x>120?-1:v.pk.x<-120?1:(d>=0?1:-1); if(Math.abs(d)<115) tx=v.pk.x+sd*135; }
+ const near=v.q.filter(q=>q.s>p.s-20&&q.s<p.s+420); if(near.length){ let best=1e9,bx=tx; for(let c=-330;c<=330;c+=10){ let cost=Math.abs(c-tx)*0.6+Math.abs(c-p.x)*0.8; for(const q of near){ const m=q.r+11; if(Math.abs(c-q.x)<m) cost+=2000*(1-Math.abs(c-q.x)/m)+500; } if(cost<best){best=cost;bx=c;} } tx=bx; }
+ if(v.K) tx=v.K.x; if(v.sw&&(v.sw.fire||v.sw.t>0.7)) fall=true;
+ dbg={tx:tx|0,row:r&&(r.gx|0),dr:r&&(r.s-p.s|0),q:near.map(q=>[q.x-p.x|0,q.s-p.s|0,q.r|0])}; inp.steer=Math.max(-1,Math.min(1,(tx-p.x)/14-p.vx*0.02)); inp.fall=fall; inp.aim=0; };
+for(i=0;i<(opt.T||235)*60;i++){ bot(); if(i%240===5){ V.render=R0; f.frame(1/60); } else quiet(1); const p=f.s.p; if(peng.over||p.dead){log('DEAD t='+p.t.toFixed(1)); break;} if(opt.v&&i%opt.v===0) log(peng.st+' T'+peng.T.toFixed(1)+' x='+(p.x|0)+' h='+(p.y-floor(p.x,p.s)|0)+' vs='+(p.vs|0)+' pin='+(peng.pins[0]?(peng.pins[0].s-p.s|0)+'/'+(peng.pins[0].x-p.x|0):'-')); if(!Number.isFinite(p.x+p.y+p.s+peng.H.x+peng.H.y+peng.H.s)){log('NAN');break;} if(f.s.world!==EBB){log('OUT world '+f.s.world+' t='+p.t.toFixed(1));break;} }
+return {L,E,hits:hitN,st:peng.st,T:peng.T,rung:peng.rung,p:[f.s.p.x,f.s.p.y,f.s.p.s-f.s.s0,f.s.p.vs].map(v=>+v.toFixed(1)),world:f.s.world};

@@ -11,14 +11,14 @@ export const BASE = EBB * LEN, END = W.len, MW = 700, NEXT = ORDER[ORDER.indexOf
 const FAR = 1e7;
 // each part: where it starts, its land, how deep the floor sinks, water colour, how clear, reef, weed
 const PARTS = [
-  [0, [4, 9, 0, 0, 0, 34, 0, 0, 0], 34, '#123c5a', 0.86, 0.6, 0.5], // the shallows, with the boats
+  [0, [4, 9, 0, 0, 0, 34, 0, 0, 0, 9, 4, 0.3, 8], 34, '#123c5a', 0.86, 0.6, 0.5], // the shallows, with the boats
   [2500, [8, 26, 0, 0, 0, 120, 0, 0, 0], 1300, '#0a2a50', 0.92, 0, 0], // the deep, where it lives
-  [FAR, [5, 12, 0, 0, 14, 40, 0, 0, 0], 46, '#143a58', 0.90, 0.3, 0], // the shoal the moon falls on
+  [FAR, [5, 12, 0, 0, 14, 40, 0, 0, 0, 11, 5, 0.4, 12], 46, '#143a58', 0.90, 0.3, 0], // the shoal the moon falls on
   [FAR + 9000, [8, 26, 0, 0, 0, 120, 0, 0, 0], 1300, '#0a2a50', 0.92, 0, 0], // the deep again, with the whirlpool
-  [FAR + 18000, [4, 9, 0, 0, 0, 30, 0, 0, 0], 38, '#164a6a', 0.88, 0.7, 0.4], // home
+  [FAR + 18000, [4, 9, 0, 0, 0, 30, 0, 0, 0, 9, 4, 0.3, 8], 38, '#164a6a', 0.88, 0.7, 0.4], // home
 ];
 W.parts = PARTS.map(([at, land, dep, wc, cl, cor, kelp]) => ({ at, lake: true, wat: 0, wc, band: 0, w: W, q: { land, kind: 3, dep, sw: 0.42, wv: 1, ch: 0.1, cl, fish: 0, cor, kelp, grav: 1, rk: 0, pl: 0, st: 0, day: 0, band: 0 } }));
-{ const n = WORLDS[NEXT], nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 9); W.parts.push({ at: END + MW * 0.5 + 60, lake: false, wat: 0, wc: '#164a6a', band: -1, w: n, q: { land: nine(n.land), kind: 0, dep: 0, wv: 1, ch: 0, cl: 0.7, fish: 0, cor: 0, kelp: 0, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band: -1 } }); }
+{ const n = WORLDS[NEXT], nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 13); W.parts.push({ at: END + MW * 0.5 + 60, lake: false, wat: 0, wc: '#164a6a', band: -1, w: n, q: { land: nine(n.land), kind: 0, dep: 0, wv: 1, ch: 0, cl: 0.7, fish: 0, cor: 0, kelp: 0, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band: -1 } }); }
 W.sec = profile(W.parts, MW, BASE); W.sec.own = W;
 export const P = { shallow: 0, deep: 1, shoal: 2, deep2: 3, home: 4, out: 5 };
 

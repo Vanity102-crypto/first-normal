@@ -18,4 +18,4 @@ export const MIX = {
   c_glass: 4.0, c_cricket: 11.0, c_crackle: 6.0, c_whistle: 24.0, c_choir: 3.5,
 };
 // each world's music, evened out to the same loudness
-export const MUS = { 0: 2, 1: 1.5, 2: 2, 3: 2.5, 4: -0.5, 5: 2, 6: 1, 7: 1, 8: 2, 9: 2, 10: 0.5, 14: 0.5, River: -0.5, Fathom: 1, Ebb: 1 };
+export const MUS = { 0: 2, 1: 1.5, 2: 2, 3: 2.5, 4: -0.5, 5: 2, 6: 1, 7: 1, 8: 2, 9: 2, 10: 0.5, 14: 0.5, River: -0.5, Fathom: 1, Ebb: 1, Roost: 1 };

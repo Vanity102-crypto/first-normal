@@ -3,7 +3,7 @@
 Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Pages). Branch `workshop` builds the rest of the site. The game is stillfall/play/index.html and stillfall/play/js/*.js, with no build step. Raise `const C` in stillfall/sw.js with every publish so players get the new files. Rebuild stillfall/download/stillfall-offline.zip from workshop's con/zips.py.
 
 ## Live now (main)
-- Round one: river of time start screen, level maker, soul stage, new creatures, droplet shapes and medals, Cinder Warden boss.
+- Round one: river of time start screen, level maker, soul stage, new creatures, droplet shapes and medals, Threnody (the Cinder boss, called the Warden back then; the files still are).
 - Rower (sky whale) back, far fewer and smaller water dots (cache 42).
 - Part one of round two (cache 43): Fathom (way deep water, world 14), sharper visuals (VISUALS.md is the research), better levels, maker and level checker, new sound mix (soundmix.js), enemies in Shelf, Crown, Tide, Cinder and Hush.
 - Part two of round two (main f1c6856, cache 44, then 9ed223f, cache 45, both checked live):
@@ -38,7 +38,7 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
 - Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
 
-## Light and looks (live from cache 47, last changed in cache 50)
+## Light and looks (live from cache 47, new land, sea and grass on r4-light after cache 64)
 - **Under water:** aqua.js draws one patch of waves into a light map each frame. Everything reads it: the net of light on the floor (`underK`, `underL` in shaders.js), the shafts and lamp glow (`uwFS`), the surface from below (deep.js). `soften()` gives smooth normals. Corals and kelp are in deep.js, glowing life in abyss.js, the giant shapes in abyssbig.js.
 - **Cast shadows:** shade.js, two maps from the sun (62 m and 400 m either side). A mesh throws one with `mesh.castShadow = true`, and takes them if its shader multiplies sunlight by `cloudSh(P)`. Off at the lowest quality, off on phones below the highest quality, and the first thing `adapt()` drops when a machine is slow (`V.shade.set`, picture scale under 0.84). The old painted shadows come back by themselves. Cost: about 15 to 20 draws and 50 to 120 thousand triangles a frame.
 - **Dune shade:** the slow sun march in `bakeFS`, 44 short steps. Fewer steps bring back round dark patches.
@@ -47,7 +47,14 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Cinematic:** grade and focus in `finalFS` and `dofFS`, small camera sway in main.js.
 - **Watch out for:** a whole number passed as a varying has to be read with `floor(x+.02)`, or pixels flicker between two values. Empty shadow maps must be cleared once or nothing draws at the lowest quality. shaders.js and view.js have very long lines, so merge conflicts there need both sides kept by hand.
 - **Testing:** dev/r4-light. `tour.py PORT OUT WxH w6@900,w14@1500ds5h9` takes pictures (`d` dive, `c` cinematic, `q0` to `q2`), `cost.py WORLD AT QUALITY` counts what the shadows add. On a real machine, `?mp=8.3` draws 4K worth of pixels and `?sh=0` leaves the shadows out.
-- **Not done:** frame rate on a real graphics card or phone has not been measured since this work.
+- **Never read a shadow map in a vertex shader.** Direct3D 11 can't build it and the page loses its graphics. `tools/glcheck` (run by stamp.py) refuses it. Grass uses `cloudS0` at the corners and looks at the near map per pixel.
+- **One height for the ground:** `height()` holds everything, crests too, so what you see, land on and place things on is the same. terrain.js has it twice, in JS and in GLSL, and both must match (`dev/r4-light/match.py` checks to centimetres).
+- **Land:** `land` has 13 numbers. The last four are relief: spurs, washes, ledges, crags. It's gentle within 30 m of the path and full from 180 m. Ledges on steep ground turn into stripes, so keep them low there. The ninth number is water: from 4 up the sea is level, with waves and no valleys.
+- **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
+- **Whirlpools:** foam comes from `eddy()` in shaders.js. Never let a turning speed that depends on the distance from the middle run with `uTime`: it winds up into rings.
+- **Nothing is built in the middle of a frame:** `hold()` in view.js keeps a thing out of the picture until its shader is ready, and `early()` in shade.js builds the shadow versions ahead. In tests it's off unless `window.__hold` is set. `late.py` names anything that would still stop the picture.
+- **Grass:** blades are stored in packs, neighbours together, so the graphics card can skip whole tufts outside the picture. Its haze is worked out at the corners.
+- **Not done:** frame rate on a real graphics card or phone has not been measured since this work. Before it, Lull and Hush ran at 85 fps on an RX 6700 XT, with single stops of 237 and 532 ms.
 
 ## How to publish now (since cache 58)
 1. Pull main first, never force push.
@@ -69,3 +76,14 @@ A night sea under the last of seven moons, from the Visayan story of the serpent
 - **The rest:** baksea.js (water, real reflections, moon, six rings), bakkit.js (gongs, boats, houses, moon rocks, raked light, mist), bakview.js (puts it all where the numbers say, tips the view up), bakhud.js, baksnd.js (sounds, and music that gains a player with each gong).
 - **Tests:** dev/r4-bakunawa. `sim.js` flies it with a pilot that sees everything 0.35 or 0.6 s late: the whole fight in about 3 minutes with no hits. `zip.py` builds the offline zip without the rest of the site.
 - **Not checked:** a real graphics card or phone (only software drawing at phone size), and nobody has listened to it, only measured it.
+
+## The Peng (world 16, Roost)
+The bird from the Zhuangzi whose back is no one knows how many miles across. Winter pinned it to the mountains with seven spikes of ice, and its back is the level. Its gate stands after Crown's in the river of time, and `play/?see=peng` goes straight to it.
+- **How you win:** hold to dive through each spike. One wakes it, two more on the climb, three in the storm. Then it goes for you with its beak until the third strike sticks: ride up the beak and through the ice on its brow, and it flies.
+- **What it does:** a wall of feathers with one gap, a wing that rakes the ridge (stay low), falling ice (stay out of the rings), a beak strike (leave its shadow). Every one has 2.2 to 2.9 s of warning. Three hits puts you back at the start of the part you were in, with the ice you broke.
+- **Files:** `peng.js` is the fight as numbers. `roost.js` is the ground of its back, the same sums in numbers and in the shader, and `terrain.js` asks it first (`over`). `penghead.js` sculpts the head in a worker. `pengbody.js` holds the shaders, `pengview.js` puts it all in place each frame, `pengsnd.js` is its music and sound.
+- **Cost:** about 55 to 65% of a Crown frame on software graphics, 420,000 to 650,000 triangles, no loop over 6 steps, no shadow read in a vertex shader. Nothing is built at start. `early()` builds it, and the Bakunawa, while you are in the world before, three shaders at a time.
+- **Tests:** dev/r5-bird. `ps.sh PORT '{T:235,re:0.6}'` flies the whole fight with a pilot that sees everything 0.6 s late. No hits at 0.35 or 0.6 s.
+
+## Names
+Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
