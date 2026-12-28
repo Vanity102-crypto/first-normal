@@ -3,9 +3,9 @@
 Levels people made in Stillfall: finding them, flying them, posting them. One Postgres schema (`stillfall`) and one Supabase Edge Function (`stillfall`),
 in the same Supabase project as Fractal and the Forum (`kzkprcvyyooaignmhujs`). It never touches their tables. The game finds it through the address at the top of `stillfall/play/js/farnet.js`.
 
-- `schema.sql`: the tables, and a few commands for looking after the levels. Safe to run again.
+- `schema.sql`: the tables (players, levels, marks, runs, hits, shots), and a few commands for looking after the levels. Safe to run again.
 - `seed.sql`: the twelve levels made by Stillfall, so the lists can show and count them. The levels themselves come with the game (`farset.js`). Made by `dev/r8-shared/starters.mjs`.
-- `functions/stillfall/`: the function. `api.js` is all of it, `words.js` the word filter, `rules.js` the game's own rules for a level.
+- `functions/stillfall/`: the function. `api.js` is all of it, `words.js` the word filter, `rules.js` the game's own rules for a level (written by `rules.mjs`, never by hand), `index.ts` starts it.
 
 ## Looking after the levels
 
@@ -35,9 +35,14 @@ Addresses are only used scrambled, with a code that changes every day, to stop f
 Every level goes through the game's own `clean()`, so nothing in one can be bigger or stranger than the maker allows. Names and lines can only be plain letters, numbers and simple marks, with no links or handles, and go through a word filter.
 A maker has to fly their level to the end before the game offers to post it, and the server turns away times nobody could fly. That is a check on honest players: somebody who takes the game apart could still lie about it, the same as with best times.
 
+## Pictures of levels
+
+A maker can send one picture of their own level (`PUT /level/CODE/pic`, a 960 by 540 JPEG under about 128 kB). The server opens it with jpeg-js, keeps only the pixels, turns away plain or broken ones and writes a new file from them, so nothing hidden in the file is kept. It is tied to the level, goes with it, and is dropped when the level's shape changes. Three reports hide the picture with the level, and a looker-after can take just the picture away.
+What this cannot stop: somebody who takes the game apart can send any picture of that size as their own level's. Reports and Take the picture away are the answer to that. A level with no picture shows a real place from the game that is like it.
+
 ## Changing it
 
-- After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js` in the game: `npm run rules`, then deploy the function again. Until then, a level with something new in it is turned away with a line that says to try again later. `node rules.mjs --check` says if it is needed.
+- After a change to `levels.js`, `sections.js`, `spacekit.js`, `farlevel.js` or `air.js` in the game: `node rules.mjs`, then deploy the function again, and put the game live after the server, not before. An old server turns away a level with a new part in it, and quietly leaves out light and sky it does not know. `node rules.mjs --check` says if it is needed. The function's own address answers with the mark of the rules it runs.
 - Deploy with **Verify JWT off** (players sign in with their own key): `supabase functions deploy stillfall --no-verify-jwt`.
 - The project pauses after about a week with almost no traffic. Open it in Supabase and press Restore. Until then the game works as always, and the page shows the levels that come with it.
 
@@ -45,4 +50,5 @@ A maker has to fly their level to the end before the game offers to post it, and
 
     npm install
     DATABASE_URL=postgres://... npm test      # empties the stillfall tables of that database, never point it at the live one
+    DATABASE_URL=postgres://... node pics.mjs # the pictures
     DATABASE_URL=postgres://... npm run dev   # http://localhost:8788/stillfall/levels/ and /stillfall/play/
