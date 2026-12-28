@@ -4,6 +4,7 @@
 // the ranges to either side, how much the canyons pinch, how deep the great descents go, and open sea, which is the one that moves.
 const T = Math.PI * 2;
 import { CUT, cutAt, CUTG } from './cut.js'; import { LN, lineAt, LING } from './lines.js'; // lines made for speed, and ravines, cut out of whatever the land is
+import { S as SOUL, soulH, soulV, SOLAND } from './soulland.js'; // the soul stage has a ground of its own
 // every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
 const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
 // group (0 dune, 1 broad, 2 swell), share, x freq, s freq, warp size, warp x freq, warp s freq, phases
@@ -64,7 +65,7 @@ export function swell(x, s) { let h = 0; for (const w of SEA) h += w[2] * ((Math
 export const water = (s) => { if (amp.sec) return amp.sec(s)[8]; const a = amp.a[8] || 0, b = amp.b[8] || 0; return a === b ? a : a + (b - a) * ss((s - amp.s0) / amp.w); };
 // somewhere the ground is not land at all but the back of something alive (roost.js): it says how high it is, and how fast it is coming up
 export const over = { h: null, v: null };
-export function rise(x, s) { if (over.v) { const v = over.v(x, s); if (v != null) return v; } const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
+export function rise(x, s) { if (SOUL.on) { const v = soulV(x, s); if (v) return v; } if (over.v) { const v = over.v(x, s); if (v != null) return v; } const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
 // land without its own four gets some from how big its hills are, so a level somebody made is not flat either
 export const relOf = (l) => l.length > 12 ? l.slice(9, 13) : [Math.min(16, 0.09 * (l[5] || 0) + 0.10 * (l[3] || 0) + 0.12 * (l[1] || 0)), Math.min(6, 0.03 * (l[5] || 0) + 0.05 * (l[0] || 0)), l[4] > 0 ? 0.5 : l[5] > 60 ? 0.25 : 0, Math.min(50, 0.25 * (l[5] || 0) + 0.2 * (l[3] || 0) - 8 > 0 ? 0.25 * (l[5] || 0) + 0.2 * (l[3] || 0) - 8 : 0)];
 export function relief(x, s, h, r0, r1, r2, r3) {
@@ -79,6 +80,7 @@ export function relief(x, s, h, r0, r1, r2, r3) {
   return h;
 }
 export function height(x, s) {
+  if (SOUL.on) { const h = soulH(x, s); if (h != null) return h; }
   if (over.h) { const h = over.h(x, s); if (h != null) return h; }
   const Q = amp.sec && amp.sec(s), t = Q ? 0 : ss((s - amp.s0) / amp.w), A = Q || amp.a, B = Q || amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
   for (const w of WAVES) { const k = K(w[0]); if (k) h += k * w[1] * sin(w[2] * x + w[3] * s + w[7] + w[4] * sin(w[5] * x + w[6] * s + w[8])); }
@@ -106,7 +108,8 @@ export const ground = height;
 // the lowest ground under something R wide, round its middle, so no side of it hangs in the air on a slope
 export function groundLow(x, s, R, n = 8) { let m = height(x, s); if (R > 0.05) for (let k = 0; k < n; k++) { const a = k * 6.2832 / n; m = Math.min(m, height(x + Math.cos(a) * R, s + Math.sin(a) * R)); } return m; }
 export const E = 0.5;
-export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2 * E), (height(x, s + E) - height(x, s - E)) / (2 * E)]; }
+const edge = (v) => (SOUL.on ? Math.max(-1.7, Math.min(1.7, v)) : v); // down there floors break off, and the edge of one is no slope to be thrown by
+export function slope(x, s) { return [edge((height(x + E, s) - height(x - E, s)) / (2 * E)), edge((height(x, s + E) - height(x, s - E)) / (2 * E))]; }
 
 // ---- GLSL twin. Phases are taken at a floating origin on the CPU so nothing shimmers far from the start.
 export const NPH = REG.length + 1;
@@ -135,7 +138,7 @@ export function glsl() {
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
   for (const w of CREST) C += `cr-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
   return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd,uLe,uLf; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
-  ${reliefG()}  ${CUTG}${LING}  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
+  ${reliefG()}  ${CUTG}${LING}  ${SOLAND}float smoothH(vec2 p){ if(soulIn(p)) return soulLand(p); float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
     float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }

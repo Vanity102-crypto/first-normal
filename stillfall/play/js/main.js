@@ -361,6 +361,7 @@ function camera(dt, q) {
   if (cine > 0.01 && sw && !auto) { const t = V.time, m = cine * (0.35 + 0.65 * sp); cam.x += (Math.sin(t * 0.73) * 0.5 + Math.sin(t * 1.91 + 1) * 0.22 + Math.sin(t * 4.3 + 2) * 0.05) * 0.34 * m; cam.yy = (cam.yy ?? q.y) + (Math.sin(t * 0.59 + 2) * 0.5 + Math.sin(t * 1.63) * 0.25) * 0.012 * m; } // somebody is holding this camera
   cam.dv = (cam.dv ?? 0) + (-(cam.dip ?? 0) * 150 - (cam.dv ?? 0) * 15) * dt; cam.dip = clamp((cam.dip ?? 0) + cam.dv * dt, -2, 1);
   cam.h = (cam.h ?? up) + (up - (cam.h ?? up)) * k(3); cam.yy = (cam.yy ?? q.y) + (q.y - (cam.yy ?? q.y)) * k(9) + p.vy * dt * 0.72; cam.yy = clamp(cam.yy, q.y - 5, q.y + 9); cam.y = cam.yy + cam.h + cam.dip;
+  soul.inside(cam);
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
   { const wt = V.deep.camWater(cam.x, cam.s, p); if (wt != null && cam.y < wt + 1.4) cam.y = wt + 1.4; } // water you are on top of is a floor to the camera too
   const ly = q.y * 0.5 + cam.y * 0.5 + 0.7 - hi * 5 + clamp(p.vy, -50, 40) * 0.09; aimK += ((p.fall && !p.grounded ? input.aim : 0) - aimK) * k(5); cam.ty += (ly + aimK * 5.5 - cam.ty) * k(8) + p.vy * dt * 0.6; cam.ty = clamp(cam.ty, cam.y - 16, cam.y + 6); cam.tx = cam.x - cam.o * (auto ? 1.2 : 0.4) + Math.sin(Y2) * (34 + cam.b) + p.vx * 0.10; cam.ts = cam.s + Math.cos(Y2) * (34 + cam.b);

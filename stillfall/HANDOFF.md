@@ -176,3 +176,13 @@ Ground shapes, wind and currents in the ten worlds between the bosses, put where
 - **Measuring:** `dev/r9-flow/flow.mjs 0,6` flies worlds with a quick and a slow pilot and sets the slow one down every 130 m. `all.sh 1` does them all in half a minute. `QUIET.md` has the stretches from before and after.
 - After changing `PLAN`: run flow.mjs, groundcheck.js, and take the medal times again (`REF` in medals.js is only for browsers where the worker can't run).
 - **Not checked:** speed on a real graphics card, a phone, and the sound by ear.
+
+## The soul stage, rebuilt
+A long way down under the lake and back up, 12100 m, about 90 seconds. In order: lake 0, falls 330, stair 800, ravine 2700, the floor that drops 3560, the bearers 5000, the high river 6460, the hall that folds 7720, the giant's lake 9320, the climb 10350, the gate at the end.
+- soulland.js: the ground as a table (floor height, width, walls, bends), the same numbers for the flight and the picture. terrain.js asks it first while you are down there (`SOUL.on`).
+- soulrun.js: everything that moves and what it does to you, no drawing: slabs off the walls, dropping floor, bridges, teeth, frames, doors, bells, the river's pull, the spiral hands. Hits only cost speed.
+- soulreach.js and soulhands.js: Callum's spiral hands, shape and look. soulkit.js: the stone pieces and the bearers. soulview.js: the light of each stretch, shaders, where things stand.
+- soulmus.js: the music, one part for each stretch. The danger sounds are in soulriver.js `sfx` (names that start with so_). No words anywhere.
+- Test without a browser: `node dev/r9-soul/fair.mjs fly 9` flies the whole stage with a pilot that reacts 0.6 s late, `way` tries every danger from every place at 56 to 140 m/s. Last run: 3816 tries, 15 touched, none at the slowest speed.
+- New files need the import map: run stamp.py when you publish.
+- Not checked: frame rate on a real card, the sound by ear, a phone.

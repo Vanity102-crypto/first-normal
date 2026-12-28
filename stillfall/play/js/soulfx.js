@@ -3,7 +3,7 @@
 // uSoulL: the brightest souls near you, xyz and how bright. uSoulC: their colours. uSoulW: rings running out over the water, x s from the origin, how far out, how strong
 
 // in every shader
-export const SOULH = `uniform float uSoul; uniform vec4 uSoulZ; uniform vec4 uSoulL[8]; uniform vec3 uSoulC[8]; uniform vec4 uSoulW[16];
+export const SOULH = `uniform float uSoul; uniform vec4 uSoulZ; uniform vec4 uSoulL[8]; uniform vec3 uSoulC[8]; uniform vec4 uSoulW[16]; uniform vec2 uSoHole; // uSoHole: from here to there the ground is the soul stage's own (soulview.js) and the lake is not drawn
 uniform vec4 uSoulR,uSoulQ; // the river of souls under the mirror (soulriver.js): from, to, how bright, the flow. Its two bends, and how far it has lifted off at the end
 float soulK(vec2 p){ return uSoul*smoothstep(uSoulZ.x,uSoulZ.x+420.,p.y)*smoothstep(uSoulZ.y+160.,uSoulZ.y+10.,p.y); }
 // the world under the lake. It is lit, warm and far away, and you only see it where your wings cut the water open
