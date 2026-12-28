@@ -1,9 +1,11 @@
 // Levels made in the level maker. A level is only a small list of numbers, so it fits in a file or in a link.
+import { BOSS, BEAST } from './names.js'; // what things are called
 import { WORLDS, MADE } from './worlds.js';
 import { profile, NONE, MELT, MAXP, lakeOf } from './sections.js';
 import { SKIT, SGROUP } from './spacekit.js'; // what you can put down out in space
 
 // To put a level in the game: save it as a file in the maker, then paste what is in the file in here, with a comma after it
+export const LVL = 100; // on the start screen and the river a built in level is LVL and its place in this list, well clear of every world's own number
 export const LEVELS = [
   {"v":1,"name":"Anaerobic","line":"It forgot its home at home. It has nowhere to go.","look":10,"day":2,"cloud":1.5,"lay":1,"rays":3,"storm":1,"sand":"#9ab1aa","sky":"#f8fdb4","sun":"#e0fbb6","land":[21,8,21,0,7,102,0,140,3],"len":4000,"high":0,"eye":0,"seed":1,"fill":{"r":0,"w":0,"a":0,"s":0,"t":0},"things":[["G",17,385,0,1,100],["G",57,227,0,1,100],["G",256,521,0,1,100],["G",246,345,0,1,100],["G",-106,255,0,1,100],["G",-303,629,0,1,100],["G",-348,461,0,1,100],["G",-352,107,0,1,100],["G",-155,176,0,1,100],["F",23,350,0,1,100],["F",-131,485,0,1,100],["F",49,484,0,1,100],["F",316,509,0,1,100],["F",-192,188,0,1,100],["K",-20,364,0,1,100],["K",125,416,0,1,100],["K",103,209,0,1,100],["K",-121,651,0,1,100],["K",16,674,0,1,100],["w",12,1055,0,1.5,100],["G",-7,1221,0,1,100],["G",25,424,0,1,100],["6",-98,1071,0,1,100],["6",206,741,0,1,100],["6",-315,381,0,1,100],["g",52,300,17,1.1,100],["g",57,560,96,1,100],["g",51,800,107,1.2,100],["u",49,1180,205,1.3,100],["l",78,1650,0,1,62],["g",95,1820,261,1,100],["g",110,1970,250,1,100],["g",104,2120,203,1,100],["K",135,1880,0,1.5,100],["K",55,2040,0,1.5,100],["K",134,2200,0,1.5,100],["g",-30,2900,13,1,100],["g",-47,3070,23,1,100],["g",-79,3240,17,1,100],["F",-104,3440,0,1.6,100],["u",-99,3700,98,1.4,100]],"kind":0,"wat":14,"dep":0,"wcol":"","cl":0.7,"fish":5,"cor":0.7,"wv":1,"ch":0,"grav":1,"pl":0,"rk":0,"st":0,"sec":[]},
   {"v":1,"name":"The long dive","line":"Down to where the light gives out","look":6,"day":0,"cloud":1,"lay":1,"rays":3,"storm":0,"sand":"","sky":"","sun":"","land":[5,9,0,0,0,70,0,0,0],"len":4200,"high":0,"eye":0,"seed":1,"fill":{"r":0,"w":0,"a":1,"s":1,"t":0},"things":[["g",48,240,13,1,100],["g",64,330,12,1,100],["g",61,420,13,1,100],["g",50,1200,139,1.2,100],["u",65,1450,61,1.1,100],["g",93,1820,86,1,100],["g",111,1950,25,1,100],["g",105,2080,12,1,100],["g",85,2210,12,1,100],["g",71,2340,12,1,100],["g",65,2470,12,1,100],["K",119,1780,0,1.4,100],["K",62,1900,0,1.4,100],["K",128,2050,0,1.4,100],["K",62,2250,0,1.4,100],["G",146,2380,0,1.6,100],["G",-4,2460,0,1.3,100],["F",116,2600,0,1.2,100],["u",-3,2780,16,1.3,100],["u",-84,3200,46,1.4,100],["g",-102,3650,13,1,100],["g",-92,3800,19,1,100],["g",-80,3950,12,1,100]],"kind":2,"wat":14,"dep":0,"wcol":"","cl":0.85,"fish":6,"cor":0.8,"wv":1,"ch":0,"grav":1,"pl":0,"rk":0,"st":0,"sec":[{"at":780,"look":1,"day":2,"cloud":1,"lay":1,"rays":3,"storm":0,"sand":"","sky":"","sun":"","land":[8,18,0,0,0,45,0,0,0],"kind":3,"wat":14,"dep":220,"wcol":"","cl":0.75,"fish":9,"cor":1,"wv":1,"ch":0,"grav":1,"pl":0,"rk":0,"st":0},{"at":3400,"look":2,"day":1,"cloud":1,"lay":1,"rays":4,"storm":0,"sand":"","sky":"","sun":"","land":[5,9,0,0,0,70,0,0,0],"kind":2,"wat":14,"dep":0,"wcol":"","cl":0.85,"fish":6,"cor":0.8,"wv":1,"ch":0,"grav":1,"pl":0,"rk":0,"st":0}]},
@@ -26,23 +28,23 @@ export const KIT = {
   u: ['Speed ring', '#ffffff', 40, 700, [0.7, 1.2, 2.6]],
   l: ['Rising wind', '#9fe8ff', 0, 0, [0.5, 1, 2.5], 'How high it goes'],
   t: ['Wind tunnel', '#9fe8ff', 20, 700, [0.4, 1, 3], 'How much it climbs'],
-  n: ['Water node', '#9fe8ff', 0, 0, [0.7, 1, 2]],
+  n: ['Wellspring', '#9fe8ff', 0, 0, [0.7, 1, 2]],
   s: ['Spike', '#ff7a5c', 0, 0, [0.4, 1, 3.5]],
   r: ['Floating rock', '#ff7a5c', 24, 400, [0.5, 1.2, 5]],
   b: ['Burning light', '#ff7a5c', 0, 0, [0.6, 1, 2.6]],
-  w: ['Giant worm', '#ff7a5c', 0, 0, [0.4, 1, 1.5]],
-  A: ['Gate walker', '#ffd27a', 0, 0, [0.5, 1, 3], '', 'strider'], B: ['Sun loop', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'grazer'], C: ['Shell', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'puff'],
-  D: ['Crystal stone', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'ram'], E: ['Fire bowl', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'crawler'], F: ['Boat flower', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'turtle'],
-  G: ['Rib runner', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'serpent'], H: ['Little one', '#ffd27a', 0, 0, [0.6, 1, 6], '', 'pip'], I: ['Moon on legs', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'moa'],
-  J: ['Tower mover', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'snail'], K: ['Lantern', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'jelly'],
-  L: ['Walking hill', '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: ['Street lamp', '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'], N: ['Rower', '#ffd27a', 0, 0, [1.5, 4.5, 9], '', 'skywhale'],
+  w: [BEAST.w[0], '#ff7a5c', 0, 0, [0.4, 1, 1.5]],
+  A: [BEAST.A[0], '#ffd27a', 0, 0, [0.5, 1, 3], '', 'strider'], B: [BEAST.B[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'grazer'], C: [BEAST.C[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'puff'],
+  D: [BEAST.D[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'ram'], E: [BEAST.E[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'crawler'], F: [BEAST.F[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'turtle'],
+  G: [BEAST.G[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'serpent'], H: [BEAST.H[0], '#ffd27a', 0, 0, [0.6, 1, 6], '', 'pip'], I: [BEAST.I[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'moa'],
+  J: [BEAST.J[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'snail'], K: [BEAST.K[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'jelly'],
+  L: [BEAST.L[0], '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: [BEAST.M[0], '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'], N: [BEAST.N[0], '#ffd27a', 0, 0, [1.5, 4.5, 9], '', 'skywhale'],
   v: ['Whirlpool', '#7fd8ff', 0, 0, [0.5, 1, 2.5]], p: ['Wave pool', '#7fd8ff', 0, 0, [0.5, 1, 2.5], 'How tall'], T: ['Tidal wave', '#ff9a6c', 0, 0, [0.6, 1, 1.8]], // water that moves (tide.js)
   0: ['Broken gate', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin0'], 1: ['Triangle', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin1'], 2: ['Hourglass', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin2'], 3: ['Tower', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin3'],
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
 export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Water that moves', 'vpT'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
 // the land itself: a ravine to drop into (ravine.js, the last slider is how long it runs), and the mountain that sits and strikes (buddha.js). It sits on whichever side of the path you put it
-KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = ['Seated giant', '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
+KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = [BOSS.mount, '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
 GROUPS[1][1] += 'W'; GROUPS.push(['The land', 'Y']);
 Object.assign(KIT, SKIT); GROUPS.push(SGROUP); // worlds, rock belts, black holes, stars, gas and comets (spacekit.js)
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js

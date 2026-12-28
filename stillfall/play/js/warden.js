@@ -1,5 +1,6 @@
 // The wolf at the end of Cinder, drawn: his hide, his rings and chains, his gate, and everything he throws at you.
 // The fight itself is wolf.js, his body and how it moves is wolfbody.js, what he does to the world round him is wardfx.js.
+import { ACTS } from './names.js';
 import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
 import { height } from './terrain.js';
@@ -309,6 +310,6 @@ export class WardenView {
 // the buttons on the page that shows him on his own
 export function seeUI(w, sf, wake) {
   const d = document.createElement('div'); d.id = 'wdSee'; d.style.cssText = 'position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;flex-wrap:wrap;justify-content:center;gap:6px;z-index:60;font:500 13px system-ui,sans-serif;max-width:96vw';
-  for (const [t, k] of [['Wake', 'idle'], ['Fire balls', 'orbs'], ['Breath', 'breath'], ['Chain', 'lash'], ['Three fires', 'tri'], ['Paws', 'slam'], ['Chest', 'chest'], ['Pounce', 'pounce'], ['Bound', 'bound'], ['Ring bursts', 'snap'], ['Beaten', 'sleep']]) { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'padding:8px 12px;border-radius:9px;border:1px solid #ff9a5a66;background:#1a0c08cc;color:#ffe4d0;cursor:pointer'; b.onclick = () => { wake(); w.cmd(k, sf.s.p); }; d.append(b); }
+  for (const [t, k] of ['idle', 'orbs', 'breath', 'lash', 'tri', 'slam', 'chest', 'pounce', 'bound', 'snap', 'sleep'].map((k) => [ACTS[k], k])) { const b = document.createElement('button'); b.textContent = t; b.style.cssText = 'padding:8px 12px;border-radius:9px;border:1px solid #ff9a5a66;background:#1a0c08cc;color:#ffe4d0;cursor:pointer'; b.onclick = () => { wake(); w.cmd(k, sf.s.p); }; d.append(b); }
   document.body.append(d);
 }
