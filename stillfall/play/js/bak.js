@@ -18,7 +18,7 @@ export const NP = 96, GR = 30, GY = 31; // points along a length of it; how big 
 export const NEED = [3, 6]; // how many gongs end the dark, and how many end the fall of the moon
 export const NECK = 20.5 * HS, SKY = [4 * Math.PI / 180, 15.5 * Math.PI / 180, 6000, 0.066]; // how thick it is behind the head. Where the moon hangs: across, up, how far, how big
 // the attacks. tell: from the first sign to when it can hurt you
-export const ATK = { tail: { tell: 2.4, len: 1900, r: 34 }, blade: { tell: 1.7, run: 1.35, high: 36, far: 1500 }, shard: { tell: 2.9, r: 40, hot: 1.5 } };
+export const ATK = { tail: { tell: 3.1, len: 1900, r: 34 }, blade: { tell: 2.5, run: 1.35, high: 46, far: 1500 }, shard: { tell: 3.2, r: 40, hot: 1.5 } };
 const tailAt = (u) => 15 + 48 * Math.pow(1 - u, 0.85) + 34 * Math.exp(-u * 11); // how thick its tail is along it
 export class Bak {
   constructor() { this.see = false; this.reset(); }
@@ -29,7 +29,6 @@ export class Bak {
   // three hits: back to the start of the part you were in, with the gongs you had
   back() { return this.st === 'off' || this.st === 'calm' || this.st === 'free' ? undefined : { st: this.st === 'maw' ? 'maw' : this.rung >= NEED[0] ? 'shards' : this.dark > 0.5 ? 'dark' : 'climb', rung: this.rung }; }
   resume(b, p) { if (!b) return; this.back0 = b; } // called after the flight is set up again (main.js again)
-  say(k, t, n) { if (this.said[k]) return; this.said[k] = 1; this.ev('bk_say', { t, n }); }
   go(st) { if (st === 'maw' || st === 'free') this.gongs = this.gongs.filter((g) => g.rung); this.st = st; this.T = 0; this.n = 0; this.next = 0; this.ev('bk_act', { st }); if (this.hits > 0 && this.hits < 3 && (st === 'dark' || st === 'shards' || st === 'maw')) { this.hits--; this.ev('bk_heal', { n: this.hits }); } } // each new part gives you back a wing
   // ---- once a step
   step(dt, w) {
@@ -55,15 +54,14 @@ export class Bak {
   }
   // ---- the parts
   do_calm(p, dt, d) {
-    const H = this.H; H.on = false; if (!this.n && d > 260) { this.n = 1; this.gong(1050, p, 20); } if (d > 620 && this.rung === 0) this.say('gong', 'Fly into the gong', 3);
-    if (d > 1450) { this.lvT = -21; this.lvR = 0.12; if (!this.said.draw) { this.ev('bk_draw', {}); this.say('draw', 'The sea is leaving', 2.6); } }
+    const H = this.H; H.on = false; if (!this.n && d > 260) { this.n = 1; this.gong(1050, p, 20); }
+    if (d > 1450) { this.lvT = -21; this.lvR = 0.12; if (!this.said.draw) { this.ev('bk_draw', {}); } }
     if (d > 2750) this.go('climb');
   }
   do_climb(p, dt) {
     const H = this.H, T = this.T, M = this.moon; H.on = true;
     if (T < 11) { // it goes by under you, faster than you, and on ahead
-      const u = T / 11; if (!this.said.pass) { this.said.pass = 1; H.sd = p.x > 0 ? -1 : 1; H.x = p.x + H.sd * 700; H.s = p.s - 1300; H.y = -640; H.w = 0; this.ev('bk_pass', {}); } const v = 300 + 130 * u; H.tx = p.x + H.sd * 690; H.x += (H.tx - H.x) * ex(dt, 1.2); H.s += v * dt; H.y = mix(-640, -1500, ss((u - 0.60) / 0.40)); H.fx = -0.05; H.fy = -0.10 * ss((u - 0.5) / 0.5); H.fs = 1; H.swim = 1; H.jawT = 0.03; this.lvT = -8;
-      if (T > 3.2 && T < 3.4) this.say('under', 'Do not look down', 2.4); }
+      const u = T / 11; if (!this.said.pass) { this.said.pass = 1; H.sd = p.x > 0 ? -1 : 1; H.x = p.x + H.sd * 700; H.s = p.s - 1300; H.y = -640; H.w = 0; this.ev('bk_pass', {}); } const v = 300 + 130 * u; H.tx = p.x + H.sd * 690; H.x += (H.tx - H.x) * ex(dt, 1.2); H.s += v * dt; H.y = mix(-640, -1500, ss((u - 0.60) / 0.40)); H.fx = -0.05; H.fy = -0.10 * ss((u - 0.5) / 0.5); H.fs = 1; H.swim = 1; H.jawT = 0.03; this.lvT = -8; }
     else if (T < 11.1) { H.swim = 0; H.y = -1500; }
     for (const [i, at] of [[0, 4.5], [1, 9], [2, 13.5]]) if (this.n === i && T > at) { this.n = i + 1; const s = p.s + 1500, side = i % 2 ? 1 : -1; this.arch(pathX(s) + side * 40, s, side * (0.15 + 0.2 * i), 940 + i * 140, 860 + i * 150, 270 + i * 40); }
     if (T >= 11.1) { // up over the horizon, and the moon comes down into its mouth
@@ -71,15 +69,15 @@ export class Bak {
       if (T > 27.5) { this.dark = Math.max(this.dark, ss((T - 27.5) / 0.9)); if (!this.said.shut) { this.said.shut = 1; M.in = 1; M.sky = 0; this.lump.k = 1; this.flash = 0.0; this.ev('bk_shut', {}); this.lvT = 5; this.lvR = 0.6; this.waves.push({ x: H.bx, s: H.bs, r: 700, a: 24, w: 170, v: 520, big: 1 }); } }
       if (T > 31.5) { this.ev('bk_wake', {}); this.go('dark'); } } }
   do_dark(p, dt) {
-    const T = this.T; this.dark += (1 - this.dark) * ex(dt, 2); this.H.on = true; this.lvT = 3 + 5 * Math.sin(this.t * 0.21); this.lvR = 0.2; this.streak *= Math.exp(-dt); this.H.up = 0; this.H.wide = (this.H.wide || 0) * Math.exp(-dt); if (T > 1.2) this.say('ate', 'It ate the moon. Ring the gongs', 3.2);
+    const T = this.T; this.dark += (1 - this.dark) * ex(dt, 2); this.H.on = true; this.lvT = 3 + 5 * Math.sin(this.t * 0.21); this.lvR = 0.2; this.streak *= Math.exp(-dt); this.H.up = 0; this.H.wide = (this.H.wide || 0) * Math.exp(-dt);
     this.pose(p, dt, { x: 620 * Math.sin(this.t * 0.17), y: this.blade ? 760 : 1050, D: this.blade ? 3300 : 3700, sway: 180 }); this.lump.want = 1 - 0.19 * Math.min(3, this.rung);
     if (this.rung >= NEED[0] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('shards'); return; } if (T > 3.5) this.fight(p, dt, ['tail', 'blade', 'tail', 'arch', 'blade', 'tail'], { gap: 1.5 }); }
   do_shards(p, dt) {
-    const T = this.T, H = this.H; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; H.up = 0; if (!this.said.shoal) { this.said.shoal = 1; put(PART.shoal, p.s - BASE + 1700); put(PART.deep2, 1e7 + 9000); this.shoal = p.s + 1900; this.say('bites', 'It is chewing it', 2.2); } const on = p.s > this.shoal; this.lvT = on ? -24 + 9 * Math.sin(this.t * 0.33) : 2; this.lvR = 0.22;
+    const T = this.T, H = this.H; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; H.up = 0; if (!this.said.shoal) { this.said.shoal = 1; put(PART.shoal, p.s - BASE + 1700); put(PART.deep2, 1e7 + 9000); this.shoal = p.s + 1900; } const on = p.s > this.shoal; this.lvT = on ? -24 + 9 * Math.sin(this.t * 0.33) : 2; this.lvR = 0.22;
     this.pose(p, dt, { x: -520 * Math.cos(this.t * 0.15), y: 1180, D: 3900, sway: 200 }); this.lump.want = Math.max(0, 0.40 - 0.14 * Math.max(0, this.rung - 2)); H.wide = 0.25;
     if (this.rung >= NEED[1] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('maw'); return; } if (T > 1.5) this.fight(p, dt, on ? ['shards', 'shards', 'blade', 'shards', 'tail'] : ['tail', 'arch', 'shards'], { gap: 1.1, many: 5 }); }
   do_maw(p, dt) {
-    const T = this.T, H = this.H, w = SEA.wh; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; this.lump.want = 0; this.lvT = 0; this.lvR = 0.3; if (!this.said.maw) { this.said.maw = 1; put(PART.shoal, Math.min(W.parts[PART.shoal].at, p.s - BASE - 3000)); put(PART.deep2, p.s - BASE + 1700); w.x = pathX(p.s + 3000); w.s = p.s + 5200; w.R = 2100; w.D = 0; this.ev('bk_whirl', { x: w.x, s: w.s }); this.say('mouth', 'Into its mouth. The moon is the last gong', 3.6); this.cl = 0; }
+    const T = this.T, H = this.H, w = SEA.wh; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; this.lump.want = 0; this.lvT = 0; this.lvR = 0.3; if (!this.said.maw) { this.said.maw = 1; put(PART.shoal, Math.min(W.parts[PART.shoal].at, p.s - BASE - 3000)); put(PART.deep2, p.s - BASE + 1700); w.x = pathX(p.s + 3000); w.s = p.s + 5200; w.R = 2100; w.D = 0; this.ev('bk_whirl', { x: w.x, s: w.s }); this.cl = 0; }
     // the whirlpool opens ahead of you and keeps its distance, and then it does not
     const go = T > 9; if (!go) { const q = p.s + mix(5200, 4300, ss(T / 9)); w.s += (q - w.s) * ex(dt, 2) + p.vs * dt; w.s = Math.min(w.s, p.s + 5400); w.x += (pathX(w.s) * 0.4 - w.x) * ex(dt, 0.3); } else w.s -= 70 * ss((T - 9) / 3) * dt; w.D = 390 * ss(T / 9); this.streak = ss((T - 3) / 4) * 1.2; const near = w.s - p.s;
     // its mouth, at the bottom of it, nose up, coming at you
@@ -98,7 +96,7 @@ export class Bak {
   mouthY(z) { const q = this.from(0, z > 20 ? -9 : mix(-6, -9, clamp((z + 10) / 30, 0, 1)), z); return q[1]; }
   do_free(p, dt) {
     const T = this.T, H = this.H, M = this.moon; if (!this.said.free) { this.said.free = 1; SEA.wh.D = 0; SEA.wh.k = 0; level(0); this.lvT = 0; this.shards = []; this.tail = this.blade = null; this.arches = []; this.gongs = []; this.waves = []; H.x = -620; H.y = 1150; H.s = p.s + 4300; H.vx = H.vy = H.vs = 0; H.fx = 0.74; H.fy = 0.5; H.fs = -0.45; H.jaw = H.jawT = 1.15; H.up = 1; p.y = 70; p.x = clamp(pathX(p.s), -200, 200); p.vy = 16; p.vx = 0; p.vs = 95; p.grounded = false; p.inv = 4; M.out = 0.0001; M.in = 0; this.inside = 0; this.lump.k = 0; this.streak = 0; put(PART.deep2, -9000); put(PART.home, p.s - BASE - 2600); this.waves.push({ x: H.x, s: H.s, r: 900, a: 15, w: 190, v: 420, big: 1 }); this.ev('bk_free', {}); }
-    this.dark += (0 - this.dark) * ex(dt, 0.9); M.out = Math.min(1, M.out + dt / 6.5); H.jawT = 1.15 * (1 - ss((T - 3.5) / 2.5)); H.wide = 0.8 * (1 - ss((T - 3) / 2)); H.up = 1 - ss((T - 4.5) / 3); if (T > 1.4) this.say('gave', 'It gave the moon back', 3.4);
+    this.dark += (0 - this.dark) * ex(dt, 0.9); M.out = Math.min(1, M.out + dt / 6.5); H.jawT = 1.15 * (1 - ss((T - 3.5) / 2.5)); H.wide = 0.8 * (1 - ss((T - 3) / 2)); H.up = 1 - ss((T - 4.5) / 3);
     if (T < 6.5) this.pose(p, dt, { x: -620, y: 1150, D: 4300, slow: 0.8, sway: 40 }); else { const u = ss((T - 6.5) / 11); H.x += dt * 26; H.y -= (40 + 260 * u) * dt; H.s += (p.vs + 90) * dt; H.fy += (-0.5 * u - H.fy) * ex(dt, 0.5); if (H.y < -2600) H.on = false; if (T > 9) this.ev1('sink', 'bk_sink'); }
     if (T > 2.5 && !this.done) { this.done = true; this.po.s = p.s + 3900; const keep = this.R; for (let i = 0; i < 70; i++) { const sd = i % 2 ? 1 : -1, s = p.s + 420 + i * 48 + keep() * 40; this.boats.push({ x: pathX(s) + sd * (30 + keep() * 260), s, a: keep() * TAU, z: 0.8 + keep() * 0.7, ph: keep() * 9, joy: 1 }); } } }
   ev1(k, n, d = {}) { if (this.said[k]) return; this.said[k] = 1; this.ev(n, d); }
@@ -131,9 +129,9 @@ export class Bak {
     this.heard = this.st === 'calm' ? 2.4 : clamp((this.H.s - p.s) / 1500, 0.6, 2.4); }
   // ---- what it throws at you
   slam(p) { const A = ATK.tail, tell = A.tell * (this.chill ? 1.35 : 1); const lead = clamp(p.x + p.vx * 0.55, -380, 380), s = p.s + p.vs * tell; this.tail = { x: lead, s: s + 760, t: 0, tell, side: this.R() < 0.5 ? 1 : -1, hit: 0 }; this.ev('bk_tail', this.tail); }
-  rake(p) { const A = ATK.blade; this.blade = { t: 0, tell: A.tell * (this.chill ? 1.3 : 1), hit: 0, s: p.s + A.far }; this.H.jawT = 0.5; this.ev('bk_charge', { x: this.H.x, y: this.H.y, s: this.H.s }); this.say('blade', 'Dive under the light', 2.6); }
+  rake(p) { const A = ATK.blade; this.blade = { t: 0, tell: A.tell * (this.chill ? 1.3 : 1), hit: 0, s: p.s + A.far }; this.H.jawT = 0.5; this.ev('bk_charge', { x: this.H.x, y: this.H.y, s: this.H.s }); }
   volley(p, n) { const A = ATK.shard, T = A.tell * (this.chill ? 1.3 : 1), lane = (this.R() * 2 - 1) * 70, gapAt = Math.floor(this.R() * n); this.moon.bites = Math.min(6, this.moon.bites + 1); this.ev('bk_bite', { n: this.moon.bites }); this.H.jawT = 0.85; this.spitT = 1.2;
-    const V = clamp(p.vs, 56, 118), wd = 98, open = 1 + gapAt % (n - 1), mid = clamp(p.x + p.vx * 0.5, -300, 300); for (let i = 0; i < n; i++) { const dl = i * 0.24, t = T + dl, s = p.s + V * t + 130 + (this.R() - 0.5) * 40, x = mid + (i - (n - 1) / 2) * wd + (i >= open ? 34 : -34) + (this.R() - 0.5) * 14; this.shards.push({ x, s, t: -dl, T, r: A.r * (0.82 + this.R() * 0.36), hit: 0, land: 0, q: this.R(), hx: this.H.x, hy: this.H.y, hs: this.H.s, g: 0 }); } this.say('shards', 'Stay out of the rings', 2.6); }
+    const V = clamp(p.vs, 56, 118), wd = 98, open = 1 + gapAt % (n - 1), mid = clamp(p.x + p.vx * 0.5, -300, 300); for (let i = 0; i < n; i++) { const dl = i * 0.24, t = T + dl, s = p.s + V * t + 130 + (this.R() - 0.5) * 40, x = mid + (i - (n - 1) / 2) * wd + (i >= open ? 34 : -34) + (this.R() - 0.5) * 14; this.shards.push({ x, s, t: -dl, T, r: A.r * (0.82 + this.R() * 0.36), hit: 0, land: 0, q: this.R(), hx: this.H.x, hy: this.H.y, hs: this.H.s, g: 0 }); } }
   slap(p, x, s, why) { // a piece of you comes off
     if (p.inv > 0 || this.over || p.dead) return; this.hits++; if (this.chill) this.hits = Math.min(this.hits, 2); p.inv = 2.4; p.vs *= 0.62; p.vx = (p.x >= x ? 1 : -1) * 38; p.vy = Math.max(p.vy, 26); p.grounded = false; p.boost = 0; p.water = Math.max(p.water, 0.4); this.over = this.hits >= 3; this.ev('slap', { n: Math.min(3, this.hits), over: this.over, x, s, by: why }); }
   attacks(p, dt) {
@@ -149,7 +147,7 @@ export class Bak {
   // rings running out over the sea
   rings(p, dt) { for (const w of this.waves) { w.r += w.v * dt; w.a *= Math.exp(-dt * (w.fade ?? (w.big ? 0.05 : 0.35))); if (w.ring) w.a = Math.max(0, w.a - dt * 1.1); } this.waves = this.waves.filter((w) => w.a > 0.25 && w.r < 9000); this.waves.sort((a, b) => (b.big || 0) - (a.big || 0)); SEA.ring = this.waves.slice(0, 6).map((w) => ({ x: w.x, s: w.s, r: w.r, a: w.a * ss(w.r / (w.w * 1.2)), w: w.w }));
     if (this.heard > 0 && (this.heard -= dt) <= 0) this.flinch(p); }
-  flinch(p) { const n = this.rung; if (this.st === 'calm') { this.ev('bk_answer', {}); return; } this.pain = 1; this.flash = 0.75; this.H.jaw = Math.max(this.H.jaw, 0.4); this.H.jv = 3; if (this.blade && !this.blade.fire) this.blade = null; this.ev('bk_flinch', { n, x: this.H.x, y: this.H.y, s: this.H.s }); this.say('hold', 'It is losing its grip', 2.2); }
+  flinch(p) { const n = this.rung; if (this.st === 'calm') { this.ev('bk_answer', {}); return; } this.pain = 1; this.flash = 0.75; this.H.jaw = Math.max(this.H.jaw, 0.4); this.H.jv = 3; if (this.blade && !this.blade.fire) this.blade = null; this.ev('bk_flinch', { n, x: this.H.x, y: this.H.y, s: this.H.s }); }
   // ---- the moon: in the sky, on its way down into its mouth, or on its way back. [x, y, s, radius], seen from c
   moonAt(c) { const M = this.moon, [az, el, R, rr] = SKY, sk = [c.x + Math.sin(az) * Math.cos(el) * R, c.y + Math.sin(el) * R, c.s + Math.cos(az) * Math.cos(el) * R, R * rr]; if (M.out > 0) { const m = this.from(0, -6, 20), u = M.out, e = u * u * (3 - 2 * u), h = [m[0], m[1], m[2], 11.5 * HS]; return sk.map((v, i) => h[i] + (v - h[i]) * e + (i === 1 ? 900 * e * (1 - e) : 0)); }
     if (M.pull > 0 && !M.in) { const c1 = M.shut || 0, m = this.from(0, mix(-19, -5, c1), mix(31, 3, c1)), e = M.pull * M.pull * (3 - 2 * M.pull), h = [m[0], m[1], m[2], mix(12, 7.2, c1) * HS]; return sk.map((v, i) => v + (h[i] - v) * e); } return sk; }
