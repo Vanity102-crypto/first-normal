@@ -95,6 +95,6 @@ export class BakSea {
   // the small upside down picture of what the water shows
   mirror() {
     const V = this.V, r = V.r, w = V.W >> [2, 1, 1][V.q], h = V.H >> [2, 1, 1][V.q]; if (this.refl.width !== w || this.refl.height !== h) this.refl.setSize(w, h); this.U.uRes.value.set(V.W, V.H);
-    const c = r.getClearColor(this._cc || (this._cc = new THREE.Color())), a = r.getClearAlpha(); V.cam.layers.set(5); r.setRenderTarget(this.refl); r.setClearColor(0x000000, 0); r.clear(true, true, false); r.render(V.scene, V.cam); V.cam.layers.set(0); r.setClearColor(c, a); r.setRenderTarget(null);
+    const c = r.getClearColor(this._cc || (this._cc = new THREE.Color())), a = r.getClearAlpha(); V.cam.layers.set(5); r.setRenderTarget(this.refl); r.setClearColor(0x000000, 0); r.clear(true, true, false); const held = V.hold(5); r.render(V.scene, V.cam); for (const o of held) o.visible = true; V.cam.layers.set(0); r.setClearColor(c, a); r.setRenderTarget(null);
   }
 }
