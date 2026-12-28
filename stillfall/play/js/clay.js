@@ -1,6 +1,7 @@
 // The tools every body is made with, on top of the clay itself (sculpt.js): small shapes, skins stretched over a path, and a way to set things
 // exactly on the skin (onto), so an eye, a tooth or a crack is never left hanging in the air or lost inside.
 import * as THREE from './three.module.js';
+import { E, C } from './sculpt.js';
 export const TAU = Math.PI * 2;
 export const ball = (rx, ry, rz, x = 0, y = 0, z = 0, a = 16, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz).translate(x, y, z);
 export const curve = (pts) => new THREE.CatmullRomCurve3(pts.map((p) => new THREE.Vector3(...p)));
@@ -42,3 +43,8 @@ export const LEG = 1, HEAD = 2, EAR = 3, ARM = 4, SPIN = 5, HANG = 6, SWISH = 7,
 // colours: r, g, b, how much of it over the world's own. Past 1 the colour also differs a little from one animal to the next
 export const DARK = [0.10, 0.085, 0.085, 0.92], BONE = [0.90, 0.84, 0.70, 0.88], CREAM = [0.90, 0.84, 0.73, 0.85], MOSS = [0.30, 0.38, 0.18, 0.8];
 export const AMBER = [0.98, 0.66, 0.20, 0.95, 0.9];
+export const HOOF = [0.13, 0.11, 0.10, 0.95];
+// four legs: a haunch in the body, a knee half way (where the shader bends it), a shank, and a hoof flat on the ground. at: [x at the hip, x of the foot, z, step]
+export const legs = (at, hip, am, w, o = {}) => at.flatMap(([hx, x, z, ph, zh = z]) => { const m = [LEG, ph, hip, z, am], s = Math.sign(x), kn = hip * 0.5, mx = hx * 0.45 + x * 0.55 + s * (o.out ?? 0.1) * w, kz = z + (o.kz ?? -0.5) * w * (z < 0 ? 1 : -0.6), c = o.c, f = o.f ?? 1;
+  return [E(hx * 0.92, hip * 0.98, zh, w * 1.25, w * 1.9, w * 1.55, { k: w * 1.2, c }), C([hx, hip * 0.93, zh], [mx, kn + w * 0.4, kz], w * 1.15, w * 0.62, { m, c, k: w * 0.9 }), E(mx, kn, kz - w * 0.08, w * 0.66, w * 0.74, w * 0.68, { m, c, k: w * 0.4 }), C([mx, kn, kz], [x, w * 1.3 * f, z + w * 0.18], w * 0.56, w * 0.40, { m, c: o.c2 || c, k: w * 0.4 }),
+    E(x, w * 1.2 * f, z + w * 0.1, w * 0.5, w * 0.42, w * 0.54, { m, c: o.c2 || c, k: w * 0.25 }), C([x, w * 0.85 * f, z - w * 0.05], [x, w * 0.24 * f, z - w * 0.24], w * 0.46, w * 0.64 * f, { m, c: HOOF, k: w * 0.12 })]; });

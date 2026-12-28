@@ -23,7 +23,7 @@ export const BEASTS = {
   ram: { r: 3.0, ry: 2.9, y: 4.6, L: 1.5, go: 22, sp: 0.12, gait: 1.2, hh: 4.4, am: 0.42 },
   crawler: { lie: 4.5, r: 5.4, ry: 3.2, y: 2.6, L: 1.25, go: 24, sp: 0.08, gait: 1.6, hh: 1.6, am: 0.24 },
   turtle: { lie: 5, r: 6.2, ry: 2.9, y: 0.9, L: 1.2, go: 40, sp: 0.07, gait: 0.5 },
-  serpent: { r: 4.2, ry: 4.4, y: 0.6, L: 1, go: 70, sp: 0.09, gait: 0, long: 5, seg: 'serpent', head: 'serpentHead', tail: 'serpent', amp: 3.2 },
+  serpent: { r: 4.2, ry: 4.4, y: 0.6, L: 1, go: 70, sp: 0.09, gait: 0, long: 5, seg: 'serpent', head: 'serpentHead', tail: 'serpentTail', amp: 3.2 },
   pip: { r: 1.7, ry: 2.3, y: 2.5, L: 1, go: 9, sp: 0.06, gait: 1.4, wave: 1 },
   moa: { r: 2.7, ry: 2.6, y: 8.4, L: 1.4, go: 58, sp: 0.11, gait: 0.9, hh: 7.6, am: 0.6 },
   jelly: { r: 4.0, ry: 3.2, y: 0, L: 1, go: 20, sp: 0.06, gait: 0, fly: [13, 58] },
