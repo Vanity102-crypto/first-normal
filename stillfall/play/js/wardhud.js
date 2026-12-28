@@ -1,12 +1,10 @@
-// The warden's health, across the top of the screen while you fight him. His name, then a thin white bar in three parts, one for each head.
+// The wolf's health, across the top of the screen while you fight him: a thin white bar in three parts, one for each head. No words: Callum wants none anywhere in the flying.
 // Each time you break one of his rings a head goes out and its part goes dark: it flashes, shakes, then drains, with a warm ghost of it trailing behind.
 // Left head first, then the right, then the middle, the same order his heads go to sleep in (wolf.js burst()).
-// Shown only from the moment he wakes until a little after he sleeps. Under the cinematic bars when they are on. Callum asked for it, so it has words: his name.
-import { BOSS } from './names.js';
+// Shown only from the moment he wakes until a little after he sleeps. Under the cinematic bars when they are on.
 const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,64vw);z-index:6;pointer-events:none;opacity:0;transition:opacity .9s,top .6s;font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif;color:#fff;text-align:center}
 .cine #wdHp{top:calc(var(--bar,0vh) + 14px)}
 #wdHp.on{opacity:1}
-#wdHp b{display:block;font-weight:500;font-size:12px;letter-spacing:.42em;margin-right:-.42em;text-transform:uppercase;opacity:.86;text-shadow:0 0 10px rgba(0,0,0,.6),0 0 22px rgba(255,110,40,.3);margin-bottom:7px;white-space:nowrap}
 #wdHp .r{display:flex;gap:7px;height:5px}
 #wdHp .s{position:relative;flex:1;background:rgba(255,255,255,.13);box-shadow:0 0 0 .5px rgba(255,255,255,.18),0 1px 8px rgba(0,0,0,.35)}
 #wdHp .s i,#wdHp .s u{position:absolute;left:0;top:0;bottom:0;width:100%;transform-origin:left;transition:transform .9s cubic-bezier(.6,0,.3,1) .28s}
@@ -21,13 +19,13 @@ const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-t
 @keyframes wdF{0%{background:#fff;box-shadow:0 0 22px #fff,0 0 44px #ffd2a0}40%{background:#ffd9b0}100%{}}
 @keyframes wdK{0%{transform:translate(0,0)}15%{transform:translate(-7px,2px)}30%{transform:translate(6px,-2px)}45%{transform:translate(-4px,1px)}60%{transform:translate(3px,0)}80%{transform:translate(-1px,0)}100%{transform:translate(0,0)}}
 @keyframes wdP{0%,100%{opacity:1}50%{opacity:.55}}
-@media(max-width:640px){#wdHp{width:72vw}body:not(.cine) #wdHp{top:calc(64px + env(safe-area-inset-top))}#wdHp b{font-size:10px;letter-spacing:.34em;margin-right:-.34em;margin-bottom:5px}#wdHp .r{height:4px;gap:5px}}
+@media(max-width:640px){#wdHp{width:72vw}body:not(.cine) #wdHp{top:calc(64px + env(safe-area-inset-top))}#wdHp .r{height:4px;gap:5px}}
 body.wdf #prog{opacity:0}`;
 
 // which part of the bar goes with which head: left, middle, right. Heads sleep 0 then 2 then 1
-export function WardHud(w, name = BOSS.wolf) {
+export function WardHud(w) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
-  const d = document.createElement('div'); d.id = 'wdHp'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b></b><div class="r">${'<div class="s"><u></u><i></i><em></em></div>'.repeat(3)}</div>`; d.children[0].textContent = name; document.body.append(d);
+  const d = document.createElement('div'); d.id = 'wdHp'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<div class="r">${'<div class="s"><u></u><i></i><em></em></div>'.repeat(3)}</div>`; document.body.append(d);
   const S = [...d.querySelectorAll('.s')], H = { on: false, shown: 0, down: [0, 0, 0], t: 0, off: 0 };
   // play: whether a flight is on (not the menu or the river), see: the page that shows him on his own
   H.tick = (dt, play) => {
