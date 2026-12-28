@@ -36,7 +36,7 @@ const DESC = { g: 'Fly through it.', u: 'Fly through it to go faster.', l: 'Lift
   H: 'Small and quick.' + BUMP, I: 'Runs on two legs.' + BUMP, J: 'Moves very slowly.' + BUMP, K: 'Floats in the air.' + BUMP, L: 'As big as a hill. Walks slowly.' + BUMP, M: 'Huge, with a long neck.' + BUMP, N: 'Rows through the sky.' + BUMP,
   Y: 'A deep cut in the ground to drop into.', O: 'A world you can skim over.', Q: 'A band of rocks. Hitting them hurts.', U: 'Pulls you in. Keep away.', V: 'A bright star to fly past.', X: 'A cloud of glowing gas.', Z: 'Flies across the sky. Hitting it hurts.' };
 for (const k of '0123456789') DESC[k] = 'An old ruin to fly past or through.';
-const desc = (k) => DESC[k] || '';
+const desc = (k) => (BEAST[k] ? BEAST[k][1][0].toUpperCase() + BEAST[k][1].slice(1) + '. ' : '') + (DESC[k] || '');
 // the groups as a new player reads them
 const GNAME = { 'Water that moves': 'Moving water', Alive: 'Creatures', 'Alive and huge': 'Huge creatures', 'Left behind': 'Ruins', 'The land': 'Land shapes', 'Out in space': 'Space' };
 // the first steps, shown once to a new maker, and again from How to. Each waits for you to do it, or for Next
