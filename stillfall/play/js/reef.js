@@ -1,7 +1,7 @@
 // What grows and lives in open water you can see into or go under (not Fathom, which has its own, see abyss.js).
-// Sea grass that leans away as you go through it, flowercups that fold shut as you pass and open again behind you,
-// and two of our own: the coil, a ribbon of light wound round itself that drifts in the middle of the water and winds tight and darts off when you come close,
-// and the mantle, a low dome with a skirt that ripples, that glides round its own patch of floor and lifts its skirt and lets out a breath of bubbles as you pass.
+// Sea grass that leans away as you go through it, anemones that draw their arms in as you pass and open again behind you,
+// ribbon eels that swim slow rings in the middle of the water and rise out of your way, and rays that glide round their own patch of floor
+// with the edge of their wings rippling, and throw up a little sand when you come close.
 // Nothing here follows you. Every one is placed by where it is, the same each time, and drawn in one go per kind.
 import * as THREE from './three.module.js';
 import { HEAD, UNDER } from './shaders.js';
@@ -12,7 +12,7 @@ const hash = (a, b) => { let n = (Math.imul(a | 0, 2654435761) ^ Math.imul(b | 0
 const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b); };
 // [body, tip] for each kind, a few of each
 const PAL = { grass: [['#2f6a3a', '#a8c86a'], ['#3a6a52', '#9ad8b0'], ['#5a6a2a', '#d8c870']], cup: [['#c84a7a', '#ffd0f0'], ['#d8703a', '#ffe2a0'], ['#6a4ad0', '#b8f0ff'], ['#2a9a8a', '#d0fff0']],
-  coil: [['#3a7aff', '#a8fff0'], ['#ff5aa0', '#ffe0a0'], ['#8a5aff', '#a0ffd8']], mantle: [['#3a3a5a', '#8affe8'], ['#4a3438', '#ffb070'], ['#2a4a4a', '#c8a0ff']] };
+  coil: [['#1c46c8', '#ffd040'], ['#15181f', '#ffcf3a'], ['#2a7466', '#d6eea0']], mantle: [['#6b5a43', '#e6d6a8'], ['#465362', '#a9c6d6'], ['#54422f', '#d9b070']] };
 // how near the droplet is, 0 far to 1 on top of it, and which way is away from it. uDeepS is the droplet (deep.js)
 const NEAR = `float near(vec3 P,float r){ return smoothstep(r,r*.3,length(P-uDeepS.xyz)); }`;
 // iP: where (x, floor, z, turn), iS: size, colour, phase, how deep the water is over it
@@ -24,32 +24,32 @@ void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*vec3(1.,iS.x,1.), n
 const cupVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec4 aA; varying vec3 vP,vN; varying float vH; varying vec2 vC;
 // aA: x the angle round the cup, y how far out along a frond (0 the stalk), z how far round the rim, w 1 for a frond
 void main(){ float t=uTime, sz=iS.x, k=near(iP.xyz+vec3(0.,1.4*sz,0.),13.*sz); vec3 p=position, n=normal;
-  if(aA.w>.5){ float a=aA.x, u=aA.y; vec3 rim=vec3(cos(a)*aA.z,1.25,sin(a)*aA.z), op=normalize(vec3(cos(a)*.75,1.,sin(a)*.75)), cl=normalize(vec3(-cos(a)*.7,.55,-sin(a)*.7)), dir=normalize(mix(op,cl,k));
-    float L=(.9+.3*sin(a*3.+iS.z))*(1.-.45*k), wv=sin(t*1.7+a*2.+iS.z+u*3.)*.12*u*(1.-k); vec3 sd=normalize(cross(dir,vec3(0.,1.,.001))), up=cross(sd,dir);
-    p=rim+dir*u*L+sd*(position.x+wv)*(1.-u*.7)+up*position.z*(1.-u*.7); n=normalize(sd*normal.x+up*normal.z+dir*normal.y*.3); }
+  if(aA.w>.5){ float a=aA.x, u=aA.y; vec3 rim=vec3(cos(a)*aA.z,.60,sin(a)*aA.z), op=normalize(vec3(cos(a)*(.25+aA.z*2.2),1.,sin(a)*(.25+aA.z*2.2))), cl=normalize(vec3(-cos(a)*.7,.55,-sin(a)*.7)), dir=normalize(mix(op,cl,k));
+    float L=(.72+.2*sin(a*3.+iS.z+aA.z*9.))*(1.-.45*k), wv=sin(t*1.7+a*2.+iS.z+u*3.)*.12*u*(1.-k); vec3 sd=normalize(cross(dir,vec3(0.,1.,.001))), up=cross(sd,dir);
+    float th=1.+.8*smoothstep(.86,.95,u)*smoothstep(1.02,.97,u); p=rim+dir*u*L-vec3(0.,u*u*aA.z*.75*(1.-k),0.)+sd*(position.x*th+wv)+up*position.z*th; n=normalize(sd*normal.x+up*normal.z+dir*normal.y*.3); }
   else { p.xz*=1.-.25*k; p.y*=1.-.2*k; }
   float c=cos(iP.w), s=sin(iP.w); p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vP=iP.xyz+p*sz; vN=n; vH=aA.w>.5?.4+aA.y*.6:position.y*.3; vC=vec2(iS.y,k); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-// a ribbon of light wound round itself. aU: along it, aW: across it
+// a ribbon eel. aU: how far along it (0 the nose), and the angle round it
 const coilVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec2 aU; varying vec3 vP,vN; varying float vH; varying vec2 vC,vU;
-void main(){ float t=uTime, ph=iS.z, sz=iS.x, k=near(iP.xyz,22.*sz); float u=aU.x;
-  vec3 o=iP.xyz+vec3(sin(t*.21+ph)*3.,sin(t*.33+ph*2.)*1.5+k*4.5*sz,cos(t*.17+ph)*3.)+vec3(sin(ph)*k*5.,0.,cos(ph)*k*5.)*sz; // it darts off sideways and up when you come
-  float r=(.7-.42*k)*sz*(1.-.5*abs(u-.5)), L=(5.-1.8*k)*sz, a=u*6.2832*(3.2+1.6*k)+t*(.8+2.6*k)+ph, tw=t*.6+u*2.+ph;
-  vec3 ax=normalize(vec3(sin(ph*1.7+t*.11),.35,cos(ph*1.3+t*.09))), sd=normalize(cross(ax,vec3(0.,1.,0.))+.001), up=cross(ax,sd);
-  vec3 c=o+ax*(u-.5)*L+(sd*cos(a)+up*sin(a))*r, nr=sd*cos(a)+up*sin(a), tg=normalize(ax*L+(-sd*sin(a)+up*cos(a))*r*6.2832*(3.2+1.6*k)), bi=normalize(cross(tg,nr));
-  vec3 bw=normalize(bi*cos(tw)+nr*sin(tw)); vP=c+bw*aU.y*.28*sz*(1.-.3*k); vN=normalize(cross(tg,bw)); vH=u; vC=vec2(iS.y,k); vU=aU; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-// a low dome with a skirt. aM: x angle round it, y 0 on the dome to 1 at the skirt's edge
-const mantleVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec2 aM; varying vec3 vP,vN; varying float vH; varying vec2 vC,vU;
-void main(){ float t=uTime, ph=iS.z, sz=iS.x, R=6.+fract(ph*3.1)*8., w=.07+fract(ph*1.7)*.05, g=t*w+ph; vec3 o=iP.xyz+vec3(cos(g)*R,0.,sin(g)*R); float hd=g+1.5708; // round its own patch, slowly
-  float k=near(o+vec3(0.,1.,0.),16.*sz), a=aM.x, sk=aM.y; vec3 p=position;
-  p.y+=sk*(sin(a*5.-t*2.4+ph)*.16+sin(a*9.+t*3.1)*.05)+sk*sk*k*.9; p.xz*=1.+sk*k*.12; p.y*=1.+(1.-sk)*k*.15; // the skirt ripples, and lifts when you pass
-  float c=cos(hd), s=sin(hd); vec3 q=p*sz; q.xz=mat2(c,-s,s,c)*q.xz; vec3 n=normal; n.xz=mat2(c,-s,s,c)*n.xz; vP=vec3(o.x,0.,o.z)+q; vP.y+=iP.y+.15*sz; vN=n; vH=1.-sk; vC=vec2(iS.y,k); vU=aM; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const FS = (body) => `${HEAD}${UNDER}uniform vec3 uA[4],uB[4]; varying vec3 vP,vN; varying float vH; varying vec2 vC; ${body.includes('vU') ? 'varying vec2 vU;' : ''}
+vec3 eel(float u,float k){ float t=uTime, ph=iS.z, sz=iS.x, sg=fract(ph*2.7)<.5?-1.:1., R=(4.+fract(ph*5.3)*4.)*sz, g=sg*(t*1.5*sz/R-u*4.4*sz/R)+ph, w=sin(u*10.-t*3.6+ph)*.30*sz*(.18+u*.95);
+  return iP.xyz+vec3(cos(g)*(R+w),sin(g*2.+ph)*1.1*sz+k*3.*sz*(1.-u*.5),sin(g)*(R+w)); }
+void main(){ float sz=iS.x, k=near(iP.xyz,20.*sz), u=aU.x, a=aU.y; vec3 c=eel(u,k), tg=normalize(eel(u-.012,k)-eel(u+.012,k)), sd=normalize(cross(tg,vec3(0.,1.,0.))), up=cross(sd,tg);
+  float r=.17*sz*pow(smoothstep(-.004,.05,u),.6)*(1.-.18*smoothstep(.05,.10,u))*(1.-pow(u,2.4)*.93), y=sin(a), fin=pow(max(y,0.),10.)*smoothstep(.09,.17,u)*smoothstep(1.,.9,u)*.85+pow(max(-y,0.),14.)*smoothstep(.45,.55,u)*smoothstep(1.,.9,u)*.5;
+  vP=c+sd*cos(a)*r*mix(.80,.50,u)+up*y*r*(1.+fin); vN=normalize(sd*cos(a)*1.4+up*y); vH=u; vC=vec2(iS.y,k); vU=aU; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+// a ray. aM: x how far back (0 the nose, 1 where the tail starts, on past 1 down the tail, 9 the eyes), y how far out along the wing
+const mantleVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec2 aM; varying vec3 vP,vN; varying float vH; varying vec2 vC,vU; varying vec3 vL;
+void main(){ float t=uTime, ph=iS.z, sz=iS.x, R=6.+fract(ph*3.1)*8., w=.07+fract(ph*1.7)*.05, g=t*w+ph; vec3 o=iP.xyz+vec3(cos(g)*R,0.,sin(g)*R); // round its own patch, slowly
+  float k=near(o+vec3(0.,1.,0.),16.*sz), sk=aM.y, tl=aM.x<8.?max(aM.x-1.,0.):0.; vec3 p=position, n=normal; vL=position;
+  float wv=aM.x*7.-t*(2.6+k*1.)+ph; p.y+=sk*sk*(sin(wv)*.20+.10+k*.25); n.z+=sk*sk*cos(wv)*.6; p.x+=sin(t*1.3-tl*2.6+ph)*tl*tl*.10; p.y+=tl*.10; // a wave runs back along the edge of its wings
+  float c=cos(g), s=-sin(g); vec3 q=p*sz; q.xz=mat2(c,-s,s,c)*q.xz; n.xz=mat2(c,-s,s,c)*n.xz; vP=vec3(o.x,0.,o.z)+q; vP.y+=iP.w+(.35+k*1.2)*sz; vN=n; vH=1.-sk; vC=vec2(iS.y,k); vU=aM; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const FS = (body) => `${HEAD}${UNDER}uniform vec3 uA[4],uB[4]; varying vec3 vP,vN; varying float vH; varying vec2 vC; ${body.includes('vU') ? 'varying vec2 vU;' : ''}${body.includes('vL') ? 'varying vec3 vL;' : ''}
 void main(){ vec3 rp=vP-cameraPosition; vec3 N=normalize(vN); if(!gl_FrontFacing) N=-N; vec3 V=-normalize(rp); int i=int(floor(vC.x+.02)); vec3 a=uA[i], b=uB[i]; vec3 al, gl=vec3(0.); ${body}
   float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),2.5); vec3 c=al*(uSunC*nl*.6+uAmb*1.15+.15*uDeep.x)+b*fr*.18; c=underL(c,vP,N,al); c+=gl*(.35+uDeep.y*1.8); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const grassFS = FS(`al=mix(a*.45,b,smoothstep(0.,1.,vH)); al*=.85+.3*tx(vP.xz*.7).r;`);
-const cupFS = FS(`al=mix(a*.6,mix(a,b,.6),smoothstep(.3,1.,vH)); gl=b*smoothstep(.85,1.,vH)*(1.-vC.y*.7)*.8+a*vC.y*.25;`); // the tips glow, and dim as it closes
-const coilFS = FS(`float e=smoothstep(.55,1.,abs(vU.y)); al=mix(a,b,.5+.5*sin(vH*18.-uTime*2.)); gl=mix(a,b,e)*(e*.9+.25+vC.y*.9)*(.6+.4*sin(vH*40.-uTime*(3.+vC.y*9.)));`); // light runs along it, quicker when it is startled
-const mantleFS = FS(`float sp=step(.86,fract(sin(dot(floor(vec2(vU.x*9.,vU.y*7.)),vec2(12.99,78.23)))*43758.5))*smoothstep(.3,.6,vU.y)*smoothstep(1.,.85,vU.y); al=mix(a*.7,a*1.2,vH)*(.85+.25*tx(vP.xz*.3).g); gl=b*(sp*(.5+1.2*vC.y)+smoothstep(.92,1.,vU.y)*.25);`);
+const cupFS = FS(`al=mix(a*.6,mix(a,b,.6),smoothstep(.3,1.,vH)); al*=.82+.3*tx(vP.xz*.9+vP.y).r; gl=b*smoothstep(.93,1.,vH)*(1.-vC.y*.7)*.16;`);
+const coilFS = FS(`float y=sin(vU.y), x=abs(cos(vU.y)); al=mix(a,a*1.7+.06,smoothstep(-.2,-.9,y)); al=mix(al,b,smoothstep(.80,.93,y)*smoothstep(.05,.10,vH)); al=mix(al,b,smoothstep(.045,.02,vH)*.8); al*=.85+.3*tx(vec2(vH*9.,vU.y*.3)).g; al*=1.-.6*smoothstep(.05,.0,abs(y+.25+vH*1.5))*step(vH,.075);
+  { float d=length(vec2((vH-.045)*26.,(y-.42)*1.25)); al=mix(al,vec3(.9,.85,.6),smoothstep(.38,.32,d)); al=mix(al,vec3(.004),smoothstep(.24,.19,d)); }`);
+const mantleFS = FS(`float m=tx(vL.xz*.16+vC.x*.3).r, f=tx(vL.xz*.61+.2).g, tp=smoothstep(-.2,.3,vN.y); al=a*(.55+.75*m)*(.8+.4*f); float sp=smoothstep(.60,.68,tx(vL.xz*.23+.5).b+.25*f-.1); al=mix(al,b,sp*.55); al=mix(al,b*.9,smoothstep(.10,.02,vH)*.35); al*=mix(1.,.72,smoothstep(.22,.0,abs(vL.x))*tp); al=mix(vec3(.78,.76,.70),al,tp); if(vU.x>8.) al=length(vL.yz-vec2(.30,.60))<.045?vec3(.004):mix(a*.6,b,.4); else if(vU.x>1.02) al*=.7+.25*sin(vU.x*24.);`);
 
 function join(list) { const P = [], N = [], X = {}; let first = true; for (const [g, ex] of list) { const q = soften(g); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); const e = ex(p[i], p[i + 1], p[i + 2]); for (const k in e) (X[k] || (X[k] = [])).push(...[].concat(e[k])); } first = false; }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); for (const k in X) g.setAttribute(k, new THREE.Float32BufferAttribute(X[k], X[k].length / (P.length / 3))); return g; }
@@ -59,14 +59,19 @@ function shapes() {
   const blades = []; for (let i = 0; i < 11; i++) { const a = R() * TAU, d = R() * 0.6, h = 1.2 + R() * 1.8, g = new THREE.PlaneGeometry(0.13, h, 1, 6).translate(0, h / 2, 0); const p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) / h; p.setX(j, p.getX(j) * (1 - 0.85 * y)); p.setZ(j, y * y * 0.4); } g.rotateY(a).translate(Math.cos(a) * d, 0, Math.sin(a) * d); blades.push([g, (x, y) => ({ aH: clamp(y / 3, 0, 1) })]); }
   const grass = join(blades);
   // a cup on a short stalk, and fronds round its rim
-  const parts = [[new THREE.CylinderGeometry(0.5, 0.32, 1.3, 12, 3, true).translate(0, 0.62, 0), () => ({ aA: [0, 0, 0, 0] })], [new THREE.SphereGeometry(0.55, 12, 6, 0, TAU, 0, 1.2).translate(0, 0.95, 0), () => ({ aA: [0, 0, 0, 0] })]];
-  for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + R() * 0.2, r = 0.45 + (i % 2) * 0.08; parts.push([new THREE.CylinderGeometry(0.03, 0.07, 1, 4, 5, false).translate(0, 0.5, 0), (x, y) => ({ aA: [a, y, r, 1] })]); }
+  // an anemone: a short soft column with folds in it, a mouth in the middle, and three rings of arms
+  const colm = new THREE.LatheGeometry([[0.50, 0], [0.46, 0.05], [0.38, 0.18], [0.37, 0.34], [0.43, 0.50], [0.50, 0.58], [0.47, 0.62], [0.30, 0.60], [0.12, 0.60], [0.06, 0.55], [0.02, 0.50]].map((q) => new THREE.Vector2(...q)), 36), cp = colm.attributes.position; for (let i = 0; i < cp.count; i++) { const a = Math.atan2(cp.getZ(i), cp.getX(i)), y = cp.getY(i), k = 1 + 0.045 * Math.cos(a * 12) * (y < 0.55 ? 1 : 0.3); cp.setX(i, cp.getX(i) * k); cp.setZ(i, cp.getZ(i) * k); } colm.computeVertexNormals();
+  const parts = [[colm, () => ({ aA: [0, 0, 0, 0] })]];
+  for (const [n, r0] of [[20, 0.45], [15, 0.34], [9, 0.22]]) for (let i = 0; i < n; i++) { const a = i / n * TAU + R() * 0.22 + r0 * 9, r = r0 + (R() - 0.5) * 0.05; parts.push([new THREE.CylinderGeometry(0.020, 0.046, 1, 6, 9, false).translate(0, 0.5, 0), (x, y) => ({ aA: [a, y, r, 1] })]); }
   const cup = join(parts);
-  // the ribbon
-  { const n = 90; var coil = new THREE.BufferGeometry(); const P = [], U = [], I = []; for (let i = 0; i <= n; i++) for (const w of [-1, 1]) { P.push(0, 0, 0); U.push(i / n, w); } for (let i = 0; i < n; i++) { const a = i * 2; I.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } coil.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); coil.setAttribute('aU', new THREE.Float32BufferAttribute(U, 2)); coil.setIndex(I); }
-  // the mantle: a dome, then a skirt flaring out from its rim
-  { const na = 40, nr = 14, P = [], M = [], I = []; for (let j = 0; j <= nr; j++) for (let i = 0; i <= na; i++) { const a = i / na * TAU, u = j / nr; let r, y; if (u < 0.6) { const v = u / 0.6; r = Math.sin(v * Math.PI / 2) * 1.0; y = Math.cos(v * Math.PI / 2) * 0.75 + 0.1; } else { const v = (u - 0.6) / 0.4; r = 1 + v * 0.75; y = 0.1 - v * 0.1 + Math.sin(v * Math.PI) * 0.06; } P.push(Math.cos(a) * r, y, Math.sin(a) * r); M.push(a, u < 0.6 ? 0 : (u - 0.6) / 0.4); }
-    for (let j = 0; j < nr; j++) for (let i = 0; i < na; i++) { const a = j * (na + 1) + i; I.push(a, a + na + 1, a + 1, a + 1, a + na + 1, a + na + 2); } var mantle = new THREE.BufferGeometry(); mantle.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); mantle.setAttribute('aM', new THREE.Float32BufferAttribute(M, 2)); mantle.setIndex(I); mantle.computeVertexNormals(); }
+  // the eel: rings along it, put in place by the shader
+  { const n = 72, m = 14; var coil = new THREE.BufferGeometry(); const P = [], U = [], I = []; for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) { P.push(0, 0, 0); U.push((i / n) ** 1.25, j / m * TAU); if (i < n && j < m) { const a = i * (m + 1) + j; I.push(a, a + m + 1, a + 1, a + 1, a + m + 1, a + m + 2); } } coil.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); coil.setAttribute('aU', new THREE.Float32BufferAttribute(U, 2)); coil.setIndex(I); }
+  // the ray: a flat body that thins out into wings, a whip of a tail, and two eyes up on its back. Nose to +z
+  { const na = 34, nr = 30, P = [], M = [], I = [], span = (v) => 0.04 + 1.72 * (v < 0.52 ? Math.sin(v / 0.52 * Math.PI / 2) ** 1.15 : Math.cos((v - 0.52) / 0.48 * Math.PI / 2) ** 0.75), hi = (v) => Math.sin(Math.PI * Math.min(1, v ** 0.72 * 0.96 + 0.03));
+    for (const d of [1, -1]) { const b0 = P.length / 3; for (let j = 0; j <= na; j++) { const v = j / na, w = span(v); for (let i = 0; i <= nr; i++) { const u = i / nr * 2 - 1, o = Math.abs(u), x = u * w, th = hi(v) * Math.max(0, 1 - (Math.abs(x) / 1.05) ** 1.5); P.push(x, d > 0 ? 0.27 * th * th + 0.02 * (1 - o) : -0.07 * th - 0.012 * (1 - o), 1 - v * 1.95 - 0.10 * Math.abs(x)); M.push(v, clamp(Math.abs(x) / 1.72, 0, 1)); if (j < na && i < nr) { const a = b0 + j * (nr + 1) + i; d > 0 ? I.push(a, a + 1, a + nr + 1, a + 1, a + nr + 2, a + nr + 1) : I.push(a, a + nr + 1, a + 1, a + 1, a + nr + 1, a + nr + 2); } } } }
+    { const n = 26, m = 7, b0 = P.length / 3; for (let j = 0; j <= n; j++) { const v = j / n, r = 0.058 * (1 - v) ** 0.9 + 0.006; for (let i = 0; i <= m; i++) { const a = i / m * TAU; P.push(Math.cos(a) * r, Math.sin(a) * r + 0.02, -0.82 - v * 2.7); M.push(1 + v * 2, 0); if (j < n && i < m) { const q = b0 + j * (m + 1) + i; I.push(q, q + m + 1, q + 1, q + 1, q + m + 1, q + m + 2); } } } }
+    for (const d of [1, -1]) { const g = new THREE.SphereGeometry(0.085, 12, 9), p = g.attributes.position, b0 = P.length / 3; for (let i = 0; i < p.count; i++) { P.push(p.getX(i) + d * 0.24, p.getY(i) * 0.9 + 0.265, p.getZ(i) * 1.25 + 0.56); M.push(9, 0); } for (const q of g.index.array) I.push(b0 + q); }
+    var mantle = new THREE.BufferGeometry(); mantle.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); mantle.setAttribute('aM', new THREE.Float32BufferAttribute(M, 2)); mantle.setIndex(I); mantle.computeVertexNormals(); }
   return { grass, cup, coil, mantle };
 }
 const inst = (geo, n) => { const g = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); if (geo.index) g.setIndex(geo.index); const A = { iP: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), iS: new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4) }; g.setAttribute('iP', A.iP); g.setAttribute('iS', A.iS); g.instanceCount = 0; return [g, A]; };
@@ -94,15 +99,15 @@ export class Reef {
       if (d > 6 && R() < 0.04) put('mantle', x0, g0, s0, 0, 1.4 + R() * 1.6, Math.floor(R() * 3), R() * TAU, d); }
     for (const k in this.k) { const o = this.k[k]; o.g.instanceCount = n[k]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[k] > 0; } this.react(st, dt);
   }
-  // the moment one of them notices you: a mantle lets out its bubbles, a coil leaves a little trail of light
+  // the moment one of them notices you: a ray lifts off and leaves a little sand hanging
   react(st, dt) {
     const p = st.p; if (!p || p.y == null || st.hide) return; const O = this.V.O, V = this.V;
     for (const k of ['mantle', 'coil']) { const o = this.k[k]; if (!o.m.visible) continue; const A = o.A.iP.array, S = o.A.iS.array;
-      for (let i = 0; i < o.g.instanceCount; i++) { const x = A[i * 4], y = A[i * 4 + 1], s = O - A[i * 4 + 2], ph = S[i * 4 + 2], key = k + Math.round(x) + ',' + Math.round(s); let cx = x, cs = s;
-        if (k === 'mantle') { const R = 6 + (ph * 3.1 % 1) * 8, g = V.U.uTime.value * (0.07 + (ph * 1.7 % 1) * 0.05) + ph; cx += Math.cos(g) * R; cs += Math.sin(g) * R; }
+      for (let i = 0; i < o.g.instanceCount; i++) { let y = A[i * 4 + 1]; const x = A[i * 4], s = O - A[i * 4 + 2], ph = S[i * 4 + 2], key = k + Math.round(x) + ',' + Math.round(s); let cx = x, cs = s;
+        if (k === 'mantle') { const R = 6 + (ph * 3.1 % 1) * 8, g = V.U.uTime.value * (0.07 + (ph * 1.7 % 1) * 0.05) + ph; cx += Math.cos(g) * R; cs -= Math.sin(g) * R; const h = Math.max(height(cx, cs), height(cx + 2, cs), height(cx - 2, cs)); A[i * 4 + 3] += (h - A[i * 4 + 3]) * (dt > 0 && Math.abs(h - A[i * 4 + 3]) < 6 ? 1 - Math.exp(-dt * 2.5) : 1); y = A[i * 4 + 3]; }
         const d = Math.hypot(cx - p.x, y - p.y, cs - p.s), was = this.near[key] || 0, now = d < (k === 'mantle' ? 14 : 18) * S[i * 4];
-        if (now && !was) { if (k === 'mantle') for (let j = 0; j < 22; j++) { const a = Math.random() * TAU, r = (1.6 + Math.random() * 0.8) * S[i * 4]; V.part(cx + Math.cos(a) * r, y + 0.4, cs + Math.sin(a) * r, Math.cos(a) * 1.5, 3 + Math.random() * 5, Math.sin(a) * 1.5, new V3(0.7, 0.9, 1).multiplyScalar(0.5), 0.1, 0.25 + Math.random() * 0.25, 1.6 + Math.random(), -6); }
+        if (now && !was) { if (k === 'mantle') for (let j = 0; j < 12; j++) { const a = Math.random() * TAU, r = (0.8 + Math.random()) * S[i * 4]; V.part(cx + Math.cos(a) * r, y + 0.3, cs + Math.sin(a) * r, Math.cos(a) * 1.6, 0.6 + Math.random(), Math.sin(a) * 1.6, new V3(0.30, 0.28, 0.22), 0.25, 0.9 + Math.random() * 0.8, 1.8 + Math.random(), 0.3, 1.5); }
           this.D.ev('wt_' + k, { x: cx, y, s: cs, d }); }
-        this.near[key] = now ? 1 : 0; } } if (Object.keys(this.near).length > 400) this.near = {};
+        this.near[key] = now ? 1 : 0; } if (k === 'mantle') o.A.iP.needsUpdate = true; } if (Object.keys(this.near).length > 400) this.near = {};
   }
 }
