@@ -11,7 +11,7 @@ const kit = Object.fromEntries(Object.entries(L.KIT).map(([k, K]) => [k, [0, 0, 
 const parts = [
   `const WORLDS=${JSON.stringify(WORLDS.map((w) => w.rays ? { rays: w.rays } : {}))},MELT=${MELT},MAXP=${MAXP},SHAPES=${JSON.stringify(L.SHAPES.slice(0, 1))},SPEC=${JSON.stringify(spec)};`, `export const KIT=${JSON.stringify(kit)};`,
   bare(piece(sec, 'export const lakeOf')), bare(piece(air, 'const cl = (v, a, b)')).split(', pc =')[0] + ';', bare(piece(air, 'const TOPW')), bare(piece(air, 'export function cleanAir')),
-  bare(piece(lv, 'const num = ')), bare(piece(lv, 'export const fresh')), 'export ' + bare(piece(lv, 'export function clean')), bare(piece(lv, 'const top9')), bare(piece(lv, 'const airs')), bare(piece(lv, 'function look(')), bare(piece(lv, 'function part(')), bare(piece(lv, 'export const GAP')),
+  bare(piece(lv, 'const num = ')), bare(piece(lv, 'export const fresh')), 'export ' + bare(piece(lv, 'export function clean')), bare(piece(lv, 'const paced')), bare(piece(lv, 'const top9')), bare(piece(lv, 'const airs')), bare(piece(lv, 'function look(')), bare(piece(lv, 'function part(')), bare(piece(lv, 'export const GAP')),
   ...far.split('\n').filter((s) => s && !/^(import|\/\/)/.test(s)).map((s) => s.replace(/\s\/\/ .*$/, '')),
 ];
 const text = '// Made by rules.mjs from the game\'s own files. Do not edit.\n' + parts.join('\n') + '\n';

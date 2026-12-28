@@ -14,7 +14,7 @@ export function picOf(l) {
   return { s: l.seed, p: P.map((q) => [K(q.at), q.look, kindOf(q), q.day, q.sand, q.sky, q.sun, q.wcol, r9(q.land[0] + q.land[1] + q.land[2], 70), r9(q.land[3], 200), r9(q.land[4], 90), r9(q.storm, 1), r9(q.land[8], 60)]), t: pick.map((t) => [t[0], K(t[2]), Math.round(Math.min(99, t[3] / 5)), Math.round(t[4] * 10)]) };
 }
 // how much trouble there is for how far it is. 0 easy, 1 normal, 2 hard, 3 very hard. Only a guess, used until enough people have flown it
-const HURT = { s: 1, r: 0.8, b: 1.6, w: 1.6, W: 6, T: 2.4, Q: 1.8, U: 1.6, Z: 1.2, v: 0.6 };
+const HURT = { s: 1, r: 0.8, b: 1.6, w: 1.6, W: 6, T: 2.4, m: 1.2, f: 1, e: 1.1, i: 0.5, Q: 1.8, U: 1.6, Z: 1.2, v: 0.6 };
 export function guess(l) { let d = 0; for (const t of l.things) d += (HURT[t[0]] || 0) * (0.6 + 0.4 * t[4]); d = d / Math.max(1.5, l.len / 1000) + l.fill.t * 5 + (l.eye ? 5 : 0); for (const q of [l, ...(l.sec || [])]) if (q.kind === 4) d += q.rk * 0.7; return d < 0.8 ? 0 : d < 2.6 ? 1 : d < 5.5 ? 2 : 3; }
 // nobody can finish in less than this, however fast they are
 export const LEAST = (len) => Math.round(len / 230 * 1000);

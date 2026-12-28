@@ -1,6 +1,7 @@
-// The picture of a level. Always a photograph from inside the game (dev/r8-shared takes them), never something a browser sent in.
+// The picture of a level. Its maker can take one inside it, with the maker's own camera, and the server draws it anew from its pixels (stillfall-backend). Without one:
 // The levels that come with the game have their own. A level somebody posted gets the place most like it from a set: the same world, the same kind of ground, the same light, and the biggest thing in it.
 import { SET, OWN } from './farshots.js';
+import { API } from './farnet.js';
 const HERE = new URL('../pics/', import.meta.url).href, n = (v, a, b, d) => { v = +v; return Number.isFinite(v) ? Math.max(a, Math.min(b, v)) : d; };
 // the biggest thing first
 const BIG = [['T', 'wave'], ['U', 'hole'], ['OV', 'world'], ['L', 'titan'], ['NW', 'rower'], ['M', 'beast'], ['0123456789', 'ruin'], ['A', 'walker'], ['KG', 'deep']];
@@ -14,5 +15,5 @@ export function likest(pic) {
 // c: a level as the list gives it, or { pic }. wide: it is shown large
 export function picture(c, label = '', wide) {
   const own = c.house && OWN[c.code], q = own ? null : likest(c.pic), i = document.createElement('img'); i.alt = label; i.width = 960; i.height = 540; i.decoding = 'async'; if (!wide) i.loading = 'lazy'; i.style.background = own || q[5];
-  if (own) { i.sizes = wide ? '(max-width:760px) 100vw, 62vw' : '(max-width:760px) 100vw, 46vw'; i.srcset = `${HERE + c.code}.webp 800w, ${HERE + c.code}-l.webp 1600w`; } i.src = HERE + (own ? c.code : 'set/' + q[0]) + '.webp'; return i;
+  if (own) { i.sizes = wide ? '(max-width:760px) 100vw, 62vw' : '(max-width:760px) 100vw, 46vw'; i.srcset = `${HERE + c.code}.webp 800w, ${HERE + c.code}-l.webp 1600w`; } const near = HERE + (own ? c.code : 'set/' + q?.[0]) + '.webp'; i.src = c.shot && /^[0-9a-f]{8}$/.test(c.shot) && API ? `${API}/level/${c.code}/pic?v=${c.shot}` : near; if (i.src !== near) i.onerror = () => { i.onerror = null; i.src = near; }; return i; // the one its maker took in it, when there is one
 }

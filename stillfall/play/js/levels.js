@@ -2,7 +2,7 @@
 import { BOSS, BEAST } from './names.js'; // what things are called
 import { WORLDS, MADE } from './worlds.js';
 import { profile, NONE, MELT, MAXP, lakeOf } from './sections.js';
-import { cleanAir, tune, skyOf, EVE } from './air.js'; // every setting of the light, the sky and the ground's look
+import { cleanAir, tune, skyOf, EVE, TUNES } from './air.js'; // every setting of the light, the sky and the ground's look
 import { SKIT, SGROUP } from './spacekit.js'; // what you can put down out in space
 
 // To put a level in the game: save it as a file in the maker, then paste what is in the file in here, with a comma after it
@@ -47,6 +47,14 @@ export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Water th
 // the land itself: a ravine to drop into (ravine.js, the last slider is how long it runs), and the mountain that sits and strikes (buddha.js). It sits on whichever side of the path you put it
 KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = [BOSS.mount, '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
 GROUPS[1][1] += 'W'; GROUPS.push(['The land', 'Y']);
+// the giants and the hunters of other worlds, in any level. The three giants stand once in a level, at the size they are (once)
+const HOT = '#ff7a5c', LIVE = '#ffd27a'; KIT.S = [BEAST.S[0], LIVE, 0, 0, [1, 1, 1]]; KIT.R = [BEAST.R[0], LIVE, 0, 0, [1, 1, 1]]; KIT.P = [BEAST.P[0], LIVE, 0, 0, [1, 1, 1]]; KIT.o = [BEAST.o[0], LIVE, 0, 0, [3, 4, 6], '', 'serpent'];
+KIT.m = [BEAST.m[0], HOT, 0, 0, [0.7, 1.1, 2]]; KIT.f = [BEAST.f[0], HOT, 0, 0, [0.7, 1.1, 1.8], 'Turn']; KIT.e = [BEAST.e[0], HOT, 16, 200, [0.7, 1, 1.8]]; KIT.i = ['Thin ice', HOT, 0, 0, [0.6, 1, 1.8], 'Turn'];
+// moments: nothing stands there, but something happens as you pass (moments.js). The new music's slider says which
+KIT.q = ['The light turns', '#ffe2a6', 0, 0, [1, 1, 1]]; KIT.h = ['Thunderclap', '#ffe2a6', 0, 0, [0.5, 1, 2]]; KIT.a = ['New music', '#ffe2a6', 0, 0, [1, 1, 1], 'Which', undefined, (v) => TUNES[Math.min(10, Math.floor(v / 27.3))]];
+export const ONCE = 'SRPq'; GROUPS[1][1] += 'mfei'; GROUPS[3][1] += 'o'; GROUPS[4][1] += 'SRP'; GROUPS.splice(3, 0, ['As you pass', 'qha']);
+// a speed of its own (in hundredths), and for what lives how far it wanders, or for the giant how far off it wakes. Only written down when somebody changed it
+export const PACED = (k) => !!KIT[k][6] && !/ruin|dish|pillars|ribs|tree|lattice|rings/.test(KIT[k][6]) || k === 'w' || k === 'W';
 Object.assign(KIT, SKIT); GROUPS.push(SGROUP); // worlds, rock belts, black holes, stars, gas and comets (spacekit.js)
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js
 export const LAND = [['Dunes', 40, 0], ['Hills', 60, 1], ['Long swells', 40, 2], ['Mountains', 260, 3], ['Flat tops', 110, 4], ['High sides', 280, 5], ['Deep drops', 140, 7], ['Moving waves', 62, 8]];
@@ -58,10 +66,11 @@ export const fresh = () => ({ v: 1, name: 'My level', line: '', look: 0, day: 2,
 export function clean(o) {
   if (!o || typeof o !== 'object') return null; const d = fresh(), f = o.fill || {}, L = Array.isArray(o.land) ? o.land : d.land, top = [40, 60, 40, 260, 110, 280, 1, 140, 62];
   const l = { v: 1, name: words(o.name, 22).trim() || 'No name', line: words(o.line, 70), look: Math.round(num(o.look, 0, 10, 0)), day: Math.round(num(o.day, 0, 2, 2)), cloud: num(o.cloud, 0, 2, 1), lay: Math.round(num(o.lay, 1, 5, 1)), rays: Math.round(num(o.rays, 0, 10, WORLDS[Math.round(num(o.look, 0, 10, 0))].rays || 0)), storm: num(o.storm, 0, 1, 0), sand: hex(o.sand), sky: hex(o.sky), sun: hex(o.sun), land: top.map((m, i) => num(L[i], 0, m, d.land[i])), len: Math.round(num(o.len, 1500, 20000, 5200)), high: o.high ? 1 : 0, eye: o.eye ? 1 : 0, seed: Math.round(num(o.seed, 1, 9999, 1)), fill: { r: f.r ? 1 : 0, w: f.w ? 1 : 0, a: f.a ? 1 : 0, s: f.s ? 1 : 0, t: num(f.t, 0, 1, 0) },
-    things: (Array.isArray(o.things) ? o.things : []).filter((t) => Array.isArray(t) && KIT[t[0]] && Object.hasOwn(KIT, t[0])).slice(0, 500).map((t) => { const K = KIT[t[0]]; return [String(t[0]), Math.round(num(t[1], -600, 600, 0)), Math.round(num(t[2], 0, 20000, 0)), Math.round(num(t[3], 0, K[3], K[2])), +num(t[4], K[4][0], K[4][2], K[4][1]).toFixed(2), Math.round(num(t[5], 0, 300, 100))]; }) };
+    things: (Array.isArray(o.things) ? o.things : []).filter((t) => Array.isArray(t) && KIT[t[0]] && Object.hasOwn(KIT, t[0])).slice(0, 500).map((t) => { const K = KIT[t[0]]; return [String(t[0]), Math.round(num(t[1], -600, 600, 0)), Math.round(num(t[2], 0, 20000, 0)), Math.round(num(t[3], 0, K[3], K[2])), +num(t[4], K[4][0], K[4][2], K[4][1]).toFixed(2), Math.round(num(t[5], 0, 300, 100)), ...paced(t)]; }) };
   Object.assign(l, part(o, l), airs(o)); const sec = (Array.isArray(o.sec) ? o.sec : []).filter((q) => q && typeof q === 'object').slice(0, MAXP - 1).map((q) => ({ at: Math.round(num(q.at, 0, 20000, 0)), ...look(q), ...part(q, look(q)), ...airs(q) })).sort((a, b) => a.at - b.at), keep = []; let last = 0;
   for (const q of sec) { q.at = Math.max(q.at, last + GAP); if (q.at > l.len - 300) break; keep.push(q); last = q.at; } l.sec = keep; return l;
 }
+const paced = (t) => { const a = Math.round(num(t[6] ?? 100, 30, 300, 100)), b = Math.round(num(t[7] ?? 100, 0, 300, 100)); return a === 100 && b === 100 ? [] : [a, b]; };
 // one part of a level: how it looks. The level itself is the first part, the rest start further along (sec)
 const top9 = [40, 60, 40, 260, 110, 280, 1, 140, 62], d9 = [24, 24, 0, 0, 0, 95, 1, 70, 0];
 const airs = (o) => { const r = {}, a = cleanAir(o.air), e = cleanAir(o.eve); if (a) r.air = a; if (e) r.eve = e; return r; }; // only there when somebody changed something, so older levels stay as they are, print and all

@@ -33,7 +33,7 @@ export function ik(S, W, pole, L1, L2) { let d = sub(W, S), l = len(d); const lo
 // ---------- where it sits: wherever you put it in a level of your own (part W)
 export function seated(world, s0, L, seed, add) {
   // a level out of the maker: [X, x off the path, where, -, size]. It sits on whichever side of the path you put it, facing in
-  if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
+  if (world.made) for (const [c, x, at, , z, , , wk = 100] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); { const o = make(X, s, sd, z, ground(X, s, BH * z)); if (wk !== 100) o.wk = wk / 100; add(o); } }
 }
 // how the ground lies under where it sits
 function ground(x, s, H) { const r = H * 0.42; let lo = 1e9, hi = -1e9; for (let k = 0; k < 9; k++) { const a = k * 0.785, h = k === 8 ? drawn(x, s) : drawn(x + Math.cos(a) * r, s + Math.sin(a) * r * 0.8); lo = Math.min(lo, h); hi = Math.max(hi, h); } return { lo, hi }; }
@@ -64,7 +64,7 @@ export class Seated {
   step(dt, w) {
     const p = w.p, o = this.find(w.items, p); this.o = o; if (!o) return; if (!o.h) this.reset(o); o.T += dt; this.ev = w.ev; o.chill = w.chill;
     const d = o.s - p.s;
-    if (o.st === 'sleep' && d < WAKE && d > -o.H) { o.st = 'wake'; o.T = 0; this.ev('bd_wake', this.mark(o, [0, 0.8, 0.12])); o.q = w.chill ? ['slam0', 'slam1'] : ['slam0', 'sweep1', 'slam1']; } // the near hand, the far hand low across, the far hand again as you go
+    if (o.st === 'sleep' && d < WAKE * (o.wk ?? 1) && d > -o.H) { o.st = 'wake'; o.T = 0; this.ev('bd_wake', this.mark(o, [0, 0.8, 0.12])); o.q = w.chill ? ['slam0', 'slam1'] : ['slam0', 'sweep1', 'slam1']; } // the near hand, the far hand low across, the far hand again as you go
     if (o.st === 'wake' || o.st === 'fight') { o.eye = Math.min(1, o.eye + dt / 1.2); if (o.st === 'wake' && o.T > 1.0) o.st = 'fight'; }
     if (o.st === 'fight') this.fight(o, p, dt);
     if (o.st === 'rest') { o.eye = Math.max(0, o.eye - dt / 3); o.tp = 0.02; o.ty = 0; o.tr = 0; }
