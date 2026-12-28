@@ -65,6 +65,18 @@ const ringVS = `attribute vec4 iR; uniform float uD; varying vec2 vU; varying fl
 const ringFS = `${HEAD}uniform float uE[6],uFl[6]; uniform float uA; varying vec2 vU; varying float vI; void main(){ int i=int(vI+.5); float r=length(vU), a=atan(vU.y,vU.x), l=uE[i], f=uFl[i]; if(r>1.88) discard; float n=ts(vec2(a*.8+vI,r*.3+uTime*.01)).r; float ln=smoothstep(.05,.0,abs(r-1.)-.004)*(.22+.5*pow(.5+.5*sin(a*1.+vI*1.7),2.)); float co=exp(-max(r-1.,0.)*(7.-3.*n))*step(1.,r);
   vec3 cold=vec3(.35,.50,.80), warm=vec3(1.9,1.65,1.15); vec3 c=mix(cold*(ln*.55+co*.07),warm*(ln*2.2+co*(.55+.5*n)),l)+warm*f*(co+ln)*2.5; float in1=smoothstep(1.,.96,r); gl_FragColor=vec4(c*uA,in1*.75*uA); }`;
 
+// ---- the clouds: thin moonlit ones, painted straight onto the sky at full sharpness. When it breathes in to swallow the moon it winds them round its mouth
+const cloudVS = `varying vec3 vD; void main(){ vD=position; gl_Position=projectionMatrix*viewMatrix*vec4(cameraPosition+position*8600.,1.); }`;
+const cloudFS = `${HEAD}uniform vec4 uM,uMk,uSuck,uEcl; varying vec3 vD; // uSuck: where its mouth is in the sky (x, y), how far the clouds have wound round it, how hard it is breathing in
+vec2 pl(vec3 d){ return vec2(d.x,-d.z)/(max(d.y,0.)+.13); }
+float fb(vec2 p){ vec2 w=tx(p*.053+uTime*.0004).rg-.5; p+=w*1.5; float n=tx(p*.081+vec2(uTime*.0007,0.)).r*.46+tx(p*.19-w*.2+vec2(uTime*.0011,.3)).g*.27; vec2 q=mat2(.8,.6,-.6,.8)*p; n+=tx(q*.43+.2).b*.15+tx(p*.97-w*.4).r*.075+tx(q*2.3).g*.04; return n; }
+void main(){ vec3 d=normalize(vD); if(d.y<.004) discard; vec3 md=normalize(uM.xyz-cameraPosition); vec2 p=pl(d), m=pl(normalize(vec3(md.x,max(md.y,.02),md.z)));
+  if(uSuck.w>.001){ vec2 c=pl(normalize(vec3(uSuck.xy,-1.))), e=p-c; float r=length(e), a=uSuck.z*exp(-r*.42); float co=cos(a), si=sin(a); p=c+mat2(co,si,-si,co)*e*(1.+uSuck.w*.55*exp(-r*.8)); }
+  float mu=max(dot(d,md),0.), an=acos(min(mu,1.)); float n=fb(p); float th=.525+.05*sin(p.x*.21)*cos(p.y*.17)+.10*exp(-an*an*42.)*uMk.x; float c=smoothstep(th,th+.17,n); if(c<.004) discard;
+  vec2 L=normalize(m-p+1e-4); float s1=smoothstep(th,th+.2,fb(p+L*.16)), s2=smoothstep(th,th+.2,fb(p+L*.42)); float li=exp(-(s1*1.0+s2*.7)*1.15), sil=(1.-smoothstep(.15,.95,c))*(.35+.65*li);
+  float g=pow(mu,5.)*.55+pow(mu,40.)*1.0+pow(mu,300.)*1.4; vec3 col=mix(uMid,uZen,.5)*.55+uAmb*.16+uHor*.14; col+=uSunC*(li*(.055+.16*g)+sil*(.05+.55*g))*(.75+.5*n); col+=vec3(.02,.09,.13)*uEcl.x*smoothstep(.32,.0,d.y)*(.5+n)*1.3;
+  float al=c*mix(.50,.88,c)*smoothstep(.012,.10,d.y); al*=mix(1.,.55,exp(-an*an*160.)*uMk.x); gl_FragColor=vec4(col*al,al); }`;
+
 export class BakSea {
   constructor(V, put, body) {
     const U = V.U, v = (value) => ({ value }), mat = V.mat; this.V = V; this.body = body; const pre = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, add = { ...pre, blendDst: THREE.OneFactor };
@@ -74,9 +86,10 @@ export class BakSea {
     { const n = V.q ? 230 : 150, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); this.sheet = put(new THREE.Mesh(g, mat(seaVS, seaFS, { ...pre, side: THREE.DoubleSide }, this.U)), 9); }
     const mu = { uM: this.M, uMk: this.Mk, uMc: this.Mc, uBit: this.bit, uLv: v(0) }; this.lv = mu.uLv; const sg = new THREE.SphereGeometry(1, 64, 40); this.moon = put(new THREE.Mesh(sg, mat(moonVS, moonFS, {}, { ...mu, uMirror: v(0) })), 1); this.moonR = put(new THREE.Mesh(sg, mat(moonVS, moonFS, {}, { ...mu, uMirror: v(1) })), 1); this.moonR.layers.set(5);
     this.halo = put(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat(haloVS, haloFS, add, { ...mu, uSz: v(7) })), 6);
+    this.suck = v(new V4()); this.clouds = put(new THREE.Mesh(new THREE.SphereGeometry(1, 40, 14, 0, TAU, 0, Math.PI / 2), mat(cloudVS, cloudFS, { ...pre, side: THREE.BackSide }, { ...mu, uSuck: this.suck, uEcl: body.S.uEcl })), 5);
     { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(2, 2); g.setAttribute('position', q.attributes.position); g.setIndex(q.index); const rad = Math.PI / 180, A = []; [[-58, 25], [-41, 34], [-21, 40], [27, 40], [46, 33.5], [62, 24]].forEach(([a, e], i) => A.push(Math.sin(a * rad) * Math.cos(e * rad), Math.sin(e * rad), -Math.cos(a * rad) * Math.cos(e * rad), i)); g.setAttribute('iR', new THREE.InstancedBufferAttribute(Float32Array.from(A), 4)); g.instanceCount = 6; this.ru = { uE: v(new Float32Array(6)), uFl: v(new Float32Array(6)), uD: v(8000), uA: v(1) }; this.rings = put(new THREE.Mesh(g, mat(ringVS, ringFS, pre, this.ru)), 6); }
   }
-  show(on) { this.sheet.visible = this.moon.visible = this.moonR.visible = this.halo.visible = this.rings.visible = on; }
+  show(on) { this.sheet.visible = this.moon.visible = this.moonR.visible = this.halo.visible = this.rings.visible = this.clouds.visible = on; }
   update(c, lv) { const V = this.V, U = this.U; U.uC.value.set(c.x, c.y, c.s - V.O); push(U, V.O); this.lv.value = lv; }
   // the small upside down picture of what the water shows
   mirror() {
