@@ -164,6 +164,7 @@ export class WardenView {
     // the cloud opens round him
     { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 2800, 1); U.uHoleN.value = n + 1; } }
     const sink = w.sink || 0; r.position.set(B.x, B.g + B.h - sink * 150 * K, this.z(B.s)); r.rotation.set(0, B.yaw, 0); r.scale.setScalar(K); r.updateMatrixWorld(true);
+    if (this.O != null && this.O !== V.O) this.rig.shift(V.O - this.O); this.O = V.O;
     this.pose(w, st.p, dt, T);
     // how hot he burns: the seams open wider with every ring you break, the hit flashes, and the heads that are left glow
     const life = w.life, eye = (i) => w.aw[i] * (1 - w.sl[i]) * (w.st === 'sleep' ? 0.05 + 0.03 * Math.sin(T * 1.3 + i) : 1) + 0.04;
