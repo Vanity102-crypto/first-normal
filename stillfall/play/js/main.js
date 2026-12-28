@@ -200,6 +200,7 @@ function ev(n, d) {
   else if (n === 'hurt') { shake = 1.4; V.burst(p.x, p.y, p.s, 50, 34, V.U.uStone.value.clone().multiplyScalar(2), 0.9, 1.4, 1.1, 20, 30); V.burst(p.x, p.y, p.s, 30, 40, V.core, 0, 0.7, 0.8, 30); }
   else if (n === 'aim') beam = d; else if (n === 'beam') { shake = Math.max(shake, clamp(1.5 - (d.s - p.s) / 400, 0.3, 1.4)); V.pulse(d.x, d.s, 2, 150); const y = height(d.x, d.s); V.burst(d.x, y + 2, d.s, 130, 60, new Vector3(2.2, 0.8, 0.25), 0, 1.8, 1.5, 0, 34); }
   else if (n === 'tunnel') { rad = Math.max(rad, 0.35); shake = Math.max(shake, 0.25); cam.dv = -8 * save.set.sway; }
+  else if (n === 'stream') { rad = Math.max(rad, 0.2 * save.set.sway); cam.dv = -5 * save.set.sway; } // the wind along the ground takes you (lines.js). No words: you see it, hear it and feel it
   else if (n === 'wall') { if (d.first && live) say('Everything red hurts. Only the rings are safe', 3.2); }
   else if (n === 'swarm') { if (d.first && live) say(touch ? 'Do not touch them. Flick to roll through' : 'Do not touch them. Tap a direction twice to roll through', 3.2); }
   else if (n === 'rise') { if (d.first && live) say('They are coming up out of the ground', 2.4); d.l.forEach((o, i) => { if (i % 3 === 0) { V.burst(o.x, o.y0 + 2, o.S, 14, 22, new Vector3(2.0, 1.4, 0.6), 0, 1.0, 1.6, 0, 14); V.pulse(o.x, o.S, 0.7, 46); } }); }
@@ -407,7 +408,7 @@ export function frame(dt) {
     if (riv && mode === 'menu') riv.input(dt);
     if (mode === 'play') steerInput(dt); if (endT > 0) { finale(dt); } else { acc += dt * slow; let n = 0; while (acc >= DT && n++ < 14) { tick(); acc -= DT; } if (n > 13) acc = 0; }
     if (endT === 0) { sense(dt * slow); sand(dt * slow); wt.fx(dt * slow, p, world); vapor(dt * slow); clouds(dt * slow); gliders(dt * slow); giants(dt * slow); }
-    rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
+    rad = Math.max(0, rad - dt * 0.75); if (beam && (beam.fire > 4 || !items.includes(beam))) beam = null; if (mode === 'play') { teach(dt); hud(); } snd.flow = auto ? 1 : p.flow; snd.wind(p.vs, !p.grounded, p.fall, p.grounded, carve, low, hard, V.streams.in); snd.air(boss.on ? boss.sky ? { 11: 9, 12: 2, 13: 10 }[SKIES[boss.sky].air] ?? SKIES[boss.sky].air : 10 : WORLDS[world].like ?? world, dt, V.alive.g, low, boss.on && boss.sky === 1 ? 1 : 0);
     mMus.tick(snd, mount, mode === 'play'); mountHud.tick(mount, dt, mode === 'play');
     snd.p = p; snd.place(WORLDS[world]?.name); snd.sub(V.deep?.sub || 0); // where the ears are: which side things are on, the place's own music and rooms, and the water over your head
   }

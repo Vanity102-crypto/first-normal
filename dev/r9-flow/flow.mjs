@@ -1,7 +1,7 @@
 // How a world feels to travel, in numbers. No drawing. node flow.mjs [worlds, or all] [json out]
 // Two pilots fly every world from the menu's start: quick (the autopilot, with boosts, going for rings) and slow (sees everything 0.35 s late,
 // gets a third of its choices wrong, never boosts, wanders 40 m off the line). Then the slow one is set down at walking speed every 130 m and timed until it is quick again.
-// flat: ground within a stretch 300 m long rises and falls less than FLAT m on the line. dull: seconds in which nothing happens (no ring, wind, creature, clean landing, long leap, or drop of 25 m).
+// flat: ground within a stretch 300 m long rises and falls less than FLAT m on the line. dull: seconds in which nothing happens (no ring, wind, creature, clean landing, long leap, or drop of 25 m, and no wind or current carrying you).
 const J = new URL('../../stillfall/play/js/', import.meta.url).href, C = await import(J + 'course.js'), W = await import(J + 'worlds.js'), T = await import(J + 'terrain.js'), S = await import(J + 'sim.js');
 const FLAT = 14, DULL = 4, FAST = 85, WALK = 52, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), copy = (o) => JSON.parse(JSON.stringify(o));
 const lay = (w) => { const L = W.WORLDS[w], s0 = w * C.LEN; Object.assign(T.amp, { a: L.land, b: L.land, s0, w: 900, sec: null }); T.sea.t = 0; return [L, s0, C.build(L, s0, 1000 + w * 77)]; };
@@ -15,6 +15,7 @@ export function fly(w, kind, at = 0, till = null, stop = null) {
   for (let k = 0; k < 90000 && q.s < end && q.t < 400; k++) {
     if (k % 12 === 0) { let f = S.pilot(q) && !q.lift; if (slow) { if (R() < 0.33 * 0.1 && wrong <= 0) wrong = 0.5; if (wrong > 0) { wrong -= 0.1; f = !f; } late.push(f); f = late.length > 3 ? late[late.length - 4] : false; } inp.fall = f; inp.boost = !slow && q.water >= 1 && !q.fall; inp.steer = steer(q, it, c, slow ? 40 * Math.sin(q.s / 400 + w) : 0, !slow || at > 0); }
     S.step(q, inp, it, c, (n, d) => { if (n === 'hurt') hurt++; say(n, d); }, opt);
+    if (q.stream > 0.3 && k % 60 === 0) ev.push([q.t, q.s - s0, 'carried']);
     if (q.air > 1.6 && air <= 1.6) ev.push([q.t, q.s - s0, 'air']); air = q.air; hi = Math.max(hi, q.y); if (q.grounded) { if (hi - q.y > 25) ev.push([q.t, q.s - s0, 'drop']); hi = q.y; }
     if (k % 30 === 0) log.push([q.t, q.s - s0, Math.hypot(q.vs, q.vy), q.y - T.height(q.x, q.s)]);
     if (stop && stop(q)) return { t: q.t, ok: true, s: q.s - s0 }; }

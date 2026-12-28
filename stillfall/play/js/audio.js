@@ -96,7 +96,7 @@ export class Sound {
       this.next += q; this.step++;
     }
   }
-  wind(v, air, fall, ground, carve = 0, low = 0, hard = 0) { if (!this.a) return; const t = this.a.currentTime, k = Math.min(1, v / 140), fr = 240 + k * 900 + (fall ? 500 : 0) - (air ? 0 : 60) + hard * 900 - low * 120, gn = 0.03 + k * k * 0.24 + (fall && air ? 0.09 : 0) + low * 0.12 + hard * 0.14; this.wf.frequency.setTargetAtTime(fr, t, 0.12); this.wf2.frequency.setTargetAtTime(fr * 1.07, t, 0.16); this.wg.setTargetAtTime(gn, t, 0.10); this.wg2.setTargetAtTime(gn, t, 0.13); this.sg.gain.setTargetAtTime(ground ? k * 0.06 + carve * 0.10 : low * (0.03 + hard * 0.09), t, 0.05); this.sf.frequency.setTargetAtTime(2900 - Math.min(1, carve) * 1500, t, 0.08); }
+  wind(v, air, fall, ground, carve = 0, low = 0, hard = 0, run = 0) { if (!this.a) return; const t = this.a.currentTime, k = Math.min(1, v / 140), fr = 240 + k * 900 + (fall ? 500 : 0) - (air ? 0 : 60) + hard * 900 - low * 120 + run * 380, gn = 0.03 + k * k * 0.24 + (fall && air ? 0.09 : 0) + low * 0.12 + hard * 0.14 + run * 0.13; this.wf.frequency.setTargetAtTime(fr, t, 0.12); this.wf2.frequency.setTargetAtTime(fr * 1.07, t, 0.16); this.wg.setTargetAtTime(gn, t, 0.10); this.wg2.setTargetAtTime(gn, t, 0.13); this.sg.gain.setTargetAtTime(ground ? k * 0.06 + carve * 0.10 : low * (0.03 + hard * 0.09), t, 0.05); this.sf.frequency.setTargetAtTime(2900 - Math.min(1, carve) * 1500, t, 0.08); }
   // the place itself. gust is how hard the wind is blowing right now, near is how close you are to the ground
   air(w, dt, gust, near, rain = 0) {
     if (!this.a || this.a.state !== 'running') return; const t = this.a.currentTime, [l, lf, h, hf, sw, gap, who] = (this.here && AIR[this.here]) || AIR[w] || AIR[0], k = 0.45 + gust * sw * 0.6; this.a1[0].gain.setTargetAtTime(l * k, t, 0.4); this.a1[1].frequency.setTargetAtTime(lf * (0.8 + gust * 0.5), t, 0.4); this.a2[0].gain.setTargetAtTime((h + rain * 0.09) * k * (0.6 + near * 0.5), t, 0.3); this.a2[1].frequency.setTargetAtTime((rain ? 3000 : hf) * (0.8 + gust * 0.45), t, 0.3); this.a2[2]?.setTargetAtTime(Math.sin(t * 0.13) * 0.5, t, 0.8);
@@ -196,6 +196,7 @@ export class Sound {
     else if (n === 'thud') { this.deep(t, 0.40, 70, 30, 0.7, 0.006); this.hit(t, 0.20, 240, 0.5, 0.7, 'lowpass'); this.knock(t, 120, 0.22, 0.35, 1200); }
     else if (n === 'gate' || n === 'node') { this.breath(t, 0.13, 260, 1200, 1.9, 0.3); this.glow(t, [0, 4, 9], 0.032, 3.4, 0.22, 0.10); }
     else if (n === 'tunnel') { this.breath(t, 0.28, 200, 1700, 3.2, 0.4, 0.7); this.deep(t, 0.22, 38, 74, 2.8, 0.5); }
+    else if (n === 'stream') { const f = d?.V > 140 ? 1.5 : 1; this.breath(t, 0.15, 180 * f, 900 * f, 2.4, 0.4, 0.8); this.deep(t, 0.09, 46 * f, 88 * f, 1.8, 0.5); } // the wind that runs along the ground picks you up: it rises with you
     else if (n === 'echo') { this.glow(t, [0, 4, 9, 7, 14], 0.046, 5.5, 0.3, 0.42); this.osc('triangle', hz(this.note(0) - 12), t, 0.8, 5.5, 0.12, [this.fx, this.rev]); }
     else if (n === 'lift') { this.breath(t, 0.13, 220, 760, 2.6, 0.45); this.glow(t, [0, 4], 0.018, 3.0, 0.4, 0.2); }
     else if (n === 'roll') this.breath(t, 0.12, 300, 850, 0.55, 0.35); else if (n === 'pop') this.breath(t, 0.05, 260, 520, 0.4, 0.2);
