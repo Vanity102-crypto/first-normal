@@ -1,7 +1,7 @@
 // The wild ones that do not walk in herds. Things that hang on the cliffs, a ring of fliers that spins up the wind under it,
 // and a long one that lives under the ground and only comes up at night. Where they are and what they do to you lives here,
 // how they look is in kin.js (the bodies) and wildfx.js (everything they throw up). Like the herds, where one is is only a matter of time.
-import { height, slope, water } from './terrain.js';
+import { height, slope, water, ground } from './terrain.js';
 import { toss, slide, hurt } from './sim.js';
 import { rng, pathX } from './course.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, PAD = 2.8;
@@ -20,8 +20,10 @@ export function wilds(world, s0, L, seed, add, chill, out = []) {
         if (g > (w.peak ? 0.85 : 0.75) && up > 10 && (!best || v > best.v)) best = { x, s: q, v }; }
       if (best) add({ t: 'climber', wild: 1, x: best.x, s: best.s, y: 0, z: r(1.0, 1.45), ph: r(0, 6.28), go: r(14, 24), sp: r(0.10, 0.16) * (R() < 0.5 ? -1 : 1) }); } }
   if (w.flock) for (let i = 0; i < w.flock; i++) { const s = s0 + 700 + (L - 1300) * (i + 0.25 + 0.5 * R()) / w.flock, x = pathX(s) + (R() < 0.5 ? -1 : 1) * r(8, 60); add({ t: 'flock', wild: 1, x, s, gy: height(x, s), y: r(34, 46), R: r(15, 21), n: 5 + (R() * 3 | 0), z: r(0.95, 1.2), ph: r(0, 6.28), dir: R() < 0.5 ? -1 : 1 }); }
-  if (w.twins) for (let i = 0; i < w.twins; i++) { const s = s0 + 600 + (L - 1100) * (i + 0.3 + 0.4 * R()) / w.twins, x = pathX(s) + r(-25, 25); add({ t: 'twins', wild: 1, x, s, gy: height(x, s), y: r(10, 17), a: r(-0.35, 0.35), L: r(11, 14), z: r(1, 1.15), ph: r(0, 6.28) }); }
-  if (w.keeper) { const e = out.filter((o) => o.t === 'echo').sort((a, b) => a.n - b.n)[1]; if (e) { const px = pathX(e.s), d = Math.sign(e.x - px) || 1, x = e.x - d * 62, s = e.s - 30; add({ t: 'keeper', wild: 1, x, s, gy: height(x, s), z: 1.55, yaw: d > 0 ? -1.2 : 1.2, ph: r(0, 6.28) }); } }
+  if (w.twins) for (let i = 0; i < w.twins; i++) { const s = s0 + 600 + (L - 1100) * (i + 0.3 + 0.4 * R()) / w.twins, x = pathX(s) + r(-25, 25), o = add({ t: 'twins', wild: 1, x, s, gy: height(x, s), y: r(10, 17), a: r(-0.35, 0.35), L: r(11, 14), z: r(1, 1.15), ph: r(0, 6.28) }), e = o.L * o.z;
+    // they hang over the ground under each of them, not only under the middle, so neither one is ever in a dune
+    for (const k of [-1, 1]) o.gy = Math.max(o.gy, ground(x + Math.cos(o.a) * e * k, s + Math.sin(o.a) * e * k) + 2); }
+  if (w.keeper) { const e = out.filter((o) => o.t === 'echo').sort((a, b) => a.n - b.n)[1]; if (e) { const px = pathX(e.s), d = Math.sign(e.x - px) || 1, x = e.x - d * 62, s = e.s - 30; add({ t: 'keeper', wild: 1, x, s, gy: ground(x, s), z: 1.55, yaw: d > 0 ? -1.2 : 1.2, ph: r(0, 6.28) }); } }
   if (nightLate(world)) { const at = world.name === 'Cinder' ? [0.6] : [0.66, 0.87]; for (const f of at) { const cs = s0 + L * f + r(-80, 80), sd = R() < 0.5 ? -1 : 1, a = r(-0.45, 0.45), dx = -sd * Math.cos(a), ds = Math.sin(a), x0 = pathX(cs) - dx * 128, q0 = cs - ds * 128, z = r(1.0, 1.25);
     // the way it goes under the ground and out again: a tall rise off to one side where it stops to look, then two low stitches across the path
     add({ t: 'delver', wild: 1, x: pathX(cs), s: cs + 60, cs, x0, s0: q0, dx, ds, z, r: KIN.delver.r * z, len: 74 * z, arch: [[0, 34, 44 * z], [96, 62, 15 * z], [176, 46, 10 * z]], end: 240, ph: r(0, 6.28) }); } }
@@ -32,7 +34,7 @@ export function climbAt(o, t) {
   if (o.ux == null) { const [gx, gs] = slope(o.x, o.s), g = Math.hypot(gx, gs) || 1; o.ux = gx / g; o.us = gs / g; } if (o.ct === t) return o; o.ct = t; const a = o.ph + t * o.sp, ux = o.ux, us = o.us; // uphill, and along the face
   o.bx = o.x + ux * Math.sin(a) * o.go * 0.55 - us * Math.cos(a) * o.go; o.bs = o.s + us * Math.sin(a) * o.go * 0.55 + ux * Math.cos(a) * o.go;
   const vx = ux * Math.cos(a) * 0.55 + us * Math.sin(a), vs = us * Math.cos(a) * 0.55 - ux * Math.sin(a), f = Math.sign(o.sp); o.mx = vx * f; o.ms = vs * f;
-  const [hx, hs] = slope(o.bx, o.bs), l = Math.hypot(hx, hs, 1); o.nx = -hx / l; o.ny = 1 / l; o.ns = -hs / l; o.gy = height(o.bx, o.bs); o.gt = o.ph * 3 + t * 1.7; return o; }
+  const [hx, hs] = slope(o.bx, o.bs), l = Math.hypot(hx, hs, 1); o.nx = -hx / l; o.ny = 1 / l; o.ns = -hs / l; o.gy = ground(o.bx, o.bs); o.gt = o.ph * 3 + t * 1.7; return o; }
 // where the middle of its body is
 const mid = (o, k) => [o.bx + o.nx * k, o.gy + o.ny * k, o.bs + o.ns * k];
 

@@ -3,10 +3,10 @@
 import { ACTS } from './names.js';
 import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
-import { height } from './terrain.js';
+import { height, ground } from './terrain.js';
 import { WolfFx } from './wardfx.js';
 import { SoulGate } from './soulgate.js';
-import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, coatSteps, buildHard } from './wolfbody.js';
+import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, buildCoat, buildHard } from './wolfbody.js';
 import { Warden, WARD, K, RING } from './wolf.js';
 import { WolfAir, AIR } from './wolfair.js';
 export { Warden, WARD };
@@ -157,15 +157,15 @@ export class WardenView {
   step(k, p, f) { const w = this.w; if (!this.rig || w.st === 'off' || w.st === 'sleep') return; const s = this.V.O - p.z, x = p.x, g = height(x, s); this.fx2.step(x, g, s, f); if (f > 0.3 && w.ev) w.ev('wd_step', { x, y: g, s, k: f }); void k; }
   // his hide takes a moment to build, so it is built a little each frame from when Cinder starts (wolf.js sets pre), a few milliseconds at a time
   prep() { if (WolfRig.hide) return this.prep2(); this.gen ||= hideSteps(); const t0 = performance.now(); let r; do r = this.gen.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) WolfRig.hide = r.value; }
-  // and once he is all there, he is made out of sight and his shaders are built in the background (view.js sweep), long before he wakes
-  prep2() { if (!WolfRig.coat) { this.gc ||= coatSteps(WolfRig.hide); const t0 = performance.now(); let r; do r = this.gc.next(); while (!r.done && performance.now() - t0 < 3); if (r.done) WolfRig.coat = r.value; } else if (!WolfRig.hard) WolfRig.hard = buildHard(); else if (!this.made) { this.make(); this.V.sweep(); } }
+  prep2() { if (!WolfRig.coat) WolfRig.coat = buildCoat(WolfRig.hide); else if (!WolfRig.hard) WolfRig.hard = buildHard(); }
   update(st, dt) {
-    const w = this.w, V = this.V; if (w.pre && !this.made) { this.prep(); if (!w.see) { if (w.st === 'off' || w.st === 'sleep') return; } } if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; V.cam.far = 9000; V.clearSky = false; } this.done = false; return; } this.make(); this.vis = true; V.cam.far = 17000; V.clearSky = w.st !== 'sleep' && !w.done;
-    if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done; if (w.see) V.ship.visible = false;
+    const w = this.w, V = this.V; if (w.pre && !this.made && !(WolfRig.hide && WolfRig.coat && WolfRig.hard)) { this.prep(); if (!w.see) { if (w.st === 'off' || w.st === 'sleep') return; } } if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; V.cam.far = 9000; V.clearSky = false; } this.done = false; return; } this.make(); this.vis = true; V.cam.far = 17000; V.clearSky = w.st !== 'sleep' && !w.done;
+    if (w.done && !this.done) V.renew(st.cam.s - 200); // the ground he lay on is laid down again, a few rows a frame this.done = w.done; if (w.see) V.ship.visible = false;
     const B = w.b, r = this.root, T = V.time, u = this.u; r.visible = true;
     // the cloud opens round him
     { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 2800, 1); U.uHoleN.value = n + 1; } }
     const sink = w.sink || 0; r.position.set(B.x, B.g + B.h - sink * 150 * K, this.z(B.s)); r.rotation.set(0, B.yaw, 0); r.scale.setScalar(K); r.updateMatrixWorld(true);
+    if (this.O != null && this.O !== V.O) this.rig.shift(V.O - this.O); this.O = V.O;
     this.pose(w, st.p, dt, T);
     // how hot he burns: the seams open wider with every ring you break, the hit flashes, and the heads that are left glow
     const life = w.life, eye = (i) => w.aw[i] * (1 - w.sl[i]) * (w.st === 'sleep' ? 0.05 + 0.03 * Math.sin(T * 1.3 + i) : 1) + 0.04;
@@ -233,8 +233,8 @@ export class WardenView {
       S.hip.lerp(I.hip, e); I.hip.copy(S.hip); I.pitch = S.p = sc(S.p, I.pitch); I.roll = S.r = sc(S.r, I.roll); I.twist = S.tw = sc(S.tw, I.twist); I.wide = S.w = sc(S.w, I.wide); I.wideH = S.wh = sc(S.wh, I.wideH); I.tail = S.tl = sc(S.tl, I.tail); I.tailC = S.tc = sc(S.tc, I.tailC); }
     for (let i = 0; i < 3; i++) { I.look[i].copy(look[i]); I.jaw[i] = Math.max(jaw[i], this.jw[i]); I.nod[i] = nod[i]; I.neck[i] = neck[i]; I.tilt[i] = tilt[i]; }
     I.vel = null; I.stepT = 1.15;
-    if (!I.air) { const gz = (z) => (height(...this.sp(M, -34, z)) + height(...this.sp(M, 34, z)) - 2 * r.position.y) / 2 / K, f = gz(56), h = gz(-76), sl = Math.atan2(f - h, 132); this.sl_ = (this.sl_ ?? sl) + (sl - (this.sl_ ?? sl)) * ex(dt, 6); this.lo_ = (this.lo_ ?? 0) + (Math.min(0, Math.min(f, h) + 4) * 0.6 - (this.lo_ ?? 0)) * ex(dt, 6); const k = I.front > 0.02 ? 1 - I.front : 1; I.pitch -= this.sl_ * 0.75 * k; I.hip.y += this.lo_ * k + (f + h) / 2 * 0.5 * k; } // he stands with the slope, not level over it
-    const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (height(q.x, this.V.O - q.z) - r.position.y) / K; };
+    if (!I.air) { const gz = (z) => (ground(...this.sp(M, -34, z)) + ground(...this.sp(M, 34, z)) - 2 * r.position.y) / 2 / K, f = gz(56), h = gz(-76), sl = Math.atan2(f - h, 132); this.sl_ = (this.sl_ ?? sl) + (sl - (this.sl_ ?? sl)) * ex(dt, 6); this.lo_ = (this.lo_ ?? 0) + (Math.min(0, Math.min(f, h) + 4) * 0.6 - (this.lo_ ?? 0)) * ex(dt, 6); const k = I.front > 0.02 ? 1 - I.front : 1; I.pitch -= this.sl_ * 0.75 * k; I.hip.y += this.lo_ * k + (f + h) / 2 * 0.5 * k; } // he stands with the slope, not level over it
+    const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (ground(q.x, this.V.O - q.z) - r.position.y) / K; };
     this.rig.pose(I, Math.min(dt, 0.05), M, gr);
   }
   sp(M, x, z) { const q = (this._sp || (this._sp = new V3())).set(x, 0, z).applyMatrix4(M); return [q.x, this.V.O - q.z]; }

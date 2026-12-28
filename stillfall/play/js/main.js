@@ -113,8 +113,8 @@ function launch(i, o = {}) { mark('world ' + (WORLDS[i]?.name || i) + ' at quali
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
   feats.enter(i);
-  // what this world will draw is built now, in the background, before it is met: the seated mountain is unpacked off to one side from the start of Hush, the rings of the eye in Vigil are carved, and every shader not built yet is built a few at a time (view.js sweep)
-  if (i === HUSH) V.mount.ask(); if (WORLDS[i].boss || WORLDS[nxt]?.boss) V.heaven.fill(); V.sweep();
+  // what this world will draw is built now, in the background, before it is met: the seated mountain starts unpacking at the start of Hush, and every shader not built yet is built a few at a time (view.js sweep)
+  if (i === HUSH) V.mount.ask(); V.sweep();
 }
 function high() { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(p.s + d), p.s + d)); p.y = g + (auto ? 220 : 640); p.vy = -4; p.vs = Math.max(p.vs, 125); p.boost = 1.6; p.water = Math.max(p.water, 0.7); p.grounded = false; p.ride = null; p.inv = 2; ps = { ...p }; }
 function accent(i) { document.documentElement.style.setProperty('--acc', WORLDS[i].emis[0]); }
@@ -159,7 +159,7 @@ function teach(dt) {
 // ---------- the seated mountain: what he does to the picture, the sound and the words on the screen
 function mountEv(n, d) {
   const k = V.mount.fx(n, d, p, chill); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); snd.wrap('m_' + n, d, () => mountSound(snd, n, d, d && d.x != null ? Math.hypot(d.x - p.x, d.s - p.s) : 0)); mountHud.ev(n, d, mount);
-  if (n === 'bm_wake') { Object.assign(amp, { a: LAND(HUSH), b: FLAT, s0: p.s + 1500, w: 900 }); mount.flat = true; V.fresh(); }
+  if (n === 'bm_wake') { Object.assign(amp, { a: LAND(HUSH), b: FLAT, s0: p.s + 1500, w: 900 }); mount.flat = true; V.renew(p.s + 1400); }
   if (n === 'bm_go' && d.eye === 0 && !save.silk) say('Fly through the gold silk to cut it', 4.5, true); if (n === 'bm_cut') { did('gate'); if (d.n === 1 && mount.eye === 0 && !save.silk) { save.silk = 1; store(); say('Cut every line and that eye closes', 3.4, true); } }
   if (n === 'bm_shut') heal({ V, p, snd, boss, warden, live: true }); if (n === 'bm_end') { if (cine > 0.5) slowT = 1.2; heal({ V, p, snd, boss, warden, live: true }); } if (n === 'bm_done') { save.won = { ...save.won, mount: 1 }; store(); }
 }

@@ -50,7 +50,11 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Never read a shadow map in a vertex shader.** Direct3D 11 can't build it and the page loses its graphics. `tools/glcheck` (run by stamp.py) refuses it. Grass uses `cloudS0` at the corners and looks at the near map per pixel.
 - **One height for the ground:** `height()` holds everything, crests too, so what you see, land on and place things on is the same. terrain.js has it twice, in JS and in GLSL, and both must match (`dev/r4-light/match.py` checks to centimetres).
 - **Land:** `land` has 13 numbers. The last four are relief: spurs, washes, ledges, crags. It's gentle within 30 m of the path and full from 180 m. Ledges on steep ground turn into stripes, so keep them low there. The ninth number is water: from 4 up the sea is level, with waves and no valleys.
-- **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
+- **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Whatever grows stands on the lowest ground under its whole foot (`low` in deep.js, `foot` in reef.js), and nothing grows where that would half bury it. `dev/r4-light/roots.py` measures every arm of every plant. Drops on the camera glass are off under water, they read as bubbles. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
+- **Reefs (deep.js):** otherworldly on purpose, never a copy of an Earth reef. Eleven kinds, from `shapes()`: branching antlers, rolled croziers, spiral shells, open-mouthed tubes, kelp, tilted halos, barrels, pillars, leaf flowers, rubble and sea grass, each in a near and a light far version. `patch()` lays out one 26 m square: heaps of rock with ledges, growth crowded on them, thinning into sand, shelves down slopes, and a way through kept open. `TH` gives each stretch three colours of its own. `grow()` roots everything on the lowest point under its foot; after a change run `roots.py PORT 14,1900`. `reef()` works out only a few new squares a frame. `reeftri.py` counts triangles.
+- **Stone arches:** one every 190 m of reef (`arcAt`), most over the way through and 34 m or more wide. `bump()` turns the droplet aside.
+- **Out at sea (course.js):** `seaKind()` takes away what walks and swaps stairs, dishes and trees for ruins that can stand drowned. `fit()` in view.js puts a ruin's foot under the lowest trough. `gc.py` lists anything over water that hangs.
+- **Sky behind you:** `skyMap` runs the painted sky on past its right edge and melts it into the left one, so there's no seam or mirror. `back.py PORT OUT ids` looks straight back.
 - **Whirlpools:** foam comes from `eddy()` in shaders.js. Never let a turning speed that depends on the distance from the middle run with `uTime`: it winds up into rings.
 - **Nothing is built in the middle of a frame:** `hold()` in view.js keeps a thing out of the picture until its shader is ready, and `early()` in shade.js builds the shadow versions ahead. In tests it's off unless `window.__hold` is set. `late.py` names anything that would still stop the picture.
 - **Grass:** blades are stored in packs, neighbours together, so the graphics card can skip whole tufts outside the picture. Its haze is worked out at the corners.
@@ -87,3 +91,21 @@ The bird from the Zhuangzi whose back is no one knows how many miles across. Win
 
 ## Names
 Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
+
+## Worms and serpents (cache 66)
+- Worms are items `t:'worm'` made in course.js. The first one of a world always comes 1,900 m in, 250 m high and thick, so the whole arch fits in the view. The others stay as tall as the world says and never come before 2,600 m.
+- `wake()` in sim.js works out from your speed when it should rise, so its back is up just before you get there. It waits under the ground until then (`wormHead` never goes below -0.5). The ground shakes and sand flies 1.2 s before. Worms put down in the maker have no `wait` and rise at once, as before.
+- `snakes: [how many, smallest, biggest]` on a world puts down the great serpents (Tide and Horizon). They have their own dice, so nothing else in the level moves. Every part of a long animal now follows the ground under it (`bend` in sim.js, used by the picture and by touch).
+- `V.prep(w)` builds the worm's shader ahead. Tests: `dev/r6-land` (up.sh starts a page and keeps it, one.sh runs a test in it, stop.sh closes it with its browser).
+
+## Creature models (branch r7-models)
+The bosses, the wild ones and everything in the sea were looked at from all sides and in motion, and whatever was lumpy, floating or made no sense was made again. The Rower is as it was.
+- **New files:** `clay.js` (limbs, hands, heads and eyelids as smooth shapes, `limb()` gives back a list, so write `...limb(...)`) and `strange.js` (the thirteen land creatures, exactly as they were in cache 64, moved out of creatures.js). Both need the import map, so run stamp.py before publishing.
+- **Buddha:** hands, right arm and foot carved again (`dev/bud2`, `buddata.js`).
+- **Land creatures:** same bodies as cache 64. New is only that they stand on the ground as it is drawn, and the low ones tilt with it. A cleaned up set comes on its own branch.
+- **The giant in the soul stage:** a neck, collarbones and shoulders that run on into the arms (cyclopsbody.js). `node look.mjs OUTDIR giant` draws him standing still.
+- **Sea:** `reef.js` has rays, ribbon eels and anemones (still called mantle, coil and cup inside). `abyss.js` has schools of real fish and great jellies, and hides them while you are above the water.
+- **Threnody:** `rig.shift(d)` moves the planted paws along when the world's origin moves 4096 m. Without it all legs fold up in the air for a few seconds.
+- **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
+- **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
+- **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.

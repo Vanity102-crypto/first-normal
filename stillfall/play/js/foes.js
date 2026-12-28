@@ -2,7 +2,7 @@
 // A mouth in the sand that snaps shut on anything skimming over it, a cloud in Crown that sits on the rising air and holds it down, a row of glass fins
 // on the Tide sea that comes up with every swell, embers in Cinder that flare and burst as you pass, and ice in Hush that cracks under you.
 // Where they go and what they do to you lives here, how they look is in foebody.js and foefx.js. Like everything else, where one is is a matter of time.
-import { height, slope, swell } from './terrain.js';
+import { height, slope, swell, ground } from './terrain.js';
 import { toss, slide } from './sim.js';
 import { rng, pathX } from './course.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
@@ -35,7 +35,7 @@ export function foes(world, s0, L, seed, add, chill, out) {
     for (let k = 0; k < 560 / n; k++) { const s = r(a, b), off = r(-22, 22), x = pathX(s) + off, z = r(1, 1.22), gy = height(x, s), [gx, gs] = slope(x, s), g = Math.hypot(gx, gs), rad = (MAW.R + MAW.L) * z;
       if (g > 0.65 || landing(s) || !room(x, s, rad * 0.5) || !clear(x, s, rad * 0.8, 30)) continue; let lo = 0; for (let e = 0; e < 8; e++) { const t = e * 0.785; lo = Math.max(lo, Math.abs(height(x + Math.cos(t) * rad, s + Math.sin(t) * rad) - gy - (gx * Math.cos(t) + gs * Math.sin(t)) * rad)); } if (lo > 7 * z) continue;
       const v = -g * 10 - lo - Math.abs(off) * 0.08 + R(); if (best && v < best.v) continue; if (!seen(x, s, gy + 1, [130, 210])) continue; best = { x, s, gy, z, v }; }
-    if (best) mine.push(add({ t: 'maw', foe: 1, x: best.x, s: best.s, gy: best.gy, z: best.z, y: best.gy, r: (MAW.R + MAW.L) * best.z, ph: r(0, 6.28), st: 0 })); }
+    if (best) mine.push(add({ t: 'maw', foe: 1, x: best.x, s: best.s, gy: ground(best.x, best.s), z: best.z, y: best.gy, r: (MAW.R + MAW.L) * best.z, ph: r(0, 6.28), st: 0 })); }
   // ---------- the clouds sit on the columns of rising air that carry you up a mountain, never the first, and there is always another column beside it
   if (w.holder) { const cols = out.filter((o) => o.t === 'lift' && o.top > 100 && o.top < 9000 && Math.abs(o.x - pathX(o.s)) < 26 && o.s > s0 + 900 && o.s < s0 + L - 600);
     const side = (c) => out.some((o) => o.t === 'lift' && o !== c && Math.abs(o.s - c.s) < 80 && Math.abs(o.x - c.x) > 60);

@@ -5,7 +5,7 @@ int FINE = 1;
 #define EY v(0.0305f, 0.7865f, 0.072f)
 static F lidA = 0; static int PC = 0;
 static F f(V p) { if (PC == 0) return fminf(bodysd(p), p.y > 0.55f ? headsd(p) : 1); if (PC == 1) return headsd(p); if (PC == 2) return bodysd(p); if (PC == 3) return armsd(p); if (PC == 4) return handsd(p);
-  if (PC == 6) return monksd(0, p);
+  if (PC >= 6) return monksd(PC - 6, p);
   if (PC == 5) { F d = headsd(p); V q = hd(p); for (int s = -1; s < 2; s += 2) { V e = sub(q, v(s * EYX, EYY, EYZ)); e = rx(e, -lidA); d = fminf(d, lidsd(mulk(e, HS))); if (fabsf(q.x - s * EYX) < 0.23f) d = fminf(d, (len(sub(q, v(s * EYX, EYY, EYZ))) - EYR) * HS); } return d; } return 1; }
 int main(int c, char **a) { init_noise(); PC = atoi(a[1]); int W = atoi(a[2]), H = atoi(a[3]); V C = v(atof(a[4]), atof(a[5]), atof(a[6])); F S = atof(a[7]), yaw = atof(a[8]), pit = atof(a[9]); if (c > 11) lidA = atof(a[11]); if (c > 12) FINE = atoi(a[12]);
   V fw = v(-sinf(yaw) * cosf(pit), -sinf(pit), -cosf(yaw) * cosf(pit)), rt = nrm(crs(fw, v(0, 1, 0))), up = crs(rt, fw); uint8_t *im = malloc(W * H * 3); V L = nrm(v(-0.65f, 0.55f, 0.55f));

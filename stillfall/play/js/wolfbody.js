@@ -176,13 +176,11 @@ export function buildHard() {
 // ---------- the coat: overlapping blades of black glass that lie the way a wolf's fur lies, long in the ruff and over the shoulders, along the back
 // and the tail, short on the legs, none on the muzzle, the belly or the paws. Each grows from one point of the hide and moves with it.
 // They are what breaks his outline into a pelt, and their flat faces are what catches the light. H: the hide
-export function buildCoat(H) { const g = coatSteps(H); let r; do r = g.next(); while (!r.done); return r.value; }
-// the same, a little at a time (warden.js prep), so it never takes a whole frame
-export function* coatSteps(H) {
+export function buildCoat(H) {
   let sd = 77; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, n = H.pos.length / 3, ord = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
   const P2 = [], Nn = [], K2 = [], RT = [], I = [], cell = 9, G = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`, p = v3(), N = v3(), t = v3(), sde = v3(), q = v3();
   const at = (a, b, c) => p.clone().addScaledVector(sde, a).addScaledVector(t, b).addScaledVector(N, c);
-  let step = 0; for (const v of ord) { if (++step % 300 === 0) yield; p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
+  for (const v of ord) { p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
     if (g === 'fw' || g === 'hw') { if (N.y < -0.35 || p.y < 5) continue; t.set(0, -0.35, 1); L = 6.5; lift = 0.2; wd = 0.6; }
     else if (nm.startsWith('head')) { const i = +nm[4], h = HEAD[i], x = (p.x - h.a.x) / h.sc, y = (p.y - h.a.y) / h.sc, z = (p.z - h.a.z) / h.sc; if (nm.length < 5) continue; const ey = Math.hypot(Math.abs(x) - 8.6, y - 5.8, (z - 18.4) * 0.6);
       if (z > 47 || ey < 4.2 || y > 17 || (z > 12 && N.y < -0.45)) continue; const bk = clamp((47 - z) / 42, 0, 1); L = lerp(5.5, y > 6 ? 10 : 15, bk * bk) * h.sc; t.set(Math.sign(x) * 0.35 * bk, z < 8 && y < -2 ? -0.5 : 0.06, -1); lift = lerp(0.1, 0.42, bk * bk); wd = lerp(0.62, 0.36, bk); }
@@ -228,6 +226,8 @@ export class WolfRig {
   }
   // a point on him at rest, carried by its bone, in the world
   world(name, p, out = new V3()) { const b = typeof name === 'number' ? name : BI[name]; return out.copy(p).sub(REST[b]).applyMatrix4(this.bones[b].matrixWorld); }
+  // the world's origin has moved on by d (view.js rebase): the places his paws stand on move with it, or he would hang in the air with his legs folded until he had stepped all the way back to them
+  shift(d) { for (const f of this.feet) for (const v of [f.w, f.cur, f.st?.a, f.st?.b]) if (v) v.z += d; }
   // where a bone is now, in the world
   at(name, out = new V3()) { return out.setFromMatrixPosition(this.bones[BI[name]].matrixWorld); }
   // set bone b to model rotation q, and carry its children's model positions along
@@ -258,7 +258,7 @@ export class WolfRig {
     const Mi = _m.copy(M).invert(), home = (f) => { const b = this.feet[f].b, hx = f < 2 ? I.wide : I.wideH; return _c.set(R[b].x * hx, 0, R[b].z).applyMatrix4(M).clone(); };
     const T = [], ground = I.air < 0.5; this.air = I.air;
     this.feet.forEach((f, k) => { const front = k < 2, lift = front ? I.front : 0, hw = home(k);
-      if (!f.w) f.w = hw.clone();
+      if (!f.w || Math.hypot(f.w.x - hw.x, f.w.z - hw.z) > 1500 && ground && !f.up) { f.w = hw.clone(); f.st = null; } // set down somewhere new
       if (!ground) { f.st = null; f.up = 1; } // in the air: the feet go where the pose says, and are put down where they are when he lands
       else if (lift > 0.02) { f.st = null; f.up = Math.max(f.up, lift); }
       else { if (f.up > 0) { f.up = 0; f.w.copy(f.cur || hw); f.w.y = 0; this.onStep?.(k, f.w, I.slam || 1); } // put down hard

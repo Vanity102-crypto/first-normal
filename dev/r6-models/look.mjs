@@ -1,0 +1,6 @@
+// node look.mjs outdir kind[,kind...] ['{"R":5,...}']: a sheet of each creature from eight sides and moments
+import { createRequire } from 'module'; const { chromium } = createRequire('/opt/node22/lib/node_modules/')('playwright');
+const [,, out, ks, o = '{}'] = process.argv; const b = await chromium.launch({ executablePath: '/tmp/chromium', headless: true, args: ['--ignore-gpu-blocklist', '--in-process-gpu', '--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox', '--no-zygote'] });
+const pg = await b.newPage({ viewport: { width: 1700, height: 760 } }); pg.on('console', (m) => /GPU stall/.test(m.text()) || console.log(m.text().slice(0, 600))); pg.on('pageerror', (e) => console.log('ERR ' + e));
+await pg.goto((process.env.URL_ || 'http://127.0.0.1:8316') + '/dev/r6-models/look.html'); await pg.waitForFunction('window.ready', null, { timeout: 60000 });
+const L = ks === 'all' ? await pg.evaluate('[...KINDS,...SOULKINDS]') : ks.split(','); for (const k of L) { console.log(k, JSON.stringify(await pg.evaluate(([k, o]) => sheet(k, 420, 370, /^(serpent|jelly|whirl|delver|twin|holder|ember|farm|arm|head|eye|oar|skywhale)/.test(k) ? { air: 1, ...o } : o), [k, JSON.parse(o)]))); await pg.locator('canvas').screenshot({ path: `${out}/${k}.png` }); } await b.close(); process.exit(0);

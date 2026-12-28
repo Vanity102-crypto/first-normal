@@ -28,7 +28,7 @@ export class BudView {
   build(M) {
     const V = this.V, v = (value) => ({ value }), V4 = THREE.Vector4, G = this.g = new THREE.Group(); this.M = M; const air = this.air = v(new V4(0, 0.0002, 0, 1)), k4 = this.k4 = v(new V4(0, 1, 1, BH)), own = this.own = { uAir: air, uK4: k4, uSk: v(new V4(1, 0, 0.8, 1)), uKeyC: v(new V3()), uGl: v([new V4(), new V4(), new V4()]) }, N = { NEAR: 1 }, bones = (n) => Array.from({ length: n }, () => new THREE.Matrix4());
     this.lean = v(new V4()); G.add(M.mesh('fig', M.mat({ MAP: 1, FIG: 1, ...N }, { ...M.nm('fig'), ...own, uLean: this.lean }))); const h = M.makeHead(k4, air, own, N); this.head = h.H; this.eyes = h.eyes; G.add(h.H);
-    this.arm = [0, 1].map(() => { const ab = v(bones(2)), hb = v(bones(16)), sk = v(new V4(0.8, 0, 1.6, 1)), a = M.mesh('arm', M.mat({ NB: 2, ...N }, { ...own, uBn: ab })), q = M.mesh('hand', M.mat({ NB: 16, MAP: 1, BACK: 1, ...N }, { ...own, uBn: hb, ...M.nm('hand'), uNb: v(M.handb), uSk: sk })); G.add(a, q); return { ab, hb, sk, h: q, c: 0.35 }; });
+    this.arm = [0, 1].map((i) => { const ab = v(bones(2)), hb = v(bones(16)), sk = v(new V4(0.8, 0, 1.6, 1)), a = M.mesh(i ? 'arm' : 'bare', M.mat({ NB: 2, ...N }, { ...own, uBn: ab })), q = M.mesh('hand', M.mat({ NB: 16, MAP: 1, BACK: 1, ...N }, { ...own, uBn: hb, ...M.nm('hand'), uNb: v(M.handb), uSk: sk })); G.add(a, q); return { ab, hb, sk, h: q, c: 0.35 }; });
     G.visible = false; G.matrixAutoUpdate = false; V.scene.add(G); }
   update(st, dt) {
     const V = this.V, b = this.bud, p = st.p, o = b.o || (st.items && b.peek(st.items, p)); this.t += dt; for (const d of this.dec) d.visible = false;

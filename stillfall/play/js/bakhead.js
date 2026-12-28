@@ -3,6 +3,7 @@
 // the way the serpents carved on old sword hilts from Panay carry theirs. The mouth is sculpted half open, and every point knows how much it belongs to the jaw,
 // so the corners of the mouth stretch when it opens. Model units: it looks along +z, y is up, about 100 long from the back of the skull to the nose.
 import { E, C, chain, sculpt } from './sculpt.js';
+import { limb } from './clay.js';
 const both = (f) => [1, -1].flatMap(f), mx = Math.max, mn = Math.min, clamp = (v, a, b) => mx(a, mn(b, v));
 export const HINGE = [0, -2, -22], OPEN0 = 0.52; // where the jaw turns, and how far open it was sculpted
 export const EYES = [[15.6, 12.2, 9], [-15.6, 12.2, 9]], EYR = 4.7; // where the eyes sit
@@ -14,6 +15,8 @@ export const jaw = (x, y, z, a = OPEN0) => { const c = Math.cos(a), s = Math.sin
 const HIDE = [0, 0, 0, 1], GUM = [1, 0, 0, 1], HORN = [0, 1, 0, 1];
 const sub = (a, L) => ({ ...a, d: (p, q, r) => { let d = a.d(p, q, r); for (const [b, k] of L) { const e = -b.d(p, q, r), h = clamp(0.5 + 0.5 * (e - d) / k, 0, 1); d = d + (e - d) * h + k * h * (1 - h); } return d; } });
 // the upper head: skull, snout, brows, horns, lips
+// a ring of flesh round an axis
+const ring = (c, a, R, r, o) => { const l = Math.hypot(...a), [ax, ay, az] = a.map((v) => v / l), M = R + r; return { ...o, box: [c[0] - M, c[1] - M, c[2] - M, c[0] + M, c[1] + M, c[2] + M], d: (p, q, s) => { const u = p - c[0], v = q - c[1], w = s - c[2], h = u * ax + v * ay + w * az; return Math.hypot(Math.hypot(u - ax * h, v - ay * h, w - az * h) - R, h) - r; } }; };
 export function upper() {
   const S = 0.94, roof = [[E(0, -4.5, 24, 11.5, 5.2, 34), 2.5], [E(0, -7, -12, 13, 9, 24), 3]], sock = both((d) => [[E(d * 17.6, 12.2, 10.0, 5.6, 5.0, 6.0), 1.6]]), nos = both((d) => [[E(d * 5.0, 11.2, 55.5, 1.6, 1.3, 2.6, { rot: [0.3, d * 0.5, 0] }), 0.8]]);
   const cut = [...roof, ...sock, ...nos], s = (a) => sub(a, cut);
@@ -25,11 +28,13 @@ export function upper() {
     ...both((d) => [s(E(d * 16.5, 1.5, -22, 7.5, 10.5, 15, { k: 6, c: HIDE })), s(C([d * 13.5, 5.8, 27], [d * 19.5, 5.0, 0], 1.7, 3.0, { k: 3.2, c: HIDE })), s(C([d * 19.5, 5.0, 0], [d * 22.5, 3.2, -22], 3.0, 3.4, { k: 3.6, c: HIDE }))]),
     // the brow: thick over the eye, swept back into a horn
     ...both((d) => [s(C([d * 8.5, 15.2, 25], [d * 14.6, 18.6, 11], 1.8, 3.6, { k: 3.2, c: HIDE })), s(C([d * 14.6, 18.6, 11], [d * 18.4, 20.4, -6], 3.6, 4.0, { k: 3, c: HIDE })),
-      ...chain([[d * 18.4, 20.2, -6], [d * 22.4, 24.5, -24], [d * 25.6, 32, -43], [d * 25.8, 42.5, -60], [d * 22.6, 54, -73]], [3.9, 3.3, 2.5, 1.5, 0.35], { k: 1.6, c: HORN }),
+      ...limb([[d * 18.4, 20.2, -6], [d * 22.4, 24.5, -24], [d * 25.6, 32, -43], [d * 25.8, 42.5, -60], [d * 22.6, 54, -73]], [3.9, 3.3, 2.5, 1.5, 0.35], 22, { k: 1.6, c: HORN }),
       // two smaller horns under it, off the back of the cheek
-      ...chain([[d * 22.0, 8, -25], [d * 27.5, 9, -39], [d * 31.5, 13.5, -52], [d * 32.5, 20, -62]], [3.0, 2.4, 1.5, 0.3], { k: 1.4, c: HORN }), ...chain([[d * 20.0, -3, -26], [d * 25.5, -5, -38], [d * 29.8, -4.5, -49], [d * 32, -1.5, -57]], [2.6, 2.0, 1.2, 0.3], { k: 1.4, c: HORN })]),
+      ...limb([[d * 22.0, 8, -25], [d * 27.5, 9, -39], [d * 31.5, 13.5, -52], [d * 32.5, 20, -62]], [3.0, 2.4, 1.5, 0.3], 22, { k: 1.4, c: HORN }), ...limb([[d * 20.0, -3, -26], [d * 25.5, -5, -38], [d * 29.8, -4.5, -49], [d * 32, -1.5, -57]], [2.6, 2.0, 1.2, 0.3], 22, { k: 1.4, c: HORN })]),
+    // the lids: a thick rim of hide all round each eye, so the ball sits in the skull and not on it
+    ...both((d) => [ring([EYES[0][0] * d + d * 0.9, 12.4, 9.5], [d * 0.90, 0.10, 0.42], 4.3, 1.45, { k: 1.6, c: HIDE })]),
     // the nose horn, curling forward and up and back over itself
-    ...chain([[0, 11, 47], [0, 14.6, 50.5], [0, 18.6, 52.4], [0, 22.4, 51.6], [0, 25.0, 48.4], [0, 26.0, 44.4], [0, 25.4, 40.6]], [4.0, 3.2, 2.6, 2.0, 1.4, 0.9, 0.3], { k: 1.8, c: HORN }),
+    ...limb([[0, 11, 47], [0, 14.6, 50.5], [0, 18.6, 52.4], [0, 22.4, 51.6], [0, 25.0, 48.4], [0, 26.0, 44.4], [0, 25.4, 40.6]], [4.0, 3.2, 2.6, 2.0, 1.4, 0.9, 0.3], 22, { k: 1.8, c: HORN }),
     // a row of low knobs down the skull
     ...[-6, -16, -26, -36].map((z, i) => E(0, 21.5 - i * 0.2, z, 1.9, 3.6 - i * 0.1, 3.4, { k: 2, c: HORN, rot: [-0.5, 0, 0] })),
     // lips
