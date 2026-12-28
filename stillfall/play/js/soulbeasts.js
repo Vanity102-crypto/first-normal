@@ -120,4 +120,5 @@ const MAKE = {
   },
 };
 export const SOULKINDS = Object.keys(MAKE);
-export function soulBeast(k) { const [p, h, q, more = []] = MAKE[k](); return join(q, p ? [sculpt(p, h, null), ...more] : more); }
+const COAT = { hand: 2, neck: 2, eye: 2, head: 2, ghost: 3, boat: 1, oar: 1, ferryman: 1 };
+export function soulBeast(k) { const [p, h, q, more = []] = MAKE[k](); return join(q, p ? [sculpt(p, h, null), ...more] : more, COAT[k]); }

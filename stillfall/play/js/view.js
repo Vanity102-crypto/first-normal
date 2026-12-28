@@ -5,7 +5,7 @@ import { Heaven } from './boss.js';
 import { SKIES } from './skies.js';
 import * as THREE from './three.module.js';
 import * as S from './shaders.js';
-import { phases, NPH, NSEA, seaPh, amp, height } from './terrain.js';
+import { phases, NPH, NSEA, seaPh, amp, height, floorAt } from './terrain.js';
 import { shapes, merged, frame, triShape, PLACES } from './landmarks.js';
 import { WORLDS, MADE } from './worlds.js';
 import { rng, pathX } from './course.js';
@@ -13,7 +13,7 @@ import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
 import { cutUni, cutU } from './cut.js'; import { Ravines } from './ravfx.js'; // ravines
 import { Foes } from './foefx.js'; // the ones out to get you, and what flies off anything that hits you
-import { BEASTS, beastAt, wormHead, wormAt } from './sim.js';
+import { BEASTS, beastAt, lieY, wormHead, wormAt } from './sim.js';
 import { Deep } from './deep.js';
 import { Skin } from './forms.js';
 import { regrow } from './heal.js';
@@ -251,11 +251,14 @@ export class View {
   // the animals walk whether you look or not
   walk(t, dt, pl, calm) {
     const M = this._m, q = this._q, e = this._e, p = this._p, z = this._z, n = {}, S = this.U.uBst.value; let sh = 0; for (const k in this.zoo) n[k] = 0; const at = this.sh0 ?? pl.s;
-    const put = (k, x, y, s, yaw, pit, sc, g, sq, gl, seed, lk = 0, wv = 0) => { const m = this.zoo[k]; if (n[k] >= 64 || !this.made[k]) return; m.geometry.attributes.iL.setXY(n[k], lk, wv); M.compose(p.set(x, y, -(s - this.O)), q.setFromEuler(e.set(pit, yaw, 0, 'YXZ')), z.setScalar(sc)); m.setMatrixAt(n[k], M); m.geometry.attributes.iG.setXYZW(n[k]++, g, sq, gl, seed); };
+    const put = (k, x, y, s, yaw, pit, sc, g, sq, gl, seed, lk = 0, wv = 0, roll = 0) => { const m = this.zoo[k]; if (n[k] >= 64 || !this.made[k]) return; m.geometry.attributes.iL.setXY(n[k], lk, wv); M.compose(p.set(x, y, -(s - this.O)), q.setFromEuler(e.set(pit, yaw, roll, 'YXZ')), z.setScalar(sc)); m.setMatrixAt(n[k], M); m.geometry.attributes.iG.setXYZW(n[k]++, g, sq, gl, seed); };
     for (const [k, ...a] of this.alive.out) put(k, ...a);
     const lim = [420, 580, 720][this.q]; for (const o of this.herd) { const B = beastAt(o, t), fz = B.big ? 1 : Math.min(1, (lim - (o.bs - at)) / 60); if (fz <= 0) continue; const h = o.hit != null ? t - o.hit : 9, sq = h < 1.6 ? Math.exp(-h * 3.2) * Math.cos(h * 15) : B.hop ? 0.18 - o.up * 0.3 : 0, near = Math.hypot(pl.x - o.bx, pl.s - o.bs), cu = B.wave || B.look || (o.ph * 97 % 1) < (calm ? 0.75 : 0.3), see = cu && near < (B.big ? 520 : 150) && o.bs > pl.s - 30 ? 1 : 0, ang = Math.atan2(pl.x - o.bx, pl.s - o.bs) - o.hd, rel = Math.atan2(Math.sin(ang), Math.cos(ang)), gl = h < 2 ? 2.5 * Math.exp(-h * 2) : 0, yaw = -o.hd - (o.tn = (o.tn || 0) + ((B.wave || B.look ? see * rel : 0) - (o.tn || 0)) * (1 - Math.exp(-dt * 4))); o.lk = (o.lk || 0) + ((see && !B.wave && !B.look ? Math.max(-1.35, Math.min(1.35, rel)) : 0) - (o.lk || 0)) * (1 - Math.exp(-dt * (B.big ? 1.3 : 4))); o.wv = (o.wv || 0) + (see * (near < (B.big ? 420 : 120) ? 1 : 0) - (o.wv || 0)) * (1 - Math.exp(-dt * (B.big ? 0.9 : 5))); if (B.look) { o.lk = 0; }
-      if (B.long) for (let j = 0; j < B.long; j++) { const w = j * 1.25 - t * 1.6 + o.ph, back = (j - (B.long - 1) / 2) * 8.5 * o.z, d = B.long - 1 - j; put(j === B.long - 1 ? B.head : j ? B.seg : B.tail, o.bx - Math.sin(o.hd) * -back, o.by + B.y * o.z + Math.sin(d * 1.25 - t * 1.6 + o.ph) * B.amp * o.z, o.bs + Math.cos(o.hd) * back, yaw, -Math.cos(d * 1.25 - t * 1.6 + o.ph) * 0.131 * B.amp, o.z * (0.62 + 0.38 * Math.sin((j + 1) / B.long * 2.6)), 0, sq * 0.6, gl, o.ph); }
-      else put(B.kinds ? B.kinds[Math.floor(o.ph * 77.7) % B.kinds.length] : B.mesh || o.k, o.bx, o.by - 0.25 * o.z, o.bs, yaw, B.fly && B.big ? Math.sin(t * 0.35 + o.ph) * 0.09 : 0, o.z * fz, B.gait ? o.gt : 0, sq * (B.big ? 0.15 : 1), gl, o.ph, -o.lk, o.wv);
+      // the ones that lie low lie the way the ground or the wave under them does, and rock with it
+      this.tiltP = this.tiltR = 0; if (B.lie && near < 700) { const d = B.lie * o.z, sn = Math.sin(o.hd) * d, cs = Math.cos(o.hd) * d, k = B.hop ? 1 - o.up : 1; o.tp = Math.atan((floorAt(o.bx + sn, o.bs + cs) - floorAt(o.bx - sn, o.bs - cs)) / (2 * d)) * k; o.tr = Math.atan((floorAt(o.bx + cs, o.bs - sn) - floorAt(o.bx - cs, o.bs + sn)) / (2 * d)) * k; this.tiltP = Math.max(-0.8, Math.min(0.8, o.tp)); this.tiltR = Math.max(-0.8, Math.min(0.8, o.tr)); }
+      if (B.long) { const Y = this.lieY_ || (this.lieY_ = []), sn = Math.sin(o.hd), cs = Math.cos(o.hd), at_ = (j) => (j - (B.long - 1) / 2) * 8.5 * o.z; for (let j = 0; j < B.long; j++) Y[j] = lieY(o, o.bx + sn * at_(j), o.bs + cs * at_(j)) + B.y * o.z + Math.sin((B.long - 1 - j) * 1.25 - t * 1.6 + o.ph) * B.amp * o.z;
+        for (let j = 0; j < B.long; j++) { const a = Math.max(0, j - 1), b = Math.min(B.long - 1, j + 1); put(j === B.long - 1 ? B.head : j ? B.seg : B.tail, o.bx + sn * at_(j), Y[j], o.bs + cs * at_(j), yaw, Math.atan2(Y[b] - Y[a], (b - a) * 8.5 * o.z), o.z * (0.62 + 0.38 * Math.sin((j + 1) / B.long * 2.6)), 0, sq * 0.6, gl, o.ph); } }
+      else put(B.kinds ? B.kinds[Math.floor(o.ph * 77.7) % B.kinds.length] : B.mesh || o.k, o.bx, o.by - 0.25 * o.z, o.bs, yaw, B.fly && B.big ? Math.sin(t * 0.35 + o.ph) * 0.09 : this.tiltP, o.z * fz, B.gait ? o.gt : 0, sq * (B.big ? 0.15 : 1), gl, o.ph, -o.lk, o.wv, this.tiltR);
       if (sh < 12 && o.bs > this.sh0 - 40) S[sh++].set(o.bx, o.by + B.y * o.z, -(o.bs - this.O), B.r * o.z * (B.long ? 1.4 : 1.1)); }
     if (sh < 12) S[sh].w = 0; for (const k in this.zoo) { const m = this.zoo[k]; m.count = n[k]; m.visible = n[k] > 0; m.instanceMatrix.needsUpdate = m.geometry.attributes.iG.needsUpdate = m.geometry.attributes.iL.needsUpdate = true; }
   }

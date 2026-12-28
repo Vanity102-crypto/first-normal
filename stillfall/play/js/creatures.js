@@ -12,11 +12,12 @@ const flat = (g) => { g = g.index ? g.toNonIndexed() : g; g.computeVertexNormals
 // how things move: leg, head, ears and tail, arm, spin, hang, swish
 export const LEG = 1, HEAD = 2, EAR = 3, ARM = 4, SPIN = 5, HANG = 6, SWISH = 7, FLAP = 10, SWIM = 11;
 // part: [geometry, glow, how it moves, phase, pivot y, pivot z, how much, colour]. aC past 1.5 means a colour of their own, see beastVS
-function join(parts, body) {
+// coat: what it is covered in. 0 scales and stone, 1 hair, feathers or grain, 2 wet skin, 3 plain. Kept with the shade in aX.z, two to a kind
+function join(parts, body, coat = 0) {
   const P = [], N = [], X = [], G = [], K = [], I = [];
-  for (const b of [].concat(body || [])) { const o = P.length / 3; for (const [d, s] of [[P, b.P], [N, b.N], [X, b.X], [G, b.G], [K, b.C]]) for (let i = 0; i < s.length; i++) d.push(s[i]); for (const i of b.I) I.push(i + o); }
+  for (const b of [].concat(body || [])) { const o = P.length / 3; for (const [d, s] of [[P, b.P], [N, b.N], [X, b.X], [G, b.G], [K, b.C]]) for (let i = 0; i < s.length; i++) d.push(coat && d === X && i % 4 === 2 ? s[i] + coat * 2 : s[i]); for (const i of b.I) I.push(i + o); }
   for (const [g, e = 0, m = 0, ph = 0, py = 0, pz = 0, am = 0, c = null] of parts) { const o = P.length / 3, a = g.attributes.position.array, b = g.attributes.normal.array, n = a.length / 3; let cx = 0, cy = 0, cz = 0; if (e < -0.7) { g.computeBoundingBox(); const q = g.boundingBox; cx = 0; cy = (q.min.y + q.max.y) / 2; cz = 0; }
-    for (let i = 0; i < a.length; i++) { P.push(a[i]); N.push(b[i]); } for (let i = 0; i < n; i++) { X.push(e, m, 1, 1); G.push(ph, py, pz, am); if (e < -0.7) K.push(cx, cy, cz, 0); else if (c) K.push(c[0], c[1], c[2], c[3] ?? 0.9); else K.push(1, 1, 1, 0); } if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < n; i++) I.push(i + o); }
+    for (let i = 0; i < a.length; i++) { P.push(a[i]); N.push(b[i]); } const ty = coat && c && 0.3 * c[0] + 0.6 * c[1] + 0.1 * c[2] < 0.8 && c[0] + c[1] + c[2] > 0.34 ? coat * 2 : 0; for (let i = 0; i < n; i++) { X.push(e, m, 1 + ty, 1); G.push(ph, py, pz, am); if (e < -0.7) K.push(cx, cy, cz, 0); else if (c) K.push(c[0], c[1], c[2], c[3] ?? 0.9); else K.push(1, 1, 1, 0); } if (g.index) for (const i of g.index.array) I.push(i + o); else for (let i = 0; i < n; i++) I.push(i + o); }
   const g = new THREE.BufferGeometry(), at = (n, a, k) => g.setAttribute(n, new THREE.Float32BufferAttribute(a, k)); at('position', P, 3); at('normal', N, 3); at('aX', X, 4); at('aG', G, 4); at('aC', K, 4); g.setIndex(I); return g;
 }
 const both = (f) => [1, -1].flatMap(f);
@@ -45,7 +46,8 @@ const MAKE = {
 Object.assign(MAKE, MORE);
 Object.assign(MAKE, FOES);
 export const KINDS = Object.keys(MAKE);
-export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null); }
+const COAT = { strider: 1, grazer: 1, ram: 1, pip: 1, moa: 1, longneck: 1, whirl: 1, keeper: 2, climber: 2, jelly: 2, holder: 3, twin: 3, twinSad: 3 };
+export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null, COAT[k]); }
 // the arch the long ones are bent into. See wormVS for what the numbers mean
 export function wormShape() {
   const P = [], Q = [], I = [], add = (g, n) => { const b = P.length / 3; for (const v of g) { P.push(v[0], v[1], v[2]); Q.push(v[3], v[4], v[5], v[6]); } for (const i of n) I.push(b + i); };
