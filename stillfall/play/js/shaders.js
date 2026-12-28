@@ -160,9 +160,9 @@ void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; v
   if(uBand>.01){ float y=P.y+md.r*5.; float s=sin(y*.62)*.5+sin(y*.23+1.7)*.5; alb=mix(alb,mix(sB*.72,mix(sA,vec3(.93,.80,.62),.55),smoothstep(-.25,.55,s)),uBand*smoothstep(.20,.55,stp)); }
   // the floor of the sea: sand combed into ridges by the waves passing over, weed and rubble lying in patches, and rock where the slope lets no sand stay
   float uwd=0.; if(uDeep.w>.5&&uSecN>.5&&D<700.){ uwd=smoothstep(.3,2.5,wlev(-P.z)-P.y); if(uwd>.01){ uwSh=sh; float dp=wlev(-P.z)-P.y, fw=length(fwidth(p));
-    vec2 wd=normalize(vec2(.35,1.)+(big.rg-.5)*1.6); float ph=dot(p,wd)*2.9+(md.r-.5)*17.+(tx(p*.037).g-.5)*7., am=smoothstep(.36,.62,md.b*.7+tx(p*.0231+.7).r*.45)*smoothstep(.55,.2,stp)*(1.-smoothstep(.04,.26,fw))*exp(-dp*.012), cr=sin(ph)+.28*sin(ph*2.+1.);
+    vec2 wd=normalize(vec2(.35,1.)+(big.rg-.5)*1.6); float ph=dot(p,wd)*2.9+(tx(p*.0121+.2).b-.5)*15.+(md.r-.5)*17.+(tx(p*.037).g-.5)*7., am=smoothstep(.36,.62,md.b*.7+tx(p*.0231+.7).r*.45)*smoothstep(.55,.2,stp)*(1.-smoothstep(.04,.26,fw))*exp(-dp*.012), cr=sin(ph)+.28*sin(ph*2.+1.);
     float p2=dot(p,vec2(wd.y,-wd.x)*.34+wd*.52)+(big.g-.5)*22.+(md.g-.5)*6., a2=(1.-smoothstep(1.2,4.,fw))*smoothstep(.6,.2,stp); 
-    g+=(wd*cos(ph)*.40*am+wd*cos(p2)*.12*a2)*uwd; alb*=1.+uwd*(cr*.13*am+sin(p2)*.07*a2);
+    g+=(wd*cos(ph)*.24*am+wd*cos(p2)*.12*a2)*uwd; alb*=1.+uwd*(cr*.09*am+sin(p2)*.07*a2);
     float sg=tx(p*.0117+.3).r*.55+md.g*.45, wp=smoothstep(.50,.62,sg)*smoothstep(.7,.3,stp)*exp(-dp*.014); alb=mix(alb,vec3(.105,.135,.055)*(.55+.9*tx(p*.31).b),wp*.78*uwd); // dark mats of weed
     float rb=smoothstep(.60,.72,tx(p*.0171+.6).g*.6+big.r*.4)*smoothstep(110.,30.,D); if(rb>.01){ vec4 h1=texture2D(uHid,p*.31); float st=smoothstep(.02,.16,h1.r); alb=mix(alb,mix(vec3(.16,.15,.13),mix(vec3(.50,.46,.40),vec3(.42,.24,.26),h1.g)*(.6+.6*h1.a),st),rb*.8*uwd); vec4 h2=texture2D(uHig,p*.31)-.50196; g+=h2.xy*vec2(1.,1.)*.10*.31*512.*rb*smoothstep(70.,20.,D)*uwd*.4; }
     N=normalize(vec3(-g.x,1.,g.y)); } }
