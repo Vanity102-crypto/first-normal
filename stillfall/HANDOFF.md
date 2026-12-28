@@ -133,3 +133,11 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+
+## The rare ones
+Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
+- **When:** `rare.js` decides. Something never met comes about 7 times in 10, and is certain if the last world that could have had one had none, so a first full playthrough meets at least two. After that about 1 run in 5. Never in today's fall, on autopilot or in a made level. `lay()` clears worms, beams and titans out of its stretch when the course is laid out, so nothing pops away in front of you. It starts once the flight has been quiet for a few seconds, and at the latest at `must`.
+- **Files:** each has its numbers in one file and its looks in another. `rareview.js` picks what is drawn and builds shaders ahead, `rarekit.js` has dust, lights and ribbons for all of them, `raresnd.js` the sounds and music. Events start with `xr_`.
+- **`?rare=fetch`** makes it come every time its world is flown.
+- **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
+- **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
