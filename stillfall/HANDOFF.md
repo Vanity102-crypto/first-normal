@@ -172,10 +172,6 @@ Enormous things that are only sometimes there. They are not bosses, most can't b
 - **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
 - **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
 
-## The order of the worlds
-- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
-- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world.
-
 ## Lines made for speed
 Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
 - **lines.js** is all of it as plain numbers. `PLAN` says what each world has and where, in metres from its start. `L` are shapes of the ground: rollers to pump (Lull, Shelf, Horizon), half-pipes and slots with banked walls (`B`), and high spines off to one side (`D` over 0, `side`). `S` are streams: wind along the ground, currents at sea. A stream only ever adds speed, and lets you steer out.
@@ -198,3 +194,16 @@ A long way down under the lake and back up, 12100 m, about 90 seconds. In order:
 - Test without a browser: `node dev/r9-soul/fair.mjs fly 9` flies the whole stage with a pilot that reacts 0.6 s late, `way` tries every danger from every place at 56 to 140 m/s. Last run: 3816 tries, 15 touched, none at the slowest speed.
 - New files need the import map: run stamp.py when you publish.
 - Not checked: frame rate on a real card, the sound by ear, a phone.
+
+## The order of the worlds
+- worlds.js WAY is the path: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still, Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Bosses grow along it (cyclops about 420 m, Threnody 2.7 km, Kunpeng head 2.5 km, Buddha 7 km, Bakunawa, Everwake last). The space world goes in at SPACE_AT, just before Vigil.
+- ORDER is filled from WAY. CORE is the first eleven worlds (places, ciphers, medals, the maker's looks, the Far Shore filter). FREE is CORE without Vigil (endless, today's fall).
+- Saves: save.far is a place in ORDER. A save from before (save.ow below 13) is moved by main.js up12: the same world in the old order (ORDER12), or any world already flown, whichever is further. Checked with nine kinds of save.
+- main.js onFrom gives the next world; a shut soul stage is passed by. Fathom, Ebb and Roost stay open from the start. The soul stage opens only after Threnody.
+
+## No words in flight
+- main.js flying() is true in play and photo; card(), say() and lore() show nothing then. Menus, pause, the river, the maker and the Far Shore keep their words.
+- The lessons of the first minute (teach) become signs: #tip.cue with two chevrons that sink (fall down the slope), rise (let go and float) or pulse left and right (steer), and the orb glows (#orb.call) when it is the orb's turn. CSS is in index.html next to the reduced motion rule.
+- Hidden in flight by CSS: the score, the names on the boss bars (#wdHp, #bkHp, #mhud), the time on a medal. The boss bars themselves stay until each boss shows its own wounds on its body (the boss threads).
+- The site's achievement notes (FNA in index.html) wait while window.FNHOLD() is true, so none pops up in flight.
+- Damage already shows on the droplet (a wing comes off, V.lose); the words that went with it are gone.

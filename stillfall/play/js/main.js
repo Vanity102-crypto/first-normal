@@ -145,9 +145,15 @@ let fadeCb = null; function fadeOut(cb) { fadeTo = 1; fadeCb = cb; const h = V.U
 function show(id) { for (const s of document.querySelectorAll('.scr')) s.classList.toggle('on', s.id === id); screen = id; if (id && !touch) document.querySelector(`#${id} .go,#${id} .lst button`)?.focus({ preventScroll: true }); }
 
 // ---------- words on screen
-let cardT = 0, sayT = 0; function card(a, b) { const c = $('card'); c.children[0].textContent = a; c.children[1].textContent = b; c.classList.add('on'); cardT = 3.6; }
-function say(t, n = 1.1, keep) { if (mode === 'play' && !keep) return; $('say').textContent = t; $('say').classList.add('on'); sayT = n; }
-function tip(h) { const e = $('tip'); if (e._h === h) return; e._h = h; if (h) { e.textContent = ''; h.split('|').forEach((s, i) => { if (i % 2) { const k = document.createElement('kbd'); k.textContent = s; e.append(k); } else e.append(s); }); } e.classList.toggle('on', !!h); }
+// Nothing written shows while you fly (Callum: "No text ... let sound and visuals do the work"). The names and the words live in the menus, the river and the pause screen
+const flying = () => mode === 'play' || mode === 'photo';
+window.FNHOLD = flying; // the site's own little notes (achievements) wait until the flight is over
+let cardT = 0, sayT = 0; function card(a, b) { if (flying()) return; const c = $('card'); c.children[0].textContent = a; c.children[1].textContent = b; c.classList.add('on'); cardT = 3.6; }
+function say(t, n = 1.1, keep) { if (flying()) return; $('say').textContent = t; $('say').classList.add('on'); sayT = n; }
+// in flight a lesson is a sign, not words: a slow chevron for falling down the slope or letting go to float, two for steering, and the orb itself glows when it is the orb's turn
+function tip(h) { const e = $('tip'); if (e._h === h) return; e._h = h; e.classList.remove('cue'); $('orb')?.classList.remove('call');
+  if (h && flying()) { const k = /orb/i.test(h) ? 'orb' : /steer|slide your finger/i.test(h) ? 'side' : /float|let go/i.test(h) ? 'up' : /fall|sink/i.test(h) ? 'down' : ''; e.textContent = ''; if (k === 'orb') $('orb')?.classList.add('call'); else if (k) { e.dataset.k = k; e.innerHTML = '<i></i><i></i>'; e.classList.add('cue'); } e.classList.toggle('on', !!k && k !== 'orb'); return; }
+  if (h) { e.textContent = ''; h.split('|').forEach((s, i) => { if (i % 2) { const k = document.createElement('kbd'); k.textContent = s; e.append(k); } else e.append(s); }); } e.classList.toggle('on', !!h); }
 // after this world: the next one along, or whatever was picked for endless
 // the next world along the way. A shut soul stage is passed by; any other world opens when you get there
 const onFrom = (i) => { for (let k = 1; k <= NW; k++) { const w = ORDER[(at(i) + k) % NW]; if (w !== SOUL || save.soul) return w; } return ORDER[0]; };
@@ -303,7 +309,7 @@ function gliders(dt) {
   for (const w of V.whales) { if (w.rode) { w.rode = 0; w.cd = 1.6; w.side = 1; w.dv = (w.dv || 0) - 20; } if (w.on < 0.5 || w.px == null) { w.side = 0; continue; } const y = V.rayY(w, p.x, p.s); if (y == null) { w.side = 0; continue; } const d = p.y - y, was = w.side; w.side = d > 0 ? 1 : -1; w.cd = Math.max(0, (w.cd || 0) - dt); if (w.cd > 0) continue; const thick = 1.3 + w.s * 0.012;
     if (was === 1 && d < thick || !was && d > -thick && d < thick && p.vy < 0) { if (!p.fall && p.vy > -48 && Math.abs(p.vs - w.v) < 27 * p.k.v && Math.abs(p.vx - w.vx) < 42) { p.ride = w; w.rode = 1; w.dx = p.x - w.px; w.dz = p.s - w.s0; w.dip = 0; w.dv = -clamp(-p.vy * 0.4, 3, 14); p.rideY = p.y; p.rideV = clamp(p.vs, 62, 118 * p.k.v); ev('latch', w); return; } p.y = y + thick + 0.4; w.dv = (w.dv || 0) - clamp(-p.vy * 0.5, 8, 34); w.cd = 0.45; w.side = 1; toss(p, true, 0, 1.06); ps.y = p.y; ev('bounce', { k: 'ray', big: 1, ph: 0, bx: p.x, bs: p.s }); } else if (was === -1 && d > -thick) { p.y = y - thick - 0.4; w.dv = (w.dv || 0) + 9; w.side = -1; w.cd = 0.2; p.vy = -Math.abs(p.vy) * 0.35 - 6; p.vx += (p.x >= w.px ? 1 : -1) * 16; ps.y = p.y; shake = Math.max(shake, 0.35); snd.ev('land'); } }
 }
-let loreT = 0; function lore(a, b) { const e = $('lore'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); loreT = 6.5; }
+let loreT = 0; function lore(a, b) { if (flying()) return; const e = $('lore'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); loreT = 6.5; }
 // the end of a level somebody made
 function madeEnd() { const t = p.t - run.t0; mode = 'end'; $('hud').classList.remove('on'); tip(''); p.ride = null; document.querySelector('#end h2').textContent = WORLDS[MADE].name; document.querySelector('#end h2+p').textContent = 'That is the end of it.'; stat([[clock(t), 'to get there'], [kmh(p.top), 'km/h at the fastest'], [num(p.hi) + '\u00a0m', 'at the highest'], [run.bounce, 'creatures hit, just for fun']]); $('eTxt').textContent = ''; $('bShare').hidden = true; $('bLv3').textContent = row ? 'Back to the start' : far.flying() ? far.homeName() : maker.homeName(); snd.hush(); boss.on = false; show('end'); far.ended(t, chill, run.full); }
 function portal() {
