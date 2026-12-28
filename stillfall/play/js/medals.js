@@ -2,6 +2,7 @@
 // The medal times come from the game's own autopilot (medalw.js): the better of its plain run and its boosting run is the mark.
 // Bronze is a little slower than that, silver a little faster than plain, gold beats the boosting autopilot. Like Trackmania, where gold, silver and bronze sit at set steps over the author's own time.
 import { WORLDS, ORDER } from './worlds.js';
+import { BOSS, SHAPE } from './names.js';
 export const MED = [['gold', 0.95], ['silver', 1.08], ['bronze', 1.25]], MNAME = ['', 'Bronze', 'Silver', 'Gold'];
 // what the autopilot did when this was written, in case the worker cannot run (opened from a file, or an old browser)
 const REF = { Amber: 66.5, Lull: 37.2, Tide: 69.8, Bloom: 57.2, Crown: 78.5, Cinder: 70.5, Shelf: 59.4, Hush: 56.7, Squall: 65.0, Horizon: 69.7, Vigil: 102.5 };
@@ -10,25 +11,25 @@ export const clock = (t) => { const s = Math.ceil(t - 1e-6); return `${s / 60 | 
 
 // the other shapes of the droplet, and how you earn each one. w and need: a medal in one world (1 bronze, 3 gold). won: a fight or a place. all: that medal everywhere
 export const FORMS = [
-  { id: 'drop', name: 'Droplet', rule: 'Yours from the start' },
-  { id: 'crane', name: 'Crane', rule: 'Any medal in Amber', w: 0, need: 1 },
-  { id: 'crystal', name: 'Crystal', rule: 'Gold in Hush', w: 4, need: 3 },
-  { id: 'ember', name: 'Ember', rule: 'Gold in Cinder', w: 3, need: 3 },
-  { id: 'horn', name: 'Silverhorn', rule: 'Put the Warden to sleep', won: 'warden' },
-  { id: 'gilt', name: 'Gilt', rule: 'Get past the Vigil eye', won: 'vigil' },
-  { id: 'wisp', name: 'Wisp', rule: 'Find the soul stage', won: 'soul' },
-  { id: 'stars', name: 'Starfield', rule: 'Gold in every world', all: 3 },
+  { id: 'drop', name: SHAPE.drop, rule: 'Yours from the start' },
+  { id: 'crane', name: SHAPE.crane, rule: 'Any medal in Amber', w: 0, need: 1 },
+  { id: 'crystal', name: SHAPE.crystal, rule: 'Gold in Hush', w: 4, need: 3 },
+  { id: 'ember', name: SHAPE.ember, rule: 'Gold in Cinder', w: 3, need: 3 },
+  { id: 'horn', name: SHAPE.horn, rule: `Put ${BOSS.wolf} to sleep, at the end of Cinder`, won: 'warden' },
+  { id: 'gilt', name: SHAPE.gilt, rule: `Get past ${BOSS.eye}, the eye over Vigil`, won: 'vigil' },
+  { id: 'wisp', name: SHAPE.wisp, rule: `Find what ${BOSS.wolf} was guarding`, won: 'soul' },
+  { id: 'stars', name: SHAPE.stars, rule: 'Gold in every world', all: 3 },
   // the later ones (forms2.js), each earned a different way, from easy to very hard. st: a number feats.js keeps in save.st, and how much of it is needed
-  { id: 'swift', name: 'Swift', rule: 'Fly 150 km in all', st: 'km', need: 150, say: (v) => `${Math.floor(v)} of 150 km` },
-  { id: 'moth', name: 'Moth', rule: 'Bounce off 40 creatures in one run', st: 'bounce', need: 40, say: (v) => `Best run ${v} of 40` },
-  { id: 'kite', name: 'Kite', rule: 'Fly 3 minutes in endless', st: 'endless', need: 180, say: (v) => `Longest ${clock(v)} of 3:00` },
-  { id: 'calf', name: 'Calf', rule: 'Ride a sky whale for 25 seconds', st: 'ride', need: 25, say: (v) => `Longest ride ${Math.floor(v)} of 25 seconds` },
-  { id: 'lantern', name: 'Lantern', rule: 'Dive 850 m down in Fathom', st: 'deep', need: 850, say: (v) => `Deepest ${Math.floor(v)} of 850 m` },
-  { id: 'blood', name: 'Blood Moon', rule: 'Gold in Shelf', w: 8, need: 3 },
-  { id: 'orrery', name: 'Orrery', rule: 'Roll through 10 rings in a row', st: 'rolls', need: 10, say: (v) => `Best ${v} of 10 in a row` },
-  { id: 'obsidian', name: 'Obsidian', rule: 'Finish a world without touching the ground', st: 'air', need: 1, say: (v, s) => `Best ${Math.floor((s.st?.airF || 0) * 100)}% of a world in the air` },
-  { id: 'hound', name: 'Hound', rule: 'Beat the guardian of Cinder without being hit', won: 'unhurt' },
-  { id: 'cipher', name: 'Cipher', rule: 'Find every cipher', cip: 1 }
+  { id: 'swift', name: SHAPE.swift, rule: 'Fly 150 km in all', st: 'km', need: 150, say: (v) => `${Math.floor(v)} of 150 km` },
+  { id: 'moth', name: SHAPE.moth, rule: 'Bounce off 40 creatures in one run', st: 'bounce', need: 40, say: (v) => `Best run ${v} of 40` },
+  { id: 'kite', name: SHAPE.kite, rule: 'Fly 3 minutes in endless', st: 'endless', need: 180, say: (v) => `Longest ${clock(v)} of 3:00` },
+  { id: 'calf', name: SHAPE.calf, rule: 'Ride a Rower, the whale in the sky, for 25 seconds', st: 'ride', need: 25, say: (v) => `Longest ride ${Math.floor(v)} of 25 seconds` },
+  { id: 'lantern', name: SHAPE.lantern, rule: 'Dive 850 m down in Fathom', st: 'deep', need: 850, say: (v) => `Deepest ${Math.floor(v)} of 850 m` },
+  { id: 'blood', name: SHAPE.blood, rule: 'Gold in Shelf', w: 8, need: 3 },
+  { id: 'orrery', name: SHAPE.orrery, rule: 'Roll through 10 rings in a row', st: 'rolls', need: 10, say: (v) => `Best ${v} of 10 in a row` },
+  { id: 'obsidian', name: SHAPE.obsidian, rule: 'Finish a world without touching the ground', st: 'air', need: 1, say: (v, s) => `Best ${Math.floor((s.st?.airF || 0) * 100)}% of a world in the air` },
+  { id: 'hound', name: SHAPE.hound, rule: `Beat ${BOSS.wolf} without being hit`, won: 'unhurt' },
+  { id: 'cipher', name: SHAPE.cipher, rule: 'Find every cipher', cip: 1 }
 ];
 // how many ciphers are found, in the main worlds
 export const found = (s) => ORDER.reduce((n, w) => n + (s.cip?.[w] || []).filter(Boolean).length, 0);
@@ -55,7 +56,7 @@ export class Medals {
     if (f.all) { const n = ORDER.filter((w) => (s.md[w] || 0) >= f.all).length; return [`${n} of ${ORDER.length} golds`, n / ORDER.length]; }
     if (f.st) { const v = s.st?.[f.st] || 0; return [f.say(v, s), f.st === 'air' ? Math.min(0.97, s.st?.airF || 0) : Math.min(0.97, v / f.need)]; }
     if (f.cip) { const n = found(s), all = ORDER.length * 3; return [`${n} of ${all} ciphers`, n / all]; }
-    if (f.won === 'unhurt') return [s.won.warden ? (s.st?.wolf != null ? `Fewest hits ${s.st.wolf}` : 'Not yet') : 'Wake the wolf first', 0];
+    if (f.won === 'unhurt') return [s.won.warden ? (s.st?.wolf != null ? `Fewest hits ${s.st.wolf}` : 'Not yet') : `Wake ${BOSS.wolf} first`, 0];
     if (f.won) return [f.won === 'soul' ? 'Somewhere past the worlds' : 'Not yet', 0];
     const m = this.times(f.w), aim = m ? m[3 - f.need] : 0, b = s.mt?.[f.w] ?? s.wb?.[f.w]; if (!m) return ['', 0];
     return b ? [`Best ${clock(b)}. ${MNAME[f.need]} is ${clock(aim)}`, Math.min(0.97, aim / b)] : [`${MNAME[f.need]} is ${clock(aim)}`, 0];

@@ -1,5 +1,6 @@
 // The level maker. You look at the real thing the whole time: this only moves a camera about and changes the list in levels.js
 // A level is cut along its length into parts. Each part has its own land, sky, water or space, and they melt into each other as you fly (sections.js)
+import { BOSS, BEAST } from './names.js';
 import * as THREE from './three.module.js';
 import { WORLDS, MADE, ORDER } from './worlds.js';
 import { LEVELS, STARTS, KIT, GROUPS, LAND, SHAPES, KINDS, GAP, PARTF, fresh, clean, apply, toLink, fromLink } from './levels.js';
@@ -11,6 +12,7 @@ import { clock } from './medals.js';
 import { lakeOf } from './sections.js'; // one kind of water, with its two switches
 // the line the flight takes, at so far along a level (a level is always flown from MADE * LEN, see main.js)
 const px = (at) => pathX(MADE * LEN + at);
+const inWords = (k) => BEAST[k] ? `${/^[AEIOU]/.test(BEAST[k][0]) ? 'an' : 'a'} ${BEAST[k][0]}, ${BEAST[k][1]}` : /^The /.test(KIT[k][0]) ? KIT[k][0] : an(KIT[k][0]); // what you are about to put down, in words
 const an = (w) => (/^[aeiou]/i.test(w) ? 'an ' : 'a ') + w.toLowerCase(), $ = (i) => document.getElementById(i), clamp = (v, a, b) => Math.max(a, Math.min(b, v)), KEY = 'stillfall-levels';
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 // little pictures for the buttons. 24 by 24, drawn in lines
@@ -146,7 +148,7 @@ export function Maker(g) {
     if (sel >= 0 && L.things[sel]) { const t = L.things[sel], K = KIT[t[0]], h = el('h3', 'mhd'); h.innerHTML = icon(kIcon(t[0])); h.style.color = K[1]; h.append(el('span', '', K[0])); PN.append(h); if (desc(t[0])) PN.append(el('p', 'mkds', desc(t[0])));
       if (K[3]) PN.append(slide('Height', t[3], 0, K[3], 1, (v) => { t[3] = v; redo(1); }, (v) => v + ' m')); PN.append(slide('Size', t[4], K[4][0], K[4][2], 0.05, (v) => { t[4] = v; redo(1); })); if (K[5]) PN.append(slide(K[5], t[5], 0, 300, 1, (v) => { t[5] = v; redo(1); }, K[7]));
       const r = el('div', 'row'); r.append(btn('Done', () => { sel = -1; draw(); }, 'go'), btn('Delete', drop), btn('Copy it ahead', copy), btn('Move onto the path', () => { mark('line' + sel); t[1] = Math.round(px(t[2])); redo(1); draw(); })); PN.append(r, el('p', 'mh', 'Drag it to move it. The white line on the map at the bottom is the path you fly.')); const k = bad.get(sel); if (k) { const w = el('div', 'mkx'); w.append(el('p', '', WHY[k])); const fr = el('div', 'row'); for (const [n, f] of fixes(t, k)) fr.append(btn(n, f)); w.append(fr); PN.insertBefore(w, PN.children[desc(t[0]) ? 2 : 1]); } PN.scrollTop = 0; return; }
-    if (root.classList.contains('min')) { const b = el('div', 'mkq'), ic = el('span'); ic.innerHTML = icon(kIcon(tool)); ic.style.color = KIT[tool][1]; b.append(ic, el('span', '', `Tap the ground to put down ${an(KIT[tool][0])}`), btn('Pick another', () => { browse = true; draw(); }), btn('Stop', () => { tool = null; draw(); })); PN.append(b); PN.scrollTop = 0; return; }
+    if (root.classList.contains('min')) { const b = el('div', 'mkq'), ic = el('span'); ic.innerHTML = icon(kIcon(tool)); ic.style.color = KIT[tool][1]; b.append(ic, el('span', '', `Tap the ground to put down ${inWords(tool)}`), btn('Pick another', () => { browse = true; draw(); }), btn('Stop', () => { tool = null; draw(); })); PN.append(b); PN.scrollTop = 0; return; }
     if (tab === 'things') { const w0 = tapW(), W0 = w0[0].toUpperCase() + w0.slice(1); PN.append(el('p', 'mh', tool ? `${KIT[tool][0]}. ${desc(tool)} ${W0} the ground to put one down. ${W0} ${KIT[tool][0]} again to stop.` : `Pick a thing, then ${w0} the ground to put it there. ${W0} a thing you put down to change it, or drag it to move it.`));
       const k0 = P().kind, common = (n) => n === 'Helps you' || n === 'Hurts you' || n === 'Out in space' && k0 === 4 || n === 'Water that moves' && k0 >= 1 && k0 <= 3 || tool && GROUPS.find(([m]) => m === n)[1].includes(tool);
       for (const [n, ks] of GROUPS) { if (!moreT && !common(n)) continue; const w = el('div', 'mtl'); for (const k of ks) { const b = ibtn(kIcon(k), KIT[k][0], () => { tool = tool === k ? null : k; browse = false; draw(); }, tool === k); b.style.setProperty('--k', KIT[k][1]); b.title = `${KIT[k][0]}. ${desc(k)}`; w.append(b); } PN.append(head(GNAME[n] || n, KIT[ks[0]][1]), w); }
@@ -157,7 +159,7 @@ export function Maker(g) {
     if (tab === 'level') { PN.append(el('h3', '', 'Share it'), el('p', 'mh', 'Your level saves in this browser by itself. To send it to a friend, share a link. Anybody who opens it can fly your level.'), btn('Share a link', () => share(), 'go'));
       if (shown) { const i = el('input', 'mkln'); i.readOnly = true; i.value = shown; i.setAttribute('aria-label', 'The link to your level'); i.onfocus = () => i.select(); PN.append(i); }
       PN.append(btn('Save it as a file', file), el('p', 'mh', 'A file keeps a copy on this device. Open it again with Open a level file.'), el('h3', '', 'About it'), text('Name', L.name, 22, (v) => { L.name = v; }), text('Words shown when it starts', L.line, 70, (v) => { L.line = v; }), slide('How long it is', L.len, 1500, 20000, 100, (v) => { L.len = Math.max(v, (L.sec.at(-1)?.at || 0) + 400); redo(5); }, (v) => (v / 1000).toFixed(1) + ' km'), seg('You start', ['On the ground', 'High up'], L.high, (i) => { L.high = i; redo(1); }));
-      PN.append(more(moreL, 'More settings', 'Fewer settings', () => { moreL = !moreL; })); if (moreL) PN.append(seg('The eye boss', ['Off', 'On'], L.eye, (i) => { L.eye = i; redo(7); }), el('p', 'mh', 'The eye watches from the sky and changes the weather as you fly.')); }
+      PN.append(more(moreL, 'More settings', 'Fewer settings', () => { moreL = !moreL; })); if (moreL) PN.append(seg(`The eye boss, ${BOSS.eye}`, ['Off', 'On'], L.eye, (i) => { L.eye = i; redo(7); }), el('p', 'mh', 'The eye watches from the sky and changes the weather as you fly.')); }
     PN.scrollTop = y;
   }
   // the part under the camera: what it is, how it looks, its water or its space, its land and its sky

@@ -19,12 +19,13 @@ const CSS = `#bkHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-t
 @keyframes bkK{0%,100%{transform:none}15%{transform:translate(-7px,2px)}30%{transform:translate(6px,-2px)}45%{transform:translate(-4px,1px)}60%{transform:translate(3px,0)}}
 @keyframes bkP{0%,100%{opacity:1}50%{opacity:.45}}
 @media(max-width:640px){#bkHp{width:72vw}body:not(.cine) #bkHp{top:calc(64px + env(safe-area-inset-top))}#bkHp b{font-size:10px;letter-spacing:.34em;margin-right:-.34em;margin-bottom:6px}#bkHp .r{height:4px;gap:4px}#bkHp .s em{width:9px;height:9px;margin:-4.5px 0 0 -4.5px}}
-body.bkf #prog{opacity:0}`;
-export function BakHud(b, name = 'Bakunawa') {
-  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const d = document.createElement('div'); d.id = 'bkHp'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b></b><div class="r">${'<div class="s"><u></u><i></i><em></em></div>'.repeat(7)}</div>`; d.children[0].textContent = name; document.body.append(d);
+body.bkf #prog,body.bkf2 #prog{opacity:0}
+#bkHp.ice .s u{background:#c9f0ff;box-shadow:0 0 10px #8fdcff}#bkHp.ice .s i{background:#e9f8ff;box-shadow:0 0 8px rgba(220,245,255,.7),0 0 18px rgba(120,210,255,.5)}#bkHp.ice .s em{border-radius:2px;transform:rotate(45deg);background:#d8f2ff}#bkHp.ice .s.d em{background:radial-gradient(circle at 40% 38%,#fff3d0,#ffb347 60%,#e2571e);box-shadow:0 0 9px #ffb060,0 0 20px rgba(255,140,60,.6)}`;
+export function BakHud(b, name = 'Bakunawa', o = {}) {
+  const st = document.createElement('style'); st.textContent = CSS; document.head.append(st); const d = document.createElement('div'); d.id = 'bkHp'; if (o.cls) d.className = o.cls; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b></b><div class="r">${'<div class="s"><u></u><i></i><em></em></div>'.repeat(7)}</div>`; d.children[0].textContent = name; document.body.append(d);
   const S = [...d.querySelectorAll('.s')], H = { on: false, n: 0 };
   H.tick = (dt, play) => {
-    const on = play && (b.st === 'climb' && b.T > 14.5 || b.st === 'dark' || b.st === 'shards' || b.st === 'maw' || b.st === 'free' && b.T < 5) && !b.over; if (on !== H.on) { H.on = on; d.classList.toggle('on', on); document.body.classList.toggle('bkf', on || play && b.hold); }
+    const on = play && (o.on ? o.on(b) : b.st === 'climb' && b.T > 14.5 || b.st === 'dark' || b.st === 'shards' || b.st === 'maw' || b.st === 'free' && b.T < 5) && !b.over; if (on !== H.on) { H.on = on; d.classList.toggle('on', on); document.body.classList.toggle(o.cls ? 'bkf2' : 'bkf', on || play && b.hold); }
     if (b.rung !== H.n) { S.forEach((s, i) => { const v = i < b.rung; if (v && i >= H.n && on) { s.classList.remove('f'); void s.offsetWidth; s.classList.add('f'); d.classList.remove('k'); void d.offsetWidth; d.classList.add('k'); } s.classList.toggle('d', v); }); H.n = b.rung; d.classList.toggle('e', b.rung === 6); }
   };
   return H;

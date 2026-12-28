@@ -3,7 +3,7 @@
 Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Pages). Branch `workshop` builds the rest of the site. The game is stillfall/play/index.html and stillfall/play/js/*.js, with no build step. Raise `const C` in stillfall/sw.js with every publish so players get the new files. Rebuild stillfall/download/stillfall-offline.zip from workshop's con/zips.py.
 
 ## Live now (main)
-- Round one: river of time start screen, level maker, soul stage, new creatures, droplet shapes and medals, Cinder Warden boss.
+- Round one: river of time start screen, level maker, soul stage, new creatures, droplet shapes and medals, Threnody (the Cinder boss, called the Warden back then; the files still are).
 - Rower (sky whale) back, far fewer and smaller water dots (cache 42).
 - Part one of round two (cache 43): Fathom (way deep water, world 14), sharper visuals (VISUALS.md is the research), better levels, maker and level checker, new sound mix (soundmix.js), enemies in Shelf, Crown, Tide, Cinder and Hush.
 - Part two of round two (main f1c6856, cache 44, then 9ed223f, cache 45, both checked live):
@@ -69,3 +69,14 @@ A night sea under the last of seven moons, from the Visayan story of the serpent
 - **The rest:** baksea.js (water, real reflections, moon, six rings), bakkit.js (gongs, boats, houses, moon rocks, raked light, mist), bakview.js (puts it all where the numbers say, tips the view up), bakhud.js, baksnd.js (sounds, and music that gains a player with each gong).
 - **Tests:** dev/r4-bakunawa. `sim.js` flies it with a pilot that sees everything 0.35 or 0.6 s late: the whole fight in about 3 minutes with no hits. `zip.py` builds the offline zip without the rest of the site.
 - **Not checked:** a real graphics card or phone (only software drawing at phone size), and nobody has listened to it, only measured it.
+
+## The Peng (world 16, Roost)
+The bird from the Zhuangzi whose back is no one knows how many miles across. Winter pinned it to the mountains with seven spikes of ice, and its back is the level. Its gate stands after Crown's in the river of time, and `play/?see=peng` goes straight to it.
+- **How you win:** hold to dive through each spike. One wakes it, two more on the climb, three in the storm. Then it goes for you with its beak until the third strike sticks: ride up the beak and through the ice on its brow, and it flies.
+- **What it does:** a wall of feathers with one gap, a wing that rakes the ridge (stay low), falling ice (stay out of the rings), a beak strike (leave its shadow). Every one has 2.2 to 2.9 s of warning. Three hits puts you back at the start of the part you were in, with the ice you broke.
+- **Files:** `peng.js` is the fight as numbers. `roost.js` is the ground of its back, the same sums in numbers and in the shader, and `terrain.js` asks it first (`over`). `penghead.js` sculpts the head in a worker. `pengbody.js` holds the shaders, `pengview.js` puts it all in place each frame, `pengsnd.js` is its music and sound.
+- **Cost:** about 55 to 65% of a Crown frame on software graphics, 420,000 to 650,000 triangles, no loop over 6 steps, no shadow read in a vertex shader. Nothing is built at start. `early()` builds it, and the Bakunawa, while you are in the world before, three shaders at a time.
+- **Tests:** dev/r5-bird. `ps.sh PORT '{T:235,re:0.6}'` flies the whole fight with a pilot that sees everything 0.6 s late. No hits at 0.35 or 0.6 s.
+
+## Names
+Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
