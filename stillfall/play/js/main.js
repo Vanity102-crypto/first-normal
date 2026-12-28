@@ -19,6 +19,7 @@ import { RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
 import { DEEP } from './worlds.js'; import { EBB } from './worlds.js'; import { Bak } from './bak.js'; import { BakView } from './bakview.js'; import { BakHud } from './bakhud.js'; import { BakSnd } from './baksnd.js'; // the Bakunawa and its sea
 import { BOSS, BEAST } from './names.js'; import { ROOST } from './worlds.js'; import { Peng } from './peng.js'; import { PengView } from './pengview.js'; import { PengSnd } from './pengsnd.js'; // the bird the size of a mountain range
+import { Rare } from './rare.js'; import { RareView } from './rareview.js'; import { RareSnd } from './raresnd.js'; // the enormous things that are only sometimes there
 import { Soul } from './soul.js';
 import { WardHud } from './wardhud.js'; import { WolfMusic } from './wolfmus.js';
 import { Medals, FORMS, MNAME, clock as mclock } from './medals.js';
@@ -64,6 +65,7 @@ const wolfMus = new WolfMusic(snd), wdHud = WardHud(warden); // his name and hea
 const bud = new Seated(); V.bud = new BudView(V, bud); // the seated one in Hush (buddha.js, budfx.js)
 const bak = new Bak(), bakHud = BakHud(bak, BOSS.moon), bakSnd = new BakSnd(snd); V.bak = new BakView(V, bak); // the Bakunawa in Ebb (bak.js, bakview.js)
 const peng = new Peng(), pengHud = BakHud(peng, BOSS.bird, { cls: 'ice', on: (b) => b.st === 'wake' && b.T > 17 || b.st === 'climb' || b.st === 'storm' || b.st === 'beak' || b.st === 'free' && b.T < 5 }), pengSnd = new PengSnd(snd); V.peng = new PengView(V, peng); // the bird in Roost (peng.js, pengview.js)
+const rare = new Rare(() => save), rareSnd = new RareSnd(snd); V.rare = new RareView(V, rare); rare.force = new URLSearchParams(location.search).get('rare'); // ?rare=fetch: that one, every time its world is flown
 // the soul stage behind his gate. It reads the flight through these, see soul.js
 const soul = V.soul = new Soul(V, { snd, get p() { return p; }, get world() { return world; }, get s0() { return s0; }, get len() { return len(); }, get next() { return nextBuilt ? nxt : -1; }, get live() { return mode === 'play' && !auto; }, get mode() { return mode; }, ev: (n, d) => ev(n, d), kick(r, k) { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }, get sway() { return save.set.sway; } });
 { const f = soul.sfx.bind(soul); soul.sfx = (k, d) => snd.wrap('s_' + k, d, () => f(k, d)); } // the soul stage's sounds get their level and side like the rest (audio.js wrap)
@@ -110,7 +112,7 @@ function dailyEnd() {
 function launch(i, o = {}) { mark('world ' + (WORLDS[i]?.name || i) + ' at quality ' + V.q + (V.shade?.off ? '' : ' with shadows'));
   warden.reset(); mount.reset(); bak.reset(); peng.reset(); if (!o.again) { mount.from = 0; mount.met = false; }
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
-  world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
+  world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); rare.reset(); items = i === RIVER ? [] : rare.lay(build(WORLDS[i], s0, seed(i), chill), i, s0, long(WORLDS[i]), seed(i), { not: auto || daily, from: s0 }); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
   feats.enter(i);
 }
@@ -165,6 +167,7 @@ function mountEv(n, d) {
 function wingBack(n) { const w = V.wings.map((x) => x.visible); V.setHurt(n, false); V.regrow = V.wings.map((x, i) => (x.visible && !w[i] ? i : -1)).filter((i) => i >= 0); V.grow = 1; V.burst(p.x, p.y, p.s, 30, 26, V.core, 0, 0.35, 0.7, p.vs * 0.9, 0); }
 // ---------- what the flight reports
 function ev(n, d) {
+  rare.hear(n, d, p); if (n.startsWith('xr_')) { const k = V.rare.fx(n, d, p); shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; stopT = Math.max(stopT, k[3]); snd.wrap('k_' + n, d, () => rareSnd.ev(n, d, p)); return; } // the rare ones (rareview.js, raresnd.js)
   if (n.startsWith('bm_')) { mountEv(n, d); return; }
   if (n.startsWith('bd_') || n.startsWith('rv_')) { const k = n[0] === 'b' ? V.bud.fx(n, d, p, chill) : n === 'rv_under' ? [0.35, 0.3, -5, 0] : n === 'rv_in' ? [0.2, 0.35, -6, 0] : [0, 0, 0, 0]; shake = Math.max(shake, k[0]); rad = Math.max(rad, k[1] * save.set.sway); cam.dv = (cam.dv ?? 0) + k[2] * save.set.sway; if (!auto) { stopT = Math.max(stopT, k[3]); snd.wrap('b_' + n, d, () => budSound(snd, n, d)); } return; } // the seated one and the ravines (budsnd.js)
   const live = mode === 'play';
@@ -332,9 +335,10 @@ function tick() {
   bak.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === EBB && (mode === 'play' || mode === 'pause' || mode === 'photo') && !auto, chill, ev }); bakHud.tick(DT, mode === 'play' && !auto); bakSnd.tick(bak, world === EBB && mode === 'play' && !auto);
   peng.step(DT, { p, items, s0, base: long(WORLDS[world]), live: world === ROOST && (mode === 'play' || mode === 'pause' || mode === 'photo') && !auto, chill, ev }); pengHud.tick(DT, mode === 'play' && !auto); pengSnd.tick(peng, world === ROOST && mode === 'play' && !auto); // the bird (peng.js) // the one that eats moons (bak.js)
   bud.step(DT, { p, items, ev, hurt, chill }); // the seated one (buddha.js)
+  rare.step(DT, { p, items, ev, chill, live: mode === 'play' && !auto && !daily, keep: store }); rareSnd.tick(rare, mode === 'play' && !auto); // the rare ones (rare.js)
   medalTick();
   feats.tick(DT);
-  if (!nextBuilt && !warden.hold && !mount.hold && !bak.hold && !peng.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(build(WORLDS[n], e, seed(n), chill)); lap -= k; cur.i = 0; }
+  if (!nextBuilt && !warden.hold && !mount.hold && !bak.hold && !peng.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(rare.lay(build(WORLDS[n], e, seed(n), chill), n, e, long(WORLDS[n]), seed(n), { not: auto || daily || mode !== 'play', from: p.s })); lap -= k; cur.i = 0; }
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;
@@ -420,6 +424,7 @@ export function frame(dt) {
   if (wk <= 0) cutY = 0; else { const B = warden.b, ds = Math.max(80, B.s - c.s), L = c.ts - c.s, up = B.g + B.h + (warden.st === 'beaten' ? 1900 - 900 * Math.min(1, Math.max(0, warden.T) / 6) : 1150), lk = (a, b, k) => a + (b - a) * k; let nd = 0; for (let i = 1; i < 14; i++) { const u = i / 14, h = height(lk(c.x, B.x, u), lk(c.s, B.s, u)) + 8 - lk(c.y, B.g + 600, u); nd = Math.max(nd, h / (1 - u)); } cutY += (clamp(nd, 0, 85) * clamp((wk - 0.3) / 0.4, 0, 1) - cutY) * (1 - Math.exp(-dt * 2.5)); c.y += cutY;  c.ty = lk(c.ty, c.y + (up - c.y) / ds * L, wk * 0.85); c.tx = lk(c.tx, c.x + (B.x - c.x) / ds * L, wk * 0.7); }
   if (world === ROOST && mode === 'play') V.peng.lean(c, q, dt, barK);
   if (world === EBB && mode === 'play') V.bak.lean(c, q, dt, barK); // the view goes up to it, but never so far that you lose yourself
+  if (rare.on && mode === 'play') V.rare.lean(c, q, dt, barK);
   if (riv) riv.frame(dt, c);
   V.render({ live: mode === 'photo', pr: (p.s - s0) / len(), steer: still ? 0 : input.steer, p: { ...p, ...q }, items, cur: cur.i, cam: c, open: !p.fall, next: nextWorld(), beam, low: still ? 0 : low * save.set.sway, hard, rad: still ? 0 : rad * 0.8 + clamp((p.vs - (p.sky ? 190 : 95)) / (p.sky ? 160 : 80), 0, p.sky ? 0.3 : 0.5) * save.set.sway, dark, fade, fadeC, exp: mode === 'photo' ? photo.e : 1, soft: soft(), boss: boss.on ? boss : null, cine, bars: barK, foc: mk ? 400 : mode === 'photo' ? photo.d : cam.b ?? 14, vio: mode !== 'play' ? 0 : p.sup > 0 ? Math.min(1, p.sup) * 0.75 : p.vio >= 1 ? 0.30 + 0.14 * Math.sin(V.time * 5) : 0, hide: mode === 'photo' && photo.hide || deadT > 0 || !!mk }, mk ? dt : still ? 0 : dt * slow); sea.t = p.t; if (mk) maker.after();
 }
@@ -545,6 +550,6 @@ if (['threnody', 'warden'].includes(new URLSearchParams(location.search).get('se
 if (new URLSearchParams(location.search).get('see') === 'peng') { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); begin(ROOST); }; addEventListener('pointerdown', go); addEventListener('keydown', go); } // ?see=peng: the first press goes straight to the bird
 if (new URLSearchParams(location.search).get('see') === 'bakunawa') { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); begin(EBB); }; addEventListener('pointerdown', go); addEventListener('keydown', go); } // ?see=bakunawa: the first press goes straight to it
 if (new URLSearchParams(location.search).get('see') === 'cyclops') { riv = null; launch(+(new URLSearchParams(location.search).get('w') || 1), { auto: true, at: +(new URLSearchParams(location.search).get('at') || 600) }); show(null); import('./cyclops.js').then((m) => m.seeCyclops(V, window.__sf, { height })); } // ?see=cyclops (and &w= for another world): the soul stage's giant walking on its own, cyclops.js
-window.__sf.bak = bak; window.__sf.peng = peng; window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.mount = mount; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
+window.__sf.rare = rare; window.__sf.bak = bak; window.__sf.peng = peng; window.__sf.warden = warden; window.__sf.bud = bud; window.__sf.mount = mount; window.__sf.soul = soul; Object.assign(window.__sf, { medals, earn, skinUI, drawFins });
 window.__sf.feats = feats; // for the tests of what the later shapes ask for
 window.__sf.wt = wt; // the wings against the ground (wingtouch.js), for the tests

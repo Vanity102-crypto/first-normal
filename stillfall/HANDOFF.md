@@ -121,3 +121,11 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
+
+## The rare ones (branch r9-wild)
+Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
+- **When:** `rare.js` decides. Something never met comes about 7 times in 10, and is certain if the last world that could have had one had none, so a first full playthrough meets at least two. After that about 1 run in 5. Never in today's fall, on autopilot or in a made level. `lay()` clears worms, beams and titans out of its stretch when the course is laid out, so nothing pops away in front of you. It starts once the flight has been quiet for a few seconds, and at the latest at `must`.
+- **Files:** each has its numbers in one file and its looks in another. `rareview.js` picks what is drawn and builds shaders ahead, `rarekit.js` has dust, lights and ribbons for all of them, `raresnd.js` the sounds and music. Events start with `xr_`.
+- **`?rare=fetch`** makes it come every time its world is flown.
+- **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
+- **Tests:** dev/r9-wild. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
