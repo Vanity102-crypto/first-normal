@@ -1,0 +1,2 @@
+globalThis.self=globalThis; const {MADE}=await import(process.env.PLAY? process.env.PLAY+'/js/beingmade.js':'/home/claude/first-normal/stillfall/play/js/beingmade.js');
+for(const k of process.argv.slice(2)){const t=Date.now(); const o=MADE[k](); console.log(k,(Date.now()-t)/1000+'s','verts',o.position.length/3,'tris',o.I.length/3, 'nan', o.position.some(Number.isNaN)||o.normal.some(Number.isNaN));}

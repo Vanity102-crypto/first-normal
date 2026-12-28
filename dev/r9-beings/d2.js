@@ -1,0 +1,2 @@
+GO(0, 300, 5); await READY('dozer'); const o=BE(); NR(3); let on=0; const L=[]; for(let i=0;i<500;i++){ const P=sf.s.p, ds=P.s-o.s; P.vx+=(Math.max(-55,Math.min(55,(o.x-P.x)*1.2))-P.vx)*.2; NR(1); if(!on&&ds>-190){on=1;SH(2,1);shot('dz_play');} if(i%10===0)L.push([Math.round(ds),Math.round(P.x-o.x),Math.round(P.y-o.y),Math.round(P.vs)].join('/')); if(ds>120)break; } return o.thru+' '+L.join(' ');
+//SHOT dz_after

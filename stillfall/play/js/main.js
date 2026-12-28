@@ -543,7 +543,7 @@ V.alive.ev = (k, d) => {
 };
 { const m = +new URLSearchParams(location.search).get('mp'); if (m > 0) { V.mp = m * 1e6; V.resize(); } } // ?mp=8.3 draws that many million pixels, for testing how fast a machine is
 window.__sf = { riv, maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
-window.__sf.snd = snd; // for the sound tests
+V.beings.snd = snd; window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });
 // the first pass below only sets every world's pieces where they belong. Drawn, it would build the shaders of everything still showing from its making, so the scene itself is not drawn in it
 V.warmPost(); { const rr = V.r.render; V.r.render = function (sc, c) { if (sc !== V.scene) rr.call(this, sc, c); }; try { V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); } finally { V.r.render = rr; } } mark('building the start shaders'); await V.warm(); mark('making creatures'); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); mark('start screen'); V.onStage = mark; setTimeout(() => V.warmRest(), 1500); maker.hash(); far.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
