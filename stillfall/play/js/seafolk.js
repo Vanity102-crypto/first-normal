@@ -21,8 +21,8 @@ const crescent = (R, th, open, tall = 0.62, n = 30, m = 9) => turn(loft(n, m, (u
 
 // ---- the moonwicks, that go about in companies: a crescent with a small light held between its horns, and three ribbons behind. Nose to +z, a little over one long with the ribbons
 export function wick() {
-  const o = [[crescent(0.36, 0.115, 2.25), (x, y, z) => ({ aK: 0, aH: Math.min(1, Math.abs(x) / 0.4), aA: 0 })], [ball(0.115, 0.15, 0.135, 0, 0, -0.10, 14, 10), () => ({ aK: 1, aH: 0, aA: 0 })], [ball(0.10, 0.075, 0.10, 0, 0, -0.215, 10, 7), () => ({ aK: 0, aH: 0, aA: 0 })]];
-  for (const [d, l, w] of [[0, 1.7, 0.085], [1, 1.15, 0.055], [-1, 1.15, 0.055]]) o.push([silk((u) => [d * (0.30 + 0.10 * u), 0, -0.36 + Math.abs(d) * 0.16 - u * l], (u) => [Math.cos(u * 1.4 * (d || 1)), Math.sin(u * 1.4 * (d || 1)), 0], (u) => w * (0.35 + 0.65 * Math.sin(Math.min(1, u * 1.15 + 0.1) * Math.PI / 2)) * (1 - ss(0.72, 1, u) * 0.93), 18, 2), (x, y, z, u, v) => ({ aK: 2, aH: u, aA: d * 2 + v * 0.5 })]);
+  const o = [[crescent(0.36, 0.115, 2.25), (x, y, z) => ({ aK: 0, aH: Math.min(1, Math.abs(x) / 0.4), aA: 0 })], [turn(loft(16, 14, (u, a) => { const r = 0.088 * Math.sin(Math.min(1, 0.05 + u ** 0.62 * 0.93) * Math.PI) ** 0.9; return [Math.cos(a) * r, Math.sin(a) * r, -0.20 + u * 0.44]; })), (x, y, z) => ({ aK: 1, aH: (z + 0.20) / 0.44, aA: 0 })], [tube([[0, 0, -0.33], [0, 0.0, -0.24], [0, 0, -0.16]], (u) => 0.055 * (1 - u * 0.4), 6, 7), () => ({ aK: 0, aH: 0, aA: 0 })]];
+  for (const [d, l, w] of [[0, 1.95, 0.048], [1, 1.30, 0.030], [-1, 1.30, 0.030]]) o.push([silk((u) => [d * (0.30 + 0.10 * u), 0, -0.36 + Math.abs(d) * 0.16 - u * l], (u) => [Math.cos(u * 1.4 * (d || 1)), Math.sin(u * 1.4 * (d || 1)), 0], (u) => w * (0.35 + 0.65 * Math.sin(Math.min(1, u * 1.15 + 0.1) * Math.PI / 2)) * (1 - ss(0.72, 1, u) * 0.93), 18, 2), (x, y, z, u, v) => ({ aK: 2, aH: u, aA: d * 2 + v * 0.5 })]);
   return gather(o, [['aK', 1], ['aH', 1], ['aA', 1]]);
 }
 export const wickVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH,vA; varying vec4 vB;
@@ -36,8 +36,8 @@ void main(){ vL=position; float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(co
 export const wickFS = `${HEAD}${UNDER}uniform vec3 uGa[3],uGb[3]; varying vec3 vP,vN,vL; varying float vK,vH,vA; varying vec4 vB;
 void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(floor(vB.w+.02)); vec3 a=uGa[i], b=uGb[i]; float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),2.6), near1=smoothstep(.03,.008,length(fwidth(vL))), pu=.8+.2*sin(uTime*1.7+vB.x*9.); vec3 al=a, gl=vec3(0.);
   if(vK<.5){ float an=atan(vL.x,-vL.z), cut=smoothstep(.10,.0,abs(fract(an*5.1+.5)-.5)*step(abs(vL.y),.05)); al=a*(.75+.35*vN.y); al*=1.-.55*cut*near1; gl=b*(cut*near1*.5+fr*.35+smoothstep(.80,1.,vH)*.5+.25*smoothstep(.2,.0,length(vL.xz-vec2(0.,-.18)))); } // carved with short strokes that let the light through
-  else if(vK<1.5){ float sl=smoothstep(.030,.016,abs(vL.x))*smoothstep(.11,.08,abs(vL.y))*step(-.09,vL.z); al=b*.5; gl=b*(1.1+1.3*pow(max(dot(N,V),0.),2.))*pu*(1.-.97*sl)+vec3(.35)*pow(max(dot(N,V),0.),5.)*(1.-sl); }
-  else { float e=smoothstep(.30,.48,abs(vA-floor(vA*.5+.5)*2.)), run=pow(.5+.5*sin(vH*15.-uTime*3.2+vB.x*7.),5.); al=mix(a,b,.25+.35*vH); gl=b*(.16+run*.75+e*.35)*(1.-vH*.75); }
+  else if(vK<1.5){ float f=pow(max(dot(N,V),0.),1.4), tip=smoothstep(.45,1.,vH); al=b*.35; gl=mix(b,vec3(1.,.96,.86),f*(1.-tip)*.85)*(.7+2.1*f*(1.-tip*.55))*(.82+.18*sin(uTime*5.+vB.x*9.+vH*6.))*pu; } // a drop of flame, whitest in the middle and drawn out to a point
+  else { float v=abs(vA-floor(vA*.5+.5)*2.)*2., q=fract(vH*9.)-.5, dia=smoothstep(.36,.26,abs(q)*1.15+v*.55), e=smoothstep(.70,.92,v), run=pow(.5+.5*sin(vH*14.-uTime*3.+vB.x*7.),4.), nr=smoothstep(.10,.03,length(fwidth(vL))); al=mix(a*.55,b*.55,max(e,dia*nr)*.8); al=mix(al,b*.45,vH*.35); gl=b*(.05+dia*nr*(.16+run*.75)+e*.16+run*.10)*(1.-vH*.7); } // woven with small diamonds, and a light that goes down them
   vec3 c=al*(uSunC*nl*.6+uAmb*1.1)+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),40.)*.35*step(vK,.5)*uDeep.x; c=underL(c,vP,N,al)+uUwU*(al+.02)*(max(N.y,0.)*.8+.25+fr*1.4); c+=gl*(i==0?.45:.95);
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 

@@ -6,6 +6,7 @@
 import * as THREE from './three.module.js';
 import { HEAD, UNDER, SURGE } from './shaders.js';
 import { amp, floorAt as height } from './terrain.js'; // the floor as it is drawn
+const foot = (x, s, r) => { let g = height(x, s); for (let i = 0; i < 6; i++) g = Math.min(g, height(x + Math.cos(i * 1.047) * r, s + Math.sin(i * 1.047) * r)); return g; }; // the lowest ground under something this wide, so its low side is in the sand on a slope too
 import { soften } from './aqua.js';
 import { mantle, mantleVS, mantleBody, coil, coilVS, coilBody, cup, cupVS, cupBody } from './seafolk.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -56,8 +57,8 @@ export class Reef {
     for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { if (i * i + j * j > r * r) continue; const X = cx + i, Z = cs + j, R = hash(X * 7 + 3, Z * 13 + 1), x0 = (X + R()) * S, s0 = (Z + R()) * S; if (Math.abs(x0) > 900) continue; const Q = amp.sec ? amp.sec(s0) : null; if (!Q || Q[10] < 0.6) continue;
       const g0 = height(x0, s0), d = Q[9] - g0; if (d < 2) continue; const lush = 0.5 + 0.5 * Math.sin(X * 0.37 + Z * 0.21) * Math.cos(Z * 0.13 - X * 0.07);
       // a meadow of grass in the shallows, thinning out deeper
-      const ng = Math.floor((d < 40 ? 3 : d < 90 ? 1 : 0) * lush + R() * 1.2); for (let t = 0; t < ng; t++) { const x = x0 + (R() - 0.5) * S * 0.9, s = s0 + (R() - 0.5) * S * 0.9; put('grass', x, height(x, s) - 0.1, s, R() * TAU, (0.8 + R() * 0.9) * Math.min(1, (d - 1) / 4), Math.floor(R() * 3), R() * TAU, d); }
-      if (d > 3 && R() < 0.24 + 0.26 * lush) { const m = 1 + Math.floor(R() * 2.4); for (let t = 0; t < m; t++) { const x = x0 + (R() - 0.5) * 10, s = s0 + (R() - 0.5) * 10; put('cup', x, height(x, s) - 0.15, s, R() * TAU, 0.8 + R() * 1.1, Math.floor(R() * 4), R() * TAU, d); } }
+      const ng = Math.floor((d < 40 ? 3 : d < 90 ? 1 : 0) * lush + R() * 1.2); for (let t = 0; t < ng; t++) { const x = x0 + (R() - 0.5) * S * 0.9, s = s0 + (R() - 0.5) * S * 0.9; put('grass', x, foot(x, s, 0.7) - 0.1, s, R() * TAU, (0.8 + R() * 0.9) * Math.min(1, (d - 1) / 4), Math.floor(R() * 3), R() * TAU, d); }
+      if (d > 3 && R() < 0.24 + 0.26 * lush) { const m = 1 + Math.floor(R() * 2.4); for (let t = 0; t < m; t++) { const x = x0 + (R() - 0.5) * 10, s = s0 + (R() - 0.5) * 10; put('cup', x, foot(x, s, 0.8) - 0.12, s, R() * TAU, 0.8 + R() * 1.1, Math.floor(R() * 4), R() * TAU, d); } }
       if (d > 14 && R() < 0.06) put('coil', x0, g0 + 4 + R() * Math.min(30, d - 8), s0, 0, 0.8 + R() * 0.7, Math.floor(R() * 3), R() * TAU, d);
       if (d > 6 && R() < 0.04) put('mantle', x0, g0, s0, 0, 1.4 + R() * 1.6, Math.floor(R() * 3), R() * TAU, d); }
     for (const k in this.k) { const o = this.k[k]; o.g.instanceCount = n[k]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[k] > 0; } this.react(st, dt);

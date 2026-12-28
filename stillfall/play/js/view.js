@@ -246,8 +246,8 @@ export class View {
   // put a piece of scenery down once, so that none of its base hangs over the ground drawn under it: the point of its base that is highest over
   // the ground comes down to touch it, a little into it. o.y itself moves, so what you can hit is where you see it
   fit(o, g, p, q, z) {
-    o.fit = 1; if (o.hy != null || water(o.s) > 0) return 0; const F = this.feet(g), v = this._fv || (this._fv = new V3()); if (!F.P.length) return 0; let need = 1e9;
-    for (const f of F.P) { v.set(f[0], f[1], f[2]).multiply(z).applyQuaternion(q); need = Math.min(need, ground(p.x + v.x, o.s - v.z) - (p.y + v.y)); }
+    o.fit = 1; if (o.hy != null) return 0; const wt = water(o.s), F = this.feet(g), v = this._fv || (this._fv = new V3()); if (!F.P.length) return 0; let need = 1e9;
+    for (const f of F.P) { v.set(f[0], f[1], f[2]).multiply(z).applyQuaternion(q); need = Math.min(need, (wt > 0 ? -wt - 12 : ground(p.x + v.x, o.s - v.z)) - (p.y + v.y)); } if (wt > 0) { if (need >= 0) return 0; o.y += need; return need; } /* out at sea its foot goes under the lowest trough, or it would stand on air between two waves */
     const d = need - 0.25 - 0.003 * F.h * z.y; o.y += d; return d;
   }
   place(items, s0, cur) {
@@ -370,7 +370,7 @@ export class View {
     const nx = PAL[st.next ?? this.to]; this.pm.uniforms.uN1.value.copy(nx.uHor); this.pm.uniforms.uN2.value.copy(nx.uMid); this.pm.uniforms.uN3.value.copy(nx.uZen);
     // beams from the arrays
     const b = st.beam; this.array.visible = this.beam.visible = false; U.uBeam.value.w = 0; if (b) { const y = height(b.x, b.s), f = b.fire, k = f < 2.1 ? f / 2.1 : 1 + Math.min(1.9, (f - 2.1) * 1.3); U.uBeam.value.set(b.x, b.s - O, b.r, k); this.array.visible = true; const up = Math.min(1, f * 1.6); this.array.position.set(b.x, y + 330 - 90 * (1 - Math.pow(1 - up, 3)) + 0, -(b.s - O)); this.array.rotation.set(-Math.PI / 2, 0, this.time * 0.4 * (1 + k * 3)); this.array.scale.setScalar(0.001 + up); const on = f > 2.1 && f < 3.6; this.beam.visible = f > 0.5; const r = on ? b.r * (0.95 + Math.sin(this.time * 50) * 0.05) * Math.min(1, (f - 2.1) * 12) * Math.min(1, (3.6 - f) * 5) : 0.35 + k * 0.5; this.beam.scale.set(r, 300, r); this.beam.position.set(b.x, y + 130, -(b.s - O)); this.beam.material.uniforms.uK.value = on ? 3.4 : 0.7 * k; if (f > 3.6) this.beam.visible = false; }
-    this.storm(st, dt); { const L = this.P.fin.uniforms.uLens.value, k = this.alive.lens, on = this.q > 0 && st.live !== true ? 1 : 0; this.mois = (this.mois || 0) + ((this.inC > 0.25 ? 0.75 : 0) - (this.mois || 0)) * (1 - Math.exp(-dt * (this.inC > 0.25 ? 2.2 : 0.5))); L.set(Math.max(k[0], this.mois) * on, k[1] * on, k[2] * on); }
+    this.storm(st, dt); { const L = this.P.fin.uniforms.uLens.value, k = this.alive.lens, on = this.q > 0 && st.live !== true ? 1 : 0; this.mois = (this.mois || 0) + ((this.inC > 0.25 ? 0.75 : 0) - (this.mois || 0)) * (1 - Math.exp(-dt * (this.inC > 0.25 ? 2.2 : 0.5))); L.set(Math.max(k[0], this.mois) * on * (this.U.uUw.value.x > 0.01 ? 0 : 1), /* no drops on the glass while it is under water: they look like bubbles */ k[1] * on, k[2] * on); }
     this.post(st);
   }
   poseShip(st, dt) {
