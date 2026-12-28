@@ -162,7 +162,7 @@ Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss figh
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
 
 ## Where the round nine tests are
-The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-buddha (dev/bud3).
+The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, r9-beings, r9-space, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-beings, r9-space, r9-buddha (dev/bud3).
 
 ## Klin (world 17, Mooring)
 A warlord whose face is made of about two and a half thousand of his own ships, from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). It has no name bar and no words in it, on purpose. Open from the start, next to Horizon.
