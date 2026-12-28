@@ -267,3 +267,9 @@ A slow average was never the trouble, single long frames were. The rule now: no 
 - **The level's picture:** the camera button in the maker, or the photo view when flying your own level. It is kept in the browser (`stillfall-pics`) and goes up when the level is posted. See `stillfall-backend/README.md`.
 - **Tests:** in `dev/r10-maker`, with gl, jsdom and pngjs: `xvfb-run -a node maker.mjs` (86 checks). `look.mjs` writes still copies of every page as plain web pages, to see the layout with no game. Then `dev/r8-shared/test` page.mjs (70) and real.mjs (38), and `stillfall-backend` test.mjs (88) and pics.mjs (30) on a local Postgres.
 - **Not seen yet:** the maker on a real graphics card, on a phone, and by ear.
+
+## Waiting for the card (r11-smooth, after the first speed test on a real PC)
+- The table from Callum's PC and the work list are in the hand-off folder, `speed/speed-test-79.md` and `speed/LAG.md`. Start there.
+- **Never ask the card a question in a frame if it can wait.** `isReady()`, `getProgramParameter`, `getUniformLocation`, `getParameter`, `getError` and `readPixels` all stop the script until the card's side has done everything it was given before. Use `V.cardReady(program)`: it remembers a yes, asks about one program at a time, and leaves 90 ms after a no. `askLess()` gives three.js's own `compileAsync` the same manners (it asked about every program every 10 ms).
+- `feedCard()` hands over as much as fits in 60 ms a frame while the screen is dark, one thing a frame in the light.
+- `?bench` now says how much of each slow frame's script was spent "waiting for the card".
