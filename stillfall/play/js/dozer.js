@@ -4,7 +4,7 @@ import * as THREE from './three.module.js';
 import { E, B as Box } from './sculpt.js';
 import { limb } from './clay.js';
 import { Body, sheet, ss, clamp, STONE, EYE } from './beingkit.js';
-export const DB = { root: 0, head: 1, lid: 2, eyeL: 3, eyeR: 4, low: 5 }, DJ = [[0, 0, 0], [0, 22, 0], [0, 32, -3.0], [4.6, 32.2, -4.5], [-3.6, 32.4, -4.5], [0, 30, -7]];
+export const DB = { root: 0, head: 1, lid: 2, eyeL: 3, eyeR: 4, low: 5 }, DJ = [[0, 0, 0], [0, 22, 0], [0, 32, -3.0], [4.6, 32.2, -3.8], [-3.6, 32.4, -3.8], [0, 30, -7]];
 const ROCK = [0.50, 0.43, 0.38, 1], FACE = [0.92, 0.92, 0.74, 1], DARKR = [0.38, 0.32, 0.29, 1];
 const lump = (x, y, z, s) => Math.sin(x * s + 1.3 * Math.sin(y * s * 0.7)) * Math.sin(y * s * 1.1 + 0.9 * Math.sin(z * s)) * Math.sin(z * s * 0.9 + 0.7 + x * s * 0.3);
 export function dozerBody() {
@@ -25,6 +25,6 @@ export function dozerBody() {
   B.clay(L, 0.36, STONE, 0.4); B.clay(F, 0.17, STONE, 0.5);
   // one long lid over both eyes: the upper half of the face itself, cut straight across the way he drew it, and it rolls up like a shutter
   { const f = dome(0.55), g = dome(-0.35); B.clay([{ ...E(0, 34, -4, 11, 5, 5, { b: b.lid, c: FACE, k: 0.3 }), d: (x, y, z) => Math.max(f(x, y, z), -g(x, y, z), 33.0 + x * 0.035 - y, z + 3.2) + lump(x, y, z, 1.1) * 0.04 }], 0.2, STONE, 0.4); }
-  eyes.forEach((c, i) => { const g = new THREE.SphereGeometry(2.75, 40, 28).rotateX(Math.PI / 2).translate(...c); B.shape(g, i ? b.eyeR : b.eyeL, EYE, [1, 1, 1], (x, y, z) => [x - c[0], y - c[1], z - c[2], 0], (x, y) => 0.4 + 0.6 * ss(c[1] + 1.9, c[1] - 0.6, y)); });
+  eyes.forEach(([X, Y, Z], i) => { const c = [X, Y, Z + 0.7]; /* set back in their sockets */ const g = new THREE.SphereGeometry(2.75, 40, 28).rotateX(Math.PI / 2).translate(...c); B.shape(g, i ? b.eyeR : b.eyeL, EYE, [1, 1, 1], (x, y, z) => [x - c[0], y - c[1], z - c[2], 0], (x, y) => 0.4 + 0.6 * ss(c[1] + 1.9, c[1] - 0.6, y)); });
   return B.done();
 }

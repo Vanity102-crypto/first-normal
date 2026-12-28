@@ -5,21 +5,26 @@ import { NB, geometry, beingVS, beingFS, clamp, ss } from './beingkit.js';
 import { height } from './terrain.js';
 import { WORLDS } from './worlds.js';
 import { EGEL, ORDERS, SK, DOZ, deck } from './being.js';
+import { puffVS, puffFS, PRE } from './rarekit.js';
 import { LIFT } from './soundmix.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, ex = (dt, r) => 1 - Math.exp(-dt * r), X1 = new V3(1, 0, 0), Y1 = new V3(0, 1, 0), Z1 = new V3(0, 0, 1), _q = new Q4(), _r = new Q4(), _a = new V3(), _m = new M4(), one = new V3(1, 1, 1);
+// an old eye: nearly black and wet, a wide worn iris that darkens to its edge, a soft pupil, a pale ring that age has left, all of it in the shadow of the lid. The light in it is very low
+const OLDEYE = `vec3 e=normalize(vT.xyz); float th=acos(clamp(-e.z,-1.,1.)), A=atan(e.y,e.x)*.1591549, fib=smoothstep(.22,.78,tx(vec2(A*6.,th*.7)).r*.55+tx(vec2(A*17.,th*1.1)).g*.45), pu=.27+.10*(tx(vec2(A*3.,.2)).r-.5)-.03*uLook, ir=.82+.08*(tx(vec2(A*4.,.6)).g-.5);
+    float iri=smoothstep(ir+.07,ir-.07,th), pup=smoothstep(pu+.05,pu-.03,th), lid=mix(.09,1.,smoothstep(.40,-.32,e.y)), vn=smoothstep(.60,.70,tx(vec2(A*8.,th*.8)+.3).r); vec3 ic=uEyeC*(.20+.80*fib)*mix(1.,.30,smoothstep(pu+.05,ir,th))+uEyeC*.42*fib*exp(-pow((th-pu*1.7)/.07,2.));
+    al=mix(vec3(.040,.030,.028)+vec3(.045,.008,.004)*vn,ic,iri)+vec3(.040,.044,.048)*exp(-pow((th-ir)/.05,2.)); al=mix(al,vec3(.0015),pup); al*=lid*mix(.3,1.,ao); ao*=lid;
+    em=uEyeC*uGlowC*(1.-pup)*iri*fib*smoothstep(ir+.05,pu,th)*.42*uLook*lid+(uAmb*.9+uHor*.5)*pow(max(dot(N,normalize(V+normalize(vec3(-.45,.75,.2)))),0.),420.)*.8; sp=.75; sh=240.; `;
 const SET = {
-  egel: { eye: [0.70, 0.70, 0.62], glow: [1.0, 0.84, 0.56], snow: 0.74, sway: [1.3, 55, -30, 0.35], x: [0, 0, 1, 0] },
-  // his eyes: smoky amber set in the stone, dark at the edge, with a low fire a long way in
-  dozer: { fs: { eye: `vec3 e=normalize(vT.xyz); float th=acos(clamp(-e.z,-1.,1.)), an=atan(e.y,e.x), fib=tx(vec2(an*.95,th*1.2)).r*.6+tx(vec2(an*2.3,th*2.)).g*.4, pu=.17*(1.+.2*uLook), ir=.72;
-    float iri=smoothstep(ir+.10,ir-.10,th), pup=smoothstep(pu+.03,pu-.02,th); al=mix(vec3(.030,.018,.014),pow(uEyeC,vec3(2.2))*(.25+.9*fib),iri); al=mix(al,vec3(.002,.002,.004),pup); al*=mix(.30,1.,ao);
-    em=pow(uEyeC,vec3(2.2))*uGlowC*(1.-pup)*iri*smoothstep(ir,pu,th)*(.06+.8*uLook)*(.35+1.2*fib)*ao; sp=.8; sh=180.; ` }, eye: [0.86, 0.52, 0.24], glow: [1.9, 1.15, 0.6], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] },
+  egel: { fs: { eye: OLDEYE, own: `if((kd<.5||kd>3.5&&kd<4.5)&&vL.y>66.){ // the hood's shadow: it lies across his brow and down both sides of his face, and pools round the eyes
+    float in_=smoothstep(-24.,-20.,vL.z); vec2 q=vec2(vL.x/23.5,(vL.y-84.)/15.), k=vec2((abs(vL.x)-10.4)/8.4,(vL.y-86.8)/7.2); float s=max(smoothstep(-.35,.80,q.y),smoothstep(.50,1.,length(q))*.9); s=mix(1.,.17,s)*mix(.34,1.,smoothstep(.62,1.15,length(k))); s=mix(1.,s,in_); al*=s; ao*=mix(1.,s,.75); if(kd>3.5) al*=.62; }` }, eye: [0.40, 0.33, 0.17], glow: [1.0, 0.9, 0.6], snow: 0.74, sway: [1.3, 55, -30, 0.35], x: [0, 0, 1, 0] },
+  dozer: { fs: { eye: OLDEYE, own: `if(kd>7.5&&vL.y<33.3&&vL.z<-1.&&length(vec2(vL.x/11.7,(vL.y-32.)/6.7))<1.){ // dark where the lid hangs over the face, and black down in the sockets
+    float d=min(length(vL.xy-vec2(4.6,32.2)),length(vL.xy-vec2(-3.6,32.4))), s=mix(.05,1.,smoothstep(2.75,3.05,d))*mix(.55,1.,smoothstep(2.9,5.2,d))*mix(.45,1.,smoothstep(33.2,30.6,vL.y)); al*=s; ao*=mix(1.,s,.8); }` }, eye: [0.60, 0.30, 0.11], glow: [1.5, 0.9, 0.5], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] },
   sleeper: { eye: [0.8, 0.8, 0.7], glow: [1, 0.9, 0.7], snow: 0, sway: [0, 0, 1, 0], x: [0.85, 0, 1, 0] }
 };
 class Being {
   constructor(V, k, J, PAR) { this.V = V; this.k = k; this.J = J.map((p) => new V3(...p)); this.PAR = PAR; this.P = J.map((p) => new V3(...p)); this.Q = J.map(() => new Q4()); this.M = Array.from({ length: NB }, () => new M4()); const S = SET[k], v = (value) => ({ value });
     this.u = { uB: v(this.M), uK: v(1), uGy: v(0), uLook: v(0), uSnow: v(S.snow), uWetK: v(0), uX: v(new THREE.Vector4(...S.x)), uSway: v(new THREE.Vector4(...S.sway)), uEyeC: v(new V3(...S.eye)), uGlowC: v(new V3(...S.glow)), uPLt: v([new THREE.Vector4(), new THREE.Vector4()]), uPLc: v([new V3(), new V3()]) };
     this.mat = V.mat(beingVS, beingFS(S.fs), { side: THREE.DoubleSide }, this.u); this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; this.mesh.castShadow = true; this.ready = false; V.scene.add(this.mesh); }
-  async make() { if (this.asked) return this.asked; return (this.asked = new Promise((y) => { const got = (o) => { this.mesh.geometry = geometry(o); this.ready = true; try { this.V.precompile([this.mesh]).then(() => { this.V.meet(this.mesh); this.V.shade?.early([this.mesh]); }); } catch { /* it is met later */ } y(); }, here = () => import('./beingmade.js').then((m) => got(m.MADE[this.k]()));
+  async make() { if (this.asked) return this.asked; return (this.asked = new Promise((y) => { const got = (o) => { this.mesh.geometry = geometry(o); this.ready = true; try { this.V.precompile(this.mist ? [this.mesh, this.mist] : [this.mesh]).then(() => { this.V.meet(this.mesh); this.V.shade?.early([this.mesh]); }); } catch { /* it is met later */ } y(); }, here = () => import('./beingmade.js').then((m) => got(m.MADE[this.k]()));
     try { const w = new Worker(new URL('./beingworker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { got(data); w.terminate(); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(this.k); } catch { here(); } })); }
   // a joint, turned this much from how it was drawn
   fk(i, q) { const p = this.PAR[i]; this.Q[i].copy(this.Q[p]).multiply(q); this.P[i].copy(this.J[i]).sub(this.J[p]).applyQuaternion(this.Q[p]).add(this.P[p]); }
@@ -34,7 +39,7 @@ export class Beings {
   update(st, dt) {
     const on = new Set(); let q = 0; deck.L.length = 0; const c = st.cam;
     for (const o of st.items || []) { if (o.t !== 'being') continue; if (o.k === 'sleeper') deck.L.push(o); const b = this.L[o.k]; if (!b) { if (!this['w_' + o.k]) { this['w_' + o.k] = 1; this.get(o.k).then((x) => x.make()); } continue; } if (!b.asked) b.make(); if (!b.ready || o.s - c.s > 7500 || o.s - c.s < -1400) continue; on.add(o.k); q = Math.max(q, b.pose(o, st, dt) || 0); }
-    for (const k in this.L) this.L[k].mesh.visible = on.has(k);
+    for (const k in this.L) { const q = this.L[k]; q.mesh.visible = on.has(k); if (q.mist) q.mist.visible = q.mesh.visible; }
     this.quiet += (q - this.quiet) * ex(dt, q > this.quiet ? 0.9 : 0.7); if (this.quiet < 0.002) this.quiet = 0; this.V.alive.still = this.quiet; this.hush(); }
   // where he stands, everything goes quiet but him
   hush() { const S = this.snd; if (!S?.a || !S.master) return; if (Math.abs(this.quiet - (this.qw || 0)) < 0.004 && (this.quiet > 0 || !this.qw)) return; this.qw = this.quiet; S.master.gain.setTargetAtTime(LIFT * (1 - 0.965 * this.quiet), S.a.currentTime, 0.08); }
@@ -49,8 +54,13 @@ export class Beings {
     else if (n === 'be_ride') { S.glow(t, [0, 4, 7, 11, 14], 0.05, 4, 0.1, 0.12); S.breath(t, 0.2, 400, 1400, 2.4, 0.2, 0.5); } }
 }
 // ---------- Egel. He has seen you long before you see him. As you come the hand rises out of the cloak to his lips, and his eyes go with you as you pass
+const NMIST = 20;
 class Egel extends Being {
-  constructor(V, k, m) { super(V, k, m.EJ, [0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 9]); this.b = m.EB; this.hy = this.hp = this.ey = this.ep = 0; this.arm = 0; this.T = 0; this.bl = 0; this.bt = 3; this.ear = [0, 0]; }
+  // mist that hangs about him: low round the cloak, thin across his chest, and some behind him so the hood stands out against it
+  fogs() { const V = this.V, q = new THREE.PlaneGeometry(2, 2), g = this.mg = new THREE.InstancedBufferGeometry(), at = (k, s) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(NMIST * s), s).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, a); return a; }; g.setAttribute('position', q.attributes.position); g.setIndex(q.index); g.instanceCount = NMIST; this.mP = at('iP', 4); this.mC = at('iC', 4); const R = at('iR', 1); this.mL = Array.from({ length: NMIST }, (_, i) => { R.setX(i, (i * 0.618) % 1); return i < 5 ? { a: 2.2 + i * 0.45, d: 250, h: 150 + i * 32, r: 120, k: 0.42 } : i < 15 ? { a: (i - 10) * 0.30, d: 235, h: 26 + (i * 37) % 60, r: 88 + (i * 23) % 44, k: 0.62 } : { a: (i - 17) * 0.34, d: 200, h: 135 + (i * 29) % 70, r: 74, k: 0.26 }; });
+    const m = this.mist = new THREE.Mesh(g, V.mat(puffVS, puffFS.replace('a=th*vC.w;', 'a=th*vC.w*smoothstep(1.,.6,r);'), PRE)); m.frustumCulled = false; m.renderOrder = 12; m.visible = false; V.scene.add(m); return m; }
+  drift(o, yaw) { const V = this.V, c = V.cam.position, L = this.mL.map((q, i) => { const a = yaw + q.a + 0.16 * Math.sin(this.T * 0.045 + i * 2.1), x = o.x - Math.sin(a) * q.d, z = -(o.s - V.O) - Math.cos(a) * q.d, y = this.gy + q.h + 7 * Math.sin(this.T * 0.11 + i * 1.7); return [x, y, z, q.r * (1 + 0.08 * Math.sin(this.T * 0.09 + i)), q.k * ss(110, 330, Math.hypot(x - c.x, y - c.y, z - c.z)), Math.hypot(x - c.x, z - c.z)]; }).sort((a, b) => b[5] - a[5]); L.forEach((q, i) => { this.mP.setXYZW(i, q[0], q[1], q[2], q[3]); this.mC.setXYZW(i, 0.62, 0.68, 0.80, q[4]); }); this.mP.needsUpdate = this.mC.needsUpdate = true; this.mist.visible = true; }
+  constructor(V, k, m) { super(V, k, m.EJ, [0, 0, 1, 2, 2, 2, 2, 2, 2, 1, 9]); this.b = m.EB; this.hy = this.hp = this.ey = this.ep = 0; this.arm = 0; this.T = 0; this.bl = 0; this.bt = 3; this.ear = [0, 0]; this.fogs(); }
   pose(o, st, dt) {
     const V = this.V, p = st.p, K = EGEL.K, b = this.b, ds = o.s - p.s, dist = Math.hypot(ds, o.x - p.x); this.T += dt; const T = this.T; if (this.o !== o) { this.o = o; this.arm = 0; this.hy = this.hp = 0; this.gy = Math.min(...[0, 1, 2, 3, 4, 5, 6, 7].map((i) => height(o.x + Math.cos(i * 0.785) * 170, o.s + Math.sin(i * 0.785) * 170)), height(o.x, o.s)); }
     const N = V.beings; if (N) { if (ds < 1750 && ds > 1200) N.tell(st, o, 'felt', 'be_egel'); if (ds < 1050 && ds > 0) N.tell(st, o, 'shh', 'be_shh'); }
@@ -62,9 +72,9 @@ class Egel extends Being {
     this.ey += (clamp(lim - this.hy, -0.62, 0.62) * see - this.ey) * ex(dt, 3.2); this.ep += (clamp(wp - this.hp, -0.40, 0.18) * see - this.ep) * ex(dt, 3.2);
     this.bt -= dt; if (this.bt < 0) { this.bt = 5 + Math.random() * 5; this.bT = 0; } if (this.bT != null) { this.bT += dt; const u = this.bT / 1.5; this.bl = u < 0.4 ? ss(0, 0.4, u) : u < 1 ? 1 - ss(0.45, 1, u) : 0; if (u >= 1) this.bT = null; }
     this.Q[0].identity(); this.P[0].copy(this.J[0]); this.fk(b.chest, eul(0.012 * br, 0, 0)); this.P[b.chest].y += 0.35 * br; this.fk(b.head, eul(this.hp - 0.012 * br, this.hy, 0.03 * Math.sin(T * 0.21)));
-    for (const [e, l] of [[b.eyeL, b.lidL], [b.eyeR, b.lidR]]) { this.fk(e, eul(this.ep, this.ey, 0)); this.fk(l, eul(clamp(this.ep * 0.7, -0.3, 0.12) + 0.10 * (1 - A) * see - 0.75 * this.bl, 0, 0)); }
+    for (const [e, l] of [[b.eyeL, b.lidL], [b.eyeR, b.lidR]]) { this.fk(e, eul(this.ep, this.ey, 0)); this.fk(l, eul(clamp(this.ep * 0.7, -0.3, 0.12) + 0.10 * (1 - A) * see - 0.13 - 0.62 * this.bl, 0, 0)); }
     [[b.earL, 1], [b.earR, -1]].forEach(([e, d], i) => { this.ear[i] += ((Math.sin(T * 0.9 + i * 2.6) > 0.93 ? 0.10 : 0) - this.ear[i]) * ex(dt, 5); this.fk(e, eul(-0.05 * Math.sin(T * 0.4 + i) + this.ear[i], d * (0.10 * see + this.ear[i]), d * (0.05 * br * 0.4 - 0.10 * (1 - see)))); });
-    const dn = 1 - A; this.fk(b.fore, eul(0.35 * dn, 0.5 * dn, -1.55 * dn)); this.fk(b.hand, eul(0.55 * dn, 0, 0.5 * dn)); if (A > 0.9) { const k = (A - 0.9) * 10; this.P[b.hand].x += Math.sin(this.hy) * 3 * k; } this.bones(); this.u.uLook.value = see * 0.55; this.u.uPLt.value[0].w = 0; m.visible = true;
+    const dn = 1 - A; this.fk(b.fore, eul(0.35 * dn, 0.5 * dn, -1.55 * dn)); this.fk(b.hand, eul(0.55 * dn, 0, 0.5 * dn)); if (A > 0.9) { const k = (A - 0.9) * 10; this.P[b.hand].x += Math.sin(this.hy) * 3 * k; } this.bones(); this.u.uLook.value = see * 0.55; this.u.uPLt.value[0].w = 0; m.visible = true; this.drift(o, yaw);
     return ss(1500, 700, Math.abs(ds)) * ss(0.35, 1, a + (ds < 0 ? 1 : 0)) * (st.live === false ? 0 : 1); }
 }
 // ---------- the Sleeper. It breathes, very slowly, and nothing you do wakes it

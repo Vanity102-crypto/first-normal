@@ -210,12 +210,6 @@ A long way down under the lake and back up, 12100 m, about 90 seconds. In order:
 - New files need the import map: run stamp.py when you publish.
 - Not checked: frame rate on a real card, the sound by ear, a phone.
 
-## The order of the worlds
-- worlds.js WAY is the path: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still, Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Bosses grow along it (cyclops about 420 m, Threnody 2.7 km, Kunpeng head 2.5 km, Buddha 7 km, Bakunawa, Everwake last). The space world goes in at SPACE_AT, just before Vigil.
-- ORDER is filled from WAY. CORE is the first eleven worlds (places, ciphers, medals, the maker's looks, the Far Shore filter). FREE is CORE without Vigil (endless, today's fall).
-- Saves: save.far is a place in ORDER. A save from before (save.ow below 13) is moved by main.js up12: the same world in the old order (ORDER12), or any world already flown, whichever is further. Checked with nine kinds of save.
-- main.js onFrom gives the next world; a shut soul stage is passed by. Fathom, Ebb and Roost stay open from the start. The soul stage opens only after Threnody.
-
 ## No words in flight
 - main.js flying() is true in play and photo; card(), say() and lore() show nothing then. Menus, pause, the river, the maker and the Far Shore keep their words.
 - The lessons of the first minute (teach) become signs: #tip.cue with two chevrons that sink (fall down the slope), rise (let go and float) or pulse left and right (steer), and the orb glows (#orb.call) when it is the orb's turn. CSS is in index.html next to the reduced motion rule.
@@ -223,9 +217,10 @@ A long way down under the lake and back up, 12100 m, about 90 seconds. In order:
 - The site's achievement notes (FNA in index.html) wait while window.FNHOLD() is true, so none pops up in flight.
 - Damage already shows on the droplet (a wing comes off, V.lose); the words that went with it are gone.
 
-## The beings from Callum's drawings (branch r9-beings)
+## The beings from Callum's drawings 
 The drawings are in `/mnt/project-files/stillfall-art/` (numbered, upright copies). Each being keeps the drawing's own outline: its body file turns page positions straight into model units, so a line can be checked against the page.
 - **Files:** `being.js` is where each one stands and what it is to the droplet (numbers only, asked by `course.js` and `sim.js`). `beings.js` moves them, lights them and makes their sounds. `beingkit.js` has the tools for bodies and the one shader they all wear. `egel.js`, `sleeper.js` and `dozer.js` are the bodies, built in a worker (`beingworker.js`, list in `beingmade.js`) while you are still in the world before. `beingride.js` is the Sleeper's back as numbers, the same for the picture and for the ride.
+- **The look:** Egel and the Dozer share `OLDEYE` in `beings.js`: nearly black, wet, a worn iris in the lid's shadow. Keep eyes dark, a pale ball with a small pupil looks like a cartoon. Egel's hood shadow is in his `own` shader lines, his mist is `fogs()` and `drift()`.
 - **Medals:** the autopilot flies past all three; its best is now 62.2 s in Amber (63.4 before) and 40.6 s in Lull (35.9 before). `medalw.js` works the times out again when `being.js` changes.
 - **Adding one:** a body file that returns `Body.done()`, a line in `beingmade.js`, a place in `ORDERS` and `beings()` in `being.js`, and a class with `pose()` in `beings.js`.
 - **Done:**

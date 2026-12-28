@@ -5,7 +5,7 @@ import { E, C } from './sculpt.js';
 import { limb } from './clay.js';
 import { Body, sheet, strand, pick, ss, bump, both, rand, TAU, SKIN, CLOTH, EYE, LID, FUR } from './beingkit.js';
 export const EB = { root: 0, chest: 1, head: 2, lidL: 3, lidR: 4, eyeL: 5, eyeR: 6, earL: 7, earR: 8, fore: 9, hand: 10 };
-export const EJ = [[0, 0, 0], [0, 50, 0], [0, 74, 2], [10.4, 86.4, -10.4], [-10.4, 86.4, -10.4], [10.4, 86.4, -10.4], [-10.4, 86.4, -10.4], [22, 91, -2], [-22, 91, -2], [21, 26, -26], [0.5, 53, -36]];
+export const EJ = [[0, 0, 0], [0, 50, 0], [0, 74, 2], [10.4, 86.4, -9.4], [-10.4, 86.4, -9.4], [10.4, 86.4, -9.4], [-10.4, 86.4, -9.4], [22, 91, -2], [-22, 91, -2], [21, 26, -26], [0.5, 53, -36]];
 const ER = 5.5, FACE = [0.60, 0.585, 0.60, 1], PALE = [0.70, 0.685, 0.69, 1], DUSK = [0.36, 0.33, 0.40, 1], WOOL = [0.235, 0.225, 0.305], WOOL2 = [0.30, 0.27, 0.345], HAIR = [0.40, 0.37, 0.42];
 // the edge of the hood round his face, as he drew it: two arches that meet in a dip, wide cheeks, a point for a chin
 const RIM = [[0, 94.2], [4, 97.2], [9.5, 98.6], [15.5, 97.0], [20.5, 92.8], [23.9, 86.6], [23.6, 80.2], [19.5, 74.9], [12, 71.2], [5, 69.2], [0, 68.4]];
