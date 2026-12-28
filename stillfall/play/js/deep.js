@@ -265,7 +265,7 @@ export class Deep {
   // a new level came in. Make every part's sky once, so flying through them only mixes numbers
   setup(w) {
     this.w = w; this.idx = w ? WORLDS.indexOf(w) : -1; const { palette } = this.pal; if (!w || !w.sec) { this.parts = null; return; } this.W = w.sec.W || MELT;
-    this.parts = w.parts.map((p) => { const L = { ...p.w, ...p.w.late }; return { at: p.at, q: p.q, lake: p.lake, P: palette(p.w), L: palette(L), wet: p.q.land[8] > 3 ? 1 : p.w.wet, sp: p.w.spark, wc: col(p.wc), wat: p.wat, storm: p.w.storm, flash: p.w.flash, rays: p.w.rays, lay: p.w.lay, like: p.w.like, chaos: p.w.chaos, late: p.q.day === 2 }; });
+    this.parts = w.parts.map((p) => { const L = { ...p.w, ...p.w.late }; return { at: p.at, q: p.q, lake: p.lake, P: palette(p.w), L: palette(L), wet: p.q.land[8] > 3 ? 1 : p.w.wet, sp: p.w.spark, wc: col(p.wc), wat: p.wat, storm: p.w.storm, flash: p.w.flash, rays: p.w.rays, lay: p.w.lay, like: p.w.like, chaos: p.w.chaos, late: p.q.day === 2, mus: p.w.mus, amb1: p.w.amb1, air: p.w.air }; });
     this.cell = { cor: null, fish: null, rock: null };
   }
   // a made level only while nothing else is coming in. A world of its own (fathom.js) stays on through the light into the next one
@@ -288,7 +288,7 @@ export class Deep {
     const A = PAL[this.idx], B = LATE[this.idx]; lerpPal(A, P[0].P, P[0].P, 0); lerpPal(B, P[0].L, P[0].L, 0); let f = 1; for (let i = 1; i < P.length; i++) { const t = ss((c.s - this.b0() - P[i].at) / this.W + 0.5); if (t <= 0) break; lerpPal(A, A, P[i].P, t); lerpPal(B, B, P[i].L, t); }
     // the weather follows the part you are in
     let storm = 0, rays = 0, top = 0, wv = 0, ch = 0, gr = 0, sp = 0, cl = 0, wl = new V3(); for (let i = 0; i < P.length; i++) { const q = P[i], a = k[i], b = kp[i]; storm += q.storm * a; rays += q.rays * b; if (a > k[top]) top = i; wv += q.q.wv * b; ch += q.q.ch * b; sp += (q.q.kind === 4 ? 1 : 0) * a; cl += q.q.cl * a; wl.addScaledVector(q.wc, a); }
-    w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.airK = this.sub > 0.5 ? 15 : undefined; w.chaos = P[top].chaos; this.top = top;
+    w.storm = storm * (1 - this.sub); w.flash = w.storm > 0.2 ? 1 : 0; w.rays = Math.round(rays); w.lay = P[top].lay; w.like = this.sub > 0.5 ? 2 : P[top].like; w.airK = this.sub > 0.5 ? 15 : undefined; w.chaos = P[top].chaos; this.top = top; if (this.idx === MADE) { w.mus = P[top].mus; w.amb1 = P[top].amb1; w.air = P[top].air; } // its music, its own sound, and what drifts by
     sea.warp = true; sea.k = wv; chop(ch); const Q = amp.sec(p.s ?? c.s); w.land[8] = Q[8];
     // under the water: the light goes green and close, the sun comes from above through it
     const Qc = amp.sec(c.s), lv = Qc[9] + (sea.up ? sea.up(c.x, c.s) : 0), sub = Qc[10] > 0.02 ? ss((lv - c.y + 0.4) / 1.6) * ss((Qc[10] - 0.25) / 0.5) : 0; this.sub = sub; this.lv = lv; this.space = sp;

@@ -5,8 +5,8 @@ import { KIT } from './levels.js';
 import { SKIT } from './spacekit.js'; // what is out in space is spacelay.js's, not a thing on the way
 import { settle, settling } from './settle.js';
 import { wilds } from './wild.js';
-import { beings, clearBeings } from './being.js'; // the beings from Callum's drawings
-import { foes, clearFoes } from './foes.js'; // the things out to get you
+import { beings, clearBeings, sleeperAt, EGEL } from './being.js'; // the beings from Callum's drawings
+import { foes, clearFoes, MAW, FIN } from './foes.js'; // the things out to get you
 import { KITW, tides } from './tide.js'; // water that moves: whirlpools, wave pools and tidal waves
 import { lines, linesClear, lineRings } from './lines.js'; // ground and wind made for speed
 import { ravines, ravFill } from './ravine.js'; // the ground opening under you
@@ -123,17 +123,27 @@ function* clearing(l) {
     let bx = null; for (let d = 4; d <= 40 && bx == null; d += 4) for (const sd of [1, -1]) if (o.y >= gateLow(o.x + sd * d, o.s, k)) { bx = o.x + sd * d; break; }
     if (bx != null) o.x = bx; else o.y = gateLow(o.x, o.s, k); }
   return l; }
+// what hunts in Shelf, Tide, Cinder and Hush, put down one at a time (foes.js says what each does)
+const HUNT = { m: (x, s, z, a, ph, g) => ({ t: 'maw', foe: 1, x, s, gy: ground(x, s), z, y: g, r: (MAW.R + MAW.L) * z, ph, st: 0 }), f: (x, s, z, a, ph) => ({ t: 'fin', foe: 1, x, s, a: a / 300 * 6.283, z, y: 0, ph, r: FIN.n * FIN.gap * 0.5 }),
+  e: (x, s, z, a, ph, g, up) => ({ t: 'embers', foe: 1, x, s, y: g + up, gy: g, e: Array.from({ length: Math.round(6 * z) }, (_, j, m = Math.round(6 * z)) => { const an = j / m * 6.283 + Math.sin(ph + j * 5) * 0.4, rr = 5 + 11 * Math.abs(Math.sin(ph * 3 + j * 2.4)); return { x: Math.cos(an) * rr, y: Math.sin(ph + j * 1.7) * 5, s: Math.sin(an) * rr * 1.3, ph: j * 1.9, z: 0.8 + 0.4 * Math.abs(Math.sin(j * 3.1 + ph)), f: null, gone: 0 }; }), ph, r: 24 }), i: (x, s, z, a, ph, g) => ({ t: 'ice', foe: 1, x, s, gy: g, A: 26 * z, B: 31 * z, a: a / 300 * 6.283, r: 31 * z, cr: [], st: 0 }) };
+// a giant out of its own world (being.js): Egel beside the path on whichever side you put him, the Sleeper along it, with its breath and its rings, and the Drowsy Gate where you put it
+function giant(c, x, s, s0, out, n) {
+  const X = pathX(s), L = []; if (c === 'S') { const sd = x >= X ? 1 : -1, ex = X + sd * Math.max(EGEL.off, Math.min(600, Math.abs(x - X))); L.push({ t: 'being', k: 'egel', x: ex, s, y: height(ex, s), r: EGEL.R, h: 900, ph: 0, sd }); }
+  else if (c === 'P') { const F = [-52, -42, 44, 54].map((d) => Math.min(height(x + d, s - 14), height(x + d, s + 14))); L.push({ t: 'being', k: 'dozer', x, s, y: (Math.min(...F) * 2 + Math.max(...F)) / 3 - 4, r: 75, h: 140 }); }
+  else sleeperAt(s, (o) => { L.push(o); return o; }); for (const o of L) o.mine = n; const old = out.filter((o) => o.mine == null), keep = new Set(clearBeings(old.concat(L[0]))); for (let i = out.length - 1; i >= 0; i--) if (out[i].mine == null && !keep.has(out[i])) out.splice(i, 1); for (let i = 1; i < L.length; i++) delete L[i].mine; out.push(...L); }
 // a level out of the maker: what you asked to have filled in, and then everything you put down yourself, exactly where you put it
 function made(world, s0, all, R) {
-  const f = world.made.fill, on = { gate: f.r, node: f.r, spire: f.t, stone: f.t, beam: f.t, beast: f.a, lift: f.w, tunnel: f.w, ruin: f.s, portal: 1 }, out = all.filter((o) => on[o.t]), sea0 = water(s0 + 1) > 0; let sea_ = sea0;
-  world.made.things.forEach(([c, x, at, up, z, a], n) => { const K = KIT[c], s = s0 + at, g = height(x, s), k = K[6], ph = (n * 2.399) % 6.283; let o; if (at > long(world)) return; if (c === 'V' || c === 'X') return; /* a ravine or the seated giant, laid out by ravine.js and buddha.js */ if (world.sec) sea_ = water(s) > 0; /* in a level in parts, each thing goes by the part it is in */
+  const f = world.made.fill, on = { gate: f.r, node: f.r, spire: f.t, stone: f.t, beam: f.t, beast: f.a, lift: f.w, tunnel: f.w, ruin: f.s, portal: 1 }, out = all.filter((o) => on[o.t]), sea0 = water(s0 + 1) > 0, giants = []; let sea_ = sea0;
+  world.made.things.forEach(([c, x, at, up, z, a, sp = 100, ro = 100], n) => { const K = KIT[c], s = s0 + at, g = height(x, s), k = K[6], ph = (n * 2.399) % 6.283; let o; if (at > long(world)) return; if ('qha'.includes(c)) return; /* moments (moments.js) */ if (c === 'S' || c === 'R' || c === 'P') { giants.push([c, x, s, n]); return; } if (c === 'V' || c === 'X') return; /* a ravine or the seated giant, laid out by ravine.js and buddha.js */ if (world.sec) sea_ = water(s) > 0; /* in a level in parts, each thing goes by the part it is in */
     if (c === 'g') o = { t: 'gate', x, y: g + up, s, r: 13 * z, sz: z }; else if (c === 'u') o = { t: 'gate', x, y: g + up, s, r: 14 * z, sz: z, up: 1 }; else if (c === 'l') { const T = 40 + a * 2.6; o = { t: 'lift', x, y: g, s, r: 28 * z, top: T, v: Math.min(96, 34 + Math.sqrt(34 * T) * 0.55) }; }
     else if (c === 't') { const D = 420 * z, x1 = x + (pathX(s + D) - pathX(s)) * 0.8; let y1 = g + up + a * 1.6; for (let d = 0.5; d <= 1; d += 0.1) y1 = Math.max(y1, height(x + (x1 - x) * d, s + D * d) + 24); o = { t: 'tunnel', x, y: g + Math.max(up, 12), s, x1, y1, D, r: 29 }; }
     else if (c === 'n') o = { t: 'node', x, y: g, s, r: 17 * z }; else if (c === 's') o = { t: 'spire', x, y: g, s, r: 4.8 * z, h: 50 * z, a: ph, k: n % 3 }; else if (c === 'r') o = { t: 'stone', x, y: g + up, s, r: 6 * z, a: ph }; else if (c === 'b') o = { t: 'beam', x, y: 0, s, r: 15 * z };
-    else if (c === 'w') { const sd = n % 2 ? 1 : -1; o = { t: 'worm', s: Math.max(s0 + 60, s - 1120), cs: s, x, y: 0, dx: sd * 0.94, ds: 0.34, H: 500 * z, R: 300 * z, r: 36 * z, len: 2.5, rate: 0.30, sea: sea_ ? 1 : 0, st: [1, 0.2, 1, 0.5, 1, 0] }; }
+    else if (c === 'w') { const sd = n % 2 ? 1 : -1; o = { t: 'worm', s: Math.max(s0 + 60, s - 1120), cs: s, x, y: 0, dx: sd * 0.94, ds: 0.34, H: 500 * z, R: 300 * z, r: 36 * z, len: 2.5, rate: 0.30 * sp / 100, sea: sea_ ? 1 : 0, st: [1, 0.2, 1, 0.5, 1, 0] }; }
+    else if (HUNT[c]) o = HUNT[c](x, s, z, a, ph, g, up);
     else if (KITW[c]) o = KITW[c](x, s, z, a, n); // moving water (tide.js)
-    else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined, hg: 'm' + n, pin: 1 }; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
+    else if (BEASTS[k]) { const Q = BEASTS[k]; o = { t: 'beast', k, x, y: 0, s, z, r: Q.r * z, h: 26 * z, ph: ph + 0.3, big: Q.big ? true : undefined, hg: 'm' + n, pin: 1 }; if (sp !== 100) o.ts = sp / 100; if (ro !== 100) o.go = Q.go * ro / 100; } else o = { t: 'ruin', x, y: g, s, r: 13 * z, h: 100 * z, a: a / 300 * 6.283, k, solid: { ruin0: 1, ruin3: 1, tree: 1 }[k] };
     if (sea_) { if (o.t === 'beast' && !AFLOAT(o.k)) { o.k = 'turtle'; o.big = undefined; o.r = BEASTS.turtle.r * z; } if (o.t === 'ruin') o.k = DROWN[o.k] || o.k; if ('gate stone node lift'.includes(o.t)) o.hy = o.y - g; else if (o.t === 'ruin' || o.t === 'spire') { const d = o.y + water(o.s) + 14; o.y -= d; o.h += d; } } o.mine = n; out.push(o); });
+  for (const [c, x, s, n] of giants) giant(c, x, s, s0, out, n);
   for (let i = out.length - 1; i >= 0; i--) if (out[i].mine != null && SKIT[world.made.things[out[i].mine]?.[0]]) out.splice(i, 1);
   settle(out.filter((o) => o.t !== 'beast' || o.pin), 4000 + world.seed); // yours stay where you put them, only they keep out of the scenery when they wander, and what you put down sits into the slope
   return out;

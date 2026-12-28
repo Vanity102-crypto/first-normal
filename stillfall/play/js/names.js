@@ -19,5 +19,7 @@ export const SHAPE = {
 // what lives here (levels.js KIT), and in a few words what it is, for the maker
 export const BEAST = {
   A: ['Lintel', 'a gate that walks'], B: ['Noonling', 'a loop on legs with a small sun in it'], C: ['Whorl', 'a soft shell to bounce off'], D: ['Hartstone', 'a crystal with a temper'], E: ['Brazier', 'a bowl of fire that crawls'], F: ['Lotusback', 'a flower you can land on'],
-  G: ['Hollowkeel', 'a long run of ribs'], H: ['Pipkin', 'the smallest one'], I: ['Moonstilt', 'a moon on long legs'], J: ['Slowspire', 'a snail with a tower on its back'], K: ['Driftlamp', 'a lantern that floats'], L: ['Old Barrow', 'a hill that gets up and walks'], M: ['Lamplighter', 'a street lamp as tall as a tower'], N: ['Rower', 'the whale that rows the sky'], w: ['Longburrow', 'a worm as wide as a road']
+  G: ['Hollowkeel', 'a long run of ribs'], H: ['Pipkin', 'the smallest one'], I: ['Moonstilt', 'a moon on long legs'], J: ['Slowspire', 'a snail with a tower on its back'], K: ['Driftlamp', 'a lantern that floats'], L: ['Old Barrow', 'a hill that gets up and walks'], M: ['Lamplighter', 'a street lamp as tall as a tower'], N: ['Rower', 'the whale that rows the sky'], w: ['Longburrow', 'a worm as wide as a road'],
+  S: ['Egel', 'a hooded giant who wants it quiet'], R: ['The Sleeper', 'a long beaked thing asleep in the grass, and you can ride down its neck'], P: ['The Drowsy Gate', 'a gate with a face that nods off'], o: ['Great Hollowkeel', 'a serpent of ribs as long as a street'],
+  m: ['Sandmaw', 'a mouth that waits under the sand'], f: ['Glass Fins', 'a row of blades that comes up with the swell'], e: ['Cinderlings', 'a handful of embers that flare as you pass']
 };

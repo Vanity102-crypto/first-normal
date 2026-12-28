@@ -1,6 +1,6 @@
 // Talks to the Far Shore's server (stillfall-backend). Nobody signs up: the browser makes up a long random key the first time it is needed and keeps it,
 // and the server only ever stores a print of it. If the server is off, slow or gone, every call here says so quickly and the game goes on without it.
-const API = globalThis.STILLFALL_API ?? 'https://kzkprcvyyooaignmhujs.supabase.co/functions/v1/stillfall';
+export const API = globalThis.STILLFALL_API ?? 'https://kzkprcvyyooaignmhujs.supabase.co/functions/v1/stillfall';
 const WHO = 'stillfall-shore', ALPH = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', SHAPE = /^STIL(-[A-HJKMNP-TV-Z2-9]{5}){4}$/;
 export const read = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } }, write = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 let me = read(WHO, {}); if (!me || typeof me !== 'object') me = {};
