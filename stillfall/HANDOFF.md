@@ -121,3 +121,13 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
+
+## The soul stage, rebuilt (branch r9-soul)
+A long way down under the lake and back up, 12100 m, about 90 seconds. In order: lake 0, falls 330, stair 800, ravine 2700, the floor that drops 3560, the bearers 5000, the high river 6460, the hall that folds 7720, the giant's lake 9320, the climb 10350, the gate at the end.
+- soulland.js: the ground as a table (floor height, width, walls, bends), the same numbers for the flight and the picture. terrain.js asks it first while you are down there (`SOUL.on`).
+- soulrun.js: everything that moves and what it does to you, no drawing: slabs off the walls, dropping floor, bridges, teeth, frames, doors, bells, the river's pull, the spiral hands. Hits only cost speed.
+- soulreach.js and soulhands.js: Callum's spiral hands, shape and look. soulkit.js: the stone pieces and the bearers. soulview.js: the light of each stretch, shaders, where things stand.
+- soulmus.js: the music, one part for each stretch. The danger sounds are in soulriver.js `sfx` (names that start with so_). No words anywhere.
+- Test without a browser: `node dev/r9-soul/fair.mjs fly 9` flies the whole stage with a pilot that reacts 0.6 s late, `way` tries every danger from every place at 56 to 140 m/s. Last run: 3816 tries, 15 touched, none at the slowest speed.
+- New files need the import map: run stamp.py when you publish.
+- Not checked: frame rate on a real card, the sound by ear, a phone.

@@ -4,6 +4,8 @@ import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { S as L, SL, STEP, N, U0, U1, SOLAND, AT, mid, half, floor, curl, lip, wallW } from './soulland.js';
 import { KIT } from './soulkit.js';
+import { handVS, handFS } from './soulhands.js';
+import { RIDE, RQ } from './soulreach.js';
 import { SLAB, TILE, FR, DOOR, BELL, BEARERS, BK, HANDS, GAP } from './soulrun.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, lerp = (a, b, k) => a + (b - a) * k, rnd = (n) => { const x = Math.sin(n * 91.7 + 17.3) * 43758.5453; return x - Math.floor(x); };
 // ---- the light of each stretch: [from here on, horizon, middle, top, light of the air, sun, the river, the warm light in the cracks, how thick the air is]. Every number is melted into the next over 420 m
@@ -75,9 +77,9 @@ const kitVS = `${COM}attribute float aE; attribute vec4 iQ; varying vec3 vP,vN,v
 const kitFS = `${COM}${S.GROUND}${LITE}varying vec3 vP,vN,vL,vH; varying float vE; varying vec4 vI;
 void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); { vec3 sv=uShip.xyz-cameraPosition; float sl=length(sv), k=smoothstep(4.,15.,D); if(sl<90.&&D<sl-1.) k=min(k,mix(.12,1.,smoothstep(.985,.93,dot(rp,sv)/(D*sl)))); if(k<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>k) discard; } // never between you and the droplet
   vec3 V=-rp/D, N=normalize(vN); if(dot(N,V)<0.) N=-N; float u=clamp(-P.z-uSoA.x,0.,${(SL - 1).toFixed(1)}); vec4 A=soR(u,0),B=soR(u,1); vec3 L0=vL+vI.z*31.;
-  float cl=vE<-.1?1.:0.; vec4 h1=hid(L0,vH,.021), h2=mix(vec4(.4,.5,0.,.5),hid(L0,vH,.14),smoothstep(260.,50.,D)); float plate=mix(1.,smoothstep(.0,.12,h1.r),.35*(1.-cl)), rain=tx(vec2((L0.x+L0.z)*.043,L0.y*.0061)).b;
+  float cl=vE<-.1?1.:0.; vec4 h1=hid(L0,vH,.021), h2=mix(vec4(.4,.5,0.,.5),hid(L0,vH,.14),smoothstep(260.,50.,D)); vec3 gn=tx(L0.xy*.061+L0.z*.043).rgb*.5+tx(L0.zy*.23+L0.x*.17).gbr*.5; h1.g=mix(gn.r,h1.g,.12); h1.a=gn.g; h2.a=mix(gn.b,h2.a,.15); float plate=1., rain=tx(vec2((L0.x+L0.z)*.043,L0.y*.0061)).b;
   vec3 al=mix(vec3(.34,.35,.39),vec3(.66,.65,.66),smoothstep(.25,.8,h1.g*.5+tx(vec2(L0.x+L0.z,L0.y)*.0051).r*.6))*(.60+.55*h1.a)*(.72+.52*h2.a)*mix(.62,1.,plate)*mix(1.,.62,smoothstep(.45,.75,rain)); al*=1.-.45*vI.w; if(cl>.5){ float an=atan(vL.z,vL.x)*9., wv=tx(vec2(an*.21,L0.y*.0031)).r; al=mix(vec3(.20,.215,.26),vec3(.44,.45,.52),smoothstep(.25,.75,wv))*(.75+.4*h2.a); }
-  vec3 g=hgr(L0,vH,.021,vec2(.10,.45)*(1.-cl)*smoothstep(700.,90.,D))+hgr(L0,vH,.14,vec2(.05,.05)*smoothstep(200.,40.,D)); N=bumq(N,P,DH(g,vL),1.);
+  vec3 g=hgr(L0,vH,.021,vec2(.0,.16)*(1.-cl)*smoothstep(700.,90.,D))+hgr(L0,vH,.14,vec2(.05,.05)*smoothstep(200.,40.,D)); N=bumq(N,P,DH(g,vL),1.);
   float hgt=P.y-A.y, ao=mix(.55,1.,smoothstep(0.,60.,hgt))*(1.-.45*vI.w); if(vE<-.5){ gl_FragColor=vec4(fogged(uRvC*.02,rp,60.),0.); return; } vec3 c=lit(P,N,V,al,ao,A,B);
   if(vI.y>.01){ float k=tear(abs(vH.y)>.6?L0.xz*2.2:abs(vH.z)>.6?L0.xy*2.2:L0.yz*2.2); c+=uWmC*k*vI.y*2.6*(.8+.2*sin(uTime*23.+L0.x)); }
   if(vE>1.5) c+=uWmC*(.55+.45*tx(vec2(uTime*.05+vI.z,vI.z)).r)*.62*smoothstep(-.2,.5,vI.x+.3); // someone's lamp
@@ -97,7 +99,7 @@ const mistFS = `${COM}uniform vec3 uRvC; varying vec2 vU; varying vec4 vK; varyi
 
 export class SoulView {
   constructor(V, run) { this.V = V; this.run = run; this.made = false; this.on = false; this.fl = 0; const v = (x) => ({ value: x }); const t = this.tex = new THREE.DataTexture(new Float32Array(N * 12), N, 3, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.generateMipmaps = false; this.O = { uSoT: v(t), uSoA: v(new V4(1e7, 0, 0, 0)), uSoRg: v(Array.from({ length: 6 }, () => new V4())), uSoHole: v(new THREE.Vector2(1e9, 1e9)) };
-    this.own = { uRvC: v(new V3()), uWmC: v(new V3()), uCk: v(Array.from({ length: 8 }, () => new V4())), uFl: v(0), uBase: v(0), uEdge: v(0) }; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); this.bear = null; }
+    this.own = { uRvC: v(new V3()), uWmC: v(new V3()), uCk: v(Array.from({ length: 8 }, () => new V4())), uFl: v(0), uBase: v(0), uEdge: v(0) }; this.M = new THREE.Matrix4(); this.q = new THREE.Quaternion(); this.e = new THREE.Euler(); this.p3 = new V3(); this.s3 = new V3(); }
   table() { if (this.tv === L.v) return; this.tv = L.v; this.tex.image.data.set(L.T); this.tex.needsUpdate = true; if (this.made) this.dress(); }
   put(m, o) { m.frustumCulled = false; m.renderOrder = o; m.visible = false; this.V.scene.add(m); (this.ms ||= []).push(m); return m; }
   make() {
@@ -108,10 +110,11 @@ export class SoulView {
     this.km = V.mat(kitVS, kitFS, {}, this.own); this.km2 = V.mat(kitVS, kitFS, { side: D }, this.own); this.kit = {};
     for (const k in KIT) this.add(k, KIT[k](), { slab: 6, tile: 75, span: 36, arch: 44, stair: 60, column: 90, frame4: 16, frame3: 8, door: 4, tooth: 14, bell: 3, chain: 3, house: 90, ring: 2 }[k] || 20);
     { const g = new THREE.InstancedBufferGeometry(), n = this.mn = 90; g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); this.mP = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); this.mK = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.mP); g.setAttribute('iK', this.mK); this.mist = this.put(new THREE.Mesh(g, V.mat(mistVS, mistFS, pre, this.own)), 10); }
-    this.wetM = V.mat(wetVS, wetFS, { ...pre, side: D }, this.own); if (this.bear) this.bearers(this.bear); if (L.T) this.dress();
+    this.wetM = V.mat(wetVS, wetFS, { ...pre, side: D }, this.own); for (const k in this.big || {}) this.sculpted(k, this.big[k]); if (L.T) this.dress();
   }
   add(k, g, n) { const ig = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iQ', ig); const m = this.put(new THREE.InstancedMesh(g, k === 'door' || k === 'bearer' ? this.km2 : this.km, n), 1); m.count = 0; this.kit[k] = { m, n, ig, i: 0 }; }
-  bearers(g) { this.bear = g; if (!this.made || this.kit.bearer) return; const q = g.index ? g : g; this.add('bearer', q, 26); }
+  // the big sculpted ones come from soulsculptor.js when they are done: bearer, spiral (a hand)
+  sculpted(k, g) { (this.big ||= {})[k] = g; if (!this.made || this.kit[k]) return; this.add(k, g, { bearer: 26, spiral: 9 }[k]); if (k === 'spiral') { this.hm ||= this.V.mat(handVS, handFS(LITE), { side: THREE.DoubleSide }, this.own); this.kit[k].m.material = this.hm; this.V.precompile?.([this.kit[k].m])?.catch?.(() => {}); } }
   // what stands still, laid out once: [kind, x, y, u, how big (one number or three), turned about x y z, light, crack, shade]
   dress() {
     const Q = this.still = [], T = this.turning = [], add = (k, x, y, u, s = 1, ax = 0, ay = 0, az = 0, li = 0.3, sh = 0) => { const o = { k, x, y, u, s: Array.isArray(s) ? s : [s, s, s], ax, ay, az, li, sh, q: rnd(Q.length * 3.7 + u) }; Q.push(o); return o; }, W = (u, sd, k = 0.5) => mid(u) + sd * (half(u) + wallW(u) * k), up = (u, k) => lerp(floor(u) + curl(u), lip(u), k);
@@ -166,8 +169,8 @@ export class SoulView {
     for (const m of this.ms) m.visible = true; for (const k in this.kit) this.kit[k].i = 0;
     // cracks: where stone is about to go
     { const C = w.uCk.value; let n = 0; for (const o of R.slabs) if (o.gl > 0.02 && Math.abs(o.u - cu) < 1500 && n < 6) C[n++].set(o.u, o.sd, 34, o.gl); if (cu > 3000 && cu < TILE.u1 + 200) C[n++].set((TILE.u0 + TILE.u1) / 2, 0, 230, 0.55 + 0.25 * Math.sin(T * 7)); for (; n < 8; n++) C[n].w = 0; }
-    const near = (u, a = 160, b = 3600) => u > cu - a && u < cu + b;
-    for (const o of this.still) { if (o.u < cu - 220) continue; if (o.u > cu + (o.k === 'house' ? 2600 : 4600)) { if (o.k === 'house') continue; if (o.u > cu + 4600) break; } if (o.w) { const a = o.w * T + o.q * TAU; this.place(o.k, this.at(o.x + Math.cos(a) * o.off, o.y + Math.sin(a * 0.7) * 12, o.u, o.s, this.turn(Math.sin(a * 0.5) * 0.5, o.ay + a, Math.sin(a * 0.9) * 1.2)), o.li, 0, o.q, o.sh); } else this.place(o.k, this.at(o.x, o.y + (o.k === 'bearer' ? Math.sin(T * 0.55 + o.q * 9) * 0.35 * o.s[0] * 0.2 : 0), o.u, o.s, o.quat), o.li, 0, o.q, o.sh); }
+    const Q = [0.5, 0.75, 1][V.q ?? 2] ?? 1, near = (u, a = 160, b = 3600) => u > cu - a && u < cu + b * Math.max(0.7, Q); // slower machines see less far
+    for (const o of this.still) { if (o.u < cu - 220) continue; if (o.u > cu + (o.k === 'house' ? 2600 : o.k === 'bearer' ? 3600 : 4600) * Q) { if (o.u > cu + 4600 * Q) break; continue; } if (o.w) { const a = o.w * T + o.q * TAU; this.place(o.k, this.at(o.x + Math.cos(a) * o.off, o.y + Math.sin(a * 0.7) * 12, o.u, o.s, this.turn(Math.sin(a * 0.5) * 0.5, o.ay + a, Math.sin(a * 0.9) * 1.2)), o.li, 0, o.q, o.sh); } else this.place(o.k, this.at(o.x, o.y + (o.k === 'bearer' ? Math.sin(T * 0.55 + o.q * 9) * 0.35 * o.s[0] * 0.2 : 0), o.u, o.s, o.quat), o.li, 0, o.q, o.sh); }
     for (const o of R.slabs) if (near(o.u)) { const b = R.slabBox(o), a = Math.atan2(b.a[0][1], b.a[0][0]); this.place('slab', this.at(b.c[0], b.c[1], o.u, [b.h[0] / 50, SLAB.th / 5, SLAB.dp / 11], this.turn(0, 0, a)), 0.15 + o.gl, o.gl, o.q, 0); }
     if (near((TILE.u0 + TILE.u1) / 2, 420)) for (const o of R.tiles) { if (o.st === 2 && o.t > 3) continue; const hw = half(o.u) / 3, y = lerp(TILE.y0, TILE.y1, (o.u - TILE.u0) / (TILE.u1 - TILE.u0)); this.place('tile', this.at(mid(o.u) + (o.j - 1) * hw * 2, y + o.y - 1.0, o.u, [hw * 0.985, 7, TILE.len / 2 * 0.985], this.turn(o.rx, 0, o.rz)), 0.2, 0.35 + 0.65 * (o.st === 1 ? 1 : 0), o.q, 0); }
     for (const o of R.bridges) if (near(o.u)) { const w0 = half(o.u) + wallW(o.u) * 0.5, sx = w0 * 2 / 7; for (const q of o.parts) { if (q.w && q.y + o.y < floor(o.u) - 40) continue; const x = (q.i - 3) * sx, ar = 9 * (1 - (q.i - 3) * (q.i - 3) / 9); this.place('span', this.at(o.x + x, o.y + ar + q.y, o.u, [sx / 18, 1.2, 1.2], this.turn(q.r * 0.7, q.r * 0.3, q.r)), 0.5, o.st && q.v > 0 ? 0.8 : 0, q.i * 0.13, 0); } }
@@ -175,6 +178,8 @@ export class SoulView {
     for (const o of R.frames) if (near(o.u)) this.place(o.n === 3 ? 'frame3' : 'frame4', this.at(o.x, o.y, o.u, 1, this.turn(0, 0, o.a - (o.n === 3 ? Math.PI / 6 : 0))), 0.85, 0, o.ph, 0);
     for (const o of R.doors) if (near(o.u)) for (const sd of [-1, 1]) this.place('door', this.at(o.x + o.c + sd * DOOR.gap, o.y - 3, o.u, [sd, 1, 1], this.turn(0, 0, 0)), 1.0, 0, 0.3, 0);
     for (const o of R.bells) if (near(o.u)) { const s = BELL.r / 9; this.place('bell', this.at(o.x - Math.sin(o.a) * 0, o.y - 7, o.u, s, this.turn(0, 0, o.a)), 0.9, 0, 0.2, 0); this.place('chain', this.at(o.x + -Math.sin(o.a) * 11, o.y + 11 * Math.cos(o.a), o.u, [2.2, BELL.rope - 8, 2.2], this.turn(0, 0, o.a)), 0.2, 0, 0.4, 0); }
+    for (const o of R.hands) if (near(o.u, 260, 2600)) this.place('spiral', this.at(o.x, o.y, o.u, [o.k * o.sd, o.k, o.k], this.turn(0, 0, 0)), o.gl, o.cl, o.q, o.bk);
+    if (near(RIDE.u, 420, 2600)) { const M = this.at(mid(RIDE.u) + RIDE.x, floor(RIDE.u) + RIDE.y, RIDE.u, RIDE.k, this.q.setFromRotationMatrix((this.m2 ||= new THREE.Matrix4()).makeBasis(new V3(Math.cos(RQ[1]), 0, -Math.sin(RQ[1])), new V3(-Math.sin(RQ[1]), 0, -Math.cos(RQ[1])), new V3(0, 1, 0)))); this.place('spiral', M, R.palm.gl, -1, 0.7, 1); }
     for (const k in this.kit) { const o = this.kit[k]; o.m.count = o.i; o.m.visible = o.i > 0; o.m.instanceMatrix.needsUpdate = o.ig.needsUpdate = true; }
     { let n = 0; const A = this.mP.array, B = this.mK.array, lim = [30, 60, this.mn][V.q ?? 2]; for (const o of this.banks) { if (o.u < cu - 20) continue; if (o.u > cu + 2600 || n >= lim) break; A.set([o.x, o.y, o.u, o.r], n * 4); B.set([o.k, o.sq, o.q, 0], n * 4); n++; } this.mist.geometry.instanceCount = n; this.mist.visible = n > 0; this.mP.needsUpdate = this.mK.needsUpdate = true; }
   }

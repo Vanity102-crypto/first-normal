@@ -19,6 +19,8 @@ import * as LAND from './soulland.js';
 import { Run } from './soulrun.js';
 import { SoulView } from './soulview.js';
 import { bearer } from './soulkit.js';
+import { SoulMusic } from './soulmus.js';
+import { hand as spiral } from './soulhands.js';
 
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, turn = (a) => a - Math.round(a / TAU) * TAU, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
 const SHELF = ORDER[ORDER.indexOf(3) + 1]; // the world after Cinder
@@ -59,10 +61,10 @@ export class Soul {
   }
   // the creatures are sculpted off to one side the first time the stage comes near
   hatch() {
-    if (this.zoo) return; this.zoo = 1; const got = (k, g) => { if (k === 'bearer') { this.view.bearers(g); return; } const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
-    const L = ['bearer', 'figure', 'farm', 'boat', 'ferryman', 'oar', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => k === 'bearer' || SOULKINDS.includes(k)); let w = null; // in the order you meet them
+    if (this.zoo) return; this.zoo = 1; const got = (k, g) => { if (BIG[k]) { this.view.sculpted(k, g); return; } const o = this.mk[k]; for (const m of [o.m, o.r]) { g.setAttribute('iG', o.gi); g.setAttribute('iL', o.m.geometry.attributes.iL); m.geometry = g; } o.ready = true; };
+    const BIG = { bearer, spiral }, L = ['bearer', 'spiral', 'figure', 'farm', 'boat', 'ferryman', 'oar', 'head', 'arm', 'hand', 'neck', 'eye', 'ghost', 'ghostMouth', 'wheel'].filter((k) => BIG[k] || SOULKINDS.includes(k)); let w = null; // in the order you meet them
     try { w = new Worker(new URL('./soulsculptor.js', import.meta.url), { type: 'module' }); } catch { w = null; }
-    const plain = () => { const k = L.shift(); if (!k) return; try { got(k, k === 'bearer' ? bearer() : soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
+    const plain = () => { const k = L.shift(); if (!k) return; try { got(k, BIG[k] ? BIG[k]() : soulBeast(k)); } catch (e) { console.error(e); } setTimeout(plain, 40); };
     if (!w) { plain(); return; } w.onmessage = ({ data }) => { const g = new THREE.BufferGeometry(); for (const n in data.a) g.setAttribute(n, new THREE.BufferAttribute(...data.a[n])); g.setIndex(new THREE.BufferAttribute(data.i, 1)); got(data.k, g); const k = L.shift(); if (k) w.postMessage(k); else w.terminate(); }; w.onerror = () => { w.terminate(); plain(); }; w.postMessage(L.shift());
   }
   // where the stage is, if it is anywhere near: in it, about to be (the warden's gate is open), or just out of it into Shelf
@@ -125,6 +127,7 @@ export class Soul {
     else if (k === 'bridge') this.sfx('so_break', { x: d.x, s }); else if (k === 'splash') { dust(d.x, d.y + 2, 26, 16, 46, w, 2.4); this.ring(d.x, s, 3, 26, 0.9, 0.5); this.sfx('so_splash', { x: d.x, s }); }
     else if (k === 'tooth') { if (dist < 260) this.sfx('so_grind', { x: p.x, s }); } else if (k === 'bell') this.sfx('so_bell', { x: d.x, s, u: d.u });
     else if (k === 'ring') { this.g.ev('gate', { x: d.x, y: d.y, s, r: d.r }); this.flow.burst(d.x, s, 0.5, d.y); }
+    else if (k === 'wind') { const c = this.spray(1.5); for (let i = 0; i < 90; i++) { const a = i * 0.42, r = 4 + i * 0.32, q = 26 + i * 0.3; V.part(p.x + Math.cos(a) * r, p.y + Math.sin(a) * r * 0.7 + 4, p.s + 20 + i * 1.6, -Math.sin(a) * q, Math.cos(a) * q * 0.7, p.vs * 1.05, c, 0.3, 0.5 + Math.random() * 0.9, 0.9 + Math.random() * 0.6, 0, 1.0); } this.sfx('so_wind', { x: d.x, s }); }
     else if (k === 'scrape') { const c = W.clone().multiplyScalar(0.8); for (let i = 0; i < 26; i++) V.part(d.x + d.sd * 1.5, d.y, p.s, -d.sd * (4 + Math.random() * 16), (Math.random() - 0.3) * 18, p.vs * (0.5 + 0.5 * Math.random()), c, 0, 0.35 + Math.random() * 0.4, 0.4 + Math.random() * 0.4, 18, 0.2); this.sfx('so_scrape', { x: d.x, s: p.s }); this.g.kick(0.2, 0.25); }
     else if (k === 'lost') this.sfx('so_lift', { x: p.x, s: p.s });
     else if (k === 'hit') { this.g.ev('thud', { hit: 1 }); this.g.kick(0.8, 1.0); this.sfx('chill', { x: p.x, s: p.s }); const c = this.spray(2.4); for (let i = 0; i < 50; i++) { const a = Math.random() * TAU, q = 8 + Math.random() * 24; V.part(p.x, p.y, p.s, Math.cos(a) * q, (Math.random() - 0.3) * q, Math.sin(a) * q + p.vs * 0.4, c, 0.2, 0.6 + Math.random() * 1.2, 0.6 + Math.random() * 0.6, 14, 1.0); } }
@@ -241,6 +244,8 @@ export class Soul {
   update(st, dt) {
     const V = this.V, U = V.U, O = V.O, Z = this.a != null ? [this.a, this.b] : null, want = Z ? 1 : 0; this.on += clamp(want - this.on, -dt * 0.8, dt * 1.5); U.uSoul.value = this.on;
     const vis = this.on > 0.001 && !!Z; this.sm.visible = this.mm.visible = vis; for (const k in this.mk) { const o = this.mk[k]; o.m.count = o.r.count = 0; o.m.visible = o.r.visible = vis && o.ready; }
+    { const m = this.g.mode, on = LAND.S.on && this.g.world === SOUL && (m === 'play' || m === 'pause' || m === 'photo') && this.g.live !== false && this.cu > -40 && this.cu < LAND.SL - 30; (this.mus ||= new SoulMusic(this.g.snd)).tick(on ? this.cu : null); }
+    if (LAND.S.on && this.cu > -200 && this.cu < LAND.SL - 60 && U.uReed) U.uReed.value.set(0, 0); // nothing grows down there
     this.portal(vis); this.giantUp(vis, st, dt); if (!vis || !LAND.S.on) this.view.off(); if (!vis) { U.uSoulZ.value.set(-1e9, -1e9, 0, 0); U.uSoulR.value.z = 0; return; }
     { const want = LAND.S.on && this.cu > -40 && this.cu < LAND.SL + 40 ? 1 : 0; this.lk = this.lk == null ? want : this.lk + clamp(want - this.lk, -dt * 0.5, dt * 0.7); } const lakeY = st.cam.s < this.a + LAND.U0 + 10 || st.cam.s > this.a + LAND.U1 - 40 ? 0 : st.cam.s > this.a + SHORE - 1100 && st.cam.s < this.a + 10330 ? this.wl : null; this.own.uWl.value = lakeY ?? -9e3; this.mir = lakeY != null; this.mm.visible = vis && this.mir; if (LAND.S.on) this.view.update(st.cam.s - this.a, st.cam, dt, this.run.T);
     // the lake is empty to the far shore: whatever stands in the world after it only shows up once you are nearly at the gate
@@ -334,7 +339,7 @@ export class Soul {
     if (this.g.mode === 'play' && dist < 1400) this.g.ev('cy_step', { k: 0.55 * clamp(1 - dist / 1400, 0, 1) ** 1.5 }); this.sfx('stomp', { x: d.x, s: d.s, d: dist * 0.45 });
   }
   // where the autopilot steers here: round whatever is coming up out of the water, and through the gates of light. null when it has no opinion
-  steer(p) { return this.a != null && p.s > this.a && p.s < this.b ? this.flow.steer(p) : null; }
+  steer(p) { return this.a != null && p.s > this.a && p.s < this.b ? this.flow.steer(p) ?? this.run.steer(p, p.s - this.a) : null; }
   // the gate at the end is made of souls: the stone frame stays hidden here, and the window in it opens as they arrive
   portal(vis) {
     const V = this.V, po = V.po, here = vis && po && Math.abs(po.s - this.b) < 20; if (here) { V.portal.visible = false; V.veil.visible = this.form > 0.01; V.veil.scale.setScalar(166 * (0.2 + 0.8 * this.form)); V.pm.uniforms.uK.value = this.form; } else if (this.vk) { V.veil.scale.setScalar(166); V.pm.uniforms.uK.value = 1; } this.vk = here;

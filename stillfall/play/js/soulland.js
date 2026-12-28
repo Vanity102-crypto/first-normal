@@ -24,7 +24,7 @@ const Hi = [[0, 0], [820, 0], [1500, -96], [2600, -262], [2760, -276], [3560, -3
 // half the river in it, half the island where it parts (and to which side the island leans), how rough the ground outside is, 1 where there is no ground outside at all, only the drop
 const Rv = [[0, 900], [340, 900], [700, 80], [900, 34], [2600, 28], [2800, 13], [4800, 13], [5100, 34], [6200, 34], [6460, 27], [7620, 27], [7760, 9], [9150, 9], [9300, 760], [10250, 760], [10450, 120], [SL, 260]];
 const Is = [[0, 0], [SL, 0]];
-const Rg = [[0, 0], [820, 0], [1300, 70], [2600, 60], [4900, 46], [6200, 40], [6460, 14], [7620, 14], [7800, 60], [9300, 90], [10300, 90], [10460, 20], [SL, 0]];
+const Rg = [[0, 0], [820, 0], [1300, 70], [2600, 60], [4900, 46], [6200, 40], [6460, 110], [7620, 110], [7800, 60], [9300, 90], [10300, 90], [10460, 20], [SL, 0]];
 const Op = [[0, 0], [6380, 0], [6470, 1], [7640, 1], [7720, 0], [10280, 0], [10420, 1], [11990, 1], [SL, 1]];
 // extra bends on top of the path's own: gentle in the stair, a bob run on top of the river
 const Bn = [[0, 0], [900, 0], [1240, 26], [1700, -26], [2150, 24], [2560, 0], [3000, 9], [3420, -9], [4100, 10], [4500, -10], [4900, 0], [6480, 0], [6720, 34], [7000, -36], [7290, 34], [7540, -18], [7700, 0], [10420, 0], [10800, 40], [11200, -40], [11560, 24], [11800, 0], [SL, 0]];
@@ -43,7 +43,7 @@ export function floor(u) { const T = S.T, f = clamp(u / STEP, 0, N - 1.001), i =
 const rough = (x, u) => 0.5 + 0.28 * Math.sin(x * 0.0113 + 1.7 * Math.sin(u * 0.0031)) + 0.22 * Math.sin(u * 0.0147 + 1.3 * Math.sin(x * 0.0071 + 0.8));
 export function groundU(x, u) {
   const dx = x - mid(u), d = Math.abs(dx), w = half(u), W = wallW(u), c = curl(u), f = floor(u); let h;
-  if (d < w) { h = f + c * (d / w) * (d / w); if (S.ring.length) h += rings(x, u); const I = isle(u); if (I > 0.5) h += ISH * ss(1 - (d - I) / ISW) * ss(I / 14); if (S.tile) { const t = S.tile(u, dx); if (t != null && t > h && S.py > t - 4) h = t; } return h; }
+  if (d < w) { h = f + c * (d / w) * (d / w); if (S.ring.length) h += rings(x, u); const I = isle(u); if (I > 0.5) h += ISH * ss(1 - (d - I) / ISW) * ss(I / 14); if (S.palm && u > 9250 && u < 9860) { const t = S.palm(dx, u, f); if (t > h && S.py > t - 5) h = t; } if (S.tile) { const t = S.tile(u, dx); if (t != null && t > h && S.py > t - 4) h = t; } return h; }
   if (open(u) > 0.5 && d < w + 12 && S.py > f + c - 5) return f + c * (d / w) * (d / w); // the high river has an edge that holds you (soulrun.js sides), so nothing you touch is ever a sheer drop
   const H = lip(u) + get(u, 2, 0) * rough(x, u) * ss((d - w - W) / 90); return f + c + (H - f - c) * ss((d - w) / W);
 }

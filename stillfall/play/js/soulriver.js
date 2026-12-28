@@ -58,7 +58,7 @@ export class Flow {
     if (o.pts) { const P = o.pts; let i = 0; while (i < P.length - 2 && P[i + 1][0] < u) i++; const A = P[Math.max(0, i - 1)], B = P[i], C = P[i + 1], D = P[Math.min(P.length - 1, i + 2)], t = clamp((u - B[0]) / (C[0] - B[0]), 0, 1), cr = (a, b, c, d) => 0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t * t * t); dx = cr(A[1], B[1], C[1], D[1]); dy = cr(A[2], B[2], C[2], D[2]); }
     else if (o.helix) { const [A, L, ph] = o.helix, w = u / L * TAU + ph; dx = Math.cos(w) * A; dy = 13 + Math.sin(w) * A * 0.62; }
     let x = mid(u) + dx, y = floor(u) + dy;
-    if (o.end) { const e = ease((u - (SL - 900)) / 900); e2 = ease((u - (SL - 420)) / 420); x = lerp(mid(u) + Math.sin(u / 140) * 14, this.gx, e2); y = lerp(floor(u) + 13 + Math.sin(u / 90) * 4, this.gy, e2 * e2); }
+    if (o.end) { const e2 = ease((u - (SL - 420)) / 420); x = lerp(mid(u) + Math.sin(u / 140) * 14, this.gx, e2); y = lerp(floor(u) + 13 + Math.sin(u / 90) * 4, this.gy, e2 * e2); }
     return [x, y, k];
   }
 
@@ -175,6 +175,19 @@ export class Flow {
     else if (k === 'chill') { n.hit(t, 0.28, 2600, 0.8, 0.7, 'highpass'); n.deep(t, 0.4, 150, 50, 0.8); const c = n.osc('sine', hz(n.note(1) + 24), t, 0.005, 1.4, 0.03, [n.rev]); c.frequency.exponentialRampToValueAtTime(hz(n.note(1) + 12), t + 1.2); }
     else if (k === 'drink') { n.breath(t, 0.12 * v, 900, 160, 2.4, 0.85, 0.6); n.deep(t, 0.18 * v, 46, 36, 2.6, 1.6); }
     else if (k === 'blow') { n.hit(t, 0.34 * v, 800, 0.5, 1.8, 'bandpass', n.rev); n.breath(t, 0.08 * v, 300, 1600, 2.2, 0.08, 0.5); n.deep(t, 0.3 * v, 70, 32, 1.4); }
+    // the way down giving way, each with a voice of its own. What is about to go crackles faster and faster, and it is quiet for a moment before it lands
+    else if (k === 'so_crack') { n.tick(t, 1.35, 26, 0.16 * v, 900, 3600); n.swell('sawtooth', 58, 116, t, 1.3, 1.6, 0.07 * v, 160, 900); n.deep(t, 0.22 * v, 40, 60, 1.6, 1.2); }
+    else if (k === 'so_break') { n.hit(t, 0.42 * v, 1400, 0.5, 0.4); n.hit(t, 0.4 * v, 220, 0.4, 1.3, 'lowpass'); n.deep(t, 0.3 * v, 110, 40, 1.2); n.breath(t, 0.10 * v, 260, 900, 1.25, 0.95, 0.7); }
+    else if (k === 'so_slab') { n.deep(t, 0.62 * v, 74, 26, 2.2, 0.006); n.hit(t, 0.5 * v, 240, 0.4, 1.6, 'lowpass'); n.hit(t + 0.02, 0.2 * v, 1100, 0.4, 1.8, 'bandpass', n.rev); n.tick(t + 0.1, 1.4, 9, 0.07 * v, 500, 1800); }
+    else if (k === 'so_tick') n.tick(t, 0.5, 9, 0.12, 700, 2600);
+    else if (k === 'so_tile') { n.knock(t, 70 + Math.random() * 30, 0.26, 0.5, 700); n.hit(t, 0.12, 300, 0.5, 0.8, 'lowpass', n.rev); }
+    else if (k === 'so_splash') { n.hit(t, 0.28 * v, 900, 0.4, 1.1, 'bandpass'); n.hit(t + 0.05, 0.2 * v, 260, 0.5, 1.2, 'lowpass'); n.breath(t + 0.1, 0.06 * v, 1800, 500, 1.4, 0.1, 0.5); }
+    else if (k === 'so_grind') { n.breath(t, 0.16 * v, 130, 240, 0.9, 0.6, 1.6); n.hit(t + 0.75, 0.16 * v, 180, 0.6, 0.4, 'lowpass'); }
+    else if (k === 'so_bell') n.bell(t, d.u > 9000 ? 87 : 116, 0.16 * v * v, 6);
+    else if (k === 'so_scrape') { n.breath(t, 0.16, 1400, 500, 0.45, 0.1, 0.9); n.tick(t, 0.3, 5, 0.06, 1200, 3200); }
+    else if (k === 'so_lift') { n.breath(t, 0.16, 300, 2200, 1.8, 0.6, 0.6); n.glow(t, [0, 4, 7, 11], 0.02, 2.6, 0.3, 0.1); }
+    else if (k === 'so_wind') { n.breath(t, 0.18, 260, 2600, 1.5, 0.35, 0.8); n.breath(t + 0.12, 0.10, 900, 3400, 1.2, 0.4, 2.4); n.glow(t, [7, 11, 14, 18], 0.016, 2.2, 0.12, 0.07); }
+    else if (k === 'curtain') { n.breath(t, 0.24, 700, 3200, 0.9, 0.1, 0.4); n.hit(t, 0.2, 400, 0.4, 0.7, 'lowpass'); }
     else if (k === 'climax') { for (const [m, dl] of [[0, 0], [7, 0.15], [12, 0.3], [16, 0.5], [19, 0.7], [24, 1.0]]) { n.osc('triangle', hz(n.note(0) + m), t + dl, 1.8, 9, 0.022, [n.rev], -5); n.osc('sine', hz(n.note(0) + m), t + dl, 2.2, 9, 0.016, [n.rev], 6); } n.deep(t, 0.3, 41, 30, 8, 2.5); n.breath(t, 0.06, 200, 3000, 7, 0.6, 0.4); }
   }
 }
