@@ -70,6 +70,8 @@ export function height(x, s) {
 }
 // how far the drawn sand dips under the solid ground. Feet have to know
 export function crest(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(sin(c[1] * x + c[2] * s + c[6] + c[3] * sin(c[4] * x + c[5] * s + c[7]))); return d; }
+// the ground as it is drawn, crests and all. Whatever stands on the land stands on this, not on height(), or it hangs a metre or three in the air
+export const floorAt = (x, s) => height(x, s) + crest(x, s);
 export const E = 0.5;
 export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2 * E), (height(x, s + E) - height(x, s - E)) / (2 * E)]; }
 
