@@ -27,13 +27,16 @@ export class Shade {
   find() { this.list = []; this.V.scene.traverse((o) => { if (o.castShadow && o.isMesh && o.material?.vertexShader) { o.layers.enable(1); this.list.push(o); } }); }
   draw(st) {
     const V = this.V, U = V.U, r = V.r; if (this.first) { for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } this.first = false; } if (!this.n) return; // the empty ones have to exist too, or the shader refuses to draw
-    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && U.uUw.value.x < 0.5 ? 1 : 0; U.uShK.value.x = want; if (!want) { this.f = 0; return; }
+    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && !(U.uDeep.value.w > 0.5 && U.uDeep.value.x < 0.12) ? 1 : 0; /* under water too, until the sun is gone */ U.uShK.value.x = want; if (!want) { this.f = 0; return; }
     if (this.f % 45 === 0) this.find(); const l = this.list, own = l.map((o) => o.material); l.forEach((o, i) => { o.material = this.mat(own[i]); });
     const c = this.cam, p = V.cam.position, D = V.cam.getWorldDirection(this._d || (this._d = new V3())), h = Math.hypot(D.x, D.z) || 1, s = this._s || (this._s = new V3());
     CAS.forEach((q, i) => { if (i && this.f % (V.q > 1 ? 2 : 3)) return; s.set(p.x + D.x / h * q.a, Math.min(p.y, (st.p?.y ?? p.y) + 10), p.z + D.z / h * q.a); const L = q.w; c.left = c.bottom = -L; c.right = c.top = L; c.near = 0; c.far = q.d * 2; c.updateProjectionMatrix();
       // step by whole texels, so the edges of the shadows do not crawl as you go
       c.up.set(0, 1, 0); c.position.copy(sun); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const e = c.matrixWorld.elements, X = this._x || (this._x = new V3()), Y = this._y || (this._y = new V3()); X.set(e[0], e[1], e[2]); Y.set(e[4], e[5], e[6]); const t = 2 * L / this.n, a = s.dot(X), b = s.dot(Y); s.addScaledVector(X, Math.round(a / t) * t - a).addScaledVector(Y, Math.round(b / t) * t - b);
-      c.position.copy(s).addScaledVector(sun, q.d); c.updateMatrixWorld(); r.setRenderTarget(this.rt[i]); r.clear(false, true, false); r.render(V.scene, c); U[i ? 'uShM1' : 'uShM0'].value.multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse); });
+      c.position.copy(s).addScaledVector(sun, q.d); c.updateMatrixWorld(); r.setRenderTarget(this.rt[i]); r.clear(false, true, false);
+      // a reef has thousands of branches: only the nearest ones throw a shadow (userData.near), and only close round you
+      const cut = []; for (const o of l) { const N = o.userData.near; if (!N || !o.visible) continue; cut.push([o, o.geometry.instanceCount]); if (i) o.visible = false; else o.geometry.instanceCount = Math.min(N, o.geometry.instanceCount); }
+      r.render(V.scene, c); for (const [o, n] of cut) { o.visible = true; o.geometry.instanceCount = n; } U[i ? 'uShM1' : 'uShM0'].value.multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse); });
     l.forEach((o, i) => { o.material = own[i]; }); this.f++;
   }
 }
