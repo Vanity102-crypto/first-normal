@@ -65,9 +65,10 @@ function fill(p, dt, lo) { p.water = one(p.water + dt * p.k.w * (1 / 15 + lo)); 
 // all the water goes at once, along the way you are already going. If it had gone purple all the way, hold on
 function jet(p, ev) { const k = p.water, sup = p.vio >= 1, F = p.k.v, v1 = Math.hypot(p.vs, p.vy) || 1, d = (sup ? 92 : 7 + 33 * k + 22 * p.vio) * F; p.vs += d * Math.max(0.55, p.vs / v1); p.vy += d * Math.max(-0.3, Math.min(0.5, p.vy / v1)) + (p.fall ? 0 : (sup ? 24 : 3 + 9 * k) * Math.sqrt(p.k.h)); if (p.grounded && !p.fall) { p.y += 0.6; p.grounded = false; } if (sup) { p.sup = 3; p.boost = Math.max(p.boost, 2.2); } p.water = 0; p.vio = 0; p.jet = (sup ? 1.8 : 0.35 + 0.65 * k); p.jetK = k; ev('jet', { k, sup }); }
 // the long ones: an arch over the path, and something enormous sliding along it
-export const wormHead = (o, t) => -0.12 + (t - o.t0) * o.rate;
+export const wormHead = (o, t) => Math.max(-0.5, -0.12 + (t - o.t0) * o.rate); // it waits under the ground until then
 export function wormAt(o, a) { return [o.x - Math.cos(a) * o.R * o.dx, o.y + Math.sin(a) * o.H, o.cs - Math.cos(a) * o.R * o.ds]; }
-function worms(p, ev) { for (const o of p.worms) { const h = wormHead(o, p.t); if (h - o.len > 3.5) { o.done = 1; continue; } if (!o.up && h > 0.02) { o.up = 1; ev('wormup', o); } if (!o.down && h > 3.12) { o.down = 1; ev('wormdown', o); } if (Math.abs(p.s - o.cs) > o.R + 60 ) continue;
+function worms(p, ev) { for (const o of p.worms) { const h = wormHead(o, p.t); if (!o.felt && p.t > o.t0 - 1.2) { o.felt = 1; ev('worm', o); } // the ground shakes first
+     if (h - o.len > 3.5) { o.done = 1; continue; } if (!o.up && h > 0.02) { o.up = 1; ev('wormup', o); } if (!o.down && h > 3.12) { o.down = 1; ev('wormdown', o); } if (Math.abs(p.s - o.cs) > o.R + 60 ) continue;
     for (let a = Math.max(0, h - o.len); a < Math.min(3.14, h); a += 0.035) { const [x, y, s] = wormAt(o, a), X = p.x - x, Y = p.y - y, S = p.s - s, r = o.r * Math.pow(Math.max(0, 1 - (h - a) / o.len), 0.42) + 3; if (X * X + Y * Y + S * S < r * r) { // the way out is straight away from the middle of it
       let tx = Math.sin(a) * o.R * o.dx, ty = Math.cos(a) * o.H, ts = Math.sin(a) * o.R * o.ds; const tl = Math.hypot(tx, ty, ts) || 1, q = (X * tx + Y * ty + S * ts) / tl; let nx = X - tx / tl * q, ny = Y - ty / tl * q, ns = S - ts / tl * q; const d = Math.hypot(nx, ny, ns) || 1; nx /= d; ny /= d; ns /= d; if (d >= r) continue;
       const fresh = o.hit == null || p.t - o.hit > 0.7; if (ny > 0.4 && fresh && !p.ride) toss(p, true, 0, 1.1); else slide(p, nx, ny, ns, r - d, X >= 0 ? 1 : -1, fresh ? 0.94 : 1); if (fresh) ev('bounce', { k: 'worm', big: 1, ph: 0, bx: p.x, bs: p.s, sea: o.sea, side: ny <= 0.4 }); o.hit = p.t; break; } } }
@@ -138,9 +139,12 @@ export function step(p, input, items, cursor, ev, opt) {
 }
 // things on the way
 // have you run into this animal, and which way is out if you have
+// how much higher or lower the ground is under one part of a long animal than under its middle
+export const bend = (o, B, x, s) => B.fly ? 0 : height(x, s) + crest(x, s) * 0.9 - o.by;
 function touch(p, o, B, ev, ride) {
+  if (B.long && Math.abs(p.s - o.bs) > 40 * o.z) return;
   const n = B.long || 1, fresh = o.hit == null || p.t - o.hit > 0.6;
-  for (let j = 0; j < n; j++) { const back = (j - (n - 1) / 2) * 8.5 * o.z, cx = o.bx - Math.sin(o.hd) * back, cs = o.bs - Math.cos(o.hd) * back, cy = o.by + B.y * o.z + (n > 1 ? Math.sin(j * 1.25 - p.t * 1.6 + o.ph) * B.amp * o.z : 0), X = p.x - cx, S = p.s - cs, Y = p.y - cy, c = Math.cos(o.hd), q = Math.sin(o.hd), al = (X * q + S * c) / (B.r * o.z * B.L + PAD), ac = (X * c - S * q) / (B.r * o.z + PAD), ay = Y / (B.ry * o.z + PAD);
+  for (let j = 0; j < n; j++) { const back = (j - (n - 1) / 2) * 8.5 * o.z, cx = o.bx - Math.sin(o.hd) * back, cs = o.bs - Math.cos(o.hd) * back, cy = o.by + B.y * o.z + (n > 1 ? bend(o, B, cx, cs) + Math.sin(j * 1.25 - p.t * 1.6 + o.ph) * B.amp * o.z : 0), X = p.x - cx, S = p.s - cs, Y = p.y - cy, c = Math.cos(o.hd), q = Math.sin(o.hd), al = (X * q + S * c) / (B.r * o.z * B.L + PAD), ac = (X * c - S * q) / (B.r * o.z + PAD), ay = Y / (B.ry * o.z + PAD);
     const f = Math.sqrt(al * al + ac * ac + ay * ay); if (f < 1) { // which way is out from here
       const gl = al / (B.r * o.z * B.L + PAD), gc = ac / (B.r * o.z + PAD), gy = ay / (B.ry * o.z + PAD), G = Math.hypot(gl, gc, gy) || 1e-6, nx = (gl * q + gc * c) / G, ny = gy / G, ns = (gl * c - gc * q) / G, pen = f > 0.01 ? (1 - f) * f / G : 1, sd = X >= 0 ? 1 : -1;
       if (!B.big) { if (fresh) { toss(p, ay > 0.12 || p.vy < -14, sd, 1); o.hit = p.t; ev('bounce', o); } break; }
@@ -191,7 +195,7 @@ export function hurt(p, ev, o, dx) {
   if (p.inv > 0) return; if (p.k.t || p.chill) { p.inv = 0.8; p.vx = dx > 0 ? -30 : 30; if (!p.k.t) p.vs *= 0.85; ev('nudge', o); return; } p.vio = 0; p.inv = 1.6; p.water *= 0.4; p.flow = 0; p.vs *= 0.6; p.vx = dx > 0 ? -34 : 34; p.boost = 0; ev('hurt', o);
 }
 
-function wake(p, o, ev) { o.on = false; const e = 0.98; o.t0 = p.t; o.y = Math.min(height(o.x - o.R * o.dx * e, o.cs - o.R * o.ds * e), height(o.x + o.R * o.dx * e, o.cs + o.R * o.ds * e)) - 12; p.worms = p.worms.concat(o); ev('worm', o); }
+function wake(p, o, ev) { o.on = false; const e = 0.98; o.felt = 0; o.t0 = p.t + (o.wait ? Math.max(o.wait, Math.min(12, (o.cs - p.s) / Math.max(p.vs, 45) - 9.5)) : 0); /* timed by how fast you fly, so its back is high just before you reach it */ o.y = Math.min(height(o.x - o.R * o.dx * e, o.cs - o.R * o.ds * e), height(o.x + o.R * o.dx * e, o.cs + o.R * o.ds * e)) - 12; p.worms = p.worms.concat(o); }
 
 // Looks a couple of seconds ahead and decides whether to fall now. Flies the title screen and the balance tests.
 export function pilot(p) {

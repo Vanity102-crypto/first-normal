@@ -33,7 +33,7 @@ export function poolH(o, x, s, T) {
   return o.A * env * Math.exp(2.2 * (Math.sin(q) - 1));
 }
 // ---- a whirlpool: the water sinks into a funnel and goes round. R how wide, D how deep in the middle, dir which way round
-export function whirlH(o, x, s) { const r = Math.hypot(x - o.x, s - o.s); if (r >= o.R) return 0; const u = 1 - r / o.R; return -o.D * Math.pow(u, 2.4); }
+export function whirlH(o, x, s) { const r = Math.hypot(x - o.x, s - o.s); if (r >= o.R) return 0; const u = 1 - r / o.R; return -o.D * u * u * (3 - 2 * u); } // a wide shallow dish, not a shaft
 
 // every piece of moving water in a list of things, found once for each list
 const LISTS = new WeakMap();
@@ -95,7 +95,7 @@ Object.assign(lid, { f: floor, after, h: look, no: low, must, out: [] });
 
 // ---- putting them down. In a made level (course.js made), and the one big wave in Tide and in Squall
 export const KITW = {
-  v: (x, s, z, a, n) => ({ t: 'whirl', wet: 1, x, s, y: 0, R: 46 * z, D: 9 * z, z: clamp(0.7 + z * 0.3, 0.8, 1.3), dir: n % 2 ? 1 : -1, r: 46 * z }),
+  v: (x, s, z, a, n) => ({ t: 'whirl', wet: 1, x, s, y: 0, R: 70 * z, D: 6 * z, z: clamp(0.7 + z * 0.3, 0.8, 1.3), dir: n % 2 ? 1 : -1, r: 70 * z }),
   p: (x, s, z, a, n) => ({ t: 'pool', wet: 1, x, s: s + 150 * z, y: 0, L: 150 * z + 60, Wd: 160 * z + 60, A: 3.5 + 4.5 * z * (0.4 + a / 166), k: 0.06 / Math.sqrt(z), c: 13, ph: n * 1.7, r: 30 }),
   T: (x, s, z, a, n) => ({ t: 'tide', wet: 1, x, s, y: 0, H: 30 * z, c: TIDE.c, W: 2600, ph: n * 0.9, r: 30 }),
 };

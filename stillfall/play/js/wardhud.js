@@ -2,6 +2,7 @@
 // Each time you break one of his rings a head goes out and its part goes dark: it flashes, shakes, then drains, with a warm ghost of it trailing behind.
 // Left head first, then the right, then the middle, the same order his heads go to sleep in (wolf.js burst()).
 // Shown only from the moment he wakes until a little after he sleeps. Under the cinematic bars when they are on. Callum asked for it, so it has words: his name.
+import { BOSS } from './names.js';
 const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top));transform:translateX(-50%);width:min(440px,64vw);z-index:6;pointer-events:none;opacity:0;transition:opacity .9s,top .6s;font-family:Jost,Futura,"Century Gothic",system-ui,sans-serif;color:#fff;text-align:center}
 .cine #wdHp{top:calc(var(--bar,0vh) + 14px)}
 #wdHp.on{opacity:1}
@@ -24,7 +25,7 @@ const CSS = `#wdHp{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-t
 body.wdf #prog{opacity:0}`;
 
 // which part of the bar goes with which head: left, middle, right. Heads sleep 0 then 2 then 1
-export function WardHud(w, name = 'The Warden') {
+export function WardHud(w, name = BOSS.wolf) {
   const st = document.createElement('style'); st.textContent = CSS; document.head.append(st);
   const d = document.createElement('div'); d.id = 'wdHp'; d.setAttribute('aria-hidden', 'true'); d.innerHTML = `<b></b><div class="r">${'<div class="s"><u></u><i></i><em></em></div>'.repeat(3)}</div>`; d.children[0].textContent = name; document.body.append(d);
   const S = [...d.querySelectorAll('.s')], H = { on: false, shown: 0, down: [0, 0, 0], t: 0, off: 0 };

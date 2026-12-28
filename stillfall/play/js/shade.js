@@ -16,8 +16,6 @@ export class Shade {
   constructor(V) { this.V = V; this.f = 0; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cam.layers.set(1); this.bias = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); this.mats = new Map(); this.list = []; this.make(); }
   // the first thing to go when the game is not keeping up. The ground is baked again, because its simple painted shadows come back
   set(on) { if (this.never) on = false; if (!!this.off === !on) return; this.off = !on; this.make(); this.V.maps.forEach((m) => { m.x = null; }); }
-  // the shaders that draw depth for each thing that throws a shadow, built in the background before the shadows are first turned on, so turning them on never waits for the driver. ready says they are
-  prep() { if (this.pr) return this.pr; this.find(); const l = this.list, own = l.map((o) => o.material); let p; try { l.forEach((o, i) => { o.material = this.mat(own[i]); }); p = this.V.build(l, 60000, 'shadow'); } finally { l.forEach((o, i) => { o.material = own[i]; }); } return (this.pr = p.then(() => { this.ready = true; })); }
   make() {
     this.rt?.forEach((t) => { t.depthTexture.dispose(); t.dispose(); }); const n = this.n = this.off || (this.phone && this.V.q < 2) ? 0 : [0, 1024, 1536][this.V.q]; /* phones only get them at the highest quality */ this.rt = null; const U = this.V.U;
     // even where there are no shadows the shader wants something to look at
@@ -26,16 +24,21 @@ export class Shade {
   }
   // the same corners, moved the same way, and no colour
   mat(m) { let d = this.mats.get(m); if (!d) { d = new THREE.ShaderMaterial({ vertexShader: m.vertexShader, fragmentShader: 'void main(){ gl_FragColor=vec4(1.); }', uniforms: m.uniforms, side: THREE.DoubleSide, colorWrite: false, polygonOffset: true, polygonOffsetFactor: 2.2, polygonOffsetUnits: 6, defines: m.defines }); this.mats.set(m, d); } return d; }
+  // the shadow versions are shaders of their own, so they are built on the side too, ahead of when they are needed
+  early(L) { if (!this.n) return; for (const o of L) if (o && o.castShadow && o.isMesh && o.material?.vertexShader) { this.V.asked = 0; this.V.built(o, this.mat(o.material)); } }
   find() { this.list = []; this.V.scene.traverse((o) => { if (o.castShadow && o.isMesh && o.material?.vertexShader) { o.layers.enable(1); this.list.push(o); } }); }
   draw(st) {
     const V = this.V, U = V.U, r = V.r; if (this.first) { for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } this.first = false; } if (!this.n) return; // the empty ones have to exist too, or the shader refuses to draw
-    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && U.uUw.value.x < 0.5 ? 1 : 0; U.uShK.value.x = want; if (!want) { this.f = 0; return; }
-    if (this.f % 45 === 0) this.find(); const l = this.list, own = l.map((o) => o.material); l.forEach((o, i) => { o.material = this.mat(own[i]); }); const hid = this.hid || (this.hid = []); V.gate(V.scene, this.cam, hid); /* a new one waits for its shader (view.js gate) */
+    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && !(U.uDeep.value.w > 0.5 && U.uDeep.value.x < 0.12) ? 1 : 0; /* under water too, until the sun is gone */ U.uShK.value.x = want; if (!want) { this.f = 0; return; }
+    if (this.f % 45 === 0) this.find(); const own = [], l = this.list.filter((o) => { if (window.__test && !window.__hold) return true; const ok = this.V.built(o, this.mat(o.material)); if (ok) o.layers.enable(1); else o.layers.disable(1); return ok; }); for (const o of l) { own.push(o.material); o.material = this.mat(o.material); }
     const c = this.cam, p = V.cam.position, D = V.cam.getWorldDirection(this._d || (this._d = new V3())), h = Math.hypot(D.x, D.z) || 1, s = this._s || (this._s = new V3());
     CAS.forEach((q, i) => { if (i && this.f % (V.q > 1 ? 2 : 3)) return; s.set(p.x + D.x / h * q.a, Math.min(p.y, (st.p?.y ?? p.y) + 10), p.z + D.z / h * q.a); const L = q.w; c.left = c.bottom = -L; c.right = c.top = L; c.near = 0; c.far = q.d * 2; c.updateProjectionMatrix();
       // step by whole texels, so the edges of the shadows do not crawl as you go
       c.up.set(0, 1, 0); c.position.copy(sun); c.lookAt(0, 0, 0); c.updateMatrixWorld(); const e = c.matrixWorld.elements, X = this._x || (this._x = new V3()), Y = this._y || (this._y = new V3()); X.set(e[0], e[1], e[2]); Y.set(e[4], e[5], e[6]); const t = 2 * L / this.n, a = s.dot(X), b = s.dot(Y); s.addScaledVector(X, Math.round(a / t) * t - a).addScaledVector(Y, Math.round(b / t) * t - b);
-      c.position.copy(s).addScaledVector(sun, q.d); c.updateMatrixWorld(); r.setRenderTarget(this.rt[i]); r.clear(false, true, false); r.render(V.scene, c); U[i ? 'uShM1' : 'uShM0'].value.multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse); });
-    for (const o of hid) o.visible = true; hid.length = 0; l.forEach((o, i) => { o.material = own[i]; }); this.f++;
+      c.position.copy(s).addScaledVector(sun, q.d); c.updateMatrixWorld(); r.setRenderTarget(this.rt[i]); r.clear(false, true, false);
+      // a reef has thousands of branches: only the nearest ones throw a shadow (userData.near), and only close round you
+      const cut = []; for (const o of l) { const N = o.userData.near; if (!N || !o.visible) continue; cut.push([o, o.geometry.instanceCount]); if (i) o.visible = false; else o.geometry.instanceCount = Math.min(N, o.geometry.instanceCount); }
+      r.render(V.scene, c); for (const [o, n] of cut) { o.visible = true; o.geometry.instanceCount = n; } U[i ? 'uShM1' : 'uShM0'].value.multiplyMatrices(this.bias, c.projectionMatrix).multiply(c.matrixWorldInverse); });
+    l.forEach((o, i) => { o.material = own[i]; }); this.f++;
   }
 }
