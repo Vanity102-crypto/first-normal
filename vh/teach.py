@@ -21,12 +21,12 @@ with S() as p:
             g.evaluate("__vh.draw()");g.wait_for_timeout(120);g.evaluate("__vh.draw()");ims.append(Image.open(io.BytesIO(g.screenshot())).convert('RGB'))
         def step(): return g.evaluate("(document.getElementById('tc').hidden?'-':document.getElementById('tc').innerText.replace(/\\n+/g,' | '))")
         g.wait_for_timeout(500);g.locator('#b1').tap() if ph else g.keyboard.press('Enter');run(90)
-        for a in [['R','L'],['D'],['L'],['S','S','S']]:
+        for a in [['R','L'],['D'],['S','S','S']]:
             for i,k in enumerate(a):
                 if i==0:snap()
                 print(step());run(90 if a[0]!='S' else 20);do(k);run(75 if a[0]!='S' else 20)
             run(60)
-        run(40);print(step());hold(40);run(110);print(step());run(30);hold(36);run(110);print(step());snap();do('B');run(170);print(step());snap();do('Q');run(200)
+        run(60);print(step());snap();do('B');run(170);print(step());snap();do('Q');run(200)
         g.wait_for_timeout(300);print(g.evaluate("[document.getElementById('card').innerText.slice(0,40),__vh.SV.taught]"));snap();g.wait_for_timeout(300);g.locator('#b1').click();run(20);g.wait_for_timeout(300);snap();c.close()
 n=len(ims)//2;C=Image.new('RGB',(4*544,3*344+2*560),'#808')
 for i,a in enumerate(ims[:n]):C.paste(a.resize((540,338)),(i%4*544,i//4*342))
