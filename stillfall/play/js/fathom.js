@@ -15,12 +15,12 @@ const nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 13);
 // the parts: where each starts, its land, how deep the floor sinks under the water, water colour, how clear, reef, weed, and the deep look (0 sun, 1 twilight, 2 the dark)
 const sea = { ...W, sand: '#1b6a74', sand2: '#0c3c52', stone: '#1e3444' };
 const PARTS = [
-  [0, [5, 9, 0, 0, 0, 60, 0, 0, 0, 9, 4, 0.3, 9], 30, '#1f9ab4', 0.86, 0.45, 1.0, 0],
-  [1500, [4, 12, 0, 0, 28, 70, 0, 0, 0, 11, 6, 0.4, 10], 32, '#17a8c2', 0.9, 1.0, 0.25, 0],
+  [0, [6, 11, 0, 0, 0, 70, 0, 0, 0, 15, 7, 0.6, 16], 30, '#1f9ab4', 0.86, 0.45, 1.0, 0],
+  [1500, [6, 14, 0, 0, 30, 80, 0, 0, 0, 17, 8, 0.8, 18], 32, '#17a8c2', 0.9, 1.0, 0.25, 0],
   [2700, [6, 22, 0, 0, 0, 150, 0, 0, 0, 40, 14, 0.7, 90], 440, '#0b5a9c', 0.92, 0.15, 0, 1],
   [4300, [9, 26, 0, 46, 0, 210, 0, 0, 0, 46, 16, 0.5, 110], 880, '#05204c', 0.95, 0.0, 0, 2],
   [7120, [7, 20, 0, 0, 0, 150, 0, 0, 0, 36, 12, 0.6, 80], 390, '#0b5a9c', 0.92, 0.1, 0, 1],
-  [7760, [5, 12, 0, 0, 22, 70, 0, 0, 0, 11, 6, 0.4, 10], 34, '#19a2be', 0.88, 0.9, 0.2, 0],
+  [7760, [6, 14, 0, 0, 24, 80, 0, 0, 0, 16, 8, 0.8, 17], 34, '#19a2be', 0.88, 0.9, 0.2, 0],
   [8550, [3, 6, 0, 0, 0, 40, 0, 0, 14, 0, 0, 0, 0], 0, '#1a92b4', 0.8, 0, 0, -1], // the open sea: no clear water, the waves are the ground
 ];
 W.parts = PARTS.map(([at, land, dep, wc, cl, cor, kelp, band]) => { const lake = band >= 0; return { at, lake, wat: SEA, wc, band, w: band < 0 ? sea : W,
@@ -41,7 +41,7 @@ const LINES = [
 let VENTS = null;
 export function vents() {
   if (VENTS) return VENTS; if (amp.sec !== W.sec) return []; const R = rng(4711), out = [];
-  for (let s = 4950; s < 6450; s += 70 + R() * 90) { const side = R() < 0.5 ? -1 : 1, off = side * (8 + R() * 150), x = pathX(BASE + s) + off; const g = height(x, BASE + s); out.push({ s, off, x, g, h: 7 + R() * 16, r: 2.2 + R() * 2.4, hot: 0.6 + R() * 0.6, ph: R() * 6.28 }); }
+  for (let s = 4950; s < 6450; s += 70 + R() * 90) { const side = R() < 0.5 ? -1 : 1, off = side * (8 + R() * 150), x = pathX(BASE + s) + off; let g = height(x, BASE + s); for (let i = 0; i < 6; i++) g = Math.min(g, height(x + Math.cos(i * 1.047) * 3.4, BASE + s + Math.sin(i * 1.047) * 3.4)); /* its low side goes into the slope too */ out.push({ s, off, x, g, h: 7 + R() * 16, r: 2.2 + R() * 2.4, hot: 0.6 + R() * 0.6, ph: R() * 6.28 }); }
   return (VENTS = out);
 }
 // every line cut into short straight pieces, for asking quickly

@@ -104,7 +104,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; mat3 B
   gl_FragColor=vec4(fogged(c,rp,vP.y-uAir.x+30.),0.);
 #else
   // air between you and him. Thick at his feet, thin at his head
-  float hb=max(vP.y-uAir.x,0.); vec3 fd=normalize(vec3(rp.x+D*.55*(rp.x<0.?-1.:1.),max(rp.y,0.)*.34+D*.02,rp.z)); /* the colour of the air to either side, not of the sun behind him */ float f=1.-exp(-D*uAir.y*mix(1.,.55,smoothstep(0.,4600.,hb))); f=max(f,exp(-max(hb,0.)/(120.+uAir.z*330.))*.97); f=mix(1.,f,uAir.w); c=mix(c,skyBase(fd)*mix(1.,.94,smoothstep(0.,3000.,hb)),f);
+  float hb=max(vP.y-uAir.x,0.); float fy=max(rp.y,0.)*.34+D*.02; vec3 hz=mix(skyBase(normalize(vec3(rp.x-D*.55,fy,rp.z))),skyBase(normalize(vec3(rp.x+D*.55,fy,rp.z))),smoothstep(-.30,.30,rp.x/D)); /* the colour of the air to either side, not of the sun behind him, and one side runs into the other with no edge */ float f=1.-exp(-D*uAir.y*mix(1.,.55,smoothstep(0.,4600.,hb))); f=max(f,exp(-max(hb,0.)/(120.+uAir.z*330.))*.97); c=mix(c,hz*mix(1.,.94,smoothstep(0.,3000.,hb)),f); c=mix(skyBase(normalize(rp)),c,uAir.w); /* he comes out of the very sky he stands in front of */
   if(bad(c)) c=uAmb*.4; gl_FragColor=vec4(clamp(c,0.,3e4),0.);
 #endif
 }`;
