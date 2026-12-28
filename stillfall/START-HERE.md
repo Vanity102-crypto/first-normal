@@ -44,9 +44,15 @@ Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul s
 
 ## Where the work is
 
-As of 2026-12-28 morning. Version 79 is the current one: the rebuilt level maker, on top of 78.
+As of 2026-12-28 morning. Version 80 is the current one: 79, the rebuilt level maker, plus two fixes.
 
 New since 74: fewer freezes and smoother loading, a hidden speed test (add ?bench to the game's address), the soul stage opens right after Threnody, and the new level maker: ready-made starts, a surprise level, a picture of every part, 12 skies, about 45 light and sky settings that can change along the level, 11 more creatures and landmarks to place, and your own shot from inside the level as its picture. The live server (function "stillfall", Supabase project "fractal") was updated for it on 2026-12-28. Its code is in stillfall-backend. A backup of the old server code and tables is kept apart from this copy, in Callum's Claude project files under stillfall-handoff/backups. Never put that backup in the repo: it can hold players' data.
+
+**Version 80:** all the shapes of the fight with Klin are made in a worker (klinworker.js), so Horizon's worst frame on Callum's PC went from about 150 ms to between 12 and 25 ms. The organ in that fight can't get a tempo below zero. The speed test is the one from r11-smooth.
+
+**Measured on Callum's PC** (RX 6700 XT, Chrome, 1920 x 945, best picture, nothing else running): about 155 frames a second on average, 124 in the slowest place. For part of the same day it gave 90 to 107 for every version and nobody knows why, so compare versions in turns, never one after the other. Compared that way, branch `r11-smooth` was NOT faster than 79. The waits for the card only move to other moments, and in the slow spells its stops in Tide were longer. It stays off.
+
+**Stops that are left:** 130 to 180 ms in Amber about 3 s in and 75 to 95 ms on the way into Lull (the first draw with a new shader waits for the graphics driver; letting the shader rest for a second did not help), and 82 ms as the Bakunawa rises. Inside Klin's moon something can fill the whole view for a moment.
 
 Known small glitches: hard-edged spray in Lull and faint rings in Vigil, both on phones, and a creature's leg that can pass in front of the camera in Hush.
 
