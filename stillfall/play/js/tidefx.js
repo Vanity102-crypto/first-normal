@@ -59,11 +59,11 @@ void main(){ float r=position.x, a=position.y; vec2 p=vec2(uW.x+cos(a)*r*uW.z*1.
 const whirlFS = `${HEAD}${GROUND}${UNDER}uniform vec4 uW,uW2; uniform vec3 uBody; varying vec3 vP; varying vec2 vR;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; float r=vR.x, t=uTime*uW2.x;
   // arms of foam winding in, turning faster near the middle
-  float sp=vR.y*3.+log(max(r,.02))*7.+t*(1.6+2.4/(r+.25)), arm=pow(.5+.5*sin(sp),6.)*(.5+.5*tx(vec2(sp*.05,r*2.)).r), ring=smoothstep(.06,.0,abs(r-.98))*.8+smoothstep(.2,.0,abs(r-.9))*.25*smoothstep(60.,260.,length(vP-cameraPosition));
-  float fo=clamp(arm*smoothstep(1.1,.6,r)*smoothstep(.05,.25,r)+ring,0.,1.)*uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
+  float w=log(max(r,.02))*.9+t*(.05+.09/(r+.25)), sp=(vR.y*.15915+w)*8., f1=tx(vec2((vR.y*.15915+w)*3.,r*1.7)).r, f2=tx(vec2((vR.y*.15915+w)*9.,r*4.3+.3)).g, f3=tx(vec2(vP.x,-vP.z)*.09).b, k=f1*.5+f2*.34+f3*.16; // foam pulled out into long torn streaks by the turning
+  float fo=smoothstep(.50,.70,k+.10*smoothstep(.9,.2,r))*smoothstep(1.12,.80,r)*.85+smoothstep(.62,.80,k)*smoothstep(1.2,1.,r)*.4; fo*=uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
   // a turning dish of water: long streaks winding in, foam gathered in a ring where it is quickest, a little darker toward the middle but water all the way
   vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.55,1.,smoothstep(.0,.6,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.28,wall)); fo*=mix(.5,1.,smoothstep(.3,.85,r)); /* down the throat the water is deep, not a mirror of the sky, and the foam thins */ c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;
-  float st=smoothstep(.7,.95,tx(vec2(sp*.08,r*5.-t*.4)).g)*wall*.35; c=mix(c,(uSunC*.5+uAmb*1.1)*.95,clamp(fo+st,0.,1.)); { float n=tx(vec2(sp*.11,r*3.-t*.25)).r, eye=smoothstep(.20,.03,r+(n-.5)*.10); c=mix(c,(uSunC*.4+uAmb)*.9,eye*(.35+.5*n)); } // streaks on the slope, and churned white in the middle
+  float st=0.; c=mix(c,(uSunC*.5+uAmb*1.1)*.95,clamp(fo+st,0.,1.)); { float n=f3, eye=smoothstep(.20,.03,r+(n-.5)*.10); c=mix(c,(uSunC*.4+uAmb)*.9,eye*(.35+.5*n)); } // streaks on the slope, and churned white in the middle
   float a=smoothstep(1.25,1.02,r)*mix(.75+.25*fo,1.,uW2.y*uW2.w); /* from under the water it stays the thin skin it was */ gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
 // ---- rings on the water where you touched it, and where you skim it
 const ringVS = `attribute vec4 iA,iB; varying vec2 vU; varying float vA; void main(){ vU=position.xy; float s=iB.x*(.4+iB.y*2.); vA=iB.z; vec3 P=iA.xyz+vec3(position.x*s,0.,position.y*s*iB.w); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
