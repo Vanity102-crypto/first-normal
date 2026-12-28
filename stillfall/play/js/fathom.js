@@ -41,7 +41,7 @@ const LINES = [
 let VENTS = null;
 export function vents() {
   if (VENTS) return VENTS; if (amp.sec !== W.sec) return []; const R = rng(4711), out = [];
-  for (let s = 4950; s < 6450; s += 70 + R() * 90) { const side = R() < 0.5 ? -1 : 1, off = side * (8 + R() * 150), x = pathX(BASE + s) + off; const g = height(x, BASE + s); out.push({ s, off, x, g, h: 7 + R() * 16, r: 2.2 + R() * 2.4, hot: 0.6 + R() * 0.6, ph: R() * 6.28 }); }
+  for (let s = 4950; s < 6450; s += 70 + R() * 90) { const side = R() < 0.5 ? -1 : 1, off = side * (8 + R() * 150), x = pathX(BASE + s) + off; let g = height(x, BASE + s); for (let i = 0; i < 6; i++) g = Math.min(g, height(x + Math.cos(i * 1.047) * 3.4, BASE + s + Math.sin(i * 1.047) * 3.4)); /* its low side goes into the slope too */ out.push({ s, off, x, g, h: 7 + R() * 16, r: 2.2 + R() * 2.4, hot: 0.6 + R() * 0.6, ph: R() * 6.28 }); }
   return (VENTS = out);
 }
 // every line cut into short straight pieces, for asking quickly
