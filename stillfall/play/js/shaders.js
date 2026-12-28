@@ -151,7 +151,7 @@ uniform vec2 uReed;
 // wind ripples: crests across the way the loose sand streams (down the course), a long gentle back and a short steep face, wandering and breaking off like real ones. Faded out before they get finer than a pixel
 vec2 rip(vec2 p,float stp,out float rc){ rc=0.; vec2 wd=normalize(vec2(uGale.x*.012,1.)); vec2 wn=vec2(-wd.y,wd.x); vec4 n=tx(p*.0061+.17); float ph=dot(p,wd)*.37+(n.r-.5)*4.5+(tx(p*.023+.41).g-.5)*1.3+dot(p,wn)*.03*(n.g-.5);
   float aa=1.-smoothstep(.16,.42,fwidth(ph)); if(aa<.01) return vec2(0.); float f=fract(ph), m=smoothstep(.22,.55,tx(p*.041+n.ba*.3).b)*smoothstep(1.25,.45,stp)*(1.-smoothstep(.6,1.,uReed.x)*.85)*aa; float sl=mix(1.28,-3.6,smoothstep(.70,.80,f))*smoothstep(.0,.06,f)*smoothstep(1.,.96,f); rc=(f<.76?f/.76:(1.-f)/.24)*m; return wd*sl*.37*.24*m; }
-void main(){ vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(P.x,-P.z); float near=smoothstep(420.,40.,D);
+void main(){ if(-vP.z>uSoHole.x&&-vP.z<uSoHole.y) discard; vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(P.x,-P.z); float near=smoothstep(420.,40.,D);
   vec4 m=land(p); vec2 g=m.yz; float sh=clamp(m.w,0.,1.)*cloudSh(P), w=front(p), wet=mix(uWet.x,uWet.y,w); vec4 big=tx(p*0.001220703125), md=tx(p*0.00634765625);
   float grain=.5, blow=0., rc=0.;
   if(D<620.){ if(wet<.5){ vec2 q=p*vec2(0.02099609375,0.054931640625)+tx(p*0.012939453125).rg*.12; float a=tx(q).r; g+=vec2(a-tx(q+vec2(.004,0.)).r,a-tx(q+vec2(0.,.004)).r)*1.7*near; g+=rip(p,length(m.yz),rc)*near*(1.-.62*uUw.x)*mix(1.,.28,smoothstep(.35,.70,uSandA.g)); rc*=1.-.6*uUw.x; grain=tx(vec2(p.x*.0803+p.y*.0317,p.y*.1909-p.x*.0547)+md.rg*.23).b*.55+tx(vec2(p.x*.0371-p.y*.0293,p.y*.0713+p.x*.0419)+big.gb*.41).b*.45;

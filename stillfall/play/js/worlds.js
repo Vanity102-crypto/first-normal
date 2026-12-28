@@ -120,7 +120,7 @@ export const RIVER = WORLDS.length; WORLDS.push({ name: 'River', line: 'Every wo
 
 // The soul stage, behind the gate of the warden of Cinder. Only beating him opens it, and its own gate goes on to Shelf. See soul.js
 // The opposite of Cinder: still black water, no sun to speak of, and the only light is the souls'. bare: nothing on its course but the way out
-export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 6000, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
+export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 12100, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
   sun: [-9, 11], sunC: ['#cfe0f6', 0.62], disc: 1.7, glow: 0.55, zen: '#010309', mid: '#08101f', hor: '#2e4258', amb: ['#46587e', 0.26],
   sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.0, neb: ['#1a2e6a', '#3a6a86', 0.30], aur: 0.12,
   planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.42,
