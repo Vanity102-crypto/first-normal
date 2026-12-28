@@ -164,6 +164,7 @@ Ground shapes, wind and currents in the ten worlds between the bosses, put where
 ## The beings from Callum's drawings (branch r9-beings)
 The drawings are in `/mnt/project-files/stillfall-art/` (numbered, upright copies). Each being keeps the drawing's own outline: its body file turns page positions straight into model units, so a line can be checked against the page.
 - **Files:** `being.js` is where each one stands and what it is to the droplet (numbers only, asked by `course.js` and `sim.js`). `beings.js` moves them, lights them and makes their sounds. `beingkit.js` has the tools for bodies and the one shader they all wear. `egel.js`, `sleeper.js` and `dozer.js` are the bodies, built in a worker (`beingworker.js`, list in `beingmade.js`) while you are still in the world before. `beingride.js` is the Sleeper's back as numbers, the same for the picture and for the ride.
+- **The look:** Egel and the Dozer share `OLDEYE` in `beings.js`: nearly black, wet, a worn iris in the lid's shadow. Keep eyes dark, a pale ball with a small pupil looks like a cartoon. Egel's hood shadow is in his `own` shader lines, his mist is `fogs()` and `drift()`.
 - **Medals:** the autopilot flies past all three; its best is now 62.2 s in Amber (63.4 before) and 40.6 s in Lull (35.9 before). `medalw.js` works the times out again when `being.js` changes.
 - **Adding one:** a body file that returns `Body.done()`, a line in `beingmade.js`, a place in `ORDERS` and `beings()` in `being.js`, and a class with `pose()` in `beings.js`.
 - **Done:**
