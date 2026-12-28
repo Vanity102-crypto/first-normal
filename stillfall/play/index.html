@@ -14,13 +14,13 @@ button:focus-visible,input:focus-visible,[tabindex]:focus-visible{outline:2px so
 .scr{position:fixed;inset:0;opacity:0;pointer-events:none;visibility:hidden;transition:opacity .55s,visibility 0s .55s;padding:calc(var(--pad)*.8 + env(safe-area-inset-top)) calc(var(--pad) + env(safe-area-inset-right)) calc(var(--pad)*.75 + env(safe-area-inset-bottom)) calc(var(--pad) + env(safe-area-inset-left))}
 .scr.on{opacity:1;pointer-events:auto;visibility:visible;transition:opacity .7s}
 .title{line-height:0;margin-left:-6px}
-.title svg{width:min(100%,clamp(260px,52vw,720px));height:auto;filter:drop-shadow(0 2px 18px rgba(20,8,16,.35))}
+.title svg{width:min(100%,clamp(260px,52vw,720px),76vh);height:auto;filter:drop-shadow(0 2px 18px rgba(20,8,16,.35))}
 #menu{display:flex;flex-direction:column;justify-content:flex-end;gap:clamp(14px,2.6vh,26px);background:linear-gradient(0deg,rgba(6,5,14,.72),rgba(6,5,14,.30) 34%,transparent 62%)}
-#tn{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:14px 0 2px;font-size:18px;text-shadow:0 1px 10px #0009}#tn b{font-weight:500}#tn span{opacity:.92}#tn .dn{text-decoration:line-through;opacity:.6}#tn i{font-style:normal;opacity:.75}.worlds{display:flex;gap:clamp(10px,2.6vw,38px);align-items:flex-end}
+#nwp{display:flex;flex-wrap:wrap;gap:2px 18px;align-items:baseline;margin:12px 0 -4px;font-size:18px;text-shadow:0 1px 10px #0009}#nwp[hidden]{display:none}#nwp b{font-weight:500;color:#ffe2a6}#nwp button{min-height:40px;padding:4px 2px;background:none;border:0;border-bottom:2px solid #ffe2a688;color:#fff;font:500 19px Jost,sans-serif;cursor:pointer}#tn{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:baseline;margin:14px 0 2px;font-size:18px;text-shadow:0 1px 10px #0009}#tn b{font-weight:500}#tn span{opacity:.92}#tn .dn{text-decoration:line-through;opacity:.6}#tn i{font-style:normal;opacity:.75}.worlds{display:flex;flex-wrap:wrap;gap:6px clamp(9px,1.15vw,26px);align-items:flex-end}
 .worlds button{flex:0 1 auto;display:grid;justify-items:center;gap:7px;opacity:.6;transition:opacity .25s;text-align:center;font-size:16px;padding-top:6px}
 .worlds button[aria-pressed=true]{opacity:1}.worlds button:hover{opacity:1}.worlds button[aria-disabled=true]{opacity:.34;cursor:default}
 .worlds svg{width:34px;height:30px;overflow:visible}.worlds path{fill:none;stroke:#fff;stroke-width:1.4;stroke-linejoin:round;transition:fill .3s}
-.worlds [aria-pressed=true] path{fill:var(--acc);stroke:var(--acc)}.dots{display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(255,255,255,.75)}.dots i.y{background:#fff}
+.worlds [aria-pressed=true] path{fill:var(--acc);stroke:var(--acc)}.dots{display:flex;gap:4px}.dots i{width:5px;height:5px;border-radius:50%;border:1px solid rgba(255,255,255,.75)}.dots i.y{background:#fff}.dots em{font-style:normal;font-size:13px;line-height:1;color:#ffe2a6;margin-top:-3px}
 .row{display:flex;flex-wrap:wrap;gap:6px clamp(20px,3vw,40px);align-items:center}
 .go{font-size:clamp(22px,2.4vw,30px);font-weight:500;padding:6px 30px 7px;border:1.5px solid #fff;background:#fff;color:#15121e;min-height:54px;transition:background .2s,color .2s}
 .go:hover{background:transparent;color:#fff}.lnk{font-size:19px;font-weight:500;opacity:.86}.lnk:hover{opacity:1;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}

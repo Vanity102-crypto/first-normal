@@ -7,7 +7,7 @@ import * as S from './shaders.js';
 import { WORLDS, ORDER, MADE, RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
 import { DEEP, EBB, ROOST } from './worlds.js';
-import { LEVELS, clean as cleanL, look0 } from './levels.js';
+import { LEVELS, LVL, clean as cleanL, look0 } from './levels.js';
 import { pathX } from './course.js';
 import { height } from './terrain.js';
 import { gateFS, frameFS, labelFS } from './rivfx.js';
@@ -38,7 +38,7 @@ export function River(g) {
     list.splice(list.findIndex((e) => e.i === 1) + 1, 0, { i: DEEP, name: WORLDS[DEEP].name, w: { ...WORLDS[DEEP], zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] } }); // the deep stands just past Tide, and its gate already looks down into it
     list.splice(list.findIndex((e) => e.i === DEEP) + 1, 0, { i: EBB, name: WORLDS[EBB].name, w: { ...WORLDS[EBB], zen: '#02040c', mid: '#0c2244', hor: '#5a86b4', sand: '#0a1c34', sand2: '#040a16', sunC: ['#eef2ff', 3.0], sun: [0, 26], disc: 9 } }); // the serpent's sea is past the deep, and a full moon stands in its gate
     list.splice(list.findIndex((e) => e.i === 7) + 1, 0, { i: ROOST, name: WORLDS[ROOST].name, w: { ...WORLDS[ROOST], zen: '#1a3a6e', mid: '#8fa6d0', hor: '#ffc890', sand: '#dfe8f6', sand2: '#6f86ae', sunC: ['#ffc070', 3.4], sun: [0, 12], disc: 3 } }); // the bird is asleep just past Crown, with the sun coming up behind it
-    LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: MADE + k, lv: l, name: l.name, w: look0(l) }); });
+    LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: LVL + k, lv: l, name: l.name, w: look0(l) }); });
     try { for (const m of JSON.parse(localStorage.getItem('stillfall-levels')) || []) { const l = cleanL(m.l); if (l) list.push({ mine: l, name: l.name, w: look0(l), id: String(m.id) }); } } catch { /* none of their own */ }
     const nw = list.filter((e) => !e.lv && !e.mine).length; let s = START; list.forEach((e, j) => { if (j === nw) s += LV - GAP; e.off = s; e.side = j % 2 ? -1 : 1; s += j >= nw ? GAP * 0.8 : GAP; paint(e); }); C = s + LOOP;
   }
@@ -56,11 +56,11 @@ export function River(g) {
   // ---- the names, in the game's own letters
   const names = new Map();
   function label(e) {
-    let t = names.get(e.name); if (t && t.ok) return t;
+    const nu = !e.lv && !e.mine && !!g.fresh?.(e.i); let t = names.get(e.name); if (t && t.ok && t.nu === nu) return t;
     if (!t) { t = new THREE.CanvasTexture(Object.assign(document.createElement('canvas'), { width: 1024, height: 160 })); t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; names.set(e.name, t); }
     const x = t.image.getContext('2d'); x.clearRect(0, 0, 1024, 160); x.font = '500 108px Jost, Futura, "Century Gothic", sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff';
-    x.shadowColor = 'rgba(255,255,255,.6)'; x.shadowBlur = 24; x.fillText(e.name, 512, 84, 1000); x.shadowBlur = 0; x.fillText(e.name, 512, 84, 1000);
-    t.needsUpdate = true; t.ok = !document.fonts || document.fonts.check('500 108px Jost'); return t;
+    if (nu) { const w = x.measureText(e.name).width / 2; x.save(); x.font = '500 46px Jost, Futura, "Century Gothic", sans-serif'; x.globalAlpha = 0.9; x.fillText('new', Math.min(512 + w + 78, 960), 56); x.beginPath(); x.roundRect?.(Math.min(512 + w + 78, 960) - 56, 26, 112, 56, 28); x.lineWidth = 4; x.strokeStyle = '#fff'; x.stroke(); x.restore(); } x.shadowColor = 'rgba(255,255,255,.6)'; x.shadowBlur = 24; x.fillText(e.name, 512, 84, 1000); x.shadowBlur = 0; x.fillText(e.name, 512, 84, 1000);
+    t.nu = nu; t.needsUpdate = true; t.ok = !document.fonts || document.fonts.check('500 108px Jost'); return t;
   }
   document.fonts?.load('500 108px Jost').then(() => { for (const t of names.values()) t.ok = false; }).catch(() => {});
 
@@ -165,8 +165,8 @@ export function River(g) {
 
   // ---- where to start: just before a world's gate, or just out of it when you come back
   O.home = (i, out) => {
-    if (!list.length) lay(); const e = (out && O.last?.mine && g.world === MADE ? O.last : null) || list.find((x) => x.i === i) || list[0];
-    going = null; release(); g.launch(RIVER, { auto: true, at: e.off + (out ? 30 : -430) }); for (const w of V.whales) w.on = 0; // no rays left over from the world you came out of
+    if (!list.length) lay(); for (const t of names.values()) t.ok = false; const e = (out && O.last?.mine && g.world === MADE ? O.last : null) || list.find((x) => x.i === i) || list[0];
+    going = null; release(); g.launch(RIVER, { auto: true, at: e.off + (out ? 30 : e.lv || e.mine ? -290 : -430) }); for (const w of V.whales) w.on = 0; // no rays left over from the world you came out of
     const p = g.p; if (out) { const c = where(e, 0); p.x = c.x - e.side * 8; p.y = Y0 + 4; p.vx = -e.side * 14; p.vs = 70; g.snap(); const q = pool.find((o) => o.e === e); if (q) q.fl = 1; V.burst(p.x, p.y, c.s + 2, 90, 30, e.A.clone().multiplyScalar(1.5), 0, 1.0, 1.4, 40, 4); }
     lastS = null; if (e.i != null) g.select(e.i);
   };
@@ -176,7 +176,7 @@ export function River(g) {
 
   // ---- the start screen sits lighter over a place you can fly in. Its buttons still take a press, the rest of it lets your hands through to the river
   const css = document.createElement('style'); css.textContent = `body.riv #menu.on{pointer-events:none;background:linear-gradient(0deg,rgba(4,3,14,.62),rgba(4,3,14,.18) 30%,transparent 52%)}body.riv #menu.on button{pointer-events:auto}
-#menu .title,#tn,#worlds{transition:opacity .8s}body.riv.rc #menu .title,body.riv.rc #tn,body.riv.rc #worlds{opacity:0;pointer-events:none!important}body.riv.rc #menu .row{opacity:.62}
+#menu .title,#nwp,#tn,#worlds{transition:opacity .8s}body.riv.rc #menu .title,body.riv.rc #nwp,body.riv.rc #tn,body.riv.rc #worlds{opacity:0;pointer-events:none!important}body.riv.rc #menu .row{opacity:.62}
 @media(max-width:640px){body.riv #worlds{display:none!important}}`; document.head.append(css);
   return O;
 }
