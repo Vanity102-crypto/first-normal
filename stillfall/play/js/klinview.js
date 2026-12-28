@@ -5,15 +5,17 @@ import { MOORING } from './worlds.js';
 import { S as FL, floor, push, HALL } from './mooring.js';
 import { KlinBody, BEND, NHP, SC, CHIN } from './klinbody.js';
 import { NECK, TOPY } from './klingeo.js';
-import { MR, WELL, LOCK, HEART, HOOP, ATK } from './klin.js';
+import { HOLES, MR, WELL, LOCK, HEART, HOOP, ATK } from './klin.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, mix = (a, b, t) => a + (b - a) * t, rnd = Math.random;
 const DUST = [0.50, 0.46, 0.60], GILT = [2.2, 1.25, 0.45], COLD = [0.55, 1.5, 1.45], WARM = [1.9, 1.6, 1.15], X = new V3(1, 0, 0), Y = new V3(0, 1, 0), Z = new V3(0, 0, 1), I4 = new Q4();
 export class KlinView {
   constructor(V, b) { this.V = V; this.b = b; this.made = false; this.live = false; this.bits = []; this.t = 0; this.q = new Q4(); this.q2 = new Q4(); this.e = new THREE.Euler(); this.arc = V.scene.children.find((m) => m.material?.vertexShader?.includes('uniform vec3 uArc') && m.renderOrder === 6); }
   put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); (this.ms ||= []).push(m); return m; }
   // built, and its shaders made ready a few at a time, while you are still in the world before it (view.js prep)
-  async early() { if (this.made) return; this.make(); this.off(); const seen = new Set(), L = this.ms.filter((o) => { const k = o.material.vertexShader + o.material.fragmentShader; return !seen.has(k) && seen.add(k); }); for (let i = 0; i < L.length; i += 2) { await this.V.precompile(L.slice(i, i + 2)); await new Promise((y) => setTimeout(y, 120)); } this.V.shade?.early(this.ms.filter((o) => o.castShadow)); }
-  make() { if (this.made) return; this.made = true; this.body = new KlinBody(this.V, (m, o) => this.put(m, o)); this.off(); }
+  async early() { if (this.made || this.asked) return; this.asked = true; const parts = await this.cut(); if (this.made) return; this.make(parts); this.off(); const seen = new Set(), L = this.ms.filter((o) => { const k = o.material.vertexShader + o.material.fragmentShader; return !seen.has(k) && seen.add(k); }); for (let i = 0; i < L.length; i += 2) { await this.V.precompile(L.slice(i, i + 2)); await new Promise((y) => setTimeout(y, 120)); } this.V.shade?.early(this.ms.filter((o) => o.castShadow)); }
+  // the shapes, made in a worker. Without one, or if you are there before it is done, make() makes them itself
+  cut() { return new Promise((y) => { try { const w = new Worker(new URL('./klinworker.js', import.meta.url), { type: 'module' }), end = (d) => { w.terminate(); y(d); }; w.onmessage = ({ data }) => end(data); w.onerror = () => end(); w.postMessage({ q: this.V.q, holes: HOLES }); } catch { y(); } }); }
+  make(parts) { if (this.made) return; this.made = true; this.body = new KlinBody(this.V, (m, o) => this.put(m, o), parts); this.off(); }
   land(on) { this.rings ||= this.V.scene.children.filter((m) => m.material?.uniforms?.uCell); for (const m of this.rings) m.visible = on; if (this.arc) this.arc.visible = on; }
   off() { if (!this.made || this.isOff) return; this.isOff = true; this.body.show(false); this.bits.length = 0; this.body.pu.L.length = 0; this.land(true); }
   // after the sky is worked out and before it is painted (view.js): the well lights it, the hall shuts it out, and at the end there is a sunrise

@@ -5,7 +5,7 @@ import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
 import { FLOOR, uni, HALL } from './mooring.js';
 import * as G from './klingeo.js';
-import { host, hostVS, veil } from './klinhost.js';
+import { hostVS, grid, pieces } from './klinhost.js';
 import { HOLES, ATK } from './klin.js';
 const V2 = THREE.Vector2, V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2;
 export const BEND = 1 / 17000, NHP = 6, SC = 300, CHIN = 1330; // how fast the ground falls away, spears at once, metres to one unit of him, how high his chin is
@@ -96,15 +96,15 @@ const rayVS = `attribute vec4 iP,iC,iE; varying vec2 vU; varying vec4 vC; void m
 const rayFS = `${HEAD}varying vec2 vU; varying vec4 vC; void main(){ float x=abs(vU.x), n=ts(vec2(vU.x*.3+.5,vU.y*3.-uTime*3.)).r*.6+ts(vec2(vU.x*.7,vU.y*9.-uTime*6.)).g*.4; float a=exp(-x*x*26.)*1.6+pow(max(1.-x,0.),2.2)*(.15+.75*n); gl_FragColor=vec4(vC.xyz*a*vC.w,0.); }`;
 const CAP = { ship: 14, anchor: 4, link: 240, lock: 4, hoop: 10, harpoon: 8, mark: 8, wheel: 26, tooth: 60, heart: 3 }, NGL = 90, NPU = 220, NRY = 12;
 export class KlinBody {
-  constructor(V, put) {
+  constructor(V, put, made) { // made: the shapes, if klinworker.js has them ready
     const U = V.U, v = (value) => ({ value }), mat = V.mat, q = V.q; this.V = V; const S = this.S = { ...uni(v, V4, V2), uCm: v(new V3()), uBk: v(BEND), uWl: v(new V4()), uMl: v(new V4()), uFx: v(new V4()), uIn: v(new V4()), uHp: v(Array.from({ length: NHP }, () => new V4())), uHq: v(Array.from({ length: NHP }, () => new V4())), uBl: v(new V4()), uGl: v(new V4()), uRk: v(new V4()), uWr: v(new V4()), uHt: v(new V4(-1, -1, -1, -1)), uMm: v(new V4()), uAll: v(0), uSh: v(1), uGk: v(new V4()), uB: v(Array.from({ length: G.PARTS }, () => new THREE.Matrix4())), uMe: v(new V4(0, 1, 0, 0)), uHo: v(new V4(1, 0, 0, 0)), uHx: v(new V4()) }; this.all = [];
     const add = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor, side: THREE.DoubleSide }, pre = { ...add, blendDst: THREE.OneMinusSrcAlphaFactor };
     const mesh = (g, vs, fs, o = {}, ord = 1, cast = false) => { const m = put(new THREE.Mesh(g, typeof vs === 'string' ? mat(vs, fs, { side: THREE.DoubleSide, ...o }, S) : vs), ord); m.visible = false; m.castShadow = cast; this.all.push(m); return m; };
-    const grid = (nx, ny, y0 = 0, x0 = -1) => { const P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) P.push(x0 + (1 - x0) * i / nx, y0 + (1 - y0) * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
-    this.floor = mesh(grid([110, 150, 190][q], [170, 240, 300][q]), floorVS, floorFS, {}, 2); this.hall = mesh(grid([60, 80, 100][q], 40, 0, 0), hallVS, hallFS, {}, 2);
+    const P = pieces(q, HOLES), piece = (k) => { const o = made?.[k]; if (!o) return P[k](); const g = o.inst ? new THREE.InstancedBufferGeometry() : new THREE.BufferGeometry(); for (const n in o.a) { const [a, c, each] = o.a[n]; g.setAttribute(n, each ? new THREE.InstancedBufferAttribute(a, c) : new THREE.BufferAttribute(a, c)); } if (o.i) g.setIndex(new THREE.BufferAttribute(o.i, 1)); if (o.inst) g.instanceCount = o.n; return g; };
+    this.floor = mesh(piece('floor'), floorVS, floorFS, {}, 2); this.hall = mesh(piece('hall'), hallVS, hallFS, {}, 2);
     const inst = (g0, n, names) => { let g = g0; if (!g.isInstancedBufferGeometry) { g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', g0.attributes.position); g.setIndex(g0.index); } g.instanceCount = 0; const o = { g, n: 0, cap: n, names }; for (const k of names) { o[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, o[k]); } return o; };
-    this.kitM = mat(kitVS, `${HEAD}${SH}${LIT}`, { side: THREE.DoubleSide }, S); this.K = {}; const cast = { anchor: 1, link: 1, lock: 1, hoop: 1, harpoon: 1 }; for (const k in CAP) { const o = this.K[k] = inst(G[k](), CAP[k], ['iP', 'iQ', 'iE']); o.m = mesh(o.g, this.kitM, null, {}, 1, !!cast[k]); }
-    this.veil = mesh(veil(), veilVS, `${HEAD}${SH}${LIT}`, {}, 1); this.host = mesh(host([1300, 2400, 3200][q]), hostVS(HEAD, SH, G.PARTS), `${HEAD}${SH}${LIT}`, {}, 1); this.shell = mesh(G.shell(HOLES), shellVS, shellFS, { side: THREE.FrontSide }, 1);
+    this.kitM = mat(kitVS, `${HEAD}${SH}${LIT}`, { side: THREE.DoubleSide }, S); this.K = {}; const cast = { anchor: 1, link: 1, lock: 1, hoop: 1, harpoon: 1 }; for (const k in CAP) { const o = this.K[k] = inst(piece(k), CAP[k], ['iP', 'iQ', 'iE']); o.m = mesh(o.g, this.kitM, null, {}, 1, !!cast[k]); }
+    this.veil = mesh(piece('veil'), veilVS, `${HEAD}${SH}${LIT}`, {}, 1); this.host = mesh(piece('host'), hostVS(HEAD, SH, G.PARTS), `${HEAD}${SH}${LIT}`, {}, 1); this.shell = mesh(piece('shell'), shellVS, shellFS, { side: THREE.FrontSide }, 1);
     this.well = mesh(new THREE.PlaneGeometry(2, 2), wellVS, wellFS, pre, 0); this.well.renderOrder = 1;
     const quad = () => { const p = new THREE.PlaneGeometry(2, 2), g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', p.attributes.position); g.setIndex(p.index); return g; };
     this.gl = inst(quad(), NGL, ['iP', 'iC']); this.gl.m = mesh(this.gl.g, glowVS, glowFS, add, 13); this.pu = inst(quad(), NPU, ['iP', 'iC', 'iE']); this.pu.m = mesh(this.pu.g, puffVS, puffFS, pre, 12); this.pu.L = []; this.ry = inst(new THREE.PlaneGeometry(2, 2, 1, 1), NRY, ['iP', 'iC', 'iE']); this.ry.m = mesh(this.ry.g, rayVS, rayFS, add, 14);

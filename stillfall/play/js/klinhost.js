@@ -2,9 +2,9 @@
 // Where each one belongs is taken from the figure itself (klinfig.js), so the face of ships and the armoured man are the same man. Everything they do is worked out on the card, in one draw.
 import * as THREE from './three.module.js';
 import { klin } from './klinfig.js';
-import { join, loft, rod } from './klingeo.js';
+import * as G from './klingeo.js';
 import { rng } from './course.js';
-const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
+const { join, loft } = G, V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 // one of them, one long, bow to +z, its deck to +y. Few faces, because there are so many
 export function skiff() {
   const L = [], hull = [[-0.5, 0.075, 0.10, -0.03], [-0.34, 0.105, 0.075, -0.09], [0, 0.115, 0.05, -0.11], [0.30, 0.075, 0.065, -0.07], [0.52, 0.004, 0.13, 0.05]].map(([z, w, y, k]) => [[-w, y, z], [-w * 0.7, (y + k) / 2 - 0.01, z], [0, k, z], [w * 0.7, (y + k) / 2 - 0.01, z], [w, y, z]]), flat = (g) => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; };
@@ -26,6 +26,11 @@ export function berths(n) {
 export function veil() { return join(klin().filter((o) => o[3] === 8 || o[3] === 2 || o[3] === 4 && (o[2][0] === 0.36 || o[2][0] === 0.78)).map(([g, m, c, k, part]) => k === 4 ? [g, m.clone().multiply(new THREE.Matrix4().makeScale(0.975, 1, 0.965)), [0.020, 0.024, 0.045], 9, part] : [g, m, k === 2 ? c.map((v) => v * 1.5) : c, k, part]), false); }
 export function host(n) {
   const g = skiff(), B = berths(n), m = B.length, at = { iP: new Float32Array(m * 4), iQ: new Float32Array(m * 4), iK: new Float32Array(m * 4) }; B.forEach((o, i) => { at.iP.set([o.p.x, o.p.y, o.p.z, o.r], i * 4); at.iQ.set([o.q.x, o.q.y, o.q.z, o.q.w], i * 4); const eye = o.kd === 3, pale = o.kd === 1 && o.k === 4, gold = o.k === 1; at.iK.set([o.part + 0.01, eye ? 3 : gold ? 2 : pale ? 1 : 0, (eye ? 0.46 : pale || gold ? 0.44 : 0.56) * (0.85 + 0.3 * o.r), (o.r * 57.3) % 1], i * 4); }); for (const k in at) g.setAttribute(k, new THREE.InstancedBufferAttribute(at[k], 4)); g.instanceCount = m; return g; }
+// a flat net of nx by ny
+export const grid = (nx, ny, y0 = 0, x0 = -1) => { const P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) P.push(x0 + (1 - x0) * i / nx, y0 + (1 - y0) * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
+// every shape of the fight that takes a moment to make, by name, for a picture of quality q (holes: klin.js has them, and this file can't load it). klinworker.js makes them all, and klinbody.js makes for itself whatever it was not given
+export const KIT = ['ship', 'anchor', 'link', 'lock', 'hoop', 'harpoon', 'mark', 'wheel', 'tooth', 'heart'];
+export const pieces = (q, holes) => ({ floor: () => grid([110, 150, 190][q], [170, 240, 300][q]), hall: () => grid([60, 80, 100][q], 40, 0, 0), ...Object.fromEntries(KIT.map((k) => [k, () => G[k]()])), veil, host: () => host([1300, 2400, 3200][q]), shell: () => G.shell(holes) });
 // uHo: how far gathered (0 a stream, 1 his face), how far it has turned, how hard he is hit, how far the well has them. uHx: how many are lost for good (0 to 1), how bright their lamps are
 export const hostVS = (HEAD, SH, parts) => `${HEAD}${SH}attribute vec4 aC,iP,iQ,iK; uniform mat4 uB[${parts}]; uniform vec4 uMe,uHo,uHx; varying vec3 vP,vN,vL; varying vec4 vC,vE; vec3 qr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }
 void main(){ int j=int(iK.x); float r=iP.w, r2=iK.w, k=floor(aC.w), T=uTime, S=length(uB[1][1].xyz); mat4 B=uB[j]; vec3 h=iP.xyz, dv=qr(iQ,vec3(0.,0.,1.)), nv=qr(iQ,vec3(0.,1.,0.)); h+=dv*.10*sin(T*(.35+.3*r)+r2*40.)+nv*(.04*sin(T*.7+r*60.));
