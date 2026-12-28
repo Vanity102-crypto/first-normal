@@ -9,6 +9,8 @@ export const BOSS = {
 };
 // what Threnody does, for the buttons on ?see=threnody
 export const ACTS = { idle: 'Wake', orbs: 'Coal Rain', breath: 'Long Breath', lash: 'Broken Leash', tri: 'Three Throats', slam: 'Gravefall', chest: 'The Open Furnace', pounce: 'Moonleap', bound: 'Long Stride', snap: 'Shackle Rings', sleep: 'Laid to Rest' };
+// where the levels people made stand, on the other bank of the river of time (far.js)
+export const PLACE = { shore: 'The Far Shore' };
 // the shapes of the droplet (medals.js)
 export const SHAPE = {
   drop: 'First Rain', crane: 'Thousandth Crane', crystal: 'Rimeglass', ember: 'Last Coal', horn: 'Silverhorn', gilt: 'Goldwake', wisp: 'Ferrylight', stars: 'Nightsown', swift: 'Longwing', moth: 'Lampdrunk', kite: 'Cut String', calf: 'Oarling', lantern: 'Fathomlight', blood: 'Blood Moon', orrery: 'Orrery', obsidian: 'Nightglass', hound: 'Unbitten', cipher: 'The Answer'
