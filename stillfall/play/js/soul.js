@@ -339,6 +339,8 @@ export class Soul {
     if (this.g.mode === 'play' && dist < 1400) this.g.ev('cy_step', { k: 0.55 * clamp(1 - dist / 1400, 0, 1) ** 1.5 }); this.sfx('stomp', { x: d.x, s: d.s, d: dist * 0.45 });
   }
   // where the autopilot steers here: round whatever is coming up out of the water, and through the gates of light. null when it has no opinion
+  // the camera stays between the walls
+  inside(c) { if (!LAND.S.on || this.a == null) return; const u = c.s - this.a; if (u < 420 || u > 11900 || LAND.open(u) > 0.5 || LAND.lip(u) < LAND.floor(u) + 25) return; const m = LAND.mid(u), w = LAND.half(u) - 1.5; c.x = clamp(c.x, m - w, m + w); }
   steer(p) { return this.a != null && p.s > this.a && p.s < this.b ? this.flow.steer(p) ?? this.run.steer(p, p.s - this.a) : null; }
   // the gate at the end is made of souls: the stone frame stays hidden here, and the window in it opens as they arrive
   portal(vis) {

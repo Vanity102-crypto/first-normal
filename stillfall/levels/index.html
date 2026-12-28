@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Stillfall levels people made</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="description" content="Levels players made in Stillfall. Find one, press it, and you are flying.">
+<link rel="canonical" href="https://vanity102-crypto.github.io/first-normal/stillfall/levels/">
+<link rel="icon" href="../img/icon.png?v=4020f3"><link rel="apple-touch-icon" href="../img/icon.png?v=4020f3"><meta name="theme-color" content="#0b0818">
+<style>
+@font-face{font-family:Jost;src:url(../play/jost.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{--pad:max(22px,min(5vw,64px));color-scheme:dark}*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b0818;color:#fff;font:400 17px/1.45 Jost,Futura,"Century Gothic",system-ui,sans-serif}
+body::before{content:"";position:fixed;inset:0;background:linear-gradient(180deg,#0a0a2c,#2a1c5c 46%,#8a5a7a 74%,#1c4a60 75%,#0a1626);opacity:.55}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;min-height:44px;padding:0;text-align:left}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:2px solid #fff;outline-offset:5px;border-radius:3px}
+.scr{position:fixed;inset:0}.row{display:flex;flex-wrap:wrap;gap:6px clamp(20px,3vw,40px);align-items:center}
+.go{font-size:24px;font-weight:500;padding:6px 30px 7px;border:1.5px solid #fff;background:#fff;color:#15121e;min-height:54px;transition:background .2s,color .2s}.go:hover{background:transparent;color:#fff}
+.lnk{font-size:19px;font-weight:500;opacity:.86}.lnk:hover{opacity:1;text-decoration:underline;text-underline-offset:7px;text-decoration-thickness:1px}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<section class="scr" id="far" aria-label="Levels people made"><noscript><p style="padding:40px">This page needs JavaScript. So does the game.</p></noscript></section>
+<script type="module">
+// The same page as in the game (play/js/far.js), without the game. Pressing a level opens Stillfall and goes straight in.
+import { Far } from '../play/js/far.js';
+const play = '../play/', go = (h) => { location.href = play + h; };
+const far = Far({ made: 0, play, show() {}, out() { location.href = '../'; }, make() { go('#make'); }, back() {} });
+if (!await far.hash()) far.open(); addEventListener('hashchange', () => far.hash());
+</script>
+</body></html>

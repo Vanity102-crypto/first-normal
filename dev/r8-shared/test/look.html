@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="robots" content="noindex,nofollow"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stillfall, still copies of screens</title>
+<style>body{margin:0;background:#222;color:#fff;font:15px/1.4 system-ui,sans-serif}nav{padding:8px 12px;display:flex;flex-wrap:wrap;gap:4px 14px}a{color:#ffe2a6}#w{display:flex;flex-wrap:wrap;gap:12px;padding:0 12px 12px}iframe{border:0;background:#000;display:block}figure{margin:0}textarea{width:min(700px,90vw);height:44px}</style></head><body>
+<nav id="n"></nav><nav><label>Try some CSS on them <textarea id="t"></textarea></label><button id="b" type="button">Try it</button></nav><div id="w"></div>
+<script>
+// Still copies made by dev/r8-shared/test/look.mjs, for looking only. #ph:list,level shows those side by side at phone size, #pc:list at computer size, #ls:list on its side
+const S='menu,list,filters,search,level,end,theirs,report,maker,post,endown,ready,up,yours,off,offlevel'.split(','),Z={pc:[1280,720],ph:[390,844],ls:[844,390]},w=document.getElementById('w'),n=document.getElementById('n');
+for(const k in Z)for(const s of S){const a=document.createElement('a');a.href='#'+k+':'+s;a.textContent=k+' '+s;n.append(a)}
+function show(){const m=/^#(pc|ph|ls):([a-z,]+)$/.exec(location.hash);w.textContent='';if(!m)return;n.hidden=true;n.style.display='none';for(const s of m[2].split(','))if(S.includes(s)){const f=document.createElement('iframe'),g=document.createElement('figure');[f.width,f.height]=Z[m[1]];f.src=(m[1]==='pc'?'pc':'ph')+'-'+s+'.html';f.title=s;g.append(f);w.append(g)}}
+document.getElementById('b').onclick=()=>{for(const f of w.querySelectorAll('iframe')){const d=f.contentDocument;let s=d.getElementById('try');if(!s){s=d.createElement('style');s.id='try';d.head.append(s)}s.textContent=document.getElementById('t').value}};
+addEventListener('hashchange',show);show();
+</script></body></html>

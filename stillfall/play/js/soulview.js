@@ -41,7 +41,7 @@ void main(){ float t=abs(position.x), sg=position.x<0.?-1.:1., u=clamp(uBase+pos
   float e=t<=1.?1.2:t<2.?max(.8,B.y*.05):mix(6.,60.,t-2.); vec4 A1=soR(u+3.,0),B1=soR(u+3.,1),C1=soR(u+3.,2),A0=soR(u-3.,0),B0=soR(u-3.,1),C0=soR(u-3.,2);
   float hx=(hAt(q+vec2(e,0.),A,B,C)-hAt(q-vec2(e,0.),A,B,C))/(2.*e), hs=(hAt(q+vec2(0.,3.),A1,B1,C1)-hAt(q-vec2(0.,3.),A0,B0,C0))/6.; vN=normalize(vec3(-hx,1.,hs));
   // the walls are cliffs, not slopes: pushed in and out in tall broken faces, with ledges
-  float wk=smoothstep(1.02,1.12,t)*smoothstep(2.6,1.9,t)*(1.-C.y); if(wk>0.){ float H=abs(B.x-A.y); vec2 z=vec2(u*.0061,h*.0023); float n=ts(z).r*.62+ts(z*3.1+.3).g*.3, st=ts(vec2(u*.0021+.4,h*.0187)).b; q.x+=sg*((n-.45)*min(H,90.)*.34+(st-.5)*7.)*wk; }
+  float wk=smoothstep(1.02,1.12,t)*smoothstep(2.6,1.9,t)*(1.-C.y); if(wk>0.){ float H=abs(B.x-A.y); vec2 z=vec2(u*.0061,h*.0023); float n=ts(z).r*.62+ts(z*3.1+.3).g*.3, st=ts(vec2(u*.0021+.4,h*.0187)).b; q.x+=sg*(max(n-.27,0.)*min(H,90.)*.34+st*6.)*wk; }
   vP=vec3(q.x,h,-(u+uSoA.x)); vQ=vec4(sg*t,u,d/max(B.w,.1),C.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const landFS = `${COM}${S.GROUND}${LITE}varying vec3 vP,vN; varying vec4 vQ;
 void main(){ float t=abs(vQ.x), u=vQ.y; if(vQ.w>.5&&t>1.02&&t<2.02) discard; vec3 P=vP, rp=P-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec4 A=soR(u,0),B=soR(u,1); vec2 p=vec2(P.x,-P.z); float d=P.x-A.x, side=sign(d), H=B.x-A.y, dep=clamp((P.y-A.y)/max(abs(H),20.),0.,1.);
