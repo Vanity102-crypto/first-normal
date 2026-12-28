@@ -1,6 +1,6 @@
 // Medal times, worked out off to one side. The autopilot flies every main world twice without drawing it, once plain and once using its boosts,
 // and the better of the two is the time the medals are set from (see medals.js). The answer is kept, and only worked out again when the code that flies changes.
-import { WORLDS, ORDER } from './worlds.js';
+import { WORLDS, CORE as ORDER } from './worlds.js';
 import { amp, height, sea } from './terrain.js';
 import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot } from './sim.js';
@@ -17,7 +17,7 @@ function fly(w, boost) {
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 onmessage = async ({ data }) => {
   let sig = '';
-  try { const t = await Promise.all(['sim.js', 'course.js', 'terrain.js', 'worlds.js'].map((f) => fetch(new URL('./' + f, import.meta.url)).then((r) => r.text()))); sig = hash(t.join('|')); } catch { /* go on without one */ }
+  try { const t = await Promise.all(['sim.js', 'course.js', 'terrain.js', 'worlds.js', 'lines.js'].map((f) => fetch(new URL('./' + f, import.meta.url)).then((r) => r.text()))); sig = hash(t.join('|')); } catch { /* go on without one */ }
   if (sig && sig === data.sig) { postMessage({ sig, same: true }); return; }
   const out = {}; for (const w of ORDER) { const a = fly(w, false), b = fly(w, true), t = Math.min(a || 1e9, b || 1e9); if (t < 1e9) out[WORLDS[w].name] = +t.toFixed(2); }
   postMessage({ sig, t: out });

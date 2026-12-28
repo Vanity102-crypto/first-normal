@@ -34,11 +34,9 @@ export function River(g) {
   // ---- what stands along the river: every world in story order, then the levels in the game, then the ones made in this browser
   let list = [], C = 0;
   function lay() {
-    list = ORDER.map((i) => ({ i, name: WORLDS[i].name, w: WORLDS[i] }));
-    list.splice(ORDER.indexOf(3) + 1, 0, { i: SOUL, name: WORLDS[SOUL].name, w: WORLDS[SOUL] }); // the soul stage stands just past Cinder, barred until you have been there
-    list.splice(list.findIndex((e) => e.i === 1) + 1, 0, { i: DEEP, name: WORLDS[DEEP].name, w: { ...WORLDS[DEEP], zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] } }); // the deep stands just past Tide, and its gate already looks down into it
-    list.splice(list.findIndex((e) => e.i === DEEP) + 1, 0, { i: EBB, name: WORLDS[EBB].name, w: { ...WORLDS[EBB], zen: '#02040c', mid: '#0c2244', hor: '#5a86b4', sand: '#0a1c34', sand2: '#040a16', sunC: ['#eef2ff', 3.0], sun: [0, 26], disc: 9 } }); // the serpent's sea is past the deep, and a full moon stands in its gate
-    list.splice(list.findIndex((e) => e.i === 7) + 1, 0, { i: ROOST, name: WORLDS[ROOST].name, w: { ...WORLDS[ROOST], zen: '#1a3a6e', mid: '#8fa6d0', hor: '#ffc890', sand: '#dfe8f6', sand2: '#6f86ae', sunC: ['#ffc070', 3.4], sun: [0, 12], disc: 3 } }); // the bird is asleep just past Crown, with the sun coming up behind it
+    // every world in the order of the way (worlds.js WAY). The soul stage stands just past Cinder, barred until you have been there. Some gates look like what is deep inside them
+    const IN = { [DEEP]: { zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] }, [EBB]: { zen: '#02040c', mid: '#0c2244', hor: '#5a86b4', sand: '#0a1c34', sand2: '#040a16', sunC: ['#eef2ff', 3.0], sun: [0, 26], disc: 9 }, [ROOST]: { zen: '#1a3a6e', mid: '#8fa6d0', hor: '#ffc890', sand: '#dfe8f6', sand2: '#6f86ae', sunC: ['#ffc070', 3.4], sun: [0, 12], disc: 3 } };
+    list = ORDER.map((i) => ({ i, name: WORLDS[i].name, w: IN[i] ? { ...WORLDS[i], ...IN[i] } : WORLDS[i] }));
     list.splice(1, 0, { far: 1, name: PLACE.shore, w: { ...WORLDS[2], zen: '#0a0a2c', mid: '#4a2f96', hor: '#ffb98a', sand: '#49d6c8', sand2: '#123a5a', sunC: ['#fff0c8', 3.2], sun: [0, 16], disc: 5, star: 1 } }); // the second gate leads to the levels other people made (far.js)
     LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: LVL + k, lv: l, name: l.name, w: look0(l) }); });
     try { for (const m of JSON.parse(localStorage.getItem('stillfall-levels')) || []) { const l = cleanL(m.l); if (l) list.push({ mine: l, name: l.name, w: look0(l), id: String(m.id) }); } } catch { /* none of their own */ }

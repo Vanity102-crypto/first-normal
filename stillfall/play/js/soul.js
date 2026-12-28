@@ -15,7 +15,7 @@ import { SOULKINDS, soulBeast } from './soulbeasts.js';
 import { Flow, CLIMB } from './soulriver.js';
 
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, turn = (a) => a - Math.round(a / TAU) * TAU, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ex = (dt, r) => 1 - Math.exp(-dt * r), ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, lerp = (a, b, k) => a + (b - a) * k;
-const SHELF = ORDER[ORDER.indexOf(3) + 1]; // the world after Cinder
+const SHELF = ORDER[ORDER.indexOf(SOUL) + 1]; // the world after the soul stage, where its way out comes down
 // souls on the way, the ones that make the gate, the most drawn at once, how close you pass to wake one, the gate's size (the veil is 166 from middle to corner)
 const NS = 2000, NE = 520, MAX = 4800, WAKE = 24, RT = 166;
 // what a soul looks like: cold, mostly. A few are warmer, as if they remember a sun
