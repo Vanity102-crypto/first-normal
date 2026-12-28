@@ -37,17 +37,25 @@ const ciphers = () => Object.values(save.cip).reduce((n, a) => n + a.filter(Bool
 let lc = null, carve = 0, plume = 0, low = 0, hard = 0, lastVx = 0, tipT = 0; const places = () => Object.values(save.echo).reduce((n, a) => n + a.filter(Boolean).length, 0);
 const warden = new Warden(); // the one chained to the gate at the end of Cinder
 const boss = new Boss(); let deadT = 0, warpT = 0, riseT = 0, skyIn = false, show_ = 0; const snd = new Sound(); Object.assign(snd.vol, { music: save.set.music, fx: save.set.fx });
-window.__sfRun = 1; // every file loaded and this one is running (the page's own guard in index.html watches for this)
+window.__sfRun = 1;
+// What this machine's graphics can take, kept between visits. A new machine starts at medium with no cast shadows and earns more by flying smoothly. After the graphics are lost once it starts at the lowest and never retries by itself, because Chrome counts every loss and shuts 3D off for the site after a few
+const GL = (() => { try { return JSON.parse(localStorage.getItem('sf-gl')) || {}; } catch { return {}; } })(), glSave = () => { try { localStorage.setItem('sf-gl', JSON.stringify(GL)); } catch { /* fine */ } };
+if (GL.cap == null) GL.cap = 1; if (GL.lost) GL.cap = 0; const qNow = () => Math.min(save.set.q, GL.cap);
+// the last step reached and the card, so a failure names its own cause. lastRun is where the visit before this one stopped
+const lastRun = (() => { try { return localStorage.getItem('sf-stage') || ''; } catch { return ''; } })(); let glCard = '';
+const mark = (st) => { try { localStorage.setItem('sf-stage', st + ' at ' + new Date().toISOString().slice(11, 19)); } catch { /* fine */ } };
+const where = () => { let a = ''; try { a = localStorage.getItem('sf-stage') || ''; } catch { /* fine */ } return (a ? 'Last step ' + a + '. ' : '') + (lastRun && lastRun !== a ? 'The visit before stopped at ' + lastRun + '. ' : '') + (glCard ? 'Card ' + glCard + '.' : ''); };
+mark('starting the graphics'); // every file loaded and this one is running (the page's own guard in index.html watches for this)
 // Starting the graphics. Two different things can stop it: the browser refuses a 3D context, or our own code breaks while it sets up. Tell them apart, try once more on a fresh canvas with lighter settings, and show the real reason in small print
 const glWhy = () => { const c = document.createElement('canvas'); let why = ''; c.addEventListener('webglcontextcreationerror', (e) => { why = e.statusMessage || why; }, false); let g = null; try { g = c.getContext('webgl2'); } catch (e) { why = why || String(e && e.message || e); } const ok = !!g; try { g?.getExtension('WEBGL_lose_context')?.loseContext(); } catch { /* fine */ } return { ok, why: why || (ok ? '' : 'WebGL 2 is not available') }; };
 const bootSay = (t, d, again) => { $('boot').classList.remove('off'); $('bootT').textContent = t; let s = $('bootD'); if (!s) { s = document.createElement('small'); s.id = 'bootD'; s.style.cssText = 'display:block;margin-top:14px;font-size:12px;opacity:.6;max-width:640px;margin-left:auto;margin-right:auto;word-break:break-word'; $('bootT').after(s); } s.textContent = d || ''; if (again && !$('bootA')) { const b = document.createElement('button'); b.id = 'bootA'; b.textContent = 'Try again'; b.style.cssText = 'margin-top:18px;font:inherit;font-size:16px;padding:10px 22px;border-radius:24px;border:1px solid #fff6;background:#ffffff14;color:#fff;cursor:pointer'; b.onclick = () => location.reload(); s.after(b); } };
 const errText = (e) => String(e && (e.message || e) || 'unknown').slice(0, 300);
 let V; try { V = new View($('c')); } catch (e) {
   console.error(e); const g = glWhy(), gl = !g.ok || /webgl|context/i.test(errText(e));
-  if (!gl) { window.__sfFail = 1; if (!window.__sfFresh?.('start')) bootSay('Stillfall hit a problem while starting. Your graphics are fine.', errText(e), true); throw e; } // our code, not the graphics. Most often old and new files mixed after an update, so fetch them all fresh once
-  try { const c = $('c'), c2 = c.cloneNode(false); c.replaceWith(c2); V = new View(c2, { pp: 'default' }); save.set.q = 0; V.shade.never = true; V.shade.set(false); store(); } catch (e2) { console.error(e2); window.__sfFail = 1; bootSay('This browser could not start 3D graphics. Restart the browser, or check that hardware acceleration is on.', g.why + (g.why ? '. ' : '') + errText(e2), true); throw e2; } // lighter settings on a fresh canvas
+  if (!gl) { window.__sfFail = 1; if (!window.__sfFresh?.('start')) bootSay('Stillfall hit a problem while starting. Your graphics are fine.', errText(e) + '. ' + where(), true); throw e; } // our code, not the graphics. Most often old and new files mixed after an update, so fetch them all fresh once
+  try { const c = $('c'), c2 = c.cloneNode(false); c.replaceWith(c2); V = new View(c2, { pp: 'default' }); GL.cap = 0; glSave(); V.shade.never = true; V.shade.set(false); } catch (e2) { console.error(e2); window.__sfFail = 1; bootSay('This browser could not start 3D graphics. Restart the browser, or check that hardware acceleration is on.', g.why + (g.why ? '. ' : '') + errText(e2) + '. ' + where(), true); throw e2; } // lighter settings on a fresh canvas
 }
-window.__sfUp = 1; setTimeout(() => { try { sessionStorage['sf-lost'] = 0; } catch { /* fine */ } }, 90000); // a while without trouble and the count of lost graphics starts over
+window.__sfUp = 1; try { const gx = V.r.getContext(), di = gx.getExtension('WEBGL_debug_renderer_info'); glCard = String(di ? gx.getParameter(di.UNMASKED_RENDERER_WEBGL) : gx.getParameter(gx.RENDERER)).slice(0, 120); localStorage.setItem('sf-card', glCard); } catch { /* fine */ } mark('graphics started'); setTimeout(() => { try { sessionStorage['sf-lost'] = 0; } catch { /* fine */ } }, 90000); // a while without trouble and the count of lost graphics starts over
 const wt = new WingTouch(V, snd); // wingtouch.js
 V.ward = new WardenView(V, warden);
 const mount = new Mountain(); V.mount = new MountView(V, mount); const mMus = new MountMusic(); // the one the size of a mountain at the end of Hush (mountain.js, mountfx.js)
@@ -95,7 +103,7 @@ function dailyEnd() {
   $('bShare').onclick = () => navigator.clipboard?.writeText(`Stillfall, today's fall\n${WORLDS[world].name}: ${sc.toLocaleString('en-US')}${m ? ', ' + m : ''}\nhttps://vanity102-crypto.github.io/first-normal/stillfall/`).then(() => { $('bShare').textContent = 'Copied'; }, () => { $('bShare').textContent = 'Could not copy'; });
   show('end'); snd.hush?.();
 }
-function launch(i, o = {}) {
+function launch(i, o = {}) { mark('world ' + (WORLDS[i]?.name || i) + ' at quality ' + V.q + (V.shade?.off ? '' : ' with shadows'));
   warden.reset(); mount.reset(); bak.reset(); if (!o.again) { mount.from = 0; mount.met = false; }
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
   world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); items = i === RIVER ? [] : build(WORLDS[i], s0, seed(i), chill); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
@@ -335,15 +343,17 @@ function camera(dt, q) {
 }
 // ---------- the frame
 let last = performance.now();
-function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 3) return; adapt(Math.min(raw * 1000, 500), now); frame(Math.min(raw, 0.05)); }
+function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 3) return; adapt(Math.min(raw * 1000, 500), now); earn2(raw, now); frame(Math.min(raw, 0.05)); }
 /* picture quality. cut it only when cutting makes the game faster, put it back when it did not */
-let shTry = 0, win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
-const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; if (s <= 0.84 && V.shade && !V.shade.off) { V.shade.set(false); if (q <= V.q) shTry++; } if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
+let win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
+const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; V.shade?.set(s > 0.84); if (c) { mark('quality ' + q); V.setQuality(q); } else V.resize(); win = []; settle = now + 700; };
+// earning more: half a minute of smooth frames raises what this machine may use by one step, up to what is chosen in Settings. Shadows come with the top step
+let earnT = 0, earnN = 0, earnG = 0, cleanT = 0; function earn2(raw, now) { if (raw > 0.25) return; earnT += raw; earnN++; if (raw < 1 / 55) earnG++; cleanT += raw; if (GL.lost && cleanT > 180) { GL.lost = 0; glSave(); } if (earnT < 30) return; const good = earnG / earnN > 0.9; earnT = earnN = earnG = 0; if (!good || GL.lost || GL.cap >= save.set.q) return; GL.cap++; glSave(); if (GL.cap >= 2) V.shade.never = false; setPic(qNow(), V.scale, now); }
 function picReset(now) { win = []; trial = null; hold = 0; wait = 120000; goodAt = 0; rise = 9000; sure = false; settle = now + 1500; }
 /* nothing helped. look at the full picture once before settling, in case an earlier cut was only luck */
 function giveUp(q, s, t, now) {
   hold = now + wait; wait = Math.min(wait * 2, 960000); trial = null;
-  if (!sure && (s < 1 || q < save.set.q)) { trial = { q, s, t, step: 3 }; q = save.set.q; s = 1; }
+  if (!sure && (s < 1 || q < qNow())) { trial = { q, s, t, step: 3 }; q = qNow(); s = 1; }
   setPic(q, s, now);
 }
 function adapt(ms, now) {
@@ -367,9 +377,7 @@ function adapt(ms, now) {
     if (s > 0.62) s2 = Math.max(0.6, s * clamp(Math.sqrt(17.5 / t), 0.6, 0.8)); else if (q > 0) q2 = q - 1; else if (s > (t > 33 ? 0.37 : 0.5)) s2 = Math.max(0.36, s * 0.85); else return sure ? undefined : giveUp(q, s, t, now);
     trial = { q, s, t, step: q2 < q ? 2 : 0, need: q2 < q ? 0.94 : Math.min(0.96, 1 - (1 - (s2 / s) ** 2) * 0.25) }; setPic(q2, s2, now);
   } else if (t < 17.4) {
-    // cast shadows wait until the game has run well for a while, and stay away for good if they had to go twice
-    if (goodAt && now - goodAt > 6000 && V.shade.off && !V.shade.never && shTry < 2 && V.q > 0 && V.q >= save.set.q && V.scale > 0.84 && mode === 'play') { V.shade.set(true); win = []; settle = now + 700; goodAt = now; return; }
-    if (!goodAt) goodAt = now; else if (now - goodAt > rise && (V.scale < 1 || V.q < save.set.q)) { goodAt = raised = now; if (V.scale < 1) setPic(V.q, Math.min(1, V.scale * 1.1), now); else setPic(V.q + 1, 0.8, now); }
+    if (!goodAt) goodAt = now; else if (now - goodAt > rise && (V.scale < 1 || V.q < qNow())) { goodAt = raised = now; if (V.scale < 1) setPic(V.q, Math.min(1, V.scale * 1.1), now); else setPic(V.q + 1, 0.8, now); }
   } else goodAt = 0;
 }
 export function frame(dt) {
@@ -476,7 +484,7 @@ const seg = (id, i) => [...$(id).children].forEach((b, k) => b.setAttribute('ari
 function openSet() { prev = screen; $('sMus').value = save.set.music; $('sFx').value = save.set.fx; seg('sQ', save.set.q); seg('sM', save.set.sway); seg('sC', save.set.cine ? 1 : 0); seg('sH', save.set.chill ? 1 : 0); show('set'); }
 [...$('sC').children].forEach((b, i) => { b.onclick = () => setCine(i); }); [...$('sH').children].forEach((b, i) => { b.onclick = () => { save.set.chill = i; store(); seg('sH', i); }; });
 $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music', save.set.music); store(); }; $('sFx').oninput = (e) => { save.set.fx = +e.target.value; snd.setVol('fx', save.set.fx); snd.ev('ui', 3); store(); };
-[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.shade.set(false); shTry = 0; V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
+[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); GL.cap = Math.max(GL.cap, i); glSave(); V.scale = 1; V.shade.never = false; V.shade.set(true); mark('quality ' + i + ' chosen'); V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => { row = sel >= MADE; const i = sel; begin(real(i)); }); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
@@ -484,7 +492,7 @@ $('bRe').onclick = () => begin(world, { drift, daily: !!daily }); $('bDay').oncl
 const barCss = () => document.body.style.setProperty('--bar', bars(innerWidth / innerHeight) * 100 + 'vh'); barCss(); addEventListener('resize', () => { V.resize(); barCss(); }); V.onFlash = (d, x, s) => { if (!auto) snd.ev('flash', { d, soft: soft() < 1 }); if (V.U.uWet.value.x < 0.5) V.burst(x, height(x, s) + 1, s, 24, 40, V.U.uFlashC.value.clone().multiplyScalar(0.8), 0, 2.2, 0.9, 0, 40); if (mode === 'play') shake = Math.max(shake, clamp(0.8 - d / 900, 0, 0.6)); };
 // the graphics can be lost in play (a driver reset, too little memory). Start again by itself one step lower in quality, and remember that
 let leaving = false; addEventListener('pagehide', (e) => { if (e.persisted) return; leaving = true; try { V.r.forceContextLoss(); } catch { /* fine */ } }); // give the graphics back when the page goes, so a restart never piles up contexts
-cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (leaving) return; let n = 1; try { n = (+sessionStorage['sf-lost'] || 0) + 1; sessionStorage['sf-lost'] = n; } catch { /* fine */ } save.set.q = Math.max(0, (save.set.q | 0) - 1); store(); if (n <= 3) { bootSay('The graphics stopped. Starting again a little lighter', ''); setTimeout(() => location.reload(), 1200); } else bootSay('The graphics keep stopping on this machine.', 'Lowest quality is set. Closing other tabs or restarting the browser can help.', true); });
+cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); if (leaving) return; GL.lost = (GL.lost | 0) + 1; GL.cap = 0; GL.at = Date.now(); glSave(); const st = (() => { try { return localStorage.getItem('sf-stage') || ''; } catch { return ''; } })(); mark('graphics lost after ' + st); bootSay('The graphics stopped. Stillfall will start at the lowest quality next time.', 'Lost after ' + st + '. ' + (glCard ? 'Card ' + glCard + '.' : ''), true); }); // no reload by itself: Chrome counts every loss
 // ---------- the level maker
 const maker = Maker({ V, say, show, all: () => items, wake: () => snd.start(), ui: (n) => snd.ev('ui', n), s0: () => s0, busy: () => mode === 'play',
   stage() { show(null); V.remake(); launch(MADE, { auto: true }); V.setHurt(0, true); V.setSky(null); boss.on = false; mode = 'make'; snd.hush(); V.hatch(V.cast(MADE)); fadeTo = 0; },
@@ -500,8 +508,8 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
   fallback() { riv = null; if (mode === 'menu') { launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } } }); } catch (e) { console.error(e); riv = null; }
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
-V.shade.phone = touch; V.shade.set(false); if (new URLSearchParams(location.search).get('sh') === '0') { V.shade.never = true; V.shade.set(false); } // ?sh=0 leaves the cast shadows out, to see what they cost
-V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
+V.shade.phone = touch; if (new URLSearchParams(location.search).get('sh') === '0') { V.shade.never = true; V.shade.set(false); } // ?sh=0 leaves the cast shadows out, to see what they cost
+if (GL.cap < 2) { V.shade.never = true; V.shade.set(false); } V.setQuality(qNow()); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
 V.deep.kick = (r, k) => { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }; // a hard moment out in space shakes the view (space.js)
 V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)
 { const f = V.deep.ev; V.deep.ev = (k, d) => k.startsWith('wt_') ? (!auto && snd.wrap('w_' + k, d, () => wsound(snd, k, d))) : f(k, d); } // what lives in the water has its own (watersnd.js)
@@ -513,7 +521,8 @@ V.alive.ev = (k, d) => {
 window.__sf = { maker, V, frame, get s() { return { mode, screen, world, p, items, cur, s0, endT, run, cam, drift, beam, low, hard, nxt, endT, cine, chill, slow }; }, boss, begin, launch, ev, set auto(v) { auto = v; }, input, keys, save, portal, hud };
 window.__sf.snd = snd; // for the sound tests
 Object.defineProperty(window.__sf, 'riv', { get: () => riv });
-V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); await V.warm(); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
+// the first pass below only sets every world's pieces where they belong. Drawn, it would build the shaders of everything still showing from its making, so the scene itself is not drawn in it
+{ const rr = V.r.render; V.r.render = function (sc, c) { if (sc !== V.scene) rr.call(this, sc, c); }; try { V.render({ pr: 0, p, items, cur: 0, cam, open: true, next: 1, fade: 1, fadeC }, 0); } finally { V.r.render = rr; } } mark('building the start shaders'); await V.warm(); mark('making creatures'); await Promise.race([V.hatch(V.cast(riv ? RIVER : sel)), new Promise((y) => setTimeout(y, 6000))]); V.hatch(ORDER.flatMap((i) => V.cast(i))); last = performance.now(); $('boot').classList.add('off'); mark('start screen'); V.onStage = mark; setTimeout(() => V.warmRest(), 1500); maker.hash(); if (!window.__test) requestAnimationFrame((t) => { last = t; requestAnimationFrame(loop); });
 // ?see=warden shows the warden of Cinder on his own, with a button for each thing he does. It is in no menu
 if (new URLSearchParams(location.search).get('see') === 'warden') { riv = null; warden.see = true; launch(WARD, { auto: true, at: long(WORLDS[WARD]) - 1500 }); show(null); seeUI(warden, window.__sf, () => snd.start()); }
 if (new URLSearchParams(location.search).get('see') === 'bakunawa') { const go = () => { removeEventListener('pointerdown', go); removeEventListener('keydown', go); begin(EBB); }; addEventListener('pointerdown', go); addEventListener('keydown', go); } // ?see=bakunawa: the first press goes straight to it
