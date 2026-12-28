@@ -5,7 +5,7 @@ import { WORLDS, CORE as ORDER } from './worlds.js'; // medals, ciphers and gold
 import { BOSS, SHAPE } from './names.js';
 export const MED = [['gold', 0.95], ['silver', 1.08], ['bronze', 1.25]], MNAME = ['', 'Bronze', 'Silver', 'Gold'];
 // what the autopilot did when this was written, in case the worker cannot run (opened from a file, or an old browser)
-const REF = { Amber: 63.4, Lull: 40.0, Tide: 59.7, Bloom: 57.0, Crown: 61.7, Cinder: 68.3, Shelf: 56.1, Hush: 65.1, Squall: 74.9, Horizon: 68.3, Vigil: 112.5 };
+const REF = { Amber: 62.2, Lull: 40.6, Tide: 59.7, Bloom: 57.0, Crown: 61.7, Cinder: 68.3, Shelf: 56.1, Hush: 65.1, Squall: 74.9, Horizon: 68.3, Vigil: 112.5 };
 const KEY = 'stillfall-par';
 export const clock = (t) => { const s = Math.ceil(t - 1e-6); return `${s / 60 | 0}:${String(s % 60).padStart(2, '0')}`; };
 
