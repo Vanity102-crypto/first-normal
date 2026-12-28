@@ -65,7 +65,8 @@ def take(k):
     if os.path.exists(R+f'posters/wide/{k}.jpg'): o.append((f'../posters/wide/{k}.jpg',f'download="first normal, {q(n)} wallpaper.jpg"','The wallpaper','1920 by 1080'))
     if k in S3.JARS: o.append((f'../jars/#{k}','','The tip jar','You have to play it'))
     if k=='novares': o.append(('reminder.ics','download="Novares reminder.ics"','A daily reminder','8 AM, in your own calendar'))
-    return '<section class="tk" id="take"><h2>Take it with you</h2>'+''.join(f'<a href="{h}" {x}><b>{t}</b><span>{s}</span></a>' for h,x,t,s in o)+f'<button type="button" data-share=""><b>Send it to somebody</b><span>Copies the link</span></button></section>'
+    far='<section class="tk" id="shore"><h2>Levels people made</h2><a href="levels/"><b>The Far Shore</b><span>Find one and fly it, or put up your own</span></a></section>' if k=='stillfall' else ''
+    return far+'<section class="tk" id="take"><h2>Take it with you</h2>'+''.join(f'<a href="{h}" {x}><b>{t}</b><span>{s}</span></a>' for h,x,t,s in o)+f'<button type="button" data-share=""><b>Send it to somebody</b><span>Copies the link</span></button></section>'
 def jar(k): return f'<iframe class="jr" title="{q(NAME[k])} tip jar" src="../jars/?in={k}" loading="lazy"></iframe>' if k in S3.JARS else ''
 RTJS='''<script>(()=>{const r=document.querySelector('.rt');if(!r)return;const k=r.dataset.k,B=[...r.querySelectorAll('.rs button')],ts=r.querySelector('.ts'),T=[...ts.querySelectorAll('[data-t]')],o=r.querySelector('.rr'),K='fn.rated.'+k;let s=0;
 const said=()=>{try{return +localStorage[K]||0}catch(e){return 0}},mark=n=>{r.classList.toggle('has',n>0);B.forEach((b,i)=>{b.setAttribute('aria-checked',i+1===n);b.classList.toggle('on',i<n)})};
