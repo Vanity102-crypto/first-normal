@@ -1,0 +1,4 @@
+const S=await import('./js/sim.js'); f.save.set.cine=0; const T=[];
+const S1=()=>{ const p=f.s.p; let fall=false; try{ fall=S.pilot(p); }catch{} G.buttons[7].pressed=!!fall; p.inv=5; quiet(1); };
+for(const w of opt.ws){ f.begin(w); quiet(5); f.begin(w); quiet(5); const it=f.s.items.filter(o=>o.t==='worm'&&o.cs>f.s.s0).sort((a,b)=>a.cs-b.cs)[0]; f.begin(w,{at:it.s-f.s.s0-40}); let t0=null,k=0; const at=opt.at; const log=[]; for(let i=0;i<1500&&k<opt.at.length;i++){ S1(); const p=f.s.p,o=p.worms[0]; if(!o) continue; if(p.t<o.t0-0.6) continue; if(t0==null) t0=p.t; if(p.t-t0>at[k]){ f.frame(1/60); f.frame(1/60); log.push([(o.cs-p.s)|0,S.wormHead(o,p.t).toFixed(2),p.vs|0].join('/')); await snap('v'+w+k); k++; } } T.push(w+' first at '+(it.cs-f.s.s0|0)+' H '+(it.H|0)+' '+log.join(' ')); }
+return T;
