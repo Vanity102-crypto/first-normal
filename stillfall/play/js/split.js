@@ -45,7 +45,7 @@ export class Split {
       this.throw(p, dt, nx, ns, dx, ds, v, sp, wet, reed);
     }
     // the wall only stands when you are going fast enough to throw one. Slow, or through grass, it is only grains and turned earth
-    const vis = reed ? 0 : sm(0.28, 0.72, sp); let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && vis > 0.02 && !st.hide; if (!this.m.visible) return;
+    const vis = reed || this.bare ? 0 : sm(0.28, 0.72, sp); let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && vis > 0.02 && !st.hide; if (!this.m.visible) return;
     if (reed) { const a = V.U.uSandA.value; this.soil.value.set(0.13 + a.x * 0.25, 0.075 + a.y * 0.16, 0.04 + a.z * 0.22, 0.85); } else this.soil.value.w = 0;
     const O = V.O, P = this.P.array, A = this.A.array, B = this.B.array, u0 = Math.floor(this.u / 100) * 100, big = 1.0 + 4.0 * Math.min(1.1, sp);
     for (let i = 0; i < N; i++) {
