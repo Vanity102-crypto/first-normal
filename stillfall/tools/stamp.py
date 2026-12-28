@@ -3,8 +3,10 @@
 # It gives every game file an address with its own content in it (an import map in play/index.html),
 # so a browser can never mix a new file with an old one from its cache, and it raises the cache number in sw.js.
 # Pass --keep to stamp without raising the cache number.
-import hashlib, json, os, re, sys
+import hashlib, json, os, re, subprocess, sys
 root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+# the shader rules a real Windows card enforces come first: a publish with a broken one is refused
+if subprocess.run([sys.executable, os.path.join(root, 'tools', 'glcheck.py')]).returncode: sys.exit('stamp: fix the shader problems above first')
 js = os.path.join(root, 'play', 'js')
 h = lambda p: hashlib.sha1(open(p, 'rb').read()).hexdigest()[:10]
 files = sorted(f for f in os.listdir(js) if f.endswith('.js'))
