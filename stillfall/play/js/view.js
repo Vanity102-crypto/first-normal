@@ -305,8 +305,17 @@ export class View {
   precompile(list) { const L = (list || []).filter((o) => o && o.parent); if (!L.length) return Promise.resolve(); let pr; try { pr = Promise.all(L.map((o) => this.r.compileAsync(o, this.cam, this.scene))); } catch { pr = Promise.resolve(); } return Promise.race([pr.catch(() => {}), new Promise((y) => setTimeout(y, 8000))]); }
   // draw one thing for the first time where nobody sees it, on a few pixels: that hands its shape and its pictures to the graphics card now, one thing at a time, and not all of them at once in the middle of a fight
   meet(o) {
-    const r = this.r, was = r.getRenderTarget(), M = this.main, t = this._f1 || (this._f1 = new THREE.Scene()), one = (mat, rt) => { const m = o.isPoints ? new THREE.Points(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); m.frustumCulled = false; t.add(m); rt.scissorTest = true; rt.scissor.set(0, 0, 4, 4); r.setRenderTarget(rt); r.render(t, this.cam); rt.scissorTest = false; t.remove(m); };
-    try { one(o.material, M); if (o.castShadow && this.shade?.n) one(this.shade.mat(o.material), this.shade.rt[1]); } catch { /* it is met later, as before */ } r.setRenderTarget(was);
+    const r = this.r, was = r.getRenderTarget(), M = this.main, own = o.material, vis = o.visible, up = o.matrixWorldAutoUpdate, one = (mat, rt) => { o.material = mat; rt.scissorTest = true; rt.scissor.set(0, 0, 4, 4); r.setRenderTarget(rt); r.render(o, this.cam); rt.scissorTest = false; }, L = o.layers.mask, kids = o.children;
+    o.children = []; o.visible = true; o.layers.mask = this.cam.layers.mask; o.matrixWorldAutoUpdate = false; // the thing itself, just as it is, and nothing that hangs on it
+    try { one(own, M); this.saw(own, o.geometry); if (o.castShadow && this.shade?.n) { const d = this.shade.mat(own); if (r.properties.get(d).currentProgram) { one(d, this.shade.rt[1]); this.saw(d); } } } catch { /* it is met later, as before */ } finally { o.material = own; o.visible = vis; o.layers.mask = L; o.children = kids; o.matrixWorldAutoUpdate = up; r.setRenderTarget(was); }
+  }
+  // what the graphics card has had in its hands already: a shape, or a shader. The first time costs, and the cost is the same whether it is seen or not
+  saw(m, g) { const S = this.seen1 || (this.seen1 = new WeakSet()); const p = m && this.r.properties.get(m).currentProgram; if (p) S.add(p); if (g) S.add(g); }
+  isNew(o) { const S = this.seen1 || (this.seen1 = new WeakSet()), p = this.r.properties.get(o.material).currentProgram; return p && !S.has(p) || !S.has(o.geometry); }
+  // one thing a frame goes to the card ahead of time, out of sight, so that a boss or a world is all there already when it shows. Not on phones, where memory is short
+  feed() {
+    if (this.shade?.phone || window.__test && !window.__hold) return; let q = this.fq; if (!q || !q.length) { this.fqT = (this.fqT || 0) - 1; if (this.fqT > 0) return; this.fqT = 90; q = this.fq = []; this.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && !Array.isArray(o.material) && o.material && o.geometry?.attributes.position && this.isNew(o)) q.push(o); }); }
+    for (let n = 0; q.length && n < 40; n++) { const o = q.shift(); if (!o.parent || !this.isNew(o)) continue; const p = this.r.properties.get(o.material).currentProgram; if (!p || !p.isReady()) continue; this.meet(o); this.fedN = (this.fedN || 0) + 1; return; }
   }
   // land that has changed from s on, a long way ahead: laid down again from there a few rows a frame. fresh() is for when everything changes and there is a moment to do it in
   renew(s) { for (const m of this.maps) if (m.x != null) m.re = Math.floor(s / m.tx); }
@@ -318,7 +327,11 @@ export class View {
   // the passes over the whole picture are not in the scene. Each one on a square of its own, so they are built side by side before the start screen draws them
   warmPost() { const g = this.fsq?.geometry, P = this.P; if (!g || !P) return Promise.resolve(); const L = [...Object.values(P).filter((m) => m !== P.dof && m !== P.streak), this.cm, this.bm, this.panM, this.tm, this.skyB, this.aqua?.m].filter((m) => m && m.isMaterial).map((m) => { const q = new THREE.Mesh(g, m); q.frustumCulled = false; return q; }); let pr; try { pr = Promise.all(L.map((o) => this.r.compileAsync(o, this.cam))); } catch { pr = Promise.resolve(); } return Promise.race([pr.catch(() => {}), new Promise((y) => setTimeout(y, 20000))]); }
   // whatever isn't built yet waits out of the picture for a moment. Things come in far ahead, so nobody sees them come
-  hold() { const H = this.held || (this.held = []); H.length = 0; this.asked = 0; if (window.__test && !window.__hold) return H; this.scene.traverseVisible((o) => { if ((o.isMesh || o.isPoints || o.isLine) && !Array.isArray(o.material) && !this.built(o)) H.push(o); }); for (const o of H) o.visible = false; return H; }
+  // ly: only what a mirror shows (the seas of the Bakunawa and the Kunpeng draw their reflections before the picture itself)
+  hold(ly) { const H = []; if (window.__test && !window.__hold) return H; const dark = (this.fadeNow || 0) > 0.9; let big = 0, news = 0; this.scene.traverseVisible((o) => { if (!(o.isMesh || o.isPoints || o.isLine) || Array.isArray(o.material) || ly != null && !o.layers.isEnabled(ly)) return; if (!this.built(o)) { H.push(o); return; }
+      if (dark || !this.isNew(o)) { if (dark) this.saw(o.material, o.geometry); return; } // while the screen is dark everything may come at once. In the light only so much a frame
+      const S = this.seen1; let b = 0; if (!S.has(o.geometry)) { const A = o.geometry.attributes; for (const k in A) b += (A[k].array || A[k].data?.array)?.byteLength || 0; } if (news && (news >= 4 || big + b > 6e6)) { H.push(o); return; } news++; big += b; this.saw(o.material, o.geometry); });
+    for (const o of H) o.visible = false; return H; }
   // after the start, everything else in a few at a time with a breath between
   async warmRest() { const L = (this.rest || []).slice(); this.rest = null; for (let i = 0; i < L.length; i += 4) { this.onStage?.('shaders after the start ' + i + ' of ' + L.length); await this.precompile(L.slice(i, i + 4)); this.shade?.early(L.slice(i, i + 4)); await new Promise((y) => setTimeout(y, 300)); } this.onStage?.('all shaders built'); }
   // the rest of the shaders, one at a time, while you are on the start screen. Anything you reach sooner builds its own as always
@@ -355,7 +368,7 @@ export class View {
   rebase(s) { const O = Math.floor(s / 4096) * 4096; if (O === this.O) return; const d = O - this.O; this.O = O; for (let i = 0; i < this.pn; i++) this.pp[i * 3 + 2] += d; const f = this.U.uFront.value; f.y -= d; }
   // st: {p, items, cur, cam:{x,y,s,tx,ty,ts,roll,fov}, open, dark, fade, rad, next, beam}
   render(st, dt) {
-    const U = this.U, p = st.p, c = st.cam; this.time += dt; U.uTime.value = this.time % 3600; this.rebase(c.s); const O = this.O; U.uCt.value.set((O / 830) % TAU, (O / 337 + 1) % TAU, (((O / 128) % 4096) + 4096) % 4096);
+    const U = this.U, p = st.p, c = st.cam; this.asked = 0; this.fadeNow = st.fade || 0; this.time += dt; U.uTime.value = this.time % 3600; this.rebase(c.s); const O = this.O; U.uCt.value.set((O / 830) % TAU, (O / 337 + 1) % TAU, (((O / 128) % 4096) + 4096) % 4096);
     U.uPh.value.set(phases(O)); U.uSeaP.value.set(seaPh(O)); U.uSeaA.value.set(amp.a[8] || 0, amp.b[8] || 0, amp.s0 - O, amp.w); U.uAmp.value.set(amp.s0 - O, amp.w); U.uLa.value.fromArray(amp.a); U.uLb.value.fromArray(amp.a, 4); U.uLc.value.fromArray(amp.b); U.uLd.value.fromArray(amp.b, 4); { const e = (v, l) => v.set(l[9] || 0, l[10] || 0, l[11] || 0, l[12] || 0); e(U.uLe.value, amp.a); e(U.uLf.value, amp.b); }
     cutU(U, c.s, O); // the ravines near you, for the ground (cut.js)
     lineU(U, c.s, O); // and the lines made for speed (lines.js)
@@ -382,7 +395,7 @@ export class View {
     // beams from the arrays
     const b = st.beam; this.array.visible = this.beam.visible = false; U.uBeam.value.w = 0; if (b) { const y = height(b.x, b.s), f = b.fire, k = f < 2.1 ? f / 2.1 : 1 + Math.min(1.9, (f - 2.1) * 1.3); U.uBeam.value.set(b.x, b.s - O, b.r, k); this.array.visible = true; const up = Math.min(1, f * 1.6); this.array.position.set(b.x, y + 330 - 90 * (1 - Math.pow(1 - up, 3)) + 0, -(b.s - O)); this.array.rotation.set(-Math.PI / 2, 0, this.time * 0.4 * (1 + k * 3)); this.array.scale.setScalar(0.001 + up); const on = f > 2.1 && f < 3.6; this.beam.visible = f > 0.5; const r = on ? b.r * (0.95 + Math.sin(this.time * 50) * 0.05) * Math.min(1, (f - 2.1) * 12) * Math.min(1, (3.6 - f) * 5) : 0.35 + k * 0.5; this.beam.scale.set(r, 300, r); this.beam.position.set(b.x, y + 130, -(b.s - O)); this.beam.material.uniforms.uK.value = on ? 3.4 : 0.7 * k; if (f > 3.6) this.beam.visible = false; }
     this.storm(st, dt); { const L = this.P.fin.uniforms.uLens.value, k = this.alive.lens, on = this.q > 0 && st.live !== true ? 1 : 0; this.mois = (this.mois || 0) + ((this.inC > 0.25 ? 0.75 : 0) - (this.mois || 0)) * (1 - Math.exp(-dt * (this.inC > 0.25 ? 2.2 : 0.5))); L.set(Math.max(k[0], this.mois) * on * (this.U.uUw.value.x > 0.01 ? 0 : 1), /* no drops on the glass while it is under water: they look like bubbles */ k[1] * on, k[2] * on); }
-    this.post(st);
+    this.post(st); this.feed();
   }
   poseShip(st, dt) {
     const U = this.U, p = st.p, s = this.ship, o = this.open = (this.open ?? 1) + ((st.open ? 1 : 0) - (this.open ?? 1)) * (1 - Math.exp(-dt * (st.open ? 6 : 13)));
