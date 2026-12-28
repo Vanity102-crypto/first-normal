@@ -1,6 +1,6 @@
 // Medal times, worked out off to one side. The autopilot flies every main world twice without drawing it, once plain and once using its boosts,
 // and the better of the two is the time the medals are set from (see medals.js). The answer is kept, and only worked out again when the code that flies changes.
-import { WORLDS, ORDER } from './worlds.js';
+import { WORLDS, CORE as ORDER } from './worlds.js';
 import { amp, height, sea } from './terrain.js';
 import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot } from './sim.js';
