@@ -88,11 +88,12 @@ The bird from the Zhuangzi whose back is no one knows how many miles across. Win
 ## Names
 Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
 
-## Creature models (branch r6-models)
-Every animal and boss was looked at from all sides and in motion, and whatever was lumpy, floating or made no sense was made again. The Rower is as it was.
-- **New files:** `clay.js` (limbs, hands, heads and eyelids as smooth shapes, `limb()` gives back a list, so write `...limb(...)`) and `fauna.js` (the land animals built from it). Both need the import map, so run stamp.py before publishing.
+## Creature models (branch r7-models)
+The bosses, the wild ones and everything in the sea were looked at from all sides and in motion, and whatever was lumpy, floating or made no sense was made again. The Rower is as it was.
+- **New files:** `clay.js` (limbs, hands, heads and eyelids as smooth shapes, `limb()` gives back a list, so write `...limb(...)`) and `strange.js` (the thirteen land creatures, exactly as they were in cache 64, moved out of creatures.js). Both need the import map, so run stamp.py before publishing.
 - **Buddha:** hands, right arm and foot carved again (`dev/bud2`, `buddata.js`).
-- **Animals:** each has a coat (hair, wet or plain skin) and can crawl on its belly. Nothing walks on spikes any more.
+- **Land creatures:** same bodies as cache 64. New is only that they stand on the ground as it is drawn, and the low ones tilt with it. A cleaned up set comes on its own branch.
+- **The giant in the soul stage:** a neck, collarbones and shoulders that run on into the arms (cyclopsbody.js). `node look.mjs OUTDIR giant` draws him standing still.
 - **Sea:** `reef.js` has rays, ribbon eels and anemones (still called mantle, coil and cup inside). `abyss.js` has schools of real fish and great jellies, and hides them while you are above the water.
 - **Threnody:** `rig.shift(d)` moves the planted paws along when the world's origin moves 4096 m. Without it all legs fold up in the air for a few seconds.
 - **The stall when the Buddha woke:** `V.first(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.

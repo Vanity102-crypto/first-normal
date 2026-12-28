@@ -251,7 +251,7 @@ export class Cyclops {
       const yq = new Q4().setFromAxisAngle(Y1, yawP); for (const [b, a] of [[B.clF, c[0]], [B.clB, c[2]]]) { Q[b].copy(yq).multiply(rx(_q, a)); P[b].copy(Jb[b]).sub(Jb[B.hip]).applyQuaternion(Q[B.hip]).add(P[B.hip]); } }
     for (let i = 0; i < NB; i++) this.M[i].compose(P[i], Q[i], _a.set(1, 1, 1)).multiply(_m.makeTranslation(-Jb[i].x, -Jb[i].y, -Jb[i].z));
     // what you bump into: the trunk, the head, the shoulders, and the legs
-    const hp = (b, x, y, z, r) => { const o = this.toW(_a.set(x, y, z).sub(Jb[b]).applyQuaternion(Q[b]).add(P[b]), {}); o.r = r * k; return o; }; this.hit = [hp(B.chest, 0, 66, -3, 17), hp(B.spine, 0, 44, -1, 13), hp(B.head, 0, 87, -13, 8), hp(B.chest, 22, 82, -2, 8), hp(B.chest, -22, 82, -2, 8), hp(B.shL, 10.5, 11, 0, 6), hp(B.shR, -10.5, 11, 0, 6)];
+    const hp = (b, x, y, z, r) => { const o = this.toW(_a.set(x, y, z).sub(Jb[b]).applyQuaternion(Q[b]).add(P[b]), {}); o.r = r * k; return o; }; this.hit = [hp(B.chest, 0, 66, -3, 17), hp(B.spine, 0, 44, -1, 13), hp(B.head, 0, 91, -17, 8), hp(B.chest, 22, 82, -2, 8), hp(B.chest, -22, 82, -2, 8), hp(B.shL, 10.5, 11, 0, 6), hp(B.shR, -10.5, 11, 0, 6)];
   }
   // the eye: little quick looks about when nothing is near, and you, when you come close
   see(dt, pl) {

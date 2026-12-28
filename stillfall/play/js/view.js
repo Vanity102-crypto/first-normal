@@ -180,7 +180,7 @@ export class View {
     this.todo = [...new Set([...l, ...this.todo])]; this.feed(); return Promise.all(l.map((k) => new Promise((y) => { const o = this.wait[k]; this.wait[k] = () => { o?.(); y(); }; })));
   }
   feed() { for (const w of this.hands) { if (!w.idle) continue; let k = this.todo.shift(); while (k && this.made[k]) k = this.todo.shift(); if (!k) return; w.idle = 0; w.postMessage(k); } }
-  cast(i) { const w = WORLDS[i], l = [...(w.giants || []), ...(w.herds || [])].flatMap(([k]) => { const B = BEASTS[k]; return B.kinds || (B.long ? [B.seg, B.head, B.tail] : [B.mesh || k]); }); return [...new Set([...l, ...(w.zoo || []).flatMap((k) => k === 'serpent' ? ['serpent', 'serpentHead', 'serpentTail'] : BEASTS[k] ? [k] : []), ...Alive.cast(w.like ?? i)])]; }
+  cast(i) { const w = WORLDS[i], l = [...(w.giants || []), ...(w.herds || [])].flatMap(([k]) => { const B = BEASTS[k]; return B.kinds || (B.long ? [...new Set([B.seg, B.head, B.tail])] : [B.mesh || k]); }); return [...new Set([...l, ...(w.zoo || []).flatMap((k) => k === 'serpent' ? [...new Set([BEASTS.serpent.seg, BEASTS.serpent.head, BEASTS.serpent.tail])] : BEASTS[k] ? [k] : []), ...Alive.cast(w.like ?? i)])]; }
   // the gliders fly on their own, unless you are sat on one
   fly(p, dt) {
     this.U.uLay.value = WORLDS[this.to].lay || 1; const has = this.clearSky ? 0 : WORLDS[this.to].rays; this.whales.forEach((w, i) => { const mine = p.ride === w, want = i < has || mine ? 1 : 0; w.on += (want - w.on) * (1 - Math.exp(-dt * 0.6)); if (w.on < 0.02) return; if (w.s0 == null || !mine && w.s0 < p.s - 250) { w.s0 = p.s + w.ds + 240; w.g = null; w.side = 0; w.rx = 0; w.up = 0; } if (w.s0 > p.s + 2200) w.s0 = p.s + w.ds;

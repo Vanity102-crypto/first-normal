@@ -8,8 +8,8 @@ const both = (f) => [1, -1].flatMap(f), hyp = Math.hypot;
 // the bones. L is +x. Each one turns about its own joint, J
 export const BN = ['hip', 'spine', 'chest', 'head', 'eye', 'lid', 'upL', 'foL', 'ndL', 'upR', 'foR', 'ndR', 'thL', 'shL', 'ftL', 'thR', 'shR', 'ftR', 'clF', 'clB'];
 export const B = Object.fromEntries(BN.map((n, i) => [n, i]));
-const EYE = [0, 90.2, -15.6], ER = 3.35, EA = [0, 0.5, -0.866]; // the eye: where, how big, which way it looks when it is still
-export const J = [[0, 31, 1], [0, 38, 0], [0, 54, -1], [0, 80, -8], EYE, EYE,
+const EYE = [0, 94.6, -19.4], ER = 3.35, EA = [0, 0.5, -0.866]; // the eye: where, how big, which way it looks when it is still
+export const J = [[0, 31, 1], [0, 38, 0], [0, 54, -1], [0, 83, -9], EYE, EYE,
   [23.5, 84, -3], [26.6, 53, -6.2], [26.2, 24, -7.4], [-23.5, 84, -3], [-26.6, 53, -6.2], [-26.2, 24, -7.4],
   [9.6, 30, 0.5], [10.4, 16.5, -1.6], [10.8, 4.6, 0.6], [-9.6, 30, 0.5], [-10.4, 16.5, -1.6], [-10.8, 4.6, 0.6], [0, 37, -11], [0, 37, 10]];
 export const TIP = [25.6, 0.4, -6.9]; // the needle's point on the left (the right one is the mirror)
@@ -34,17 +34,19 @@ function prims() {
     ...both((d) => [E(d * 12.6, 68.5, 0.6, 5.6, 16, 7.2, { k: 4, rot: [0.12, 0, d * -0.30] }), E(d * 10.5, 86.2, -0.5, 9.8, 5, 6.6, { k: 3.2, rot: [0, 0, d * -0.36] }),
       ]));
   // the stomach in three rows, the way he drew it
-  for (const [y, z, w] of [[57.2, -11.1, 3.5], [51.2, -10.8, 3.3], [45.2, -10.2, 3.1]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 3.0, 1.2, { k: 2.6 })]));
-  // the head: small, low and forward, with no neck to speak of. The eye sits on top of it in a socket ringed with flesh
+  for (const [y, z, w] of [[57.2, -10.5, 3.5], [51.2, -10.2, 3.3], [45.2, -9.6, 3.1]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 3.0, 1.2, { k: 2.6 })]));
+  // the head: small, carried forward and low on a thick neck, like someone who has held a weight up for a long time. The eye sits on top of it in a socket ringed with flesh
   const ax = EA, so = [EYE[0] + ax[0] * 0.4, EYE[1] + ax[1] * 0.4, EYE[2] + ax[2] * 0.4];
-  add(B.head, cut(E(0, 85.9, -12.0, 6.9, 6.3, 6.5, { k: 2.4 }), so, ER + 0.35), cut(E(0, 82.6, -13.0, 5.4, 3.4, 4.6, { k: 2.4 }), so, ER + 0.35),
-    cut(T(EYE, ax, ER + 0.15, 0.95, { k: 1.2 }), so, ER + 0.25));
-  add(B.chest, E(0, 81.5, -8.5, 6.4, 5.5, 6.2, { k: 3 }), ...both((d) => [E(d * 7.4, 71.8, -8.6, 9.0, 5.6, 3.0, { k: 3.0, rot: [0.34, d * -0.24, d * 0.06] })]));
-  // shoulders: high round caps. The arms come after with a small blend, so they hang free of the trunk
-  add(B.upL, E(23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, 0.25] })); add(B.upR, E(-23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, -0.25] }));
+  add(B.head, cut(E(0, 90.3, -15.8, 6.6, 6.3, 6.5, { k: 2.0 }), so, ER + 0.35), cut(E(0, 86.4, -17.4, 4.9, 3.2, 4.3, { k: 2.0 }), so, ER + 0.35),
+    cut(T([EYE[0] - ax[0] * 0.25, EYE[1] - ax[1] * 0.25, EYE[2] - ax[2] * 0.25], ax, ER + 0.95, 1.25, { k: 1.5 }), so, ER + 0.35));
+  add(B.head, C([0, 82, -7.5], [0, 87.6, -12.6], 5.3, 4.5, { k: 2.2 })); add(B.chest, C([0, 77, -1.5], [0, 82.5, -7.6], 6.6, 5.5, { k: 3 }), ...both((d) => [C([d * 3.4, 86.4, -11.0], [d * 2.2, 77.2, -10.6], 1.25, 1.0, { k: 1.6 }), C([d * 2.4, 76.8, -10.4], [d * 17.5, 82.0, -6.4], 1.5, 1.3, { k: 3.0 })]), E(0, 80.5, -7.6, 7.2, 4.6, 4.6, { k: 3 }), ...both((d) => [E(d * 8.5, 82.4, -4.6, 6.5, 4.0, 4.4, { k: 3 })]), ...both((d) => [E(d * 7.4, 71.8, -8.6, 9.0, 5.6, 3.0, { k: 3.0, rot: [0.34, d * -0.24, d * 0.06] })]));
+  // shoulders: the back slopes down into them, and the muscle over the joint runs on into the arm. Nothing is stuck on
+  for (const d of [1, -1]) { const u = d > 0 ? B.upL : B.upR;
+    add(B.chest, C([d * 3.5, 85.6, -4.0], [d * 18.6, 82.6, -2.2], 4.0, 4.4, { k: 4 }), C([d * 9, 73.5, -8.2], [d * 19.6, 78.4, -4.8], 3.2, 3.0, { k: 3.4 }), C([d * 12, 70, 4.6], [d * 19.8, 78.6, 0.2], 4.4, 3.2, { k: 3.6 }));
+    add(u, E(d * 21.9, 80.6, -2.9, 4.6, 5.2, 4.9, { k: 3.8, rot: [0, 0, d * 0.5] }), C([d * 21.4, 81.2, -3.0], [d * 24.9, 69.6, -4.2], 4.7, 3.0, { k: 3.2 })); }
   for (const d of [1, -1]) {
     const S = (p) => [p[0] * d, p[1], p[2]], u = d > 0 ? B.upL : B.upR, f = d > 0 ? B.foL : B.foR, n = d > 0 ? B.ndL : B.ndR;
-    add(u, C(S([23.5, 82, -3]), S([26.6, 54, -6.2]), 3.7, 2.4, { k: 1.1 }), E(d * 25.6, 70, -6.2, 2.4, 7.5, 2.2, { k: 1.6 }), E(d * 25.1, 72, -1.2, 2.6, 8, 2.5, { k: 1.6 }), E(d * 27.2, 53.4, -4.9, 2.1, 2.4, 2.0, { k: 0.8 }));
+    add(u, C(S([22.6, 80, -3]), S([26.6, 54, -6.2]), 3.7, 2.4, { k: 1.6 }), E(d * 25.6, 70, -6.2, 2.4, 7.5, 2.2, { k: 1.6 }), E(d * 25.1, 72, -1.2, 2.6, 8, 2.5, { k: 1.6 }), E(d * 27.2, 53.4, -4.9, 2.1, 2.4, 2.0, { k: 0.8 }));
     add(f, C(S([26.6, 52.5, -6.2]), S([26.2, 25, -7.4]), 2.35, 1.45, { k: 0.8 }), E(d * 27.6, 46, -6.9, 2.1, 6.5, 1.9, { k: 0.8, rot: [0, 0, d * 0.04] }));
     // where a hand would be, the fingers have grown into one: a knot, and the needle comes out of it (needle() below)
     add(n, E(d * 26.2, 23.6, -7.4, 1.9, 2.8, 1.8, { k: 0.9 }), ...[-1, 0, 1].map((i) => C(S([26.2 + i * 0.75, 25, -7.4 + i * 0.25]), S([26.1 + i * 0.25, 19.8, -7.2]), 0.62, 0.45, { k: 0.6 })));

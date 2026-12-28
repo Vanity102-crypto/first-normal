@@ -1,7 +1,7 @@
 // The animals. Bodies are sculpted in one piece (see sculpt.js), small hard things are stuck on after. They face -z.
 import * as THREE from './three.module.js';
 import { sculpt, E, C, H, B, chain } from './sculpt.js';
-import { FAUNA } from './fauna.js'; // the animals
+import { STRANGE } from './strange.js'; // everything on land
 import { MORE } from './kin.js'; // the wild ones
 import { FOES } from './foebody.js'; // the ones out to get you
 const ball = (rx, ry, rz, x = 0, y = 0, z = 0, a = 18, b = 12) => new THREE.SphereGeometry(1, a, b).scale(rx, ry, rz).translate(x, y, z);
@@ -35,7 +35,7 @@ const hoop = (R, r, x = 0, y = 0, z = 0, rx = 0, ry = 0) => new THREE.TorusGeome
 const tri = (R, r, x = 0, y = 0, z = 0) => new THREE.TorusGeometry(R, r, 6, 3).rotateZ(Math.PI / 2).translate(x, y, z);
 const glim = (x, y, z, r, m = [0]) => [[hoop(r, r * 0.13, x, y, z), 0.9, ...m], [ball(r * 0.40, r * 0.40, r * 0.40, x, y, z, 14, 10), 2.0, ...m]];
 const MAKE = {
-  ...FAUNA, // the animals (fauna.js)
+  ...STRANGE, // strange.js
   skywhale() { // it was here before the sky was. It rows
     const p = [...chain([[0, 0, -11], [0, 0.2, -4], [0, 0.4, 4], [0, 0.5, 11], [0, 0.6, 19]], [3.5, 4.9, 4.2, 2.3, 0.5], { k: 3 }), ...Array.from({ length: 28 }, (_, i) => { const a = i / 28 * 6.2832, b = (i + 1) / 28 * 6.2832; return C([Math.cos(a) * 5.2, Math.sin(a) * 4.7, -13.4], [Math.cos(b) * 5.2, Math.sin(b) * 4.7, -13.4], 0.75, 0.75, { k: 1.0 }); }), ...Array.from({ length: 6 }, (_, i) => { const a = i / 6 * 6.2832 + 0.52; return C([Math.cos(a) * 5.0, Math.sin(a) * 4.5, -13.4], [Math.cos(a) * 4.0, Math.sin(a) * 3.6, -6.5], 0.8, 0.8, { k: 1.2 }); }), ...Array.from({ length: 6 }, (_, i) => C([0, 3.8 - Math.abs(i - 1.5) * 0.35, i * 3.4 - 7], [0, 7.4 - Math.abs(i - 1.5) * 0.8, i * 3.4 - 4.6], 1.0, 0.08, { k: 1.0 })), ...Array.from({ length: 6 }, (_, i) => both((d) => { const z = i * 3.5 - 8, l = 15.5 - Math.abs(i - 1.8) * 2.0, m = [FLAP, 1.15 + i * 0.05, d * 3.8, 0, 0.34]; return [C([d * 3.2, -0.6, z], [d * (3.4 + l * 0.6), -0.9, z + 1.6], 0.95, 0.62, { k: 0.9, m }), E(d * (3.4 + l * 0.8), -0.9, z + 2.4, l * 0.29, 0.62, 1.7, { k: 0.5, m, rot: [0, -d * 0.24, 0] })]; })).flat()];
     const q = [[ball(2.3, 2.3, 2.3, 0, 0, -13.2, 22, 16), 2.0], [hoop(3.7, 0.16, 0, 0, -13.8), 1.2, SPIN, 0, 0, 0, 0.3], [tri(4.0, 0.14, 0, 0, -14.1), 1.0, SPIN, 0, 0, 0, -0.2]]; for (const d of [1, -1]) for (let i = 0; i < 9; i++) q.push([ball(0.22, 0.5, 0.5, d * (4.75 - Math.pow(Math.abs(i - 3), 2) * 0.09), 1.0, i * 1.9 - 8.6, 8, 6), 1.6]); for (let i = 0; i < 5; i++) { const a = i / 5 * 6.2832; q.push([tube([[0, 0.6, 17], [Math.cos(a) * 2.2, 0.6 + Math.sin(a) * 2.2, 24], [Math.cos(a) * 3.4, 0.6 + Math.sin(a) * 3.0, 33], [Math.cos(a) * 3.0, 0.6 + Math.sin(a) * 2.4, 43]], 0.34, 40, 6, 0.1), i % 2 ? 0.7 : 0.2, SWIM, 1.4, 0, 0, 0.022]); }
@@ -46,7 +46,7 @@ const MAKE = {
 Object.assign(MAKE, MORE);
 Object.assign(MAKE, FOES);
 export const KINDS = Object.keys(MAKE);
-const COAT = { strider: 1, grazer: 1, ram: 1, pip: 1, moa: 1, longneck: 1, whirl: 1, keeper: 2, climber: 2, jelly: 2, holder: 3, twin: 3, twinSad: 3 };
+const COAT = { whirl: 1, keeper: 2, climber: 2, holder: 3, twin: 3, twinSad: 3 };
 export function creature(k) { const [p, h, paint, q] = MAKE[k](); return join(q, p ? sculpt(p, h, paint) : null, COAT[k]); }
 // the arch the long ones are bent into. See wormVS for what the numbers mean
 export function wormShape() {
