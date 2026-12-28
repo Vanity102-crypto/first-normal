@@ -18,7 +18,7 @@ const rnd = (a) => a[Math.floor(Math.random() * a.length)], junk = () => rnd([nu
 ok(R.guess(clean({ things: [['g', 0, 500, 10, 1, 1]] })) === 0 && R.guess(clean({ len: 2000, things: Array.from({ length: 40 }, (_, i) => ['s', 0, i * 40, 0, 2, 1]) })) === 3, 'guess');
 // ---- posting
 const a = newKey(), b = newKey(), c = newKey(), post = (l, key, o = {}) => call('POST', '/level', { level: l, name: 'First light', line: 'Down we go', ms: 60000, ...o }, key);
-ok((await call('GET', '/')).ok, 'root'); ok((await call('GET', '/list?sort=new')).rows.length === 0, 'empty');
+{ const r = await call('GET', '/'); ok(r.ok && r.rules, 'root'); console.log('rules', r.rules); } ok((await call('GET', '/list?sort=new')).rows.length === 0, 'empty');
 ok((await post(lv(), a)).s === 403, 'a name comes first'); for (const x of ['ab', 'x'.repeat(17), '<img src=x>', 'sh1thead', '', null, 'Stillfall', 'ad.min', 'a__']) ok((await call('POST', '/me', { name: x }, a)).s === 400, 'bad name ' + x);
 ok((await call('POST', '/me', { name: 'Sir Bob' }, a)).name === 'Sir Bob', 'name'); ok((await call('POST', '/me', { name: 'sir_bob' }, b)).s === 409, 'same name'); ok((await call('POST', '/me', { name: 'Mara' }, b)).s === 200, 'second');
 const p1 = await post(lv(0), a), C = p1.code; ok(p1.s === 200 && /^[A-Z0-9]{6}$/.test(C), 'post ' + JSON.stringify(p1));

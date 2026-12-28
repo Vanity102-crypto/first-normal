@@ -1,6 +1,6 @@
 /* The Far Shore's server: levels people made in Stillfall. Standard web Request in, Response out, so it runs on Supabase Edge Functions
    and in plain Node for testing. rules.js is packed from the game's own files (rules.mjs), so a level is checked here exactly as the game checks it. */
-import { clean, print, picOf, guess, LEAST } from './rules.js';
+import { clean, print, picOf, guess, LEAST, KIT } from './rules.js';
 import { tidy, wrong, rude, contact } from './words.js';
 class Bad extends Error { constructor(m, s = 400) { super(m); this.status = s; } }
 const ALPH = 'ABCDEFGHJKMNPQRSTVWXYZ23456789', KEY = /^STIL(-[A-HJKMNP-TV-Z2-9]{5}){4}$/, CODE = /^[A-Z0-9]{6}$/, UUID = /^[0-9a-f]{8}-([0-9a-f]{4}-){3}[0-9a-f]{12}$/;
@@ -25,6 +25,9 @@ function level(b) {
   if (Array.isArray(d.things) && d.things.length !== l.things.length || Array.isArray(d.sec) && d.sec.length !== l.sec.length) throw new Bad('Something in this level is new to the server. Reload the page and try again.');
   if (!l.things.length) throw new Bad('Put something down in it first.'); if (JSON.stringify(l).length > BIG) throw new Bad('That level is too big.', 413); return l;
 }
+
+// a short print of what the rules do with a level that has one of everything in it, to tell if this server and the game agree (test.mjs prints the right one)
+export const proof = async () => { const l = clean({ look: 3, len: 9000, things: Object.keys(KIT).flatMap((k, i) => [[k, i * 9, 300 + i * 90, 9999, 99, 999], [k, -i, 200 + i * 80]]), sec: [0, 1, 2, 3, 4].map((k) => ({ at: 1000 + k * 1100, kind: k, look: k * 2, see: k & 1 })) }); return (await sha(print(l) + JSON.stringify(picOf(l)) + guess(l) + LEAST(l.len))).slice(0, 12); };
 
 export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}) {
   // simple limits, counted per scrambled address (or per player) in fixed windows
@@ -123,7 +126,7 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
   return async (req) => {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     try {
-      const u = new URL(req.url), path = u.pathname.replace(/^.*?\/stillfall(?=\/|$)/, '').replace(/\/+$/, '') || '/', m = /^\/(level|run)\/([^/]+)(\/[a-z]+)?$/.exec(path); if (path === '/') return reply({ ok: true });
+      const u = new URL(req.url), path = u.pathname.replace(/^.*?\/stillfall(?=\/|$)/, '').replace(/\/+$/, '') || '/', m = /^\/(level|run)\/([^/]+)(\/[a-z]+)?$/.exec(path); if (path === '/') return reply({ ok: true, rules: await proof() });
       if (m && m[1] === 'run' && !UUID.test(m[2])) throw new Bad('That flight is too old to count.', 404); const c = m ? m[1] === 'run' ? m[2] : m[2].toUpperCase() : null;
       const f = Object.hasOwn(routes, `${req.method} ${m ? `/${m[1]}/:c${m[3] || ''}` : path}`) && routes[`${req.method} ${m ? `/${m[1]}/:c${m[3] || ''}` : path}`]; if (!f) throw new Bad('Not found.', 404);
       const ip = (await sha(salt + (req.headers.get('cf-connecting-ip') || (req.headers.get('x-forwarded-for') || '').split(',')[0]).trim() + Math.floor(now() / 864e5))).slice(0, 24); await limit('all:' + ip, 400, 60);
