@@ -1,7 +1,7 @@
 // Which draws cost the most to paint, by share. Software graphics, so read the shares and not the milliseconds.
 //   W=640 H=360 QL=2 xvfb-run -a node share.mjs WORLD[@METRES] ...
 import * as h from './host.mjs'; for (const e of ['unhandledRejection', 'uncaughtException']) process.on(e, (x) => { console.log('STOPPED', x?.stack?.slice(0, 900)); process.exit(1); });
-globalThis.fetch = async () => { throw new Error('off'); }; globalThis.Worker = undefined; const gl = h.gl, T0 = Date.now();
+globalThis.fetch = async () => { throw new Error('off'); }; const gl = h.gl, T0 = Date.now();
 const C = { dr: 0, tri: 0, up: 0, tx: 0, buf: 0, link: 0, by: new Map() }; let cur = null;
 const tri = (m, n) => m === gl.TRIANGLES ? n / 3 : m === gl.TRIANGLE_STRIP ? n - 2 : 0, note = (t) => { C.dr++; C.tri += t; const k = cur || '?'; const e = C.by.get(k) || [0, 0]; e[0]++; e[1] += t; C.by.set(k, e); };
 const on = (n, f) => { const g = gl[n].bind(gl); gl[n] = (...a) => { f(a); return g(...a); }; };

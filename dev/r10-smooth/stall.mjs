@@ -1,7 +1,7 @@
 // Flies whole stretches and lists every frame that would stop the picture: programs linked inside a draw, big uploads, long script.
 //   W=160 H=90 xvfb-run -a node stall.mjs "WORLD FROM METRES" ...     e.g. "0 0 9000"  or a boss  "15 0 0 boss=bak st=dark rung=1 sec=20"
 import * as h from './host.mjs'; for (const e of ['unhandledRejection', 'uncaughtException']) process.on(e, (x) => { console.log('STOPPED', x?.stack?.slice(0, 1500)); process.exit(1); });
-globalThis.fetch = async () => { throw new Error('off'); }; globalThis.Worker = undefined; globalThis.requestIdleCallback = (f) => setTimeout(f, 5); const gl = h.gl; let inDraw = 0; const C = { l: 0, ld: 0, up: 0, buf: 0, big: [] };
+globalThis.fetch = async () => { throw new Error('off'); }; globalThis.requestIdleCallback = (f) => setTimeout(f, 5); const gl = h.gl; let inDraw = 0; const C = { l: 0, ld: 0, up: 0, buf: 0, big: [] };
 const on = (n, f) => { const g = gl[n].bind(gl); gl[n] = (...a) => { f(a); return g(...a); }; };
 on('linkProgram', () => { C.l++; if (inDraw) { C.ld++; } }); on('bufferData', (a) => { const b = typeof a[1] === 'number' ? a[1] : a[1]?.byteLength || 0; C.buf += b; }); for (const n of ['texImage2D', 'texSubImage2D', 'texImage3D', 'texSubImage3D']) on(n, (a) => { C.up += a.find((x) => x?.byteLength)?.byteLength || 0; });
 // nothing is really drawn: the card's work is left out, so every frame can be looked at and a whole world takes seconds
