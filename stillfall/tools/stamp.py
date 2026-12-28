@@ -16,6 +16,17 @@ tag = '<script type="importmap" id="sf-map">' + json.dumps({'imports': imp}, sep
 s, n = re.subn(r'<script type="importmap" id="sf-map">.*?</script>', lambda m: tag, s, flags=re.S)
 if not n: s = s.replace('<script>(()=>{const E=[];window.__sfE=E;', tag + '\n<script>(()=>{const E=[];window.__sfE=E;', 1)
 s = re.sub(r'<script type="module" src="js/main\.js[^"]*"></script>', f'<script type="module" src="{imp["./js/main.js"]}"></script>'.replace('src="./js/', 'src="js/'), s)
+# every file the game imports from the start is asked for at once, instead of one level of imports after another (files loaded later, like buddata.js and the workers, are left out)
+need, todo = set(), ['main.js']
+while todo:
+    f = todo.pop()
+    if f in need or not os.path.exists(os.path.join(js, f)): continue
+    need.add(f); src = open(os.path.join(js, f), encoding='utf-8').read()
+    todo += re.findall(r"""^\s*import\s+(?:[^'";]*?\s+from\s+)?['"]\./([\w.-]+\.js)['"]""", src, flags=re.M) + re.findall(r"""^\s*export\s+[^'";]*?\s+from\s+['"]\./([\w.-]+\.js)['"]""", src, flags=re.M)
+    todo += re.findall(r"""[;}]\s*import\s+(?:[^'";()]*?\s+from\s+)?['"]\./([\w.-]+\.js)['"]""", src)
+pre = '<!--sf-preload-->' + ''.join(f'<link rel="modulepreload" href="{imp["./js/" + f]}">' for f in sorted(need) if f != 'main.js') + '<!--/sf-preload-->'
+s = re.sub(r'<!--sf-preload-->.*?<!--/sf-preload-->', '', s, flags=re.S)
+s = s.replace(tag, tag + pre, 1)
 open(page, 'w', encoding='utf-8').write(s)
 sw = os.path.join(root, 'sw.js'); t = open(sw).read(); c = int(re.search(r'stillfall-(\d+)', t).group(1))
 if '--keep' not in sys.argv: t = t.replace(f'stillfall-{c}"', f'stillfall-{c + 1}"', 1); c += 1
