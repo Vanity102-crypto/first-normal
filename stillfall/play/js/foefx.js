@@ -33,8 +33,8 @@ void main(){ vec2 p=vec2(vP.x,-vP.z); vec3 rp=vP-cameraPosition; float D=length(
 // what each kind is made of, for what flies off it when it is hit. col: a colour or a word for one, k how solid (0 is light), n how many, v how hard, g how fast it falls, z how big
 const MAT = { rock: { k: 0.9, n: 22, v: 16, g: 30, z: [0.25, 0.7] }, dust: { k: 0.5, n: 26, v: 10, g: 4, z: [0.8, 1.8] }, glass: { k: 0, n: 30, v: 22, g: 22, z: [0.12, 0.35], lit: 1 }, water: { k: 0.35, n: 30, v: 14, g: 24, z: [0.3, 0.9] },
   fire: { k: 0, n: 26, v: 18, g: -4, z: [0.15, 0.45], lit: 1 }, glow: { k: 0, n: 24, v: 9, g: -1, z: [0.15, 0.4], lit: 1 }, fluff: { k: 0.55, n: 14, v: 7, g: 2, z: [0.4, 0.9] }, feather: { k: 0.55, n: 12, v: 9, g: 3, z: [0.3, 0.7] },
-  bone: { k: 0.8, n: 20, v: 15, g: 28, z: [0.25, 0.6] }, earth: { k: 0.85, n: 28, v: 14, g: 30, z: [0.3, 0.9] }, slime: { k: 0.7, n: 16, v: 12, g: 26, z: [0.3, 0.7] }, vapor: { k: 0.35, n: 16, v: 8, g: -1, z: [1, 2.2] }, ice: { k: 0.6, n: 26, v: 14, g: 26, z: [0.2, 0.6] } };
-const KIND = { climber: 'rock', whirl: 'feather', twin: 'glass', keeper: 'slime', delver: 'earth', worm: 'earth', turtle: 'water', serpent: 'water', jelly: 'glow', puff: 'fluff', pip: 'fluff', snail: 'glow', crawler: 'fire', ram: 'rock', titan: 'dust', longneck: 'dust', strider: 'dust', grazer: 'dust', moa: 'feather', ray: 'vapor', maw: 'bone', fin: 'glass', holder: 'vapor', ember: 'fire', ice: 'ice',
+  bone: { k: 0.8, n: 20, v: 15, g: 28, z: [0.25, 0.6] }, earth: { k: 0.85, n: 28, v: 14, g: 30, z: [0.3, 0.9] }, vapor: { k: 0.35, n: 16, v: 8, g: -1, z: [1, 2.2] }, ice: { k: 0.6, n: 26, v: 14, g: 26, z: [0.2, 0.6] } };
+const KIND = { climber: 'rock', whirl: 'fluff', twin: 'glass', keeper: 'fluff', delver: 'earth', worm: 'earth', turtle: 'water', serpent: 'water', jelly: 'glow', puff: 'fluff', pip: 'fluff', snail: 'glow', crawler: 'fire', ram: 'rock', titan: 'dust', longneck: 'dust', strider: 'dust', grazer: 'dust', moa: 'feather', ray: 'vapor', maw: 'bone', fin: 'glass', holder: 'vapor', ember: 'fire', ice: 'ice',
   spire: 'rock', stone: 'rock', ruin: 'rock', beam: 'fire' };
 export class Foes {
   constructor(V, mat, put, pre) {

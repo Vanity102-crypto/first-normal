@@ -1,48 +1,66 @@
 // Bodies for the things out to get you (see foes.js). Same clay and the same parts as creatures.js, which adds these to its list. They face -z.
+// Made by the same hands as the rest of them (kin.js, strange.js): petals, crescents, carved stone, and a light that is held by something.
 import * as THREE from './three.module.js';
 import { E, C } from './sculpt.js';
-import { ball, tube, cone, flat, rand, ss, mixc, vane, field, onto, vein, limb, TAU, HANG, SPIN } from './clay.js';
-const DARK = [0.05, 0.03, 0.04, 0.95], BONE = [0.92, 0.88, 0.78, 0.9];
+import { ball, tube, ss, mixc, vane, skin, limb, field, onto, TAU, HANG, SPIN } from './clay.js';
+import { crescent, mask, cut, place, ribbon } from './kin.js';
+const DARK = [0.05, 0.03, 0.04, 0.95], BONE = [0.90, 0.84, 0.70, 0.92], INK = [0.07, 0.06, 0.08, 0.95];
 export const FOES = {
-  mawPlate() { // one plate of the mouth in the sand, hinged at its root and lying along -z. Its back is the colour of the ground, its inside (the -y side) is pale, with teeth down both edges and a light down the middle
-    const B = [0.40, 0.25, 0.19, 0.9], B2 = [0.28, 0.17, 0.14, 0.9], P = [0.88, 0.82, 0.70, 0.92];
-    const p = [E(0, 0, -2.2, 2.5, 0.55, 2.6, { k: 0.9, c: B }), E(0, 0, -6.2, 2.1, 0.5, 2.8, { k: 0.9, c: B }), E(0, 0, -10, 1.3, 0.42, 2.4, { k: 0.8, c: B }), E(0, 0, -12.4, 0.5, 0.3, 1.2, { k: 0.6, c: B }), E(0, 0.42, -6, 0.42, 0.3, 6.2, { k: 0.5, c: B2 }), E(0, 0.1, 0.2, 1.4, 0.9, 1.2, { k: 0.6, c: B2 })], q = [];
-    // teeth rooted in the pale inside, just in from the edge, whatever shape the edge has there
-    const f = field(p); for (const d of [1, -1]) for (let i = 0; i < 8; i++) { const z = -0.9 - i * 1.5, ed = onto(f, [d * 6, -0.05, z], [-d, 0, 0]), at = onto(f, [ed.p[0] * 0.80, -4, z], [0, 1, 0]), h = 0.8 + 0.5 * Math.sin(i * 1.3 + d) ** 2; if (at.hit) q.push([cone(0.24, h, 6).rotateX(Math.PI).rotateZ(-d * 0.28).translate(at.p[0], at.p[1] - h * 0.36, z), 0.05, 0, 0, 0, 0, 0, BONE]); }
-    const half = (z) => Math.max(0.6, Math.abs(onto(f, [6, -0.05, z], [-1, 0, 0]).p[0]));
-    q.push([tube([[0, -0.5, -0.4], [0, -0.48, -4], [0, -0.45, -8], [0, -0.36, -11.8]], 0.17, 16, 5, 0.35), 1.6, 0, 0, 0, 0, 0, [1, 0.86, 0.62, 0.9]]);
-    for (const d of [1, -1]) for (let i = 0; i < 3; i++) { const z = -2.5 - i * 3; q.push([tube([[0, -0.48, z], [d * 0.8, -0.5, z - 0.9], [d * (half(z - 1.5) - 0.5), -0.48, z - 1.5]], 0.07, 6, 4, 0.3), 1.1, 0, 0, 0, 0, 0, [1, 0.86, 0.62, 0.9]]); }
-    return [p, 0.2, (x, y, z, c, n) => mixc(c, P, ss(-0.05, -0.5, n[1])), q]; },
-  mawBase() { // the pit the plates are hinged round, and the eye at the bottom of it that looks up at whatever goes over
-    const B = [0.34, 0.21, 0.16, 0.9], p = [E(0, -0.5, 0, 5.4, 0.5, 5.4, { k: 0.6, c: DARK })], q = [];
-    // the lip of the pit: one uneven ring of packed earth, with slabs of it cracked up on end
-    const R = rand(77); for (let i = 0; i < 26; i++) { const a = i / 26 * TAU, b = (i + 1) / 26 * TAU, r = 6.3 + Math.sin(i * 1.7) * 0.35, s = 6.3 + Math.sin((i + 1) * 1.7) * 0.35; p.push(C([Math.cos(a) * r, 0.05, Math.sin(a) * r], [Math.cos(b) * s, 0.05, Math.sin(b) * s], 0.95, 0.95, { k: 0.7, c: B })); if (i % 2) p.push(E(Math.cos(a) * (r + 0.3), 0.75 + R() * 0.3, Math.sin(a) * (r + 0.3), 1.0 + R() * 0.4, 0.42, 0.75, { k: 0.35, c: [0.40, 0.26, 0.19, 0.9], rot: [(R() - 0.5) * 0.5, -a, 0.35 + R() * 0.3] })); }
-    // the eye, sunk in the floor and looking straight up, with a slit in it and folds of lid round it
-    p.push(...Array.from({ length: 20 }, (_, i) => { const a = i / 20 * TAU, b = (i + 1) / 20 * TAU; return C([Math.cos(a) * 2.35, -0.05, Math.sin(a) * 2.35], [Math.cos(b) * 2.35, -0.05, Math.sin(b) * 2.35], 0.55, 0.55, { k: 0.4, c: [0.22, 0.13, 0.11, 0.92] }); }));
-    q.push([ball(2.0, 1.25, 2.0, 0, -0.15, 0, 24, 14), 0.9, 0, 0, 0, 0, 0, [0.95, 0.62, 0.22, 0.95]], [ball(0.42, 0.5, 1.5, 0, 0.72, 0, 14, 10), -1], [ball(0.2, 0.12, 0.2, 0.75, 0.98, -0.5, 7, 6), -1.8]);
-    return [p, 0.25, null, q]; },
-  holder() { // a storm cloud that has settled on the rising air and holds it down. A slit of light opens down its front when it breathes
-    const W = [0.90, 0.88, 0.93, 0.85], U = [0.46, 0.42, 0.55, 0.88], p = [E(0, 0, 0, 6.6, 3.9, 6.2, { k: 2, c: W })], q = [], R = rand(31);
-    // heaped up the way a real one is: big heads on top, smaller ones round the sides, flat and dark underneath
-    for (let i = 0; i < 46; i++) { const v = 1 - 1.25 * (i + 0.5) / 46, a = i * 2.39996, s = Math.sqrt(Math.max(0, 1 - v * v)), z = Math.sin(a) * s, x = Math.cos(a) * s, r = (1.5 + R() * 1.1) * (0.75 + 0.55 * Math.max(0, v)); if (z < -0.86 && Math.abs(x) < 0.25) continue; p.push(E(x * 6.6, v * 4.6 + 0.4, z * 6.2, r * 1.1, r, r * 1.1, { k: 0.7, c: W })); }
-    p.push(E(0, -2.9, 0, 6.4, 1.3, 6.0, { k: 1.6, c: U }));
-    for (const d of [1, -1]) p.push(...limb([[d * 0.15, 4.3, -5.2], [d * 0.95, 2.6, -6.6], [d * 1.12, 0.4, -7.0], [d * 0.95, -1.7, -6.6], [d * 0.15, -3.2, -5.4]], [0.7, 0.72, 0.75, 0.7, 0.6], 16, { k: 0.5, c: W })); // the two lips of the slit
-    q.push([ball(0.75, 2.75, 0.6, 0, 0.45, -6.85, 14, 16), 2.2, 0, 0, 0, 0, 0, [1, 0.92, 0.85, 0.9]]);
-    // the veils: rain that hangs from it and never falls. They move with the air it is holding
-    for (let i = 0; i < 30; i++) { const a = i * 2.39996, r = 0.8 + 4.6 * Math.sqrt(i / 30), x = Math.cos(a) * r, z = Math.sin(a) * r, L = 7 + (i * 7 % 5) * 2.0, m = [HANG, i * 0.9, -3.0, 0, 0.05]; q.push([tube([[x, -3.2, z], [x * 1.04, -3.4 - L * 0.4, z * 1.04], [x * 0.94, -3.4 - L * 0.8, z * 0.94], [x * 0.88, -3.4 - L, z * 0.88]], (u) => 0.20 * Math.sin(Math.min(1, u * 0.95 + 0.05) * Math.PI) ** 0.6 + 0.02, 14, 6), 0.10, ...m, [0.74, 0.72, 0.84, 0.75]]); }
-    return [p, 0.42, (x, y, z, c, n) => mixc(c, U, ss(0.1, -0.7, n[1]) * ss(1.5, -2.5, y)), q]; },
-  fin() { // one glass fin of the row on the Tide sea. It stands along z, swept back, with a light down its front edge
-    const G = [0.52, 0.80, 0.84, 0.85], L = (u) => [0, -1.6 + 14.2 * u, -3.7 + 1.2 * u + 5.4 * u * u], T = (u) => [0, -1.6 + 14.2 * u, 3.6 - 1.6 * u + 0.9 * u * u + 0.12 * Math.sin(u * 26) * (1 - u)], q = [];
-    q.push([vane(L, T, (u) => 0.85 * (1 - u) ** 0.8 + 0.06, [1, 0, 0], 40, 18), 0.05, 0, 0, 0, 0, 0, G], [tube([0.06, 0.3, 0.55, 0.8, 0.985].map(L), (u) => 0.20 * (1 - u) + 0.05, 24, 7), 1.7, 0, 0, 0, 0, 0, [0.75, 1, 0.95, 0.9]]);
-    for (let i = 0; i < 6; i++) { const u = 0.18 + i * 0.12, a = L(u), b = T(Math.min(0.98, u + 0.10)); for (const d of [1, -1]) q.push([tube([0.04, 0.35, 0.7, 0.95].map((v) => [d * 0.95 * (0.85 * (1 - u) ** 0.8 + 0.06) * Math.sin(Math.PI * Math.acos(1 - 2 * v) / Math.PI) * (1 - 0.55 * v), a[1] + (b[1] - a[1]) * v, a[2] + (b[2] - a[2]) * v]), 0.075, 8, 5, 0.4), 0.55, 0, 0, 0, 0, 0, [0.75, 1, 0.95, 0.9]]); }
+  mawPlate() { // one petal of the flower in the sand, hinged at its root and lying along -z. Its back is the colour of the ground. Its inside (the -y side) is pale, with a lit vein down the middle and long hooked lashes along both edges
+    const B = [0.42, 0.26, 0.19, 0.9], B2 = [0.25, 0.15, 0.12, 0.92], P = [0.90, 0.80, 0.66, 0.92], G = [1, 0.80, 0.50, 0.95], q = [];
+    const W = (u) => 2.75 * Math.sin(Math.min(1, 0.20 + u * 0.80) * Math.PI) ** 0.62 + 0.05, z = (u) => 0.9 - 14.3 * u, cv = (u) => 0.55 * Math.sin(u * Math.PI) - 0.55 * u * u; // it bows up in the middle and dips at the tip
+    const at = (u, v, o) => [v * W(u), cv(u) + o - 0.62 * v * v * (0.4 + 0.6 * Math.sin(u * Math.PI)), z(u)];
+    // outside: five ridges like the ribs of a leaf. Inside: smooth
+    q.push([skin(44, 40, (u, a) => { const v = Math.cos(a), s = Math.sin(a), t = 0.42 * (1 - 0.65 * u) * Math.sqrt(Math.max(0, 1 - v * v * 0.92)); return at(u, v, s > 0 ? s * t + 0.10 * Math.cos(v * 9.4) * s * (1 - u) : s * t * 0.35); }), 0, 0, 0, 0, 0, 0, B]);
+    q.push([skin(40, 24, (u, a) => { const v = Math.cos(a) * 0.93, s = Math.sin(a), U = 0.03 + u * 0.95; return at(U, v, -0.30 * (1 - 0.65 * U) * Math.sqrt(Math.max(0.04, 1 - v * v)) * (0.9 + 0.12 * s) - 0.03 + 0.02 * s); }), 0, 0, 0, 0, 0, 0, P]);
+    q.push([tube([0.05, 0.3, 0.55, 0.8, 0.96].map((u) => { const c = at(u, 0, -0.34 * (1 - 0.6 * u) - 0.02); return c; }), (u) => 0.15 * (1 - u) + 0.03, 30, 6), 1.6, 0, 0, 0, 0, 0, G]);
+    for (const d of [1, -1]) { for (let i = 0; i < 6; i++) { const u = 0.14 + i * 0.125; q.push([tube([0, 0.4, 0.8].map((v) => at(u + v * 0.10, d * v * 0.9, -0.33 * (1 - 0.6 * u) * Math.sqrt(1 - v * v * 0.8) - 0.03)), (v) => 0.07 * (1 - v) + 0.015, 10, 5), 1.0, 0, 0, 0, 0, 0, G]); }
+      // the lashes, rooted in the rim
+      for (let i = 0; i < 11; i++) { const u = 0.13 + i * 0.077, e = at(u, d * 0.95, -0.05), l = 1.0 + 0.75 * Math.sin(u * 3); q.push([tube([e, [e[0] + d * 0.35 * l, e[1] - 0.45 * l, e[2] - 0.10 * l], [e[0] + d * 0.20 * l, e[1] - 1.05 * l, e[2] - 0.35 * l]], (v) => 0.17 * (1 - v) + 0.012, 10, 6), 0, 0, 0, 0, 0, 0, BONE]); } }
+    q.push([tube([[-2.0, -0.05, 0.75], [0, 0.55, 0.95], [2.0, -0.05, 0.75]], 0.42, 14, 8), 0, 0, 0, 0, 0, 0, B2]); // the hinge it turns on
     return [null, 0, null, q]; },
-  ember() { // a clinker of black rock, still burning inside, with the fire showing where it has split
-    const K = [0.115, 0.095, 0.09, 0.95], K2 = [0.17, 0.13, 0.115, 0.95], R = rand(13), M = [SPIN, 0, 0, 0, 0.35], F = [1, 0.40, 0.08, 0.95], q = [[new THREE.IcosahedronGeometry(1.86, 2), 2.6, ...M, F]];
-    // the crust, broken into plates that no longer meet. What you see between them is the fire
-    const g = new THREE.IcosahedronGeometry(1, 1), P = g.attributes.position, mv = {}, at = (i) => { const k = [0, 1, 2].map((j) => P.getComponent(i, j).toFixed(3)).join(), m = mv[k] || (mv[k] = [R() - 0.5, R() - 0.5, R() - 0.5].map((v) => v * 0.26)); const v = [0, 1, 2].map((j) => P.getComponent(i, j) + m[j]), l = Math.hypot(...v); return v.map((c) => c / l); };
-    for (let f = 0; f < 80; f += 4) { const T = [0, 1, 2, 3].map((k) => [0, 1, 2].map((v) => at((f + k) * 3 + v))), all = T.flat(), c = [0, 1, 2].map((j) => all.reduce((s, v) => s + v[j], 0) / 12), h = 2.18 + R() * 0.42, D = [], put = (v, r, k) => D.push(...v.map((x, j) => (c[j] + (x - c[j]) * k) * r));
-      for (const t of T) for (const v of t) put(v, h + 0.14 * Math.sin(v[0] * 9 + v[1] * 7), 0.90); const E2 = {}; for (const t of T) for (let i = 0; i < 3; i++) { const a = t[i], b = t[(i + 1) % 3], ka = a.join(), kb = b.join(); if (E2[kb + ka]) delete E2[kb + ka]; else E2[ka + kb] = [a, b]; }
-      for (const [a, b] of Object.values(E2)) { const hh = (v) => h + 0.14 * Math.sin(v[0] * 9 + v[1] * 7); put(b, hh(b), 0.90); put(a, hh(a), 0.90); put(a, 1.55, 0.97); put(b, hh(b), 0.90); put(a, 1.55, 0.97); put(b, 1.55, 0.97); }
-      const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.Float32BufferAttribute(D, 3)); G.computeVertexNormals(); q.push([G, 0, ...M, R() < 0.5 ? K : K2]); }
+  mawBase() { // the cup the petals are hinged round: carved steps going down, and at the bottom a flame with a dark crescent in it, that turns to look at whatever goes over
+    const B = [0.36, 0.22, 0.17, 0.9], B2 = [0.24, 0.14, 0.12, 0.92], G = [1, 0.62, 0.26, 0.95], q = [];
+    // one turned shape for the lip, the steps and the floor, scalloped where the petals sit
+    const PR = [[8.3, -0.6], [7.9, 0.55], [7.2, 1.30], [6.4, 1.62], [5.7, 1.55], [5.45, 1.16], [5.2, 1.14], [4.85, 1.10], [4.6, 0.80], [4.3, 0.78], [3.9, 0.75], [3.65, 0.48], [3.2, 0.46], [2.4, 0.42], [1.2, 0.41], [0.02, 0.41]].map((v) => new THREE.Vector2(...v)), g = new THREE.LatheGeometry(new THREE.SplineCurve(PR).getPoints(60), 96), A = g.attributes.position; for (let i = 0; i < A.count; i++) { const x = A.getX(i), y = A.getY(i), z = A.getZ(i), r = Math.hypot(x, z), a = Math.atan2(z, x), k = ss(5.2, 6.4, r); A.setXYZ(i, x * (1 + 0.035 * k * Math.cos(a * 6)), y + 0.16 * k * Math.cos(a * 6) + 0.05 * k * Math.cos(a * 36), z * (1 + 0.035 * k * Math.cos(a * 6))); } g.computeVertexNormals(); g.computeBoundingBox();
+    { const n = g.attributes.normal; let up = 0; for (let i = 0; i < A.count; i++) up += n.getY(i); if (up < 0) { const x = g.index.array; for (let i = 0; i < x.length; i += 3) { const t = x[i + 1]; x[i + 1] = x[i + 2]; x[i + 2] = t; } g.computeVertexNormals(); } } q.push([g, 0, 0, 0, 0, 0, 0, B]);
+    // marks cut in the steps with light in them: dashes on one, dots on the next
+    for (let i = 0; i < 24; i++) { const a = i / 24 * TAU, c = Math.cos(a), s = Math.sin(a), t = 0.10; q.push([tube([[Math.cos(a - t) * 5.02, 1.15, Math.sin(a - t) * 5.02], [c * 5.03, 1.15, s * 5.03], [Math.cos(a + t * 0.4) * 5.02, 1.15, Math.sin(a + t * 0.4) * 5.02]], 0.055, 5, 5), 0.9, 0, 0, 0, 0, 0, G]); if (i % 2) q.push([ball(0.12, 0.06, 0.12, c * 4.1, 0.80, s * 4.1, 8, 5), 0.9, 0, 0, 0, 0, 0, G]); }
+    // stone lids lean in over the light from all round, like a flower that has not made up its mind
+    for (let i = 0; i < 12; i++) { const a = i / 12 * TAU, c = Math.cos(a), s = Math.sin(a), P = (u, k) => { const r = 3.3 - 1.45 * u, w = 0.62 * Math.sin(Math.min(1, 0.32 + u * 0.68) * Math.PI) ** 0.7 * k, y = 0.45 + 1.0 * Math.sin(u * 1.7); return [c * r - s * w, y, s * r + c * w]; }; q.push([vane((u) => P(u, -1), (u) => P(u, 1), () => 0.10, [c * 0.5, 0.85, s * 0.5], 9, 8), 0, 0, 0, 0, 0, 0, B2]); }
+    q.push([skin(14, 24, (u, a) => { const r = 2.0 * Math.cos(u * 1.55); return [Math.cos(a) * r, 0.40 + 0.85 * Math.sin(u * 1.55), Math.sin(a) * r]; }), 1.0, 0, 0, 0, 0, 0, G]); q.push([place(crescent(0.86, 0.30, 2.0, 0.8, 26, 8), 0, 1.00, -0.15, 0, 0, 0), 0, 0, 0, 0, 0, 0, INK], [ball(0.30, 0.42, 0.30, 0, 1.08, -0.10, 12, 9), 2.2, 0, 0, 0, 0, 0, [1, 0.90, 0.70, 0.95]]);
+    return [null, 0, null, q]; },
+  holder() { // a lid. It has settled on top of the rising air and keeps it in, a great bell of slate petals with a face let into the front, and long weights that hang down into the draught. The slits open when it breathes
+    const W = [0.34, 0.31, 0.46, 0.9], W2 = [0.50, 0.46, 0.62, 0.9], T = [0.80, 0.70, 0.52, 0.92], G = [0.95, 0.86, 1, 0.95], q = [];
+    q.push([skin(20, 48, (u, a) => { const t = u * 1.75, r = 5.4 * Math.sin(t) + 0.02; return [Math.cos(a) * r, -1.0 + 5.2 * Math.cos(t), Math.sin(a) * r]; }), 0, 0, 0, 0, 0, 0, W]); // the bell itself, under the petals
+    for (const [n, y0, r0, l, w, dr, off, c] of [[14, 0.9, 5.0, 5.0, 1.45, 3.6, 0, W], [12, 2.9, 3.6, 4.7, 1.35, 3.2, 0.5, W2], [9, 4.1, 1.9, 4.0, 1.15, 2.5, 0, W]]) for (let i = 0; i < n; i++) { const a = (i + off) / n * TAU - TAU / 4, ca = Math.cos(a), sa = Math.sin(a); if (sa < -0.90 && n !== 9) continue; // the face looks out between them
+      const at = (u) => [r0 + l * Math.sin(u * 1.35) * 0.86, y0 - dr * u ** 1.7 + 0.75 * Math.max(0, u - 0.8) * 3], WW = (u) => w * Math.sin(Math.min(1, 0.22 + u * 0.78) * Math.PI) ** 0.62, P = (u, k) => { const [r, y] = at(u), e = WW(u) * k; return [ca * r - sa * e, y - 0.22 * k * k * WW(u), sa * r + ca * e]; };
+      q.push([vane((u) => P(u, -1), (u) => P(u, 1), (u) => 0.20 * (1 - 0.6 * u), [ca * 0.6, 0.8, sa * 0.6], 16, 10), 0, 0, 0, 0, 0, 0, c], [tube([0.1, 0.4, 0.7, 0.97].map((u) => { const [r, y] = at(u); return [ca * (r + 0.13), y + 0.20, sa * (r + 0.13)]; }), 0.075, 14, 5, 0.4), i % 2 ? 0.8 : 0, 0, 0, 0, 0, 0, i % 2 ? G : T]); }
+    // a crown of crescents, one in the next
+    for (const [r, t, y] of [[1.5, 0.30, 5.5], [0.95, 0.20, 5.7]]) q.push([place(crescent(r, t, 2.2, 0.7, 36, 9), 0, y, 0, -Math.PI / 2, 0, 0), 0.1, 0, 0, 0, 0, 0, T]);
+    // the face
+    { const f = mask(6.4, 1.95, 0.52), up = (g) => g.rotateX(-0.16).translate(0, 0.75, -5.15), M0 = [0, 0, 0, 0, 0]; q.push([up(skin(34, 42, f)), 0, 0, 0, 0, 0, 0, BONE], ...cut(f, [[0, 1.6], [0, 0.55], [0, -1.05]], 0.27, 2.3, G, M0, 26, up)); for (const d of [1, -1]) q.push(...cut(f, [[d * 0.55, 0.62], [d * 1.0, 0.42], [d * 1.62, 0.50]], 0.16, 2.0, G, M0, 18, up), ...cut(f, [[d * 0.95, -0.5], [d * 0.98, -1.2], [d * 0.72, -2.0]], 0.09, 1.6, G, M0, 14, up)); }
+    // the weights: a ring of cords from inside the rim, each with a carved drop, and wide ribbons between them. They never hang quite still
+    for (let i = 0; i < 16; i++) { const a = i / 16 * TAU + 0.1, r = i % 2 ? 4.6 : 3.0, c = Math.cos(a), s = Math.sin(a), l = i % 2 ? 8 + (i * 7 % 5) * 1.2 : 11 + (i * 5 % 4) * 1.4, m = [HANG, i * 0.9, -1.6, 0, 0.05]; if (i % 2) q.push([ribbon((u) => [c * r * (1 - 0.08 * u), -1.6 - l * u, s * r * (1 - 0.08 * u)], (u) => { const t = a + 1.57 + u * 2.4; return [Math.cos(t), 0, Math.sin(t)]; }, (u) => 0.42 * (1 - ss(0.8, 1, u) * 0.92), 0.03, 26), 0, ...m, W2], [tube([0.06, 0.35, 0.65, 0.94].map((u) => [c * r * (1 - 0.08 * u) + c * 0.06, -1.6 - l * u, s * r * (1 - 0.08 * u) + s * 0.06]), 0.045, 12, 4), 0.7, ...m, G]);
+      else q.push([tube([[c * r, -1.6, s * r], [c * r * 0.97, -1.6 - l * 0.5, s * r * 0.97], [c * r * 0.94, -1.6 - l, s * r * 0.94]], 0.06, 10, 5), 0, ...m, T], [skin(16, 12, (u, b) => { const k = 0.48 * Math.sin(Math.min(1, u ** 0.8 * 0.94 + 0.03) * Math.PI) ** 0.9; return [c * r * 0.94 + Math.cos(b) * k, -1.5 - l - 2.2 * u, s * r * 0.94 + Math.sin(b) * k]; }), 0, ...m, T], [new THREE.TorusGeometry(0.44, 0.07, 6, 18).rotateX(Math.PI / 2).translate(c * r * 0.94, -2.5 - l, s * r * 0.94), 1.3, ...m, G]); }
+    return [null, 0, null, q]; },
+  fin() { // one harp of the row on the Tide sea. Two horns of sea glass that meet at the tip, a web of glass low down between them, and strings of light above. It stands along z, swept back
+    const G = [0.36, 0.66, 0.72, 0.88], G2 = [0.60, 0.86, 0.88, 0.85], L = (u) => [0, -1.6 + 14.2 * u, -3.7 + 1.0 * u + 5.6 * u * u], T = (u) => [0, -1.6 + 14.2 * u, 3.5 - 2.2 * u + 1.6 * u * u + 0.55 * Math.sin(u * Math.PI)], LT = [0.72, 1, 0.94, 0.95], q = [], R = Array.from({ length: 9 }, (_, i) => i / 8 * 0.995);
+    q.push([tube(R.map(L), (u) => 0.78 * (1 - u) ** 0.8 + 0.05, 56, 14), 0.05, 0, 0, 0, 0, 0, G], [tube(R.map(T), (u) => 0.44 * (1 - u) ** 0.7 + 0.04, 48, 10), 0.05, 0, 0, 0, 0, 0, G]);
+    for (const d of [1, -1]) q.push([tube([0.05, 0.3, 0.55, 0.8, 0.97].map((u) => { const p = L(u), r = 0.78 * (1 - u) ** 0.8 + 0.05; return [d * r * 0.80, p[1] - r * 0.1, p[2] - r * 0.55]; }), (u) => 0.085 * (1 - u) + 0.02, 40, 5), 1.7, 0, 0, 0, 0, 0, LT]); // a lit line up each side of the front one
+    // barbs swept back off the front of it, like the thorns on a rose, and a ridge of small ones down the back
+    for (let i = 0; i < 6; i++) { const u = 0.17 + i * 0.125, p = L(u), r = 0.78 * (1 - u) ** 0.8 + 0.05, l = 2.0 - i * 0.22; q.push([tube([[0, p[1] - 0.2, p[2] - r * 0.6], [0, p[1] + l * 0.35, p[2] - r - l * 0.24], [0, p[1] + l, p[2] - r - l * 0.12 + 0.22]], (v) => 0.26 * (1 - i * 0.09) * (1 - v) + 0.015, 12, 7), i % 2 ? 0.5 : 0.05, 0, 0, 0, 0, 0, G2]); }
+    for (let i = 0; i < 9; i++) { const u = 0.10 + i * 0.09, p = T(u), l = 0.75 - i * 0.05; q.push([tube([[0, p[1] - 0.1, p[2] + 0.1], [0, p[1] - 0.1, p[2] + 0.45 + l * 0.2], [0, p[1] - l * 0.7, p[2] + 0.35 + l * 0.6]], (v) => 0.13 * (1 - v) + 0.01, 8, 6), 0.05, 0, 0, 0, 0, 0, G2]); }
+    // the web, with its top edge hanging in a curve
+    for (const [a, b, dip] of [[0.02, 0.24, 0.9], [0.22, 0.44, 1.1]]) { const H = (v, w) => { const u = a + (b - a) * w, A = L(u), B = T(u - 0.05 * w); return [0, A[1] + (B[1] - A[1]) * v - (w > 0.5 ? dip * Math.sin(v * Math.PI) * (w - 0.5) * 2 : 0), A[2] + (B[2] - A[2]) * v]; }; q.push([vane((v) => H(v, 0), (v) => H(v, 1), () => 0.10, [1, 0, 0], 20, 14), 0.10, 0, 0, 0, 0, 0, G2], [tube([0, 0.25, 0.5, 0.75, 1].map((v) => H(v, 1)), 0.06, 16, 5), 0.9, 0, 0, 0, 0, 0, LT]); }
+    for (let i = 0; i < 7; i++) { const u = 0.48 + i * 0.062, a = L(u), b = T(u - 0.11); q.push([tube([a, [0, (a[1] + b[1]) / 2 - 0.06, (a[2] + b[2]) / 2], b], 0.05, 6, 5), 1.5, 0, 0, 0, 0, 0, LT]); }
+    // where they meet, a small flame in a crescent
+    return [null, 0, null, q]; },
+  ember() { // a coal in a bud: six black horns twisted shut round a fire that has not gone out
+    const K = [0.10, 0.08, 0.08, 0.95], K2 = [0.20, 0.14, 0.12, 0.95], M = [SPIN, 0, 0, 0, 0.35], F = [1, 0.42, 0.09, 0.95], q = [];
+    q.push([skin(20, 24, (u, a) => { const r = 1.35 * Math.sin(Math.min(1, u * 0.95 + 0.03) * Math.PI) ** 0.8 * (1 + 0.10 * Math.cos(a * 3 + u * 5)); return [Math.cos(a) * r, -1.9 + 3.9 * u, Math.sin(a) * r]; }), 2.6, ...M, F]);
+    for (let i = 0; i < 6; i++) { const a0 = i / 6 * TAU, P = (u) => { const a = a0 + u * 1.75, r = 0.02 + 1.86 * Math.sin(Math.min(1, u * 0.92 + 0.02) * Math.PI) ** 0.62; return [Math.cos(a) * r, -2.2 + 4.7 * u, Math.sin(a) * r]; }; q.push([tube([0, 0.15, 0.3, 0.45, 0.6, 0.75, 0.9, 1].map(P), (u) => 0.44 * Math.sin((u * 0.985 + 0.008) * Math.PI) ** 0.75 + 0.004, 34, 8), 0, ...M, i % 2 ? K : K2]);
+      const s = P(0.52), l = Math.hypot(s[0], s[2]), t = P(0.60), th = [s[0] / l, 0, s[2] / l]; q.push([tube([[s[0] + th[0] * 0.2, s[1], s[2] + th[2] * 0.2], [t[0] + th[0] * 0.75, s[1] + 0.35, t[2] + th[2] * 0.75], [t[0] + th[0] * 0.95, s[1] + 0.95, t[2] + th[2] * 0.95]], (u) => 0.21 * (1 - u) + 0.015, 10, 6), 0, ...M, i % 2 ? K : K2]); } // a thorn on the shoulder of each
+    q.push([tube([[0, -1.9, 0], [0, -2.5, 0], [0.1, -3.0, 0]], (u) => 0.30 * (1 - u) + 0.03, 8, 7), 0, ...M, K]);
     return [null, 0, null, q]; },
 };
