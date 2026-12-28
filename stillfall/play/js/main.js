@@ -186,7 +186,7 @@ function ev(n, d) {
   else if (n === 'violet') { if (live) say('Purple. Go', 1.4); orbB = 1; }
   else if (n === 'nudge') { shake = Math.max(shake, 0.25); }
   else if (n === 'latch') { spray(0, 1); shake = Math.max(shake, 0.2); if (live) say(touch ? 'It goes where you steer. Tap the orb to let go' : 'It goes where you steer. Boost to let go', 2.6); }
-  else if (n === 'worm') { const [x, , s] = wormAt(d, 0); V.pulse(x, s, 1.4, 60); shake = Math.max(shake, 0.35); }
+  else if (n === 'worm') { const [x, , s] = wormAt(d, 0); V.pulse(x, s, 1.8, 90); plumeAt(x, s, d, 40); shake = Math.max(shake, 0.6); }
   else if (n === 'wormup' || n === 'wormdown') { const [x, , s] = wormAt(d, n === 'wormup' ? 0 : 3.1416); plumeAt(x, s, d, 90); V.pulse(x, s, 2.4, 170); shake = Math.max(shake, clamp(1.3 - Math.abs(s - p.s) / 1400, 0.3, 1.2)); }
   else if (n === 'jet') { const k = d.k; splash = 1; rad = Math.max(rad, 0.15 + k * 0.45); cam.dv = -(4 + 12 * k) * save.set.sway; shake = Math.max(shake, 0.15 + k * 0.4); water(k); if (p.y - height(p.x, p.s) < 22) { V.pulse(p.x, p.s, 0.5 + k, 90 + 90 * k); spray(20 + 60 * k | 0, 0.8 + k * 0.5); } if (live) { run.boosts++; if (k > 0.98) did('boost'); } }
   else if (n === 'bounce' && d.side) { V.burst(p.x, p.y, p.s, 26, 20, new Vector3().copy(V.U.uBc1.value).multiplyScalar(0.8), 0.6, 0.9, 0.8, p.vs * 0.7, 16); shake = Math.max(shake, 0.55); cam.dv = -6 * save.set.sway; if (live) { run.bounce++; did('bounce'); say(NOISE[d.k] || 'Round it', 0.8); } }
