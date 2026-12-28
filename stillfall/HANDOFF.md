@@ -152,6 +152,9 @@ Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss figh
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
 
+## Where the round nine tests are
+The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish.
+
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
 - **When:** `rare.js` decides. Something never met comes about 7 times in 10, and is certain if the last world that could have had one had none, so a first full playthrough meets at least two. After that about 1 run in 5. Never in today's fall, on autopilot or in a made level. `lay()` clears worms, beams and titans out of its stretch when the course is laid out, so nothing pops away in front of you. It starts once the flight has been quiet for a few seconds, and at the latest at `must`.

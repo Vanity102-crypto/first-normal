@@ -44,31 +44,31 @@ Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul s
 
 ## Where the work is
 
-Version 72 is live: the Far Shore, freeze fixes, tall ferns, and now these four, together: `r9-wild` (the Fetch, your giant double in Horizon), `r9-flow` (slopes, wind and currents in ten worlds), `r9-threnody` (parts the clouds, in view, fair), `r9-order` (the world order).
+Version 73 is live: the Kunpeng (whale-bird, second half over an ocean), the rebuilt soul stage with the spiral hands, the Fetch (your giant double in Horizon), slopes, wind and currents in ten worlds, Threnody parting the clouds, the new world order, the Far Shore.
 
-Being finished: `r9-wordless` (no text in flight), `r9-buddha` (speed, fairness, a new face from drawing 19, a bigger Everwake), the Kunpeng rework, `r9-soul`, `r9-space` (Klin as a vast head made of ships, the Argo is his ship), `r9-beings` (Egel in Hush, the sleeping giant in Lull), real pictures for the Far Shore.
+Being finished: `r9-wordless` (no text in flight), `r9-buddha` (speed, fairness, a new face from drawing 19, a bigger Everwake), `r9-space` (Klin as a vast head made of ships, the Argo is his ship), `r9-beings` (Egel in Hush, the sleeping giant in Lull), real pictures for the Far Shore.
 
 Branches at the time of writing, newest first:
 
 ```
-r9-kun  81c46ea  Merge main (cache 71) into the Kunpeng
+r9-buddha  84327b8  Merge main; Stillfall handoff note for the Buddha and Everwake (last checks in the browser still running)
+r9-soul  92af173  Merge main into r9-soul, and keep the camera inside the ravine
+main  2435e55  Stillfall: version 72, the Fetch, faster stages, Threnody in view, the new order of the worlds, and a hand-off to start from
+r9-space  82ffc68  Merge main at cache 71 into Klin, with his music, sounds and handoff note
+r9-kun  f95c5f2  Kunpeng and Bakunawa: no sweep while you are high in the air, more room between attacks
+r9-kunpeng  f95c5f2  Kunpeng and Bakunawa: no sweep while you are high in the air, more room between attacks
+r9-beings  b3c0648  Stillfall: Egel in Hush and the Sleeper in Lull, from Callum's drawings
 r9-threnody  5b70d91  Merge remote-tracking branch 'origin/main' into r9-threnody
 r9-carry  0ea33e9  Stillfall: the sun carriers, unfinished and not wired in (body and walk only)
 r9-flow  f42b8fc  Stillfall: wind shaders built ahead, handoff notes, what is still quiet
 r9-wild  adb3ba6  Stillfall: the Fetch, your own huge double in Horizon, and rare.js, which decides when the rare ones come
 r9-order  29df08a  Merge main (cache 71, the Far Shore) into the world order
-main  4ca730a  Stillfall: the Far Shore, a place to find, fly and post levels people made (cache 71)
 r8-shared  658d15d  The Far Shore: fixes from looking at every screen, better level pictures, and the test copies taken out
 r4-light  e4e64ab  Stillfall: tall ferns from another world in place of the kelp, a reef that thins on slower machines, rounder arches and calmer sand
 r8-look  5dba0d9  Stillfall: still copies of the Far Shore's screens, unlinked, to look at before it goes live
 r6-stall  da9d408  Merge main (version 68) into the stall work. The boss files stay as main has them (their own threads now prepare them); kept: world
 r6-land  6a8fe9c  Stillfall: an otherworldly reef with stone arches, ruins at sea rooted under the waves, and the Buddha comes out of the sky in one p
 r8-shared-workshop  03f2693  Stillfall's Far Shore: privacy, sitemap and the link on its page
-workshop  03f2693  Stillfall's Far Shore: privacy, sitemap and the link on its page
-r7-creatures  1146bad  Merge the reef work (r4-light 6c40bf6) into the creature branch; the fish of open water are moonwicks now too
-r8-buddha-rise  b23d690  Stillfall: the Buddha comes out of the sky in one piece. The colour of the air on him was taken from the left on one half and
-r4-sky  3d52a8c  Stillfall: no edge in the sky behind you. The painted sky now runs on round the back and melts together
-r6-ground  0593af9  Merge main (cache 66) into the ground fixes
 ```
 
 ## What comes next
