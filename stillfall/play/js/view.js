@@ -12,6 +12,7 @@ import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
 import { cutUni, cutU } from './cut.js'; import { Ravines } from './ravfx.js'; // ravines
+import { Beings } from './beings.js'; // the beings from Callum's drawings
 import { lineUni, lineU, PLAN } from './lines.js'; import { Streams } from './linesfx.js'; // lines made for speed
 import { Foes } from './foefx.js'; // the ones out to get you, and what flies off anything that hits you
 import { BEASTS, beastAt, wormHead, wormAt, bend } from './sim.js';
@@ -166,7 +167,7 @@ export class View {
       { const bm = mat(S.beastVS, S.beastFS), n = (k) => new THREE.InstancedBufferAttribute(new Float32Array(64 * k), k).setUsage(THREE.DynamicDrawUsage); this.zoo = {}; this.made = {}; this.wait = {}; for (const k of KINDS) { const g = new THREE.BufferGeometry(); for (const [a, c] of [['position', 3], ['normal', 3], ['aX', 4], ['aG', 4], ['aC', 4]]) g.setAttribute(a, new THREE.BufferAttribute(new Float32Array(c * 3), c)); g.setAttribute('iG', n(4)); g.setAttribute('iL', n(2)); const m = this.zoo[k] = put(new THREE.InstancedMesh(g, bm, 64), 1); m.count = 0; } this.herd = []; }
     this.alive = new Alive(this, mat, put, pre); this.sand = new Sand(this, put, pre); this.split = new Split(this, mat, put, pre); this.heaven = new Heaven(this, mat, put, pre, add); this.wound = 0; this.gone = 0; this.lost = [];
     this.wild = new Wild(this, mat, put, pre);
-    this.foes = new Foes(this, mat, put, pre);
+    this.foes = new Foes(this, mat, put, pre); this.beings = new Beings(this);
     this.streams = new Streams(this, mat, put, pre); // wind along the ground and currents in the sea (linesfx.js)
     this.rav = new Ravines(this, mat, put); // the ravines: stream, roots, bridge, light (ravfx.js)
       { const g = wormShape(); this.wormM = [0, 1, 2].map(() => { const u = { uW0: v(new V4()), uW1: v(new V4()), uW2: v(new V4()), uW3: v(new V4()) }, m = put(new THREE.Mesh(g, mat(S.wormVS, S.wormFS, { side: THREE.DoubleSide }, u)), 1); m.visible = false; m.u = u; return m; }); }
@@ -294,7 +295,7 @@ export class View {
   // where the skin of a glider is, over a point on the ground. null if there is nothing there
   rayY(w, x, s) { const dx = (x - w.px) / w.s, dz = -(s - w.s0) / w.s, u = Math.abs(dx) / 1.02; if (u >= 0.98) return null; const le = -0.62 + 0.95 * Math.pow(u, 1.45), ch = 1.04 * Math.pow(1 - u, 0.72) * (1 - 0.30 * Math.sin(u * 3.14)) + 0.012, t = (dz - le) / ch; if (t < 0 || t > 1) return null; const th = Math.sin(3.14159 * t), rl = w.rl || 0; return w.py + w.s * (0.17 * th * Math.exp(-u * u * 20) + 0.03 * th * (1 - u) + Math.sin((this.time % 3600) * 0.95 + w.ph - u * 1.5) * u * u * 0.36 + 0.05 * u + dx * Math.tan(rl)); }
   // build the next landmarks while nothing else is happening, never in the middle of a turn
-  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (WORLDS[w]?.worm) go(() => { this.precompile(this.wormM); this.shade?.early(this.wormM); }); /* a worm must be ready before the first one wakes */ if (PLAN[WORLDS[w]?.name]) go(() => this.precompile(this.streams.m)); /* the wind along the ground, before you meet it */ if (w === EBB) go(() => this.bak?.early()); if (w === ROOST) go(() => this.peng?.early()); if (WORLDS[w]?.boss) go(() => this.heaven.early()); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); if (this.hands?.length) { for (const [k] of q) (this.ptodo ||= []).push([w, k - w * 3, k]); this.feed(); return; } /* the sculptors make them off to one side */ const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
+  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); go(() => this.beings.early(w)); if (WORLDS[w]?.worm) go(() => { this.precompile(this.wormM); this.shade?.early(this.wormM); }); /* a worm must be ready before the first one wakes */ if (PLAN[WORLDS[w]?.name]) go(() => this.precompile(this.streams.m)); /* the wind along the ground, before you meet it */ if (w === EBB) go(() => this.bak?.early()); if (w === ROOST) go(() => this.peng?.early()); if (WORLDS[w]?.boss) go(() => this.heaven.early()); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); if (this.hands?.length) { for (const [k] of q) (this.ptodo ||= []).push([w, k - w * 3, k]); this.feed(); return; } /* the sculptors make them off to one side */ const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
   // draw everything once behind the loading screen so no shader is met for the first time in flight
   // every shader is built before the first flight. compileAsync lets the driver build them side by side and without freezing (one long stall here can make a graphics driver give up), then one draw finishes the job
   async warm(st) { const l = []; this.herd = []; this.placeG.set(-1, null); this.placeG.delete(-1); const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }; this.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) l.push(o); }); this.cam.position.set(0, 60, 0);
@@ -373,7 +374,7 @@ export class View {
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
     this.peng?.update(st, dt); this.bak?.update(st, dt); // the Bakunawa, its sea and its moon (bakview.js)
     this.wild.update(st, dt);
-    this.foes.update(st, dt);
+    this.foes.update(st, dt); this.beings.update(st, dt);
     this.rare?.update(st, dt); // the rare ones (rareview.js)
     this.rav.update(st, dt);
     this.streams.update(st, dt);
