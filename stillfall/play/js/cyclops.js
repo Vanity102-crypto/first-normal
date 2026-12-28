@@ -14,8 +14,13 @@ const NB = BN.length;
 const K = 4.4, S = 13.5, SW = 0.38, TC = 9.4, LIFT = 4.2, LOOK = 2400;
 
 // ---------- its skin and its light
-const VS = `attribute vec4 aC,aBi,aBw; uniform mat4 uB[${NB}]; uniform float uWl; varying vec3 vP,vN,vL,vM; varying vec4 vC;
-void main(){ mat4 S=uB[int(aBi.x)]*aBw.x+uB[int(aBi.y)]*aBw.y+uB[int(aBi.z)]*aBw.z+uB[int(aBi.w)]*aBw.w; vec4 q=modelMatrix*(S*vec4(position,1.)); vec3 n=mat3(modelMatrix)*(mat3(S)*normal);
+const VS = `attribute vec4 aC,aBi,aBw; uniform mat4 uB[${NB}]; uniform float uWl; uniform vec4 uLg[12]; varying vec3 vP,vN,vL,vM; varying vec4 vC;
+void main(){ mat4 S=uB[int(aBi.x)]*aBw.x+uB[int(aBi.y)]*aBw.y+uB[int(aBi.z)]*aBw.z+uB[int(aBi.w)]*aBw.w; vec4 q0=S*vec4(position,1.);
+  // the cloth lies over the legs: where a thigh or a shin would come through it, it is lifted outward onto them and falls away on both sides
+  if(aC.a>=2.&&aC.a<3.){ vec3 o=normalize(vec3(position.x*.75,0.,position.z)); float top=smoothstep(39.3,36.,position.y);
+    for(int i=0;i<6;i++){ vec4 A=uLg[i*2],E=uLg[i*2+1]; for(int j=0;j<2;j++){ vec3 e=E.xyz-A.xyz; float t=clamp(dot(q0.xyz-A.xyz,e)/dot(e,e),0.,1.), r=mix(A.w,E.w,t); vec3 w=q0.xyz-A.xyz-e*t; float b=dot(w,o), di=b*b-dot(w,w)+r*r;
+      q0.xyz+=o*max(0.,sqrt(max(di,0.))-b)*smoothstep(-r*r*.7,r*r*.35,di)*top; } } }
+  vec4 q=modelMatrix*q0; vec3 n=mat3(modelMatrix)*(mat3(S)*normal);
   vL=position; vM=normal; vC=aC;
 #ifdef MIRROR
   q.y=2.*uWl-q.y; n.y=-n.y;
@@ -25,8 +30,10 @@ void main(){ mat4 S=uB[int(aBi.x)]*aBw.x+uB[int(aBi.y)]*aBw.y+uB[int(aBi.z)]*aBw
   { float t=(cameraPosition.y-uWl)/max(cameraPosition.y-q.y,1e-3); vec3 H=cameraPosition+(q.xyz-cameraPosition)*clamp(t,0.,1.); vec4 hc=projectionMatrix*viewMatrix*vec4(H,1.); gl_Position.z=(hc.z/hc.w-2e-5)*gl_Position.w; }
 #endif
 }`;
-const FS = `${HEAD}${GROUND}uniform float uLook,uGy,uK,uBlink; uniform vec3 uEyeC,uEyeA,uWC; uniform vec4 uPL[2]; uniform vec3 uPC[2]; varying vec3 vP,vN,vL,vM; varying vec4 vC;
+const FS = `${HEAD}${GROUND}uniform float uLook,uGy,uK,uBlink,uLake; uniform vec3 uEyeC,uEyeA,uWC; uniform vec4 uPL[2]; uniform vec3 uPC[2]; varying vec3 vP,vN,vL,vM; varying vec4 vC;
 vec3 bumq(vec3 N,vec3 P,vec2 dh,float k){ vec3 a=dFdx(P),b=dFdy(P),r=cross(b,N),t=cross(N,a); float d=dot(a,r); vec3 g=sign(d)*(dh.x*r+dh.y*t); float l=length(g), m=abs(d)*.62; if(m<1e-12) return N; g*=min(1.,m/max(l*k,1e-9)); return normalize(abs(d)*N-g*k); }
+// the same noise a little out of focus, for the bumps: read at full sharpness its slope is only speckle
+float nb(vec3 p,vec3 n){ vec3 w=pow(abs(n)+.001,vec3(4.)); w/=w.x+w.y+w.z; return texture2D(uTex,p.zy,2.).r*w.x+texture2D(uTex,p.xz+.37,2.).g*w.y+texture2D(uTex,p.xy+.71,2.).b*w.z; }
 #define DS(h) vec2(dFdx(h),dFdy(h))
 float nz(vec3 p,vec3 n){ vec3 w=pow(abs(n)+.001,vec3(4.)); w/=w.x+w.y+w.z; return tx(p.zy).r*w.x+tx(p.xz+.37).g*w.y+tx(p.xy+.71).b*w.z; }
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=normalize(vN), M=normalize(vM);
@@ -35,31 +42,31 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=norm
   float sp=0., sh=24., wet=0.; vec3 em=vec3(0.); float fw=length(fwidth(vL)), near=smoothstep(1.2,.25,fw), fine=smoothstep(.35,.08,fw);
   if(kd<.5||kd>3.5&&kd<4.5){
     // skin: ash grey, mottled and bruised in places, dust on what faces up, the creases deep, and wet and dark where it stands in the water
-    float m1=nz(vL*.021,M), m2=nz(vL*.083,M), m3=nz(vL*.37,M);
+    float m1=nz(vL*.021,M), m2=nb(vL*.083,M), m3=nb(vL*.37,M);
     al*=.74+.5*m1; al=mix(al,al*vec3(.86,.80,.82),smoothstep(.52,.78,m2)*.6); al=mix(al,al*vec3(1.06,1.03,.98)+.015,smoothstep(.35,.9,N.y)*smoothstep(.4,.6,m3)*.6);
-    al*=mix(vec3(.42,.34,.36),vec3(1.),pow(ao,.8)); wet=smoothstep(8.,4.,vL.y+(m2-.5)*3.); al*=mix(1.,.5,wet); sp=.16+.5*wet; sh=mix(10.,60.,wet);
+    al*=mix(vec3(.42,.34,.36),vec3(1.),pow(ao,.8)); wet=uLake*smoothstep(8.,4.,vL.y+(m2-.5)*3.); al*=mix(1.,.5,wet); sp=.16+.5*wet; sh=mix(10.,60.,wet);
     // the skin folding at the elbows
     // the chest drawn the way he drew it: the hard lower edge of the chest muscles, a groove down the middle, and a line under the collarbones
-    float ax=abs(vL.x), fm=smoothstep(-6.,-9.,vL.z)*smoothstep(17.,12.,ax), pe=vL.y-(64.6+6.8*smoothstep(3.,15.,ax)+(m2-.5)*.6), st=exp(-ax*ax/.7)*smoothstep(60.,64.,vL.y)*smoothstep(82.,76.,vL.y), cb=exp(-pow((vL.y-(79.6+ax*.12))/.9,2.))*smoothstep(3.,6.,ax)*smoothstep(17.,12.,ax);
+    float ax=abs(vL.x), fm=smoothstep(-6.,-9.,vL.z)*smoothstep(17.,12.,ax), pe=vL.y-(65.2+.075*(ax-6.8)*(ax-6.8)+(m2-.5)*.5), st=exp(-ax*ax/.7)*smoothstep(60.,64.,vL.y)*smoothstep(82.,76.,vL.y), cb=exp(-pow((vL.y-(79.6+ax*.12))/.9,2.))*smoothstep(3.,6.,ax)*smoothstep(17.,12.,ax);
     float ln=(exp(-pe*pe/.55)*smoothstep(15.5,12.,ax)+st*.8+cb*.45)*fm; al*=1.-ln*.42;
     float el=exp(-pow((vL.y-53.)/2.6,2.))*smoothstep(22.,25.,abs(vL.x)), fo=el*(.5+.5*sin(vL.y*5.+m2*4.));
     // old thick skin: long shallow folds running round the body and limbs, finer ones between, gone before they get smaller than a pixel
-    float w1=1.-abs(nz(vL*vec3(.10,.42,.10)+m2*.8,M)*2.-1.), w2=1.-abs(nz(vL*vec3(.30,1.1,.30)+m1,M)*2.-1.), wr=pow(w1,5.)*near+pow(w2,8.)*fine*.25;
+    float w1=1.-abs(nb(vL*vec3(.020,.085,.020)+m1*.10,M)*2.-1.), w2=1.-abs(nb(vL*vec3(.07,.27,.07)+m1*.2,M)*2.-1.), wr=pow(w1,7.)*near+pow(w2,8.)*fine*.35;
     al*=1.-wr*.22; al*=mix(.78,1.06,smoothstep(6.,70.,vL.y)); // darker toward the feet, lighter up on the shoulders
     al*=1.-fo*.25;
-    float h=(m2-.5)*.22+(m3-.5)*.06*fine-wr*.10+fo*.18+(smoothstep(-1.6,.6,pe)*smoothstep(15.5,11.,ax)*.55-st*.4-cb*.25)*fm; N=bumq(N,vP,DS(h*uK),1.);
+    float h=(m2-.5)*.22+(m3-.5)*.05*fine-wr*.09+fo*.18+(smoothstep(-1.6,.6,pe)*smoothstep(15.5,11.,ax)*.55-st*.4-cb*.25)*fm; N=bumq(N,vP,DS(h*uK),1.);
     if(kd>3.5) al*=.92;
   } else if(kd<1.5){
     // the needles: black and hard, ringed like horn, a dull shine along them
-    float r=.5+.5*sin(vL.y*3.1+nz(vL*.4,M)*5.), m=nz(vL*.9,M), t=clamp((22.-vL.y)/22.,0.,1.); al*=(.75+.5*m)*(.8+.3*r)*mix(1.,.22,t*t); sp=.55; sh=70.; float h=r*.12*near+(m-.5)*.1*fine; N=bumq(N,vP,DS(h*uK),1.);
+    float r=.5+.5*sin(vL.y*2.1+nb(vL*.06,M)*5.), m=nb(vL*.2,M), t=clamp((22.-vL.y)/22.,0.,1.); al*=(.75+.5*m)*(.8+.3*r)*mix(1.,.22,t*t); sp=.55; sh=70.; float h=r*.12*near+(m-.5)*.1*fine; N=bumq(N,vP,DS(h*uK),1.);
   } else if(kd<2.5){
     // the cloth: old, heavy and worn through at the bottom
-    float m=nz(vL*.15,M), w=nz(vL*1.6,M), weave=.92+.08*sin(vL.y*9.)*sin(vL.x*7.+vL.z*7.); al*=(.7+.55*m)*mix(1.,weave,fine)*(.85+.3*w); al=mix(al,al*1.6+.02,smoothstep(.65,.95,ao)*.6); sp=.03;
-    float h=(m-.5)*.8+(w-.5)*.2*fine; N=bumq(N,vP,DS(h*uK),1.);
+    float m=nb(vL*.05,M), w=nb(vL*vec3(.5,.12,.5),M), weave=.92+.08*sin(vL.y*9.)*sin(vL.x*7.+vL.z*7.); al*=(.7+.55*m)*mix(1.,weave,fine)*(.85+.3*w); al=mix(al,al*1.6+.02,smoothstep(.65,.95,ao)*.6); sp=.03;
+    float h=(m-.5)*.8+(w-.5)*.35*fine; N=bumq(N,vP,DS(h*uK),1.);
   } else if(kd>4.5&&kd<5.5){
     // the world it carries: dark stone, seas a shade darker, and a few warm lights scattered over it. A thin cold air round its edge
     vec3 e=normalize(vL-uWC); float la=nz(e*1.25+nz(e*3.,e)*.35,e), sea=smoothstep(.50,.46,la), m=nz(e*9.,e); al=mix(al*(.75+.5*m),al*vec3(.55,.62,.75),sea*.8); sp=sea*.4; sh=50.;
-    float ci=nz(e*31.,e), land=(1.-sea)*smoothstep(.45,.53,la), dots=smoothstep(.62,.68,ci)*land; em=vec3(1.,.62,.3)*dots*mix(.5,2.2,fine)+vec3(1.,.66,.36)*smoothstep(.52,.66,ci)*land*.14;
+    float ci=nb(e*17.,e), cl=nz(e*4.3+.2,e), land=(1.-sea)*smoothstep(.45,.53,la), dots=smoothstep(.54,.66,ci)*smoothstep(.5,.66,cl)*land; em=vec3(1.,.62,.3)*dots*mix(.5,2.2,fine)+vec3(1.,.66,.36)*smoothstep(.48,.7,cl)*land*.10;
     em+=vec3(.25,.42,.75)*pow(1.-max(dot(N,V),0.),3.)*.9; al=mix(al,al*1.5+.03,smoothstep(.2,.9,N.y)*.5);
   } else if(kd>5.5){
     // the thin ring of cold light round the world
@@ -106,14 +113,14 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _q = new Q4(),
 // the turn that takes one direction (with a second one to fix the twist) onto another
 function aim(q, d0, p0, d1, p1) { const a = _a.copy(d0).normalize(), b = _b.copy(p0).addScaledVector(a, -p0.dot(a)).normalize(), c = _c.crossVectors(a, b); _m.makeBasis(a, b, c);
   const e = _d.copy(d1).normalize(), f = new V3().copy(p1).addScaledVector(e, -p1.dot(e)).normalize(), g = new V3().crossVectors(e, f); _n.makeBasis(e, f, g); _n.multiply(_m.transpose()); return q.setFromRotationMatrix(_n); }
-const rx = (q, a) => q.setFromAxisAngle(X1, a), ry = (q, a) => q.setFromAxisAngle(Y1, a), rz = (q, a) => q.setFromAxisAngle(Z1, a);
+const J0H = new V3(...J[B.hip]), rx = (q, a) => q.setFromAxisAngle(X1, a), ry = (q, a) => q.setFromAxisAngle(Y1, a), rz = (q, a) => q.setFromAxisAngle(Z1, a);
 
 export class Cyclops {
   constructor(V) {
     this.V = V; this.obj = new THREE.Group(); this.obj.name = 'cyclops'; this.ready = false; this.water = null; this.on = () => {}; this.hit = []; this.k = K;
     this.x = 0; this.s = 0; this.y = 0; this.hd = 0; this.w = 0; this.v = 0; this.ph = 0; this.T = 0; this.home = null; this.ground = () => 0;
     this.J = J.map((p) => new V3(...p)); this.P = BN.map(() => new V3()); this.Q = BN.map(() => new Q4()); this.M = BN.map(() => new M4());
-    const v = (value) => ({ value }); this.u = { uB: v(this.M), uWl: v(0), uLook: v(0), uGy: v(0), uK: v(K), uBlink: v(0), uEyeC: v(new V3(...EYEC)), uEyeA: v(new V3(...EYEA).normalize()), uWC: v(new V3(...WC)), uPL: v([new THREE.Vector4(), new THREE.Vector4()]), uPC: v([new V3(0.55, 0.8, 1.0), new V3(1.0, 0.62, 0.32)]) };
+    const v = (value) => ({ value }); this.u = { uB: v(this.M), uWl: v(0), uLook: v(0), uGy: v(0), uK: v(K), uBlink: v(0), uLake: v(0), uLg: v(Array.from({ length: 12 }, () => new THREE.Vector4())), uEyeC: v(new V3(...EYEC)), uEyeA: v(new V3(...EYEA).normalize()), uWC: v(new V3(...WC)), uPL: v([new THREE.Vector4(), new THREE.Vector4()]), uPC: v([new V3(0.55, 0.8, 1.0), new V3(1.0, 0.62, 0.32)]) };
     this.mat = V.mat(VS, FS, { side: THREE.DoubleSide }, this.u); this.mmat = V.mat('#define MIRROR\n' + VS, '#define MIRROR\n' + FS, { side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.u);
     const g0 = new THREE.BufferGeometry(); this.body = new THREE.Mesh(g0, this.mat); this.mirror = new THREE.Mesh(g0, this.mmat); for (const [m, o] of [[this.body, 1], [this.mirror, 2]]) { m.frustumCulled = false; m.renderOrder = o; m.visible = false; this.obj.add(m); }
     // where it has stepped and where its needles have been
@@ -244,7 +251,7 @@ export class Cyclops {
       const yq = new Q4().setFromAxisAngle(Y1, yawP); for (const [b, a] of [[B.clF, c[0]], [B.clB, c[2]]]) { Q[b].copy(yq).multiply(rx(_q, a)); P[b].copy(Jb[b]).sub(Jb[B.hip]).applyQuaternion(Q[B.hip]).add(P[B.hip]); } }
     for (let i = 0; i < NB; i++) this.M[i].compose(P[i], Q[i], _a.set(1, 1, 1)).multiply(_m.makeTranslation(-Jb[i].x, -Jb[i].y, -Jb[i].z));
     // what you bump into: the trunk, the head, the shoulders, and the legs
-    const hp = (b, x, y, z, r) => { const o = this.toW(_a.set(x, y, z).sub(Jb[b]).applyQuaternion(Q[b]).add(P[b]), {}); o.r = r * k; return o; }; this.hit = [hp(B.chest, 0, 66, -3, 17), hp(B.spine, 0, 44, -1, 13), hp(B.head, 0, 87, -13, 8), hp(B.chest, 22, 82, -2, 8), hp(B.chest, -22, 82, -2, 8), hp(B.shL, 10.5, 11, 0, 6), hp(B.shR, -10.5, 11, 0, 6)];
+    const hp = (b, x, y, z, r) => { const o = this.toW(_a.set(x, y, z).sub(Jb[b]).applyQuaternion(Q[b]).add(P[b]), {}); o.r = r * k; return o; }; this.hit = [hp(B.chest, 0, 66, -3, 17), hp(B.spine, 0, 44, -1, 13), hp(B.head, 0, 91, -17, 8), hp(B.chest, 22, 82, -2, 8), hp(B.chest, -22, 82, -2, 8), hp(B.shL, 10.5, 11, 0, 6), hp(B.shR, -10.5, 11, 0, 6)];
   }
   // the eye: little quick looks about when nothing is near, and you, when you come close
   see(dt, pl) {
@@ -274,7 +281,7 @@ export class Cyclops {
     const vis = this.ready; this.body.visible = vis; this.body.position.set(this.x, this.y, -(this.s - O)); this.body.rotation.set(0, this.yaw, 0); this.body.scale.setScalar(k); this.body.updateMatrixWorld();
     { const e = _a.set(...EYEC).applyMatrix4(this.M[B.eye]).add(_b.set(...EYEA).multiplyScalar(4)).applyMatrix4(this.body.matrixWorld), w = _c.set(WC[0], WC[1] - 14, WC[2] - 4).applyMatrix4(this.M[B.chest]).applyMatrix4(this.body.matrixWorld), L = this.u.uPL.value; L[0].set(e.x, e.y, e.z, 0.5 + 1.3 * this.look.lock); L[1].set(w.x, w.y, w.z, 1.15); } // the eye lights its own face, and the world's lights fall on its shoulders
     const wl = this.water ?? (V.soul && V.soul.on > 0.01 && V.soul.a != null ? V.soul.wl : null); this.mirror.visible = vis && wl != null; if (wl != null) { this.u.uWl.value = wl; this.mirror.position.copy(this.body.position); this.mirror.rotation.copy(this.body.rotation); this.mirror.scale.copy(this.body.scale); this.mirror.updateMatrixWorld(); }
-    this.u.uGy.value = this.y; this.u.uK.value = k;
+    this.u.uGy.value = this.y; this.u.uLake.value = wl != null ? 1 : 0; [[B.thL, B.shL, 8.0, 6.4], [B.shL, B.ftL, 6.0, 4.6], [B.thR, B.shR, 8.0, 6.4], [B.shR, B.ftR, 6.0, 4.6]].forEach(([a, b, r, q], i) => { const L = this.u.uLg.value, A = this.P[a], E = this.P[b]; L[i * 2].set(A.x, A.y, A.z, r); L[i * 2 + 1].set(E.x, E.y, E.z, q); }); for (const d of [0, 1]) for (const e of [0, 1]) { const v = _d.set(d ? -7 : 7, 30.5 + 4 * e, 5.2 - 2.5 * e).sub(J0H).applyQuaternion(this.Q[B.hip]).add(this.P[B.hip]); this.u.uLg.value[8 + d * 2 + e].set(v.x, v.y, v.z, 8.9 - e); } this.u.uK.value = k;
     // marks are kept round home, so their numbers stay small
     const hx = this.home.x, hs = this.home.s; for (const m of [this.decal, ...this.trail.map((t) => t.m)]) { m.position.set(hx, 0, -(hs - O)); m.updateMatrixWorld(); }
     const A = this.dA.array, Bb = this.dB.array; let n = 0; const put = (x, y, s, r, kind, a, w) => { if (n >= 24) return; A.set([x - hx, y + 0.6, -(s - hs), r], n * 4); Bb.set([kind, a, w, 0], n * 4); n++; };

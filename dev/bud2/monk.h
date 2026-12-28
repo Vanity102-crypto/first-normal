@@ -1,9 +1,9 @@
 // A stone monk, one unit tall, stood with his arms straight out so the game can pose them. Shoulders at x .105 y .755, elbows at .255, wrists at .405
-static const float MBX[2][6] = { { -0.50f, -0.01f, -0.26f, 0.50f, 1.02f, 0.26f }, { -0.11f, -0.206f, -0.08f, 0.08f, 0.44f, 0.08f } };
+static const float MBX[3][6] = { { -0.50f, -0.01f, -0.26f, 0.50f, 1.02f, 0.26f }, { -0.11f, -0.222f, -0.08f, 0.08f, 0.44f, 0.08f }, { -0.1f, -0.66f, -0.1f, 0.1f, 0.09f, 0.1f } };
 // one of the thousand arms: forearm and open hand in one piece, the wrist at 0
-static F armlet(V p) { F d = handsd(p); F a = cap(p, v(0, 0.0f, 0), v(0, 0.42f, -0.01f), 0.0335f, 0.048f); a = smin(a, ell(p, v(0, 0.25f, 0), v(0.050f, 0.12f, 0.048f)), 0.03f); F t = p.y * 30 + 1.1f * cosf(atan2f(p.x, p.z)); F on = sst(0.135f, 0.145f, p.y); a -= on * (0.006f + (folds(t) - 0.5f) * 0.007f); return smin(d, a, 0.012f); }
+static F armlet(V p) { F d = handsd(p); F a = cap(p, v(0, 0.0f, 0), v(0, 0.42f, -0.01f), 0.0255f, 0.046f); a = smin(a, ell(p, v(0, 0.24f, 0), v(0.049f, 0.13f, 0.047f)), 0.045f); F on = sst(0.135f, 0.145f, p.y); a -= on * (0.008f + cloth(atan2f(p.x, p.z), p.y, 17, 0.9f, 2.2f) * 0.010f); return smin(d, a, 0.020f); }
 static void monk_init(void) {}
-static F monksd(int k, V p) { if (k == 1) return armlet(p); F X = fabsf(p.x); V m = v(X, p.y, p.z); F an = atan2f(p.x, p.z);
+static F monksd(int k, V p) { if (k == 1) return armlet(p); if (k == 2) return baresd(p); F X = fabsf(p.x); V m = v(X, p.y, p.z); F an = atan2f(p.x, p.z);
   // chest and robe down to the shins, folds running down it, heavier at the hem
   F d = ell(p, v(0, 0.680f, -0.004f), v(0.112f, 0.120f, 0.078f)); d = smin(d, ell(m, v(0.085f, 0.752f, -0.005f), v(0.050f, 0.046f, 0.050f)), 0.03f); d = smin(d, cap(p, v(0, 0.78f, -0.006f), v(0, 0.85f, 0.004f), 0.040f, 0.036f), 0.03f);
   { F y = cl((0.60f - p.y) / 0.50f, 0, 1), r = mix(0.092f, 0.158f, powf(y, 0.8f)), t = an * 2.55f + 0.5f * sinf(p.y * 9 + p.x * 4), fo = (folds(t) - 0.5f) * 0.026f * sst(0.05f, 0.7f, y) + (folds(t * 2 + 0.4f) - 0.5f) * 0.007f * sst(0.0f, 0.5f, y);
