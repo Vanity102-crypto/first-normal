@@ -337,8 +337,8 @@ function camera(dt, q) {
 let last = performance.now();
 function loop(now) { requestAnimationFrame(loop); const raw = (now - last) / 1000; last = now; if (raw > 3) return; adapt(Math.min(raw * 1000, 500), now); frame(Math.min(raw, 0.05)); }
 /* picture quality. cut it only when cutting makes the game faster, put it back when it did not */
-let win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
-const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; V.shade?.set(s > 0.84); if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
+let shTry = 0, win = [], settle = 3000, trial = null, hold = 0, wait = 120000, goodAt = 0, rise = 9000, raised = -1e9, big = 0, sure = false;
+const setPic = (q, s, now) => { const c = q !== V.q; V.scale = s; if (s <= 0.84 && V.shade && !V.shade.off) { V.shade.set(false); if (q <= V.q) shTry++; } if (c) V.setQuality(q); else V.resize(); win = []; settle = now + 700; };
 function picReset(now) { win = []; trial = null; hold = 0; wait = 120000; goodAt = 0; rise = 9000; sure = false; settle = now + 1500; }
 /* nothing helped. look at the full picture once before settling, in case an earlier cut was only luck */
 function giveUp(q, s, t, now) {
@@ -367,6 +367,8 @@ function adapt(ms, now) {
     if (s > 0.62) s2 = Math.max(0.6, s * clamp(Math.sqrt(17.5 / t), 0.6, 0.8)); else if (q > 0) q2 = q - 1; else if (s > (t > 33 ? 0.37 : 0.5)) s2 = Math.max(0.36, s * 0.85); else return sure ? undefined : giveUp(q, s, t, now);
     trial = { q, s, t, step: q2 < q ? 2 : 0, need: q2 < q ? 0.94 : Math.min(0.96, 1 - (1 - (s2 / s) ** 2) * 0.25) }; setPic(q2, s2, now);
   } else if (t < 17.4) {
+    // cast shadows wait until the game has run well for a while, and stay away for good if they had to go twice
+    if (goodAt && now - goodAt > 6000 && V.shade.off && !V.shade.never && shTry < 2 && V.q > 0 && V.q >= save.set.q && V.scale > 0.84 && mode === 'play') { V.shade.set(true); win = []; settle = now + 700; goodAt = now; return; }
     if (!goodAt) goodAt = now; else if (now - goodAt > rise && (V.scale < 1 || V.q < save.set.q)) { goodAt = raised = now; if (V.scale < 1) setPic(V.q, Math.min(1, V.scale * 1.1), now); else setPic(V.q + 1, 0.8, now); }
   } else goodAt = 0;
 }
@@ -474,7 +476,7 @@ const seg = (id, i) => [...$(id).children].forEach((b, k) => b.setAttribute('ari
 function openSet() { prev = screen; $('sMus').value = save.set.music; $('sFx').value = save.set.fx; seg('sQ', save.set.q); seg('sM', save.set.sway); seg('sC', save.set.cine ? 1 : 0); seg('sH', save.set.chill ? 1 : 0); show('set'); }
 [...$('sC').children].forEach((b, i) => { b.onclick = () => setCine(i); }); [...$('sH').children].forEach((b, i) => { b.onclick = () => { save.set.chill = i; store(); seg('sH', i); }; });
 $('sMus').oninput = (e) => { save.set.music = +e.target.value; snd.setVol('music', save.set.music); store(); }; $('sFx').oninput = (e) => { save.set.fx = +e.target.value; snd.setVol('fx', save.set.fx); snd.ev('ui', 3); store(); };
-[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.shade.set(true); V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
+[...$('sQ').children].forEach((b, i) => { b.onclick = () => { save.set.q = i; store(); V.scale = 1; V.shade.set(false); shTry = 0; V.setQuality(i); picReset(performance.now()); seg('sQ', i); }; }); [...$('sM').children].forEach((b, i) => { b.onclick = () => { save.set.sway = i; store(); seg('sM', i); }; });
 $('sFs').onclick = () => { const d = document; (d.fullscreenElement ? d.exitFullscreen?.() : d.documentElement.requestFullscreen?.())?.catch?.(() => {}); };
 $('bGo').onclick = () => { if (at(sel) <= save.far) ready('menu', () => { row = sel >= MADE; const i = sel; begin(real(i)); }); }; $('bDrift').onclick = () => { prev = 'menu'; drawEnd(); show('endl'); }; $('bFin').onclick = () => { prev = 'menu'; drawFins(); show('fin'); }; $('bSet').onclick = $('bSet2').onclick = openSet; $('bBk').onclick = $('bBk2').onclick = back;
 $('bRes').onclick = resume; $('pz').onclick = pause; $('bPh').onclick = openPhoto; $('bDn').onclick = closePhoto; $('pL').oninput = (e) => { photo.f = +e.target.value; }; $('pE').oninput = (e) => { photo.e = +e.target.value; }; $('bHd').onclick = () => { photo.hide = !photo.hide; $('bHd').textContent = photo.hide ? 'Show droplet' : 'Hide droplet'; };
@@ -498,7 +500,7 @@ let riv = null; try { riv = River({ V, snd, input, keys, save, store, $, touch, 
   fallback() { riv = null; if (mode === 'menu') { launch(real(sel), { auto: true, at: 420 }); drawWorlds(); } } }); } catch (e) { console.error(e); riv = null; }
 // ---------- go
 if (matchMedia('(prefers-reduced-motion:reduce)').matches && !localStorageHas()) save.set.sway = 0; function localStorageHas() { try { return !!localStorage.getItem(KEY); } catch { return false; } }
-V.shade.phone = touch; if (new URLSearchParams(location.search).get('sh') === '0') { V.shade.never = true; V.shade.set(false); } // ?sh=0 leaves the cast shadows out, to see what they cost
+V.shade.phone = touch; V.shade.set(false); if (new URLSearchParams(location.search).get('sh') === '0') { V.shade.never = true; V.shade.set(false); } // ?sh=0 leaves the cast shadows out, to see what they cost
 V.setQuality(save.set.q); V.setFinish(save.fin); V.skin.set(skinUI.form()); setCine(save.set.cine ? 1 : 0); sel = ORDER[clamp(save.far, 0, NW - 1)]; riv ? riv.home(sel) : launch(sel, { auto: true, at: 420 }); drawWorlds(); show('menu'); fade = 1; fadeTo = 0; fadeC.set(0.003, 0.003, 0.005);
 V.deep.kick = (r, k) => { rad = Math.max(rad, r * save.set.sway); shake = Math.max(shake, k); }; // a hard moment out in space shakes the view (space.js)
 V.deep.ev = (k, d) => { if (!auto) snd.ev(k, d); }; V.deep.snd = snd; // the deep's own sounds play through the same speakers (deepsnd.js)

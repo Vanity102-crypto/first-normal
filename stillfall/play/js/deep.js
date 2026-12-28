@@ -19,6 +19,7 @@ const col = (h) => { const c = new THREE.Color(h); return new V3(c.r, c.g, c.b);
 const hash = (a, b) => { let n = (Math.imul(a | 0, 1597334677) ^ Math.imul(b | 0, 3812015801)) >>> 0; n = Math.imul(n ^ (n >>> 15), 2246822519) >>> 0; n = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
 // reef colours, and the colours a school of fish can be
 const CORAL = ['#ff5d8f', '#ff9a52', '#ffd25e', '#6fe6c4', '#a98bff', '#45c2f0', '#f2367e', '#ff6a5a'].map(col);
+const RINGS = []; for (let i = -10; i <= 10; i++) for (let j = -3; j <= 10; j++) RINGS.push([i, j]); RINGS.sort((a, b) => a[0] * a[0] + a[1] * a[1] - b[0] * b[0] - b[1] * b[1]); // the squares of reef, nearest first, none far behind you
 const DEEPB = col('#0a3f8a'), NIGHTB = col('#0d3c70'); // the water's own colour in the twilight, and in the dark
 const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffffff'], ['#c8d4e0', '#ffffff'], ['#ff5aa8', '#ffd6ea'], ['#29d6b4', '#d8fff4'], ['#8f6aff', '#e6dcff'], ['#ff3d3d', '#ffe0c8']];
 
@@ -268,12 +269,18 @@ export class Deep {
     const R = this.sheetU.uRip.value; if (R.w > 0) { R.z += dt * 9; R.w = Math.max(0, R.w - dt * 0.7); }
   }
   // a patch of reef in every square of ground under the water, the same each time you pass
+  // Under the water only what is ahead of you is drawn. From above, only what the water lets you see: the surface hides the floor once the way down to it is long enough (sheetFS works it out the same way)
   reef(c, O, q) {
-    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), key = cx + ',' + cs + ',' + q; if (this.cell.cor === key) return; this.cell.cor = key; const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0);
-    for (let i = -r; i <= r; i++) for (let j = -r; j <= r; j++) { const X = cx + i, Z = cs + j; if (i * i + j * j > r * r) continue; const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), cor = this.parts.reduce((a, p, m) => a + p.q.cor * (p.lake ? 1 : 0) * kk[m], 0), kl = this.parts.reduce((a, p, m) => a + (p.q.kelp || 0) * (p.lake ? 1 : 0) * kk[m], 0); let m = Math.floor((0.6 + R() * 5) * cor + kl * (1 + R() * 4)); if (Math.abs(X * S) > 900) m = 0;
-      for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 + 0.62 * kl ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], o = this.cor[kind], at = n[kind]; if (at >= cap) continue; const sc = (kind === 4 ? Math.min((0.7 + R() * 0.8) * (1 + kl * 0.9), (d - 2.5) / 17) : 0.6 + R() * 1.3) * Math.min(1, d / 5); n[kind]++;
-        o.A.iP.array.set([x, g - 0.2, -(s - O), R() * TAU], at * 4); o.A.iS.array.set([sc, Math.floor(R() * 8), kind === 4 ? 0.9 : kind === 1 ? 0.12 : 0.03, kind], at * 4); } }
+    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), up = c.y - this.lv, above = this.sub <= 0 && up > 3, hb = above ? Math.ceil(up / 4) : 0, W = this.V.U.uWat, W2 = this.V.U.uWat2.value, mixy = (a, b, t) => a + (b - a) * t, kw = mixy(mixy(0.11, 0.014, W.value.w), 0.9, W2.w), key = cx + ',' + cs + ',' + q + ',' + hb + ',' + Math.round(Math.log2(kw) * 4); if (this.cell.cor === key) return; if (this.cell.cor == null || this.cellsOf !== this.w) { this.cells = new Map(); this.cellsOf = this.w; } this.cell.cor = key; if (this.cells.size > 1600) this.cells.clear(); const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0);
+    for (const [i, j] of RINGS) { if (i * i + j * j > r * r) break; const L = this.patch(cx + i, cs + j);
+      for (const p of L) { if (above) { const D = Math.hypot(p[0] - c.x, p[2] - c.s, up); if (p[7] * kw * D / (hb * 4) > 5) continue; } const o = this.cor[p[6]], at = n[p[6]]; if (at >= cap) continue; n[p[6]]++; o.A.iP.array.set([p[0], p[1], -(p[2] - O), p[3]], at * 4); o.A.iS.array.set([p[4], p[5], p[6] === 4 ? 0.9 : p[6] === 1 ? 0.12 : 0.03, p[6]], at * 4); } }
     this.cor.forEach((o, i) => { o.g.instanceCount = n[i]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[i] > 0; });
+  }
+  // what grows in one square: x, floor, s, turn, size, colour, kind, how deep
+  patch(X, Z) {
+    const id = X + ',' + Z, old = this.cells.get(id); if (old) return old; const S = 26, L = []; this.cells.set(id, L); const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), cor = this.parts.reduce((a, p, m) => a + p.q.cor * (p.lake ? 1 : 0) * kk[m], 0), kl = this.parts.reduce((a, p, m) => a + (p.q.kelp || 0) * (p.lake ? 1 : 0) * kk[m], 0); let m = Math.floor((0.6 + R() * 5) * cor + kl * (1 + R() * 4)); if (Math.abs(X * S) > 900) m = 0;
+    for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 + 0.62 * kl ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], sc = (kind === 4 ? Math.min((0.7 + R() * 0.8) * (1 + kl * 0.9), (d - 2.5) / 17) : 0.6 + R() * 1.3) * Math.min(1, d / 5), turn = R() * TAU, hue = Math.floor(R() * 8); L.push([x, g - 0.2, s, turn, sc, hue, kind, d]); }
+    return L;
   }
   // schools of fish, each going round and round its own spot. They do not follow you
   school(c, O, q) {
