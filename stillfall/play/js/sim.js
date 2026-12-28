@@ -1,5 +1,6 @@
 // The flight. Suspended, the droplet floats. Drop suspension and it falls; a fall down a slope becomes speed.
 import { height, slope, crest, ground, rise, sea, water } from './terrain.js';
+import { LN, carry } from './lines.js'; // wind along the ground, and currents
 import { meet } from './wild.js'; // the ones that do not walk in herds
 import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
@@ -134,6 +135,7 @@ export function step(p, input, items, cursor, ev, opt) {
   { const lo = p.grounded ? (opt.wet ? 0.6 : 0.15) : Math.max(0, 1 - (p.y - gh) / 9); if (K.s && lo > 0.1) p.vs += lo * 15 * dt; if (fill(p, dt, p.vs > 50 ? lo * 0.11 : 0)) ev('violet', null); }
   p.inv = Math.max(0, p.inv - dt);
   p.lastS = p.s; if (p.worms.length) worms(p, ev);
+  if (LN.S.length) carry(p, dt, input.steer, gh - R0, ev);
   p.lift = 0; things(p, items, cursor, ev, input.steer);
   if (lid.after) lid.after(p, items, ev);
 }

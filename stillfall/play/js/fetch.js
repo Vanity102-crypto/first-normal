@@ -18,7 +18,7 @@ const N = Math.ceil(LATE / DT) + 8;
 export class Fetch {
   static id = 'fetch'; static world = 5;
   constructor() { this.h = new Float32Array(N * 6); this.stone = null; this.stop(); }
-  stop() { this.st = 'off'; this.T = 0; this.dark = 0; this.stone = null; this.lands = []; this.rolls = []; this.jets = []; this.spin = 0; this.surge = 0; }
+  stop() { this.st = 'off'; this.T = 0; this.dec = null; this.sd = 0; this.dark = 0; this.stone = null; this.lands = []; this.rolls = []; this.jets = []; this.spin = 0; this.surge = 0; }
   // room for it: from where it comes to a little past the stone
   plan(s0, L, R, items) {
     let best = null; for (let i = 0; i < 24; i++) { const S = s0 + 3250 + R() * 1250, x = pathX(S), g = Math.min(...[-150, -75, 0, 75, 150].map((d) => height(x + d, S))), g1 = height(x, S), up = height(pathX(S - 260), S - 260); let hi = 0; for (let d = 60; d < 900; d += 60) hi = Math.max(hi, height(pathX(S - d), S - d) - g1); const v = -Math.max(0, hi - 25) - Math.abs(g1 - g) * 0.5 - Math.abs(up - g1) * 0.2; if (!best || v > best.v) best = { v, S, x, g }; }

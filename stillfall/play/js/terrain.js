@@ -3,7 +3,7 @@
 // Every world has its own mix, see `land` in worlds.js: dunes, broad hills, long swells, mountains, mesas,
 // the ranges to either side, how much the canyons pinch, how deep the great descents go, and open sea, which is the one that moves.
 const T = Math.PI * 2;
-import { CUT, cutAt, CUTG } from './cut.js'; // ravines, cut out of whatever the land is
+import { CUT, cutAt, CUTG } from './cut.js'; import { LN, lineAt, LING } from './lines.js'; // lines made for speed, and ravines, cut out of whatever the land is
 // every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
 const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
 // group (0 dune, 1 broad, 2 swell), share, x freq, s freq, warp size, warp x freq, warp s freq, phases
@@ -90,6 +90,7 @@ export function height(x, s) {
   const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t, wk = Math.max(0, 1 - w8 / 4);
   if (wk <= 0) return w8 * swell(x, s);
   { const i = Q ? 15 : 9, R = (j) => (A[i + j] || 0) + ((B[i + j] || 0) - (A[i + j] || 0)) * t, a = R(0), b = R(1), c = R(2), d = R(3); if (a || b || c || d) h = relief(x, s, h, a, b, c, d); }
+  if (LN.L.length) h += lineAt(x, s); // rollers, half-pipes and spines, see lines.js
   if (CUT.L.length) h -= cutAt(x, s); // a ravine, see cut.js
   const ck = Math.min(1, (K(DUNE) + K(BROAD) + K(SWELL) + mt + me) / 10); if (ck > 0) h += ck * crests(x, s);
   if (w8) h = h * wk + w8 * swell(x, s);
@@ -134,12 +135,12 @@ export function glsl() {
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
   for (const w of CREST) C += `cr-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
   return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd,uLe,uLf; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
-  ${reliefG()}  ${CUTG}  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
+  ${reliefG()}  ${CUTG}${LING}  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
     float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
     if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
-    float u=fract(p.y/2600.+uPh[${iD}]); r=r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; float w8=uSecN>.5?kc.x:mix(uSeaA.x,uSeaA.y,sst((p.y-uSeaA.z)/uSeaA.w)), ck=min(1.,(ka.x+ka.y+ka.z+ka.w+kb.x)/10.), cr=0.; if(ck>0.){ ${C} } return (reliefH(p,r,uSecN>.5?secR(p.y):mix(uLe,uLf,t))-cutH(p)+cr*ck)*max(0.,1.-w8/4.); }
+    float u=fract(p.y/2600.+uPh[${iD}]); r=r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; float w8=uSecN>.5?kc.x:mix(uSeaA.x,uSeaA.y,sst((p.y-uSeaA.z)/uSeaA.w)), ck=min(1.,(ka.x+ka.y+ka.z+ka.w+kb.x)/10.), cr=0.; if(ck>0.){ ${C} } return (reliefH(p,r,uSecN>.5?secR(p.y):mix(uLe,uLf,t))-cutH(p)+lineH(p)+cr*ck)*max(0.,1.-w8/4.); }
   float terrF(vec2 p, float dk){ return smoothH(p); }
   `;
 }
