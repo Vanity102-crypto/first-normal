@@ -46,7 +46,7 @@ const errText = (e) => String(e && (e.message || e) || 'unknown').slice(0, 300);
 let V; try { V = new View($('c')); } catch (e) {
   console.error(e); const g = glWhy(), gl = !g.ok || /webgl|context/i.test(errText(e));
   if (!gl) { window.__sfFail = 1; if (!window.__sfFresh?.('start')) bootSay('Stillfall hit a problem while starting. Your graphics are fine.', errText(e), true); throw e; } // our code, not the graphics. Most often old and new files mixed after an update, so fetch them all fresh once
-  try { const c = $('c'), c2 = c.cloneNode(false); c.replaceWith(c2); V = new View(c2, { pp: 'default' }); save.set.q = 0; store(); } catch (e2) { console.error(e2); window.__sfFail = 1; bootSay('This browser could not start 3D graphics. Restart the browser, or check that hardware acceleration is on.', g.why + (g.why ? '. ' : '') + errText(e2), true); throw e2; } // lighter settings on a fresh canvas
+  try { const c = $('c'), c2 = c.cloneNode(false); c.replaceWith(c2); V = new View(c2, { pp: 'default' }); save.set.q = 0; V.shade.never = true; V.shade.set(false); store(); } catch (e2) { console.error(e2); window.__sfFail = 1; bootSay('This browser could not start 3D graphics. Restart the browser, or check that hardware acceleration is on.', g.why + (g.why ? '. ' : '') + errText(e2), true); throw e2; } // lighter settings on a fresh canvas
 }
 window.__sfUp = 1; setTimeout(() => { try { sessionStorage['sf-lost'] = 0; } catch { /* fine */ } }, 90000); // a while without trouble and the count of lost graphics starts over
 const wt = new WingTouch(V, snd); // wingtouch.js
