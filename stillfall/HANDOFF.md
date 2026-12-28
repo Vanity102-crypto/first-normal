@@ -89,7 +89,7 @@ r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
 
-## The Buddha and Everwake, second pass (branch r9-buddha)
+## The Buddha and Everwake, second pass
 - **Speed:** the wind at your back carries you at `PACE` (112 to 124 m/s) and `way()` in mountain.js lays strings of prayer wheels, updrafts with a dive after them, and wind tunnels. `drop()` puts a wind down each side of a palm. `raise()` is the hand that comes up out of the snow, fly through its fingers.
 - **Fair:** attacks wait in `queue`. `serve()` lets one go only when `open()` finds a way out for slow and quick hands alike. Check any change with `node dev/bud3/fair.mjs 40` (Buddha) and `node dev/bud3/evfair.mjs 40` (Everwake): they fly it hundreds of times with 0.6 s of reaction. Last run: 237 of 240 and 76 of 80 flights without a hit.
 - **Everwake** (boss.js) lays every attack round one bending line, `path()` and `at()`, and nothing is put within `HW` of it. Its rings glide to your height. It is `EYE` 2400 m to the lids at `FAR` 6000 m, the clouds open in front of it (`shafts`), and its gold is carved by `heaven.early()` when Vigil is next, not at page load.
@@ -136,7 +136,7 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
 
-## The Kunpeng (branch r9-kun)
+## The Kunpeng
 The Peng is now one whale-bird, and the fight has a second half. All its parts are drawn from numbers, so the picture and what can hurt you always agree.
 - `peng.js`: the fight. Parts: calm, wake, climb, storm, beak, then `turn` (it rolls you off and climbs away), `fall` (through cloud, over an ocean, it dives past you), `kun` (beside you over the sea) and `free`. In `kun` it runs moves (`mv_quill`, `mv_shed`, `mv_sweep`, `mv_leap`), then `mv_tire`: a wing hangs with ice on it, and you dive through the ice. Three of those win. `OUT` says which moves come before each. No words anywhere: each move has its own call, wind-up and mark on the water, and the eyes in its feathers open before it acts (`eyes`).
 - `kun.js`: where its whole body is. Only the head decides; the rest follows the head's own path. `kunview.js` hangs the wings, mantle, crest, whiskers and tail feathers on it. `kunsea.js` is the ocean, the stone pillars, the birds and its reflection.
@@ -154,12 +154,18 @@ The Peng is now one whale-bird, and the fight has a second half. All its parts a
 Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss fights for anything that changed, and a new, an old and a finished save.
 ## The Far Shore (levels people made)
 - **What it is:** Player levels on the start screen, the second gate on the river, and a plain web page at `stillfall/levels/`. Find a level, press it and fly, like it, go on to the next. Post is in the maker.
-- **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` the small pictures (SVG, drawn from a short list of numbers), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
+- **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` picks a level's picture, `farshots.js` lists them (made by `pics.py`, never edit it by hand), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
 - **In main.js** it only hears about flights: `far.began` when one of a made level starts or starts over, `far.ended` at its end, `far.own` when the maker tests its own from the start. A level is put in place once the picture is dark (`pre` in `begin`), because the one before it may still be on the screen. Doing it earlier crashes the picture.
 - **What counts:** only flights from the start and not in chill mode. A level has to be flown to the end by its maker before it can go up.
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+- **Pictures are real shots from the game, never drawings.** Each of the twelve has its own in `play/pics` (800 and 1600 wide). A level somebody posts gets the closest shot from `play/pics/set`: same world, same kind of ground, same light, same biggest thing. It isn't a photo of that very level, and no browser ever sends a picture in.
+- **To take new ones:** `dev/r8-shared/test/shoot.mjs` runs the game in Node and takes shots from a list of camera places (its first lines say how). `dev/r8-shared/house-shots.json` has the twelve, `scenes.mjs` writes the list for the set. Look at them, delete the weak ones, then `pics.py` packs them and writes `farshots.js`.
+- **No words in flight:** a player's level hides every line of text while it is flown (`nowords`).
+- **Reports:** three different people reporting a level take it down until you look (more for one with over 150 players). Pick a maker name in the game, then run `select stillfall.make_mod('Name');` once in Supabase's SQL editor, and that player gets Hide and Feature buttons.
+- **Never tried on the live server:** posting, liking and taking down a level from a real browser with 3D. The same steps pass against a copy of the server.
+- **Next, best first:** race the ghost of the best flight. A first visit that puts you in a level at once. Start your own level from one you liked. News for makers on how many flew theirs. A new theme every week. A photo of each posted level itself, taken by a scheduled job that runs `shoot.mjs`.
 
 ## Where the round nine tests are
 The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, r9-beings, r9-space, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-beings, r9-space, r9-buddha (dev/bud3).

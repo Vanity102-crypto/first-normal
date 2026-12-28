@@ -1,0 +1,14 @@
+[
+{"name": "SHORE1", "code": "SHORE1", "cam": [-60, 10, 2380, 70, 70, 2720, 58]},
+{"name": "SHORE2", "code": "SHORE2", "abs": 1, "cam": [0, 24, 2080, 20, 44, 2300, 62]},
+{"name": "SHORE3", "code": "SHORE3", "cam": [-22, 4, 640, 10, 26, 840, 62]},
+{"name": "SHORE4", "code": "SHORE4", "cam": [70, 14, 520, -190, 170, 1000, 58]},
+{"name": "SHORE5", "code": "SHORE5", "cam": [-120, 218, 690, -22, 252, 1010, 58]},
+{"name": "SHORE6", "code": "SHORE6", "cam": [-8, 5, 560, 10, 40, 760, 62]},
+{"name": "SHORE7", "code": "SHORE7", "cam": [4, 34, 2860, 0, 30, 3100, 60]},
+{"name": "SHORE8", "code": "SHORE8", "abs": 1, "cam": [-40, 46, 1560, 10, 70, 1950, 60]},
+{"name": "SHORE9", "code": "SHORE9", "cam": [0, 16, 3060, 40, 60, 3310, 60]},
+{"name": "SHOREA", "code": "SHOREA", "cam": [-30, 12, 2520, 170, 170, 2900, 60]},
+{"name": "SHOREB", "code": "SHOREB", "abs": 1, "cam": [-30, 24, 2180, 40, 44, 2600, 60]},
+{"name": "SHOREC", "code": "SHOREC", "cam": [-10, 8, 6820, 150, 95, 7080, 56]}
+]

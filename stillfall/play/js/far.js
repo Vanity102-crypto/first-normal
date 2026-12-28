@@ -1,5 +1,5 @@
 // The Far Shore: the place on the other bank of the river of time where the levels people made stand. Find one, fly it, put your own up.
-// This file is the page itself and what happens around a flight of one. farnet.js talks to the server, farpic.js draws the pictures, farset.js holds the levels that come with the game.
+// This file is the page itself and what happens around a flight of one. farnet.js talks to the server, farpic.js finds each one's picture, farset.js holds the levels that come with the game.
 // It knows nothing about the 3D. What it needs from the game comes in as g (see main.js), and stillfall/levels/ uses the same file as a plain web page.
 //   g: { show(id), screen(), say(text, secs), ui(n), fly(level), out(gate), make(), edit(level, id), back(), chill(), make3d } . A page without the game leaves out what it has not got
 import { WORLDS, CORE as ORDER } from './worlds.js'; // a level looks like one of the first eleven worlds
@@ -27,10 +27,13 @@ export function Far(g) {
   const O = { cur: null }; let own = null; // cur: the level of theirs you are flying. own: your own one, from the maker
   const beat = () => read(BEAT, {}), up = () => read(UP, {});
 
+  // somebody who has never flown gets the two moves here, because there are no words once you are in the air
+  const HOW = () => read('stillfall1', {}).taught || read('stillfall-last', []).length ? '' : `${matchMedia('(pointer:coarse)').matches ? 'Hold' : 'Hold Space'} to fall, let go to float.`;
   // ---- small pieces
   const teeth = (d) => { const s = el('span', 'fd'); s.innerHTML = [0, 1, 2, 3].map((i) => tri(HC[d], i <= d)).join(''); return s; };
   const hard = (c) => c.rated ? `${HARD[c.diff]}, ${c.rate}% finish it` : `Looks ${HARD[c.diff].toLowerCase()}`;
-  const facts = (c) => { const p = el('p', 'fx'); const h = el('span', 'fxh', hard(c)); h.prepend(teeth(c.diff)); p.append(h, el('span', '', `${(c.len / 1000).toFixed(1)} km`)); if (c.plays) p.append(el('span', '', many(c.plays, 'player', 'players'))); if (c.likes) { const k = el('span', 'fh', num(c.likes)); k.insertAdjacentHTML('afterbegin', HEART); k.setAttribute('aria-label', many(c.likes, 'like', 'likes')); p.append(k); } return p; };
+  const heart = (c) => { const k = el('span', 'fh', num(c.likes)); k.insertAdjacentHTML('afterbegin', HEART); k.setAttribute('aria-label', many(c.likes, 'like', 'likes')); return k; };
+  const facts = (c) => { const p = el('p', 'fx'); const h = el('span', 'fxh', hard(c)); h.prepend(teeth(c.diff)); p.append(h, el('span', '', `${(c.len / 1000).toFixed(1)} km`)); if (c.plays) p.append(el('span', '', many(c.plays, 'player', 'players'))); if (c.likes) p.append(heart(c)); return p; };
   const by = (c) => c.house ? 'Made by Stillfall' : c.mine ? 'Made by you' : `Made by ${c.by}`;
   const fail = (e) => e?.off ? `${PLACE.shore} can not be reached right now. Try again in a little while.` : e?.message || 'That did not work. Try again.';
   const share = async (c) => { const u = new URL(g.play || location.pathname, location.href).href.split('#')[0] + '#lvl=' + c.code; if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: c.name, text: `${c.name}, a Stillfall level`, url: u }); return; } catch (e) { if (e?.name === 'AbortError') return; } } try { await navigator.clipboard.writeText(u); say('Link copied.'); } catch { say(u); } };
@@ -51,7 +54,7 @@ export function Far(g) {
   }
   function chip(t, on, f, c) { const b = btn(t, f, 'fchip'); b.setAttribute('aria-pressed', !!on); if (c) b.insertAdjacentHTML('afterbegin', tri(c, on)); return b; }
   function list() {
-    view = 'list'; const box = frame(PLACE.shore, 'Levels people made. Pick one and fall in.', close, btn('Surprise me', surprise, 'go'), btn('Your levels', () => yours()), g.make && btn('Make a level', () => { leave(); g.make(); }));
+    view = 'list'; const box = frame(PLACE.shore, HOW(), close, btn('Surprise me', surprise, 'go'), btn('Your levels', () => yours()), g.make && btn('Make a level', () => { leave(); g.make(); }));
     const bar = el('div', 'fbar'), tabs = el('div', 'ftabs'); tabs.setAttribute('role', 'group'); tabs.setAttribute('aria-label', 'Which levels'); for (const [k, t] of [['featured', 'Featured'], ['popular', 'Popular'], ['new', 'New']]) { const b = btn(t, () => { tab = k; tick(); press(tabs, b); load(); }, ''); b.setAttribute('aria-pressed', tab === k); tabs.append(b); }
     const find = el('label', 'ffind'), i = el('input'); i.type = 'search'; i.placeholder = 'Search by name, maker or code'; i.setAttribute('aria-label', i.placeholder); i.maxLength = 40; i.value = text; i.autocomplete = 'off'; i.oninput = () => { clearTimeout(typing); typing = setTimeout(() => { text = i.value.trim(); load(); }, 350); }; find.append(i);
     const fold = btn('', () => { wide = !wide; fl(); body(true); }, 'lnk ffold'); bar.append(tabs, find, fold); const F = el('div', 'ffil'); box.append(bar, F, el('div', 'fgrid'), el('div', 'fmore'));
@@ -61,7 +64,11 @@ export function Far(g) {
     fl(); body(); box.scrollTop = keepY;
   }
   const press = (w, b) => { for (const c of w.children) c.setAttribute('aria-pressed', c === b); }, tick = () => g.ui?.(1);
-  function card(c, L, extra) { const w = el('div', 'fc'), b = el('button', 'fcb'); b.type = 'button'; b.setAttribute('aria-label', `Fly ${c.name}. ${by(c)}. ${hard(c)}`); const pic = el('span', 'fpic'); pic.append(picture(c.pic, '')); pic.firstChild.setAttribute('aria-hidden', 'true'); const n = el('b', '', c.name); b.append(pic, n, el('small', '', c.line || by(c))); b.onclick = () => fly(c, L); const f = el('div', 'fcf'); f.append(el('span', 'fby', by(c)), btn('More', () => open(c.code, c))); f.lastChild.setAttribute('aria-label', `More about ${c.name}`); if (c.state === 'held') w.append(el('p', 'fheld', 'Hidden for now. Several people reported it, and somebody will look at it.')); if (c.state === 'hidden') w.append(el('p', 'fheld', 'Taken down.')); w.append(b, facts(c), f); if (extra) w.append(extra); return w; }
+  function card(c, L, extra) {
+    const w = el('div', 'fc'), b = el('button', 'fcb'); b.type = 'button'; b.setAttribute('aria-label', `Fly ${c.name}. ${by(c)}. ${hard(c)}`); const pic = el('span', 'fpic'); pic.append(picture(c)); b.append(pic, el('b', '', c.name)); b.onclick = () => fly(c, L);
+    const f = el('div', 'fcf'), m = btn('More', () => open(c.code, c)), d = teeth(c.diff); d.title = hard(c); m.setAttribute('aria-label', `More about ${c.name}`); f.append(d, el('span', 'fby', c.house ? 'Stillfall' : c.mine ? 'You' : c.by)); if (c.likes) f.append(heart(c)); f.append(m);
+    if (c.state === 'held') w.append(el('p', 'fheld', 'Hidden for now. Several people reported it, and somebody will look at it.')); if (c.state === 'hidden') w.append(el('p', 'fheld', 'Taken down.')); w.append(b, f); if (extra) w.append(extra); return w;
+  }
   function body(keep) {
     if (view !== 'list') return; const G = root.querySelector('.fgrid'), M = root.querySelector('.fmore'); if (!G) return; const had = G.contains(document.activeElement) || M.contains(document.activeElement) ? rows[G.children.length]?.code : null, n0 = keep ? G.querySelectorAll('.fc').length : 0; G.textContent = ''; M.textContent = '';
     if (state === 'wait') { for (let i = 0; i < 6; i++) { const w = el('div', 'fc fwait'); w.append(el('span', 'fpic')); G.append(w); } G.setAttribute('aria-busy', 'true'); return; } G.removeAttribute('aria-busy');
@@ -77,9 +84,9 @@ export function Far(g) {
   }
   function one(done) {
     const c = detail; if (c.gone || !c.name) { const box = frame(c.gone ? 'Not here' : 'One moment', '', toList); if (c.gone) box.append(el('p', '', c.gone), add(el('div', 'row'), btn('See the other levels', toList, 'go'))); return; }
-    const box = frame(c.name, c.line, toList), D = el('div', 'fone'), A = el('div', 'fpic'), B = el('div', 'fside'), r = el('div', 'row'); A.append(picture(c.pic, `A picture of ${c.name}`)); r.append(btn('Fly', () => fly(c, rows.length ? rows : null), 'go'));
+    const box = frame(c.name, c.line, toList), D = el('div', 'fone'), A = el('div', 'fpic'), B = el('div', 'fside'), r = el('div', 'row'); A.append(picture(c, `A picture of ${c.name}`, true)); r.append(btn('Fly', () => fly(c, rows.length ? rows : null), 'go'));
     if (!c.house) r.append(likeB(c)); else if (!down()) r.append(likeB(c)); r.append(btn('Copy the link', () => share(c)));
-    B.append(el('p', 'fby', by(c)), facts(c), r); if (c.mine) { const w = el('div', 'row'); if (g.edit) w.append(btn('Change it', () => change(c))); w.append(takeDown(c)); B.append(w); } if (!c.mine && !c.house && done) B.append(reportB(c)); if (mod && done) B.append(modB(c));
+    B.append(el('p', 'fby', by(c)), facts(c), HOW() && el('p', '', HOW()), r); if (c.mine) { const w = el('div', 'row'); if (g.edit) w.append(btn('Change it', () => change(c))); w.append(takeDown(c)); B.append(w); } if (!c.mine && !c.house && done) B.append(reportB(c)); if (mod && done) B.append(modB(c));
     B.append(el('p', 'fcode', `Its code is ${c.code}.`)); const T = el('div', 'ftimes'); T.append(el('h3', '', 'Fastest')); if (c.times?.length) { const o = el('ol'); for (const t of c.times) { const li = el('li', t.you ? 'you' : ''); li.append(el('span', '', t.you ? `${t.name === 'A traveler' ? 'You' : t.name + ', you'}` : t.name), el('span', '', clock(t.ms))); o.append(li); } T.append(o); if (c.mine_best && !c.times.some((t) => t.you)) T.append(el('p', '', `Your best is ${clock(c.mine_best)}.`)); } else T.append(el('p', '', !done ? 'Looking.' : c.times ? 'Nobody has finished it yet.' : `The times are on ${PLACE.shore}, and it can not be reached right now.`)); B.append(T); D.append(A, B); box.append(D);
     if (!g.quietFocus) box.querySelector('.go')?.focus({ preventScroll: true });
   }
@@ -107,7 +114,7 @@ export function Far(g) {
   // ---- putting one up. d: { id, l } from the maker
   function post(d) { draft = d; own = null; g.show('far'); postV(); }
   function postV() {
-    view = 'post'; const l = draft.l, b = beat()[draft.id], ok = b && b.m === mark(l), was = up()[draft.id]; const box = frame(was ? 'Put the new version up' : 'Post your level', `Everybody can find it on ${PLACE.shore} and fly it.`, () => { view = 'list'; g.back(); }), D = el('div', 'fone'), A = el('div', 'fpic'), B = el('div', 'fside'); A.append(picture(picOf(l), 'A picture of your level'));
+    view = 'post'; const l = draft.l, b = beat()[draft.id], ok = b && b.m === mark(l), was = up()[draft.id]; const box = frame(was ? 'Put the new version up' : 'Post your level', `Everybody can find it on ${PLACE.shore} and fly it.`, () => { view = 'list'; g.back(); }), D = el('div', 'fone'), A = el('div', 'fpic'), B = el('div', 'fside'); A.append(picture({ pic: picOf(l) }, 'A place like your level', true));
     const nm = field('Name', l.name === 'No name' ? '' : l.name, 22, 'What it is called'), ln = field('One line about it', l.line, 70, 'You can leave this empty'), who = you.name ? null : field('Your maker name', '', 16, 'Not your real name'); nm.i.oninput = () => { l.name = nm.i.value; }; ln.i.oninput = () => { l.line = ln.i.value; };
     const st = el('p', 'fok ' + (ok ? 'y' : ''), ok ? `You flew it to the end in ${clock(b.ms)}, so it can go up.` : b ? 'You changed it since you last flew it to the end. Fly it once more, so everybody knows it can be done.' : 'Fly it to the end yourself first, so everybody knows it can be done.'); st.insertAdjacentHTML('afterbegin', tri(ok ? '#a6f0b0' : '#ffe2a6', ok));
     const go = btn(was ? 'Put it up' : 'Post it', async () => { if (busy) return; if (go.getAttribute('aria-disabled') === 'true') { say('Fly it to the end first.'); return; } busy = true; go.textContent = 'Posting'; try { if (who) { const q = await ask('POST', '/me', { name: who.i.value }); you.name = q.name; } l.name = nm.i.value; l.line = ln.i.value; const send = { level: clean(l), name: nm.i.value, line: ln.i.value, ms: Math.round(b.ms) }; let r; try { r = was ? await ask('PUT', '/level/' + was, send, 20000) : await ask('POST', '/level', send, 20000); } catch (e) { if (was && e.status === 404) r = await ask('POST', '/level', send, 20000); else throw e; } const u = up(); u[draft.id] = r.code; write(UP, u); g.ui?.(4); rows = []; keepY = 0; g.done?.({ id: draft.id, name: send.level.name, line: send.level.line }); note = 'It is up. Anybody can fly it now.'; busy = false; view = 'one'; open(r.code); } catch (e) { busy = false; go.textContent = was ? 'Put it up' : 'Post it'; if (e.message === 'Pick a maker name first.') { you.name = ''; postV(); } say(fail(e)); } }, ok ? 'go' : 'lnk'); let busy = false; go.setAttribute('aria-disabled', !ok);
