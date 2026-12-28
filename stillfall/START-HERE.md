@@ -44,31 +44,39 @@ Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul s
 
 ## Where the work is
 
-Version 74 is live. In it: Klin and his world Mooring, Egel in Hush, the sleeping giant in Lull, the sleepy gate in Amber, the Buddha with a new face and ways to gain speed, a bigger Everwake, no words in flight, real pictures on the Far Shore, the Kunpeng, the rebuilt soul stage, the Fetch, slopes, wind and currents in ten worlds, Threnody parting the clouds, the new world order.
+As of 2026-12-28 morning. Version 79 is the current one: the rebuilt level maker, on top of 78.
 
-Not live: `r9-carry` (the sun carriers for Amber, half built). Every other r9 branch below is in version 74.
+New since 74: fewer freezes and smoother loading, a hidden speed test (add ?bench to the game's address), the soul stage opens right after Threnody, and the new level maker: ready-made starts, a surprise level, a picture of every part, 12 skies, about 45 light and sky settings that can change along the level, 11 more creatures and landmarks to place, and your own shot from inside the level as its picture. The live server (function "stillfall", Supabase project "fractal") was updated for it on 2026-12-28. Its code is in stillfall-backend. A backup of the old server code and tables is kept apart from this copy, in Callum's Claude project files under stillfall-handoff/backups. Never put that backup in the repo: it can hold players' data.
+
+Known small glitches: hard-edged spray in Lull and faint rings in Vigil, both on phones, and a creature's leg that can pass in front of the camera in Hush.
+
+Not checked by anyone yet: posting a level with its own picture on the live site, speed on a real graphics card since version 62 (the speed test is there for this), a phone, the sound by ear.
+
+Not in the maker: the big boss fights (Threnody, the Kunpeng, Bakunawa, Klin, the Buddha), because each is tied to its own world.
+
+Next: branch `r9-carry` (sun carriers in Amber, started, switched off), then the Knifewing, Shen, Raiju and the other drawings.
 
 Branches at the time of writing, newest first:
 
 ```
-r9-buddha  84327b8  Merge main; Stillfall handoff note for the Buddha and Everwake (last checks in the browser still running)
+r10-maker  83356f7  Merge main (78), keep the maker's part pictures, note the server that runs now
+backup-78  d1027da  Stillfall 78: offline copy
+main  d1027da  Stillfall 78: offline copy
+r10-smooth  60b9df4  Merge remote-tracking branch 'origin/main' into r10-smooth
+r10-look  626692c  Stillfall maker: newest still copies of its pages, unlinked, to look at before it goes live
+r10-demo  f5b2f5e  Stillfall: the soul stage opens the moment Threnody is put to sleep, so Cinder leads straight into it the first time (it was waitin
+r8-shared  b372887  Merge remote-tracking branch 'origin/main' into r8-shared
+r9-buddha2  e6f990e  Stillfall: the Buddha's lips are straight, wide and full, as in Callum's drawing
+r9-wordless  af286e7  Stillfall: the lesson signs sit above the droplet, clear of it
+r9-buddha  aa28a37  Stillfall: the Buddha's lips read calm from below, and the gap in the stone under one eye is closed. Whole fight flown through to 
+r9-beings  fe3daef  Stillfall: old dark eyes for Egel and the Dozer, hood shadow and mist for Egel
+r9-space  2e0c4d5  Klin: round craters on the false moon
 r9-soul  92af173  Merge main into r9-soul, and keep the camera inside the ravine
-main  2435e55  Stillfall: version 72, the Fetch, faster stages, Threnody in view, the new order of the worlds, and a hand-off to start from
-r9-space  82ffc68  Merge main at cache 71 into Klin, with his music, sounds and handoff note
 r9-kun  f95c5f2  Kunpeng and Bakunawa: no sweep while you are high in the air, more room between attacks
 r9-kunpeng  f95c5f2  Kunpeng and Bakunawa: no sweep while you are high in the air, more room between attacks
-r9-beings  b3c0648  Stillfall: Egel in Hush and the Sleeper in Lull, from Callum's drawings
 r9-threnody  5b70d91  Merge remote-tracking branch 'origin/main' into r9-threnody
 r9-carry  0ea33e9  Stillfall: the sun carriers, unfinished and not wired in (body and walk only)
 r9-flow  f42b8fc  Stillfall: wind shaders built ahead, handoff notes, what is still quiet
-r9-wild  adb3ba6  Stillfall: the Fetch, your own huge double in Horizon, and rare.js, which decides when the rare ones come
-r9-order  29df08a  Merge main (cache 71, the Far Shore) into the world order
-r8-shared  658d15d  The Far Shore: fixes from looking at every screen, better level pictures, and the test copies taken out
-r4-light  e4e64ab  Stillfall: tall ferns from another world in place of the kelp, a reef that thins on slower machines, rounder arches and calmer sand
-r8-look  5dba0d9  Stillfall: still copies of the Far Shore's screens, unlinked, to look at before it goes live
-r6-stall  da9d408  Merge main (version 68) into the stall work. The boss files stay as main has them (their own threads now prepare them); kept: world
-r6-land  6a8fe9c  Stillfall: an otherworldly reef with stone arches, ruins at sea rooted under the waves, and the Buddha comes out of the sky in one p
-r8-shared-workshop  03f2693  Stillfall's Far Shore: privacy, sitemap and the link on its page
 ```
 
 ## What comes next
