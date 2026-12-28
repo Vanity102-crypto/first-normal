@@ -16,7 +16,11 @@ vec3 skyBase(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uHor,uMid,smoothstep(0.,.2
   float s=max(dot(d,uSun),0.); return c+uSunC*uGlow*(pow(s,5.)*.075+pow(s,40.)*.16+pow(s,320.)*.35); }
 uniform sampler2D uPanA,uPanB,uMapN,uMapF,uTrk; uniform float uPanK,uBHd; uniform vec2 uMapC;
 // the sky is painted into a panorama a slice at a time, and everything reads it from there
-vec3 skyMap(vec3 d){ float az=atan(d.x,-d.z); if(abs(az)>1.7453) az=sign(az)*(3.4907-abs(az)); vec2 q=vec2(az/3.4907+.5,pow(asin(clamp(d.y,0.,1.))/1.5708,.74)*.996+.002); return mix(textureLod(uPanA,q,0.).rgb,textureLod(uPanB,q,0.).rgb,uPanK); }
+vec3 pan(float az,float y){ vec2 q=vec2(az/3.4907+.5,pow(asin(clamp(y,0.,1.))/1.5708,.74)*.996+.002); return mix(textureLod(uPanA,q,0.).rgb,textureLod(uPanB,q,0.).rgb,uPanK); }
+// what stands out from the plain sky at another angle, to be put on the plain sky here
+vec3 panOn(float az,vec3 d){ float h=length(d.xz); return pan(az,d.y)-skyBase(vec3(sin(az)*h,d.y,-cos(az)*h)); }
+// the panorama is painted for what is ahead and to the sides. Going round behind you the right side runs on, back over itself at a third of the pace (short of the planets), and melts slowly into the left side doing the same from the other end: no edge, and no mirror picture either
+vec3 skyMap(vec3 d){ float az=atan(d.x,-d.z); if(abs(az)<=1.7453) return pan(az,d.y); float u=(az>0.?az:az+6.28319)-1.7453, k=smoothstep(.12,.88,u/2.7925); vec3 c=vec3(0.); if(k<.998) c+=panOn(1.7453-u*.34,d)*(1.-k); if(k>.002) c+=panOn((2.7925-u)*.34-1.7453,d)*k; return max(c+skyBase(d),0.); }
 // height, slope and sunlight of the ground, baked into two scrolling maps: one near and fine, one far
 @SEA@
 // the real clouds: a layer with a floor and a ceiling. Everything under it asks it for shade, and water and mirrors ask it for a reflection
