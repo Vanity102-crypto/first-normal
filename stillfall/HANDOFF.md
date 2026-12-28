@@ -38,7 +38,7 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - The tidal wave is steeper with a curling lip and more spray, but it reads as a steep breaker, not a towering wall. Next: a hollow near vertical top third, changed in tideH (tide.js) and the profile (tidefx.js) together, then rerun dev/r3-water/t4.mjs.
 - Callum's quality bar for everything: everything living moves (breathing, weight, eyes that follow, eased starts), feet planted with no sliding, the world reacts to steps, waves and landings, nothing passes through anything, no popping, flicker or snapping loops, nothing that looks tiled, mirrored or machine made. Check with short captures in motion, not only stills.
 
-## Light and looks (live from cache 47, last changed in cache 50)
+## Light and looks (live from cache 47, new land, sea and grass on r4-light after cache 64)
 - **Under water:** aqua.js draws one patch of waves into a light map each frame. Everything reads it: the net of light on the floor (`underK`, `underL` in shaders.js), the shafts and lamp glow (`uwFS`), the surface from below (deep.js). `soften()` gives smooth normals. Corals and kelp are in deep.js, glowing life in abyss.js, the giant shapes in abyssbig.js.
 - **Cast shadows:** shade.js, two maps from the sun (62 m and 400 m either side). A mesh throws one with `mesh.castShadow = true`, and takes them if its shader multiplies sunlight by `cloudSh(P)`. Off at the lowest quality, off on phones below the highest quality, and the first thing `adapt()` drops when a machine is slow (`V.shade.set`, picture scale under 0.84). The old painted shadows come back by themselves. Cost: about 15 to 20 draws and 50 to 120 thousand triangles a frame.
 - **Dune shade:** the slow sun march in `bakeFS`, 44 short steps. Fewer steps bring back round dark patches.
@@ -47,7 +47,14 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Cinematic:** grade and focus in `finalFS` and `dofFS`, small camera sway in main.js.
 - **Watch out for:** a whole number passed as a varying has to be read with `floor(x+.02)`, or pixels flicker between two values. Empty shadow maps must be cleared once or nothing draws at the lowest quality. shaders.js and view.js have very long lines, so merge conflicts there need both sides kept by hand.
 - **Testing:** dev/r4-light. `tour.py PORT OUT WxH w6@900,w14@1500ds5h9` takes pictures (`d` dive, `c` cinematic, `q0` to `q2`), `cost.py WORLD AT QUALITY` counts what the shadows add. On a real machine, `?mp=8.3` draws 4K worth of pixels and `?sh=0` leaves the shadows out.
-- **Not done:** frame rate on a real graphics card or phone has not been measured since this work.
+- **Never read a shadow map in a vertex shader.** Direct3D 11 can't build it and the page loses its graphics. `tools/glcheck` (run by stamp.py) refuses it. Grass uses `cloudS0` at the corners and looks at the near map per pixel.
+- **One height for the ground:** `height()` holds everything, crests too, so what you see, land on and place things on is the same. terrain.js has it twice, in JS and in GLSL, and both must match (`dev/r4-light/match.py` checks to centimetres).
+- **Land:** `land` has 13 numbers. The last four are relief: spurs, washes, ledges, crags. It's gentle within 30 m of the path and full from 180 m. Ledges on steep ground turn into stripes, so keep them low there. The ninth number is water: from 4 up the sea is level, with waves and no valleys.
+- **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
+- **Whirlpools:** foam comes from `eddy()` in shaders.js. Never let a turning speed that depends on the distance from the middle run with `uTime`: it winds up into rings.
+- **Nothing is built in the middle of a frame:** `hold()` in view.js keeps a thing out of the picture until its shader is ready, and `early()` in shade.js builds the shadow versions ahead. In tests it's off unless `window.__hold` is set. `late.py` names anything that would still stop the picture.
+- **Grass:** blades are stored in packs, neighbours together, so the graphics card can skip whole tufts outside the picture. Its haze is worked out at the corners.
+- **Not done:** frame rate on a real graphics card or phone has not been measured since this work. Before it, Lull and Hush ran at 85 fps on an RX 6700 XT, with single stops of 237 and 532 ms.
 
 ## How to publish now (since cache 58)
 1. Pull main first, never force push.
@@ -80,3 +87,14 @@ The bird from the Zhuangzi whose back is no one knows how many miles across. Win
 
 ## Names
 Every name a player reads for a boss, creature, droplet shape or Threnody's attacks is in `play/js/names.js`, and nowhere else. The letters and ids on the left are what saves and levels use, so never change those. `?see=threnody` opens the Cinder boss's viewer, and the old `?see=warden` still works.
+
+## Creature models (branch r6-models)
+Every animal and boss was looked at from all sides and in motion, and whatever was lumpy, floating or made no sense was made again. The Rower is as it was.
+- **New files:** `clay.js` (limbs, hands, heads and eyelids as smooth shapes, `limb()` gives back a list, so write `...limb(...)`) and `fauna.js` (the land animals built from it). Both need the import map, so run stamp.py before publishing.
+- **Buddha:** hands, right arm and foot carved again (`dev/bud2`, `buddata.js`).
+- **Animals:** each has a coat (hair, wet or plain skin) and can crawl on its belly. Nothing walks on spikes any more.
+- **Sea:** `reef.js` has rays, ribbon eels and anemones (still called mantle, coil and cup inside). `abyss.js` has schools of real fish and great jellies, and hides them while you are above the water.
+- **Threnody:** `rig.shift(d)` moves the planted paws along when the world's origin moves 4096 m. Without it all legs fold up in the air for a few seconds.
+- **The stall when the Buddha woke:** `V.first(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
+- **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
+- **Merged in:** main at cache 64 and r4-light at 9be73c6, with the conflicts in reef.js, terrain.js and view.js settled.

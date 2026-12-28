@@ -4,8 +4,8 @@
 // with the edge of their wings rippling, and throw up a little sand when you come close.
 // Nothing here follows you. Every one is placed by where it is, the same each time, and drawn in one go per kind.
 import * as THREE from './three.module.js';
-import { HEAD, UNDER } from './shaders.js';
-import { amp, height } from './terrain.js';
+import { HEAD, UNDER, SURGE } from './shaders.js';
+import { amp, floorAt as height } from './terrain.js'; // the floor as it is drawn
 import { soften } from './aqua.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const hash = (a, b) => { let n = (Math.imul(a | 0, 2654435761) ^ Math.imul(b | 0, 1597334677)) >>> 0; return () => { n = (n + 0x6D2B79F5) | 0; let t = Math.imul(n ^ (n >>> 15), 1 | n); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
@@ -16,19 +16,19 @@ const PAL = { grass: [['#2f6a3a', '#a8c86a'], ['#3a6a52', '#9ad8b0'], ['#5a6a2a'
 // how near the droplet is, 0 far to 1 on top of it, and which way is away from it. uDeepS is the droplet (deep.js)
 const NEAR = `float near(vec3 P,float r){ return smoothstep(r,r*.3,length(P-uDeepS.xyz)); }`;
 // iP: where (x, floor, z, turn), iS: size, colour, phase, how deep the water is over it
-const grassVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN; varying float vH; varying vec2 vC;
+const grassVS = `${HEAD}${UNDER}${SURGE}${NEAR}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN; varying float vH; varying vec2 vC;
 void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*vec3(1.,iS.x,1.), n=normal; p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vec3 B=iP.xyz+p*vec3(iS.x,1.,iS.x);
-  float h=aH*aH, t=uTime; B.x+=(sin(t*.9+iS.z+B.z*.08)*.5+sin(t*2.1+B.x*.3)*.12)*h*iS.x; B.z+=cos(t*.7+iS.z*1.3)*.35*h*iS.x;
+  float h=aH*aH, t=uTime; vec3 su=surge(B,iS.w); B.xz+=(su.xz*1.15+vec2(sin(t*2.1+B.x*.3+iS.z),cos(t*1.7+B.z*.3))*.10)*h*iS.x; B.y-=dot(su,su)*.22*h*iS.x; /* the whole meadow lies over with each wave that goes by above it, and gets up again */
   vec2 d=B.xz-uDeepS.xz; float k=near(vec3(B.x,uDeepS.y,B.z),9.)*smoothstep(12.,2.,abs(uDeepS.y-B.y)); B.xz+=normalize(d+.001)*k*h*iS.x*2.4; B.y-=k*h*iS.x*.8; // it parts round you
   vP=B; vN=n; vH=aH; vC=iS.yw; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const cupVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec4 aA; varying vec3 vP,vN; varying float vH; varying vec2 vC;
+const cupVS = `${HEAD}${UNDER}${SURGE}${NEAR}attribute vec4 iP,iS; attribute vec4 aA; varying vec3 vP,vN; varying float vH; varying vec2 vC;
 // aA: x the angle round the cup, y how far out along a frond (0 the stalk), z how far round the rim, w 1 for a frond
 void main(){ float t=uTime, sz=iS.x, k=near(iP.xyz+vec3(0.,1.4*sz,0.),13.*sz); vec3 p=position, n=normal;
   if(aA.w>.5){ float a=aA.x, u=aA.y; vec3 rim=vec3(cos(a)*aA.z,.60,sin(a)*aA.z), op=normalize(vec3(cos(a)*(.25+aA.z*2.2),1.,sin(a)*(.25+aA.z*2.2))), cl=normalize(vec3(-cos(a)*.7,.55,-sin(a)*.7)), dir=normalize(mix(op,cl,k));
     float L=(.72+.2*sin(a*3.+iS.z+aA.z*9.))*(1.-.45*k), wv=sin(t*1.7+a*2.+iS.z+u*3.)*.12*u*(1.-k); vec3 sd=normalize(cross(dir,vec3(0.,1.,.001))), up=cross(sd,dir);
     float th=1.+.8*smoothstep(.86,.95,u)*smoothstep(1.02,.97,u); p=rim+dir*u*L-vec3(0.,u*u*aA.z*.75*(1.-k),0.)+sd*(position.x*th+wv)+up*position.z*th; n=normalize(sd*normal.x+up*normal.z+dir*normal.y*.3); }
   else { p.xz*=1.-.25*k; p.y*=1.-.2*k; }
-  float c=cos(iP.w), s=sin(iP.w); p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vP=iP.xyz+p*sz; vN=n; vH=aA.w>.5?.4+aA.y*.6:position.y*.3; vC=vec2(iS.y,k); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+  float c=cos(iP.w), s=sin(iP.w); p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vP=iP.xyz+p*sz; vN=n; vH=aA.w>.5?.4+aA.y*.6:position.y*.3; vP.xz+=surge(vP,iS.w).xz*vH*vH*.8*sz; vC=vec2(iS.y,k); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 // a ribbon eel. aU: how far along it (0 the nose), and the angle round it
 const coilVS = `${HEAD}${UNDER}${NEAR}attribute vec4 iP,iS; attribute vec2 aU; varying vec3 vP,vN; varying float vH; varying vec2 vC,vU;
 vec3 eel(float u,float k){ float t=uTime, ph=iS.z, sz=iS.x, sg=fract(ph*2.7)<.5?-1.:1., R=(4.+fract(ph*5.3)*4.)*sz, g=sg*(t*1.5*sz/R-u*4.4*sz/R)+ph, w=sin(u*10.-t*3.6+ph)*.30*sz*(.18+u*.95);
@@ -106,7 +106,7 @@ export class Reef {
       for (let i = 0; i < o.g.instanceCount; i++) { let y = A[i * 4 + 1]; const x = A[i * 4], s = O - A[i * 4 + 2], ph = S[i * 4 + 2], key = k + Math.round(x) + ',' + Math.round(s); let cx = x, cs = s;
         if (k === 'mantle') { const R = 6 + (ph * 3.1 % 1) * 8, g = V.U.uTime.value * (0.07 + (ph * 1.7 % 1) * 0.05) + ph; cx += Math.cos(g) * R; cs -= Math.sin(g) * R; const h = Math.max(height(cx, cs), height(cx + 2, cs), height(cx - 2, cs)); A[i * 4 + 3] += (h - A[i * 4 + 3]) * (dt > 0 && Math.abs(h - A[i * 4 + 3]) < 6 ? 1 - Math.exp(-dt * 2.5) : 1); y = A[i * 4 + 3]; }
         const d = Math.hypot(cx - p.x, y - p.y, cs - p.s), was = this.near[key] || 0, now = d < (k === 'mantle' ? 14 : 18) * S[i * 4];
-        if (now && !was) { if (k === 'mantle') for (let j = 0; j < 12; j++) { const a = Math.random() * TAU, r = (0.8 + Math.random()) * S[i * 4]; V.part(cx + Math.cos(a) * r, y + 0.3, cs + Math.sin(a) * r, Math.cos(a) * 1.6, 0.6 + Math.random(), Math.sin(a) * 1.6, new V3(0.30, 0.28, 0.22), 0.25, 0.9 + Math.random() * 0.8, 1.8 + Math.random(), 0.3, 1.5); }
+        if (now && !was) { if (k === 'mantle') for (let j = 0; j < 12; j++) { const a = Math.random() * TAU, r = (0.8 + Math.random()) * S[i * 4]; V.part(cx + Math.cos(a) * r, y + 0.3, cs + Math.sin(a) * r, Math.cos(a) * 1.6, 0.6 + Math.random(), Math.sin(a) * 1.6, V.sandCol(0.8), 0.25, 0.9 + Math.random() * 0.8, 1.8 + Math.random(), 0.3, 1.5); }
           this.D.ev('wt_' + k, { x: cx, y, s: cs, d }); }
         this.near[key] = now ? 1 : 0; } if (k === 'mantle') o.A.iP.needsUpdate = true; } if (Object.keys(this.near).length > 400) this.near = {};
   }

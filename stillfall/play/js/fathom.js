@@ -11,17 +11,17 @@ const W = WORLDS[DEEP], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (
 export const BASE = DEEP * LEN, END = W.len, MW = 300; // where it starts, how long it is, and how long each melt from one part to the next takes
 export const NEXT = ORDER[ORDER.indexOf(1) + 1]; // the way out goes on to the world after Tide
 export const SEA = 0; // the water's top, everywhere in here
-const nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 9);
+const nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 13);
 // the parts: where each starts, its land, how deep the floor sinks under the water, water colour, how clear, reef, weed, and the deep look (0 sun, 1 twilight, 2 the dark)
 const sea = { ...W, sand: '#1b6a74', sand2: '#0c3c52', stone: '#1e3444' };
 const PARTS = [
-  [0, [5, 9, 0, 0, 0, 60, 0, 0, 0], 30, '#1f9ab4', 0.86, 0.45, 1.0, 0],
-  [1500, [4, 12, 0, 0, 28, 70, 0, 0, 0], 32, '#17a8c2', 0.9, 1.0, 0.25, 0],
-  [2700, [6, 22, 0, 0, 0, 150, 0, 0, 0], 440, '#0b5a9c', 0.92, 0.15, 0, 1],
-  [4300, [9, 26, 0, 46, 0, 210, 0, 0, 0], 880, '#05204c', 0.95, 0.0, 0, 2],
-  [7120, [7, 20, 0, 0, 0, 150, 0, 0, 0], 390, '#0b5a9c', 0.92, 0.1, 0, 1],
-  [7760, [5, 12, 0, 0, 22, 70, 0, 0, 0], 34, '#19a2be', 0.88, 0.9, 0.2, 0],
-  [8550, [3, 6, 0, 0, 0, 40, 0, 0, 14], 0, '#1a92b4', 0.8, 0, 0, -1], // the open sea: no clear water, the waves are the ground
+  [0, [5, 9, 0, 0, 0, 60, 0, 0, 0, 9, 4, 0.3, 9], 30, '#1f9ab4', 0.86, 0.45, 1.0, 0],
+  [1500, [4, 12, 0, 0, 28, 70, 0, 0, 0, 11, 6, 0.4, 10], 32, '#17a8c2', 0.9, 1.0, 0.25, 0],
+  [2700, [6, 22, 0, 0, 0, 150, 0, 0, 0, 40, 14, 0.7, 90], 440, '#0b5a9c', 0.92, 0.15, 0, 1],
+  [4300, [9, 26, 0, 46, 0, 210, 0, 0, 0, 46, 16, 0.5, 110], 880, '#05204c', 0.95, 0.0, 0, 2],
+  [7120, [7, 20, 0, 0, 0, 150, 0, 0, 0, 36, 12, 0.6, 80], 390, '#0b5a9c', 0.92, 0.1, 0, 1],
+  [7760, [5, 12, 0, 0, 22, 70, 0, 0, 0, 11, 6, 0.4, 10], 34, '#19a2be', 0.88, 0.9, 0.2, 0],
+  [8550, [3, 6, 0, 0, 0, 40, 0, 0, 14, 0, 0, 0, 0], 0, '#1a92b4', 0.8, 0, 0, -1], // the open sea: no clear water, the waves are the ground
 ];
 W.parts = PARTS.map(([at, land, dep, wc, cl, cor, kelp, band]) => { const lake = band >= 0; return { at, lake, wat: SEA, wc, band, w: band < 0 ? sea : W,
   q: { land, kind: lake ? 3 : 1, dep: lake ? dep : 0, sw: 0.15, wv: 1, ch: band === 0 ? 0.18 : 0, cl, fish: 0, cor, kelp, grav: 1, rk: 0, pl: 0, st: 0, day: 2, band } }; });

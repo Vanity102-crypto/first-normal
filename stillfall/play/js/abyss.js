@@ -3,7 +3,7 @@
 // In Fathom (fathom.js) only: schools of fish going round their own spot, glowing lures on the floor that open when you pass, vents with their heat going up,
 // two great jellies far off in the dark, beating slowly, and the currents shown by what they carry. None of them follows you.
 import * as THREE from './three.module.js';
-import { HEAD, UNDER } from './shaders.js';
+import { HEAD, UNDER, SURGE } from './shaders.js';
 import { amp, height } from './terrain.js';
 import { pathX, rng } from './course.js';
 import { WORLDS, DEEP } from './worlds.js';
@@ -129,10 +129,10 @@ void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); float
   else c=mix(uDa,vec3(.95,.55,1.),.65)*(fr*.5+.20)*(.8+.2*sin(t*1.5));
   gl_FragColor=vec4(c*seen(rp)*vS.z,0.); }`;
 // points of light that add up: snow, the droplet's halo, what the currents carry, the vents' smoke
-const snowVS = `${HEAD}${UNDER}attribute vec4 iR; uniform vec4 uB; varying vec2 vU; varying float vA,vL;
+const snowVS = `${HEAD}${UNDER}${SURGE}attribute vec4 iR; uniform vec4 uB; varying vec2 vU; varying float vA,vL;
 void main(){ vU=position.xy; vec3 B=vec3(70.,46.,70.), cm=uB.xyz; float t=uTime; vec3 o=iR.xyz*B+vec3(sin(t*.3+iR.w*40.)*1.5,-t*(.35+iR.w*.5),cos(t*.23+iR.w*30.)*1.5);
-  vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.6,1.,max(abs(d.x),max(abs(d.y),abs(d.z)))); vA=edge*step(P.y,uB.w-.5)*smoothstep(1.5,5.,length(P-cameraPosition));
-  float l=length(P-uDeepS.xyz); vL=uDeep.y*exp(-l*.07)*3.+.04*uDeep.x; vec4 v=viewMatrix*vec4(P,1.); v.xy+=position.xy*(.022+iR.w*.04); gl_Position=projectionMatrix*v; }`;
+  vec3 P=cm+(fract((o-cm)/B)-.5)*B; P+=surge(P,uB.w-P.y)*1.6; /* it rocks with the waves, and shows best where a shaft of sun goes through it */ vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.6,1.,max(abs(d.x),max(abs(d.y),abs(d.z)))); vA=edge*step(P.y,uB.w-.5)*smoothstep(1.5,5.,length(P-cameraPosition));
+  float l=length(P-uDeepS.xyz); vL=uDeep.y*exp(-l*.07)*3.+uDeep.x*(.03+.16*max(cauS(vec2(P.x,-P.z)+vec2(uSun.x,-uSun.z)/max(uSun.y,.25)*(uB.w-P.y),2.4)-.95,0.)); vec4 v=viewMatrix*vec4(P,1.); v.xy+=position.xy*(.022+iR.w*.04); gl_Position=projectionMatrix*v; }`;
 const snowFS = `${HEAD}uniform vec3 uCol; varying vec2 vU; varying float vA,vL; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(1.,.2,r); gl_FragColor=vec4(mix(uCol*.6,vec3(.9,.95,1.),.4)*a*vA*vL,0.); }`;
 const haloVS = `${HEAD}${UNDER}varying vec2 vU; void main(){ vU=position.xy; vec4 v=viewMatrix*vec4(uDeepS.xyz,1.); v.xy+=position.xy*(2.5+uDeep.y*3.5); v.z+=1.; gl_Position=projectionMatrix*v; }`;
 const haloFS = `${HEAD}${UNDER}varying vec2 vU; void main(){ float r=length(vU); float a=exp(-r*r*4.5)*.5+exp(-r*r*30.)*.25; gl_FragColor=vec4(mix(uDeepC,vec3(.5,.85,1.),.5)*a*uDeep.y*.22*smoothstep(1.,.7,r),0.); }`;
@@ -188,7 +188,7 @@ export class Abyss {
   draw(st, dt) {
     const D = this.D, V = this.V, U = V.U, c = st.cam, p = st.p, O = V.O, q = V.q, sub = D.sub, own = D.w === W; this.t += dt;
     // snow, and your own light, in any water you are under
-    const n = Math.round([60, 100, 150][q] * Math.min(1, sub * 2)); // a few, not a blizzard this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
+    const n = Math.round([60, 100, 150][q] * Math.min(1, sub * 2)); /* a few, not a blizzard */ this.snow.visible = n > 0; this.snow.geometry.instanceCount = n; this.snowU.uB.value.set(c.x, c.y, -(c.s - O), D.lv); this.snowU.uCol.value.copy(U.uWat.value);
     this.halo.visible = false; // the glow round you is drawn in the water itself now (aqua.js)
     this.snd.update(V, st, D, own, dt);
     if (!own) { for (const m of [this.gl.m, this.lu.m, this.ve.m, this.dr.m, this.st, this.sm, this.spr, this.seed]) m.visible = false; this.big.off(); this.lights(null); return; }
