@@ -22,7 +22,7 @@ export function lineAt(x, s) {
 }
 // ---- the same, for the picture. uLnA: a and b from the floating origin, off, F. uLnB: W, D, A, w. uLnC: sk, q, B, M. uLnD: the two phases of the path, in, out
 export const LING = `uniform vec4 uLnA[${NLN}],uLnB[${NLN}],uLnC[${NLN}],uLnD[${NLN}]; uniform float uLnN;
-float lineH(vec2 p){ float h=0.; for(int i=0;i<${NLN};i++){ if(float(i)>=uLnN) break; vec4 A=uLnA[i]; if(p.y<A.x||p.y>A.y) continue; vec4 B=uLnB[i],C=uLnC[i],D=uLnD[i]; float u=p.y-A.x,L=A.y-A.x;
+float lineH(vec2 p){ float h=0.; for(int i=0;i<${NLN};i++){ if(float(i)>=uLnN) break; vec4 A=uLnA[i]; if(p.y<A.x) break; if(p.y>A.y) continue; vec4 B=uLnB[i],C=uLnC[i],D=uLnD[i]; float u=p.y-A.x,L=A.y-A.x;
   float c=A.z+92.*sin(u/830.+D.x)+38.*sin(u/337.+D.y)+C.w*sin(u/74.+C.y)*smoothstep(0.,1.,u/120.), e=abs(p.x-c)-A.w; if(e>B.x*2.6) continue; float f=u*B.w+C.y, r=.5-.5*cos(f+C.x*(cos(f)-1.)), y=(e-B.x)/(B.x*.62);
   h+=smoothstep(0.,1.,u/D.z)*(1.-smoothstep(0.,1.,(u-(L-D.w))/D.w))*((1.-smoothstep(0.,1.,e/B.x))*(B.y+B.z*r)+C.z*exp(-y*y)*(1.-smoothstep(0.,1.,(e-B.x*1.5)/(B.x*1.1)))); } return h; }
 `;
@@ -36,9 +36,9 @@ export const PLAN = {
   // a long valley between two ridges of sand, with the wind running down it, and a high spine for whoever dares
   Amber: { L: [{ at: 1000, len: 860, side: 125, F: 9, W: 62, D: 34, A: 13, lam: 235, ring: 4 }, { at: 2050, len: 1150, F: 34, W: 46, D: -16, A: 11, lam: 210, B: 15, M: 12 }],
     S: [{ at: 300, len: 480 }, { at: 1200, len: 620 }, { at: 1040, len: 760, side: 125, r: 11, V: 152 }, { at: 2080, len: 1060, r: 26 }, { at: 3300, len: 300 }, { at: 3900, len: 480 }] },
-  // barrows: long green rollers, one after the other, and a sunken lane beside the first of them
-  Lull: { L: [{ at: 170, len: 1580, F: 62, W: 80, A: 16, lam: 222, sk: 0.35, in: 120, out: 130 }, { at: 420, len: 760, side: 190, F: 16, W: 36, D: -14, A: 6, lam: 190, B: 13, M: 14, ring: 3 }, { at: 3500, len: 1420, F: 62, W: 84, A: 17, lam: 232, sk: 0.35, in: 120 }],
-    S: [{ at: 450, len: 690, side: 190, r: 13, V: 152 }, { at: 260, len: 520 }, { at: 1240, len: 460 }, { at: 2150, len: 900, r: 17, V: 125 }, { at: 3600, len: 820 }] },
+  // barrows: long green rollers, one after the other, and a sunken lane beside the first of them. 4100 to 4900 is kept free: the sleeper lies there (dev/r9-flow/QUIET.md)
+  Lull: { L: [{ at: 170, len: 1580, F: 62, W: 80, A: 20, lam: 222, sk: 0.35, in: 120, out: 130 }, { at: 420, len: 760, side: 190, F: 16, W: 36, D: -14, A: 6, lam: 190, B: 13, M: 14, ring: 3 }, { at: 3490, len: 610, F: 62, W: 84, A: 17, lam: 215, sk: 0.35, in: 110, out: 120 }],
+    S: [{ at: 450, len: 690, side: 190, r: 13, V: 152 }, { at: 260, len: 520 }, { at: 1240, len: 460 }, { at: 2150, len: 900, r: 17, V: 125 }, { at: 3560, len: 480 }] },
   Tide: { S: [{ at: 330, len: 420 }, { at: 900, len: 720, M: 20 }, { at: 1500, len: 520, side: 75, r: 11, V: 155, M: 22, ring: 3 }, { at: 2060, len: 460, M: 14 }, { at: 3200, len: 760, M: 20 }, { at: 4130, len: 720, M: 16 }] },
   Bloom: { L: [{ at: 1260, len: 1160, F: 34, W: 46, D: -15, A: 10, lam: 205, B: 14, M: 14 }, { at: 2520, len: 720, F: 56, W: 70, A: 18, lam: 222, sk: 0.35 }, { at: 3520, len: 880, side: 120, F: 9, W: 60, D: 34, A: 13, lam: 240, ring: 4 }],
     S: [{ at: 380, len: 420 }, { at: 1290, len: 1080 }, { at: 2560, len: 560 }, { at: 3560, len: 780, side: 120, r: 11, V: 152 }, { at: 3700, len: 460 }, { at: 4260, len: 520 }] },

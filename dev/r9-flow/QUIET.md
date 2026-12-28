@@ -7,6 +7,20 @@ Flat: 300 m of the way that rises and falls less than 14 m. Stuck: set down ther
 
 r9-flow puts slopes, half-pipes, slots, wind and currents into many of these. See PLAN in play/js/lines.js for exactly where, and keep big encounters off those stretches or build them round them. The quiet stretches that are left are at the end.
 
+## A place for the sleeper in Lull (drawing 21, the long beak)
+Kept free on r9-flow: **4100 to 4900**, all the way across. It was the longest flat stretch in the game (3800 to 4900), and you come up out of the ravine's ramp at about 3480, so the sleeper stands against the sky for 600 m before you reach it.
+
+- **Where:** the shoulders come out of the grass at 4130, the neck climbs to the top of the head at 4600, then brow and beak run down to the tip, in the grass, at 4830. The middle of the neck lies on the path, `pathX(s)`, off 0. The last 300 m before the gate stay open.
+- **How high:** the top of the head about 115 m over the grass. That is five times the tallest roller beside it, and still under Lull's clouds (142 m).
+- **Up the neck:** 470 m long, eased in and out, never steeper than 0.38 (about 21 degrees). A stream of wind up its back does the climbing for a slow player.
+- **Down the brow and beak:** 230 m, steepest about 0.75, held long enough to turn all that height into speed. The beak flattens in its last 40 m to 0.1 or less, so it throws you out low and fast over the grass and never into it.
+- **Width:** 45 m of nearly level back to ride on, then round shoulders of about 45 m each side, so whoever slides off comes down on a slope and not down a wall. The side of the head with the closed eye should face the way you come from, so turn the head 30 to 40 degrees if you can: from the front the beak alone doesn't read as a face.
+- **Make the back real ground, not a body you bump into.** One line in `PLAN.Lull.L` (play/js/lines.js) gives you exactly this slope, in what you see and in what you touch, and everything placed afterwards stands on it:
+  `{ at: 4130, len: 700, F: 22, W: 44, D: 115, in: 470, out: 230 }`
+  and one in `PLAN.Lull.S` for the wind up its back: `{ at: 4140, len: 460, r: 36, V: 135 }`.
+  Lay its skin, hair and eye over that. Breathing can move the skin by a metre or so above it, not the ground.
+- Nothing hard is put on a line like that (`linesClear`). Giants and herds can still wander in, so keep them out of 4100 to 4900 with your own filter if they get in its way.
+
 ## Amber
 - flat (0% of the way): none
 - quiet for a quick player: 1020-1736 (7.5 s), 2454-2998 (7.1 s)
