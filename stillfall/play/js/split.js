@@ -38,13 +38,14 @@ export class Split {
     if (dt > 0) {
       const d = this.last ? Math.hypot(p.x - this.last[0], p.s - this.last[1]) : 0; this.u += d; this.last = [p.x, p.s];
       // only a wing that is really in the ground opens it (V.wtK from wingtouch.js), not one that is merely near it
-      for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1, T = V.trails[i].h[0], gone = i ? V.gone >= 2 : V.gone >= 1; let c = 0, w = 1.7; if (T && !gone) { w = Math.max(1.5, Math.abs((T[0] - p.x) * nx + (T[2] - p.s) * ns)); c = V.wtK ? Math.min(1, V.wtK[i] * 1.6) : 1 - sm(0.7, 3.0, T[1] - height(T[0], T[2])); } if (p.grounded) { c = Math.max(c, gone ? 0.6 : 0.95); w = Math.max(w, 2.7); } const to = hide ? 0 : c * Math.min(1.15, sp * 1.25) * (1 + 0.45 * Math.max(0, -sg * (st.steer || 0)) * (p.grounded ? 1 : 0.4)); k[i] += (to - k[i]) * (1 - Math.exp(-dt * (to > k[i] ? 15 : 9))); o[i] += (w - o[i]) * (1 - Math.exp(-dt * 12)); }
+      for (let i = 0; i < 2; i++) { const sg = i ? -1 : 1, T = V.trails[i].h[0], gone = i ? V.gone >= 2 : V.gone >= 1; let c = 0, w = 1.7; if (T && !gone) { w = Math.max(1.5, Math.abs((T[0] - p.x) * nx + (T[2] - p.s) * ns)); c = V.wtK ? Math.min(1, V.wtK[i] * 1.6) : 1 - sm(0.7, 3.0, T[1] - height(T[0], T[2])); } if (p.grounded) { c = Math.max(c, gone ? 0.6 : 0.95); w = Math.max(w, 2.7); } const to = hide || V.deep?.under ? 0 : /* under water the floor comes up as silt (deep.js) */ c * Math.min(1.15, sp * 1.25) * (1 + 0.45 * Math.max(0, -sg * (st.steer || 0)) * (p.grounded ? 1 : 0.4)); k[i] += (to - k[i]) * (1 - Math.exp(-dt * (to > k[i] ? 15 : 9))); o[i] += (w - o[i]) * (1 - Math.exp(-dt * 12)); }
       for (const h of H) h.t += dt; while (H.length && H[H.length - 1].t > 1.5) H.pop();
       if (!H.length || Math.hypot(p.x - H[0].x, p.s - H[0].s) > 0.9) { H.unshift({ x: p.x, s: p.s, nx, ns, u: this.u, t: 0, k: [...k], o: [...o] }); if (H.length > 110) H.pop(); }
       const K = Math.max(k[0], k[1]); this.quiet = K < 0.12 ? (this.quiet || 0) + dt : this.quiet; if (K > 0.45 && this.quiet > 0.35) { this.quiet = 0; this.opened = K; }
       this.throw(p, dt, nx, ns, dx, ds, v, sp, wet, reed);
     }
-    let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && !st.hide; if (!this.m.visible) return;
+    // the wall only stands when you are going fast enough to throw one. Slow, or through grass, it is only grains and turned earth
+    const vis = reed ? 0 : sm(0.28, 0.72, sp); let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && vis > 0.02 && !st.hide; if (!this.m.visible) return;
     if (reed) { const a = V.U.uSandA.value; this.soil.value.set(0.13 + a.x * 0.25, 0.075 + a.y * 0.16, 0.04 + a.z * 0.22, 0.85); } else this.soil.value.w = 0;
     const O = V.O, P = this.P.array, A = this.A.array, B = this.B.array, u0 = Math.floor(this.u / 100) * 100, big = 1.0 + 4.0 * Math.min(1.1, sp);
     for (let i = 0; i < N; i++) {
@@ -58,7 +59,7 @@ export class Split {
         const bx = x + qx * sg * base, bs = s + qs * sg * base, gy = height(bx, bs) - 0.30;
         for (let j = 0; j < M; j++) {
           const q = j / (M - 1), out = dir * hh * (0.10 * q + 0.52 * q * q), y = (hh + 0.30) * q * (1.10 - 0.10 * q), dO = dir * hh * (0.10 + 1.04 * q), dY = (hh + 0.30) * (1.10 - 0.20 * q), l = Math.hypot(dO, dY) || 1, c = (w * N + i) * M + j, c3 = c * 3, c4 = c * 4;
-          P[c3] = bx + qx * sg * out; P[c3 + 1] = gy + y; P[c3 + 2] = -(bs + qs * sg * out - O); A[c4] = u - u0; A[c4 + 1] = q; A[c4 + 2] = Math.min(1, K * 1.6) * fall; A[c4 + 3] = y; B[c4] = -qx * sg * dY / l; B[c4 + 1] = dO / l * dir + 0.25; B[c4 + 2] = qs * sg * dY / l; B[c4 + 3] = t;
+          P[c3] = bx + qx * sg * out; P[c3 + 1] = gy + y; P[c3 + 2] = -(bs + qs * sg * out - O); A[c4] = u - u0; A[c4 + 1] = q; A[c4 + 2] = Math.min(1, K * 1.6) * fall * vis; A[c4 + 3] = y; B[c4] = -qx * sg * dY / l; B[c4 + 1] = dO / l * dir + 0.25; B[c4 + 2] = qs * sg * dY / l; B[c4 + 3] = t;
         }
       }
     }

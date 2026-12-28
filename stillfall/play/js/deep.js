@@ -1,10 +1,10 @@
 // The sea you can see into and dive under, and space. Everything the parts of a made level need that the worlds never had.
 // sections.js says where the parts are and what land and water each has. This blends their skies as you go, draws the water, the reef, the fish,
-// the bubbles and light under it, and out in space the near stars, drifting rocks and planets. It also makes the water hold you up, and space let go of you a little.
+// the light under it, and out in space the near stars, drifting rocks and planets. It also makes the water hold you up, and space let go of you a little.
 import * as THREE from './three.module.js';
-import { HEAD, GROUND, UNDER, HIDE } from './shaders.js';
+import { HEAD, GROUND, UNDER, HIDE, SURGE } from './shaders.js';
 import { WAVES, soften } from './aqua.js'; // the waves the light under water is made from
-import { amp, height, sea, chop } from './terrain.js';
+import { amp, height, floorAt, sea, chop } from './terrain.js';
 import { WORLDS, MADE, DEEP } from './worlds.js';
 import { MELT, NONE, MAXP, weights, SWELL, swell } from './sections.js';
 import { TideFx } from './tidefx.js'; // moving water: tidal waves, wave pools, whirlpools, and the splash where you touch any water
@@ -52,12 +52,13 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
     float cu=1.-length(g)*2.2; c+=uUwU*pow(max(cu,0.),6.)*.16;
     gl_FragColor=vec4(fogged(c,rp,0.),1.);
   } }`;
-const coralVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; uniform vec4 uDeepS; varying vec3 vP,vN,vL,vM; varying float vH,vG; varying vec4 vS;
+const coralVS = `${HEAD}${UNDER}${SURGE}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN,vL,vM; varying float vH,vG; varying vec4 vS;
 void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 p=position*iS.x, n=normal; p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vM=normal; vG=p.y;
-  float sw=iS.z*aH*aH*iS.x; p.x+=sin(uTime*.8+iP.x*.07+iP.z*.05+aH*1.5)*sw; p.z+=cos(uTime*.6+iP.x*.05-aH)*sw*.7;
+  float sw=iS.z*aH*aH*iS.x; // soft things lean with the water the waves are pushing about over them, the long ones a little behind at the top. Hard coral does not move
+  if(sw>0.){ vec3 at=iP.xyz+p, su=surge(at-vec3(0.,0.,aH*6.),wlev(-iP.z)-at.y); float t=uTime; vec2 fl=vec2(sin(t*1.3+iP.x*.4+aH*7.),cos(t*1.1+iP.z*.4+aH*6.))*.16; vec2 o=(su.xz*2.6+fl+vec2(.35,-.2))*sw; p.xz+=o; p.y-=dot(o,o)/max(position.y*iS.x*2.,1.); }
   vP=iP.xyz+p; if((iS.w>.5&&iS.w<1.5)||(iS.w>3.5&&iS.w<4.5)){ vec2 d=vP.xz-uDeepS.xz; float k=smoothstep(4.+4.*iS.x,1.5,length(d))*smoothstep(6.+aH*6.*iS.x,1.,abs(uDeepS.y-vP.y)); vP.xz+=normalize(d+.001)*k*aH*aH*iS.x*2.2; vP.y-=k*aH*aH*iS.x*.6; } vN=n; vL=position; vH=aH; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const coralFS = `${HEAD}${UNDER}${HIDE}uniform vec3 uCor[8],uSandA; varying vec3 vP,vN,vL,vM; varying float vH,vG; varying vec4 vS;
-void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; float D=length(rp); vec3 V=-rp/D; if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.8,4.6,D)) discard;
+void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-N; uwSh=cloudSh(vP); float D=length(rp); vec3 V=-rp/D; if(D<9.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.8,4.6,D)) discard;
   int k=int(vS.w+.5), ci=int(floor(vS.y+.02)); bool wd=k==4; float id=fract(vS.y*.37+vS.x*7.1), nr=smoothstep(90.,14.,D)*(1.-smoothstep(.006,.026,length(fwidth(vL)))); vec3 b=uCor[ci], mn=normalize(vM); b*=1.35; vec3 al, tip=mix(b,vec3(.95,.88,.74),.55); float h=0., pit=1.;
   if(wd){ vec3 g=mix(vec3(.10,.15,.045),vec3(.34,.29,.075),id); al=mix(g*.4,g,smoothstep(0.,1.,vH))*(.70+.60*tx(vP.xz*.35+vP.y*.21).g); }
   else { vec4 A=hid(vL,mn,.34), B=hid(vL,mn,1.15); float mo=tx(vL.xz*.17+vL.y*.13+id).r;
@@ -67,11 +68,11 @@ void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-
   if(!wd&&D<120.){ vec3 g=hgr(vL,mn,1.15,vec2(.018,.0))*nr; g-=mn*dot(g,mn); // the cups tip the surface
     if(k==2){ vec2 e=vec2(dFdx(h),dFdy(h)); vec3 a=dFdx(vP),q=dFdy(vP),r1=cross(q,N),r2=cross(N,a); float dt=dot(a,r1); vec3 g2=sign(dt)*(e.x*r1+e.y*r2); N=normalize(abs(dt)*N-g2*min(1.,abs(dt)*1.2/max(length(g2)*.10*vS.x,1e-9))*.10*vS.x*nr); } N=normalize(N-g); }
   float ao=wd?mix(.45,1.,smoothstep(0.,.35,vH)):mix(.32,1.,smoothstep(-.1,1.1*vS.x,vG))*mix(.72,1.,N.y*.5+.5), bk=max(dot(-V,uSun),0.), nl=max(dot(N,uSun),0.), rim=pow(1.-abs(dot(N,V)),3.); // dark down between things, and the light finds the edges
-  vec3 c=al*(uSunC*(nl*.95+.04)+uAmb*(.75+.45*N.y)+uSandA*uSunC*max(-N.y,0.)*.14+.05*uDeep.x)*ao+al*(uSunC*(wd?.45+1.8*bk*bk:(.05+.35*bk*bk)*smoothstep(.2,1.,vH))+uUwU*(wd?.8:.10))*(1.-nl*.5)*ao*(wd?vec3(1.2,1.1,.45):vec3(1.1,.9,.8))+(uUwU*.30+uSunC*.08)*rim*(al+.05)*ao+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),30.)*pit*.10*ao;
+  vec3 c=al*(uSunC*(nl*.95*uwSh+.04)+uAmb*(.75+.45*N.y)+uSandA*uSunC*max(-N.y,0.)*.14+.05*uDeep.x)*ao+al*(uSunC*(wd?.45+1.8*bk*bk:(.05+.35*bk*bk)*smoothstep(.2,1.,vH))+uUwU*(wd?.8:.10))*(1.-nl*.5)*ao*(wd?vec3(1.2,1.1,.45):vec3(1.1,.9,.8))+(uUwU*.30+uSunC*.08)*rim*(al+.05)*ao+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),30.)*pit*.10*ao;
   if(!wd){ float sd=smoothstep(.45,-.05,vG+tx(vP.xz*.31).r*.7-.25); c=mix(c,uSandA*(uSunC*nl*.6+uAmb),sd); al=mix(al,uSandA,sd); } // sand has drifted up round its foot
   c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
-const fishVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aT,aH; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
-void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.14,-sin(a)*r*.62);
+const fishVS = `${HEAD}${UNDER}${SURGE}attribute vec4 iA,iB; attribute float aT,aH; varying vec3 vP,vN,vL; varying vec4 vB; varying float vH;
+void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.14,-sin(a)*r*.62); c+=surge(c,wlev(-c.z)-c.y)*1.5;
   vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.28,-cos(a)*r*.62)*sign(iB.y));
   { vec3 d=c-uDeepS.xyz; float l=length(d), k=max(0.,1.-l/17.); c+=d/max(l,.01)*k*k*22.; f=normalize(f+d/max(l,.01)*k*1.6); vec3 e=c-cameraPosition; l=length(e); c+=e/max(l,.01)*max(0.,9.-l); } // they scatter from you, and come together again behind
   vec3 sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd); float w=uTime*(6.+abs(iB.y)*5.)+iA.w*5.;
@@ -85,19 +86,11 @@ void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!g
   float ray=.55+.45*sin(vL.y*70.+vL.z*22.); vec3 q=mix(a,b,.35+.5*vH)*(uSunC*(.16+.9*bk*bk)+uAmb*.8+uUwU*.55)*(.55+.45*ray)+b*smoothstep(.80,1.,vH)*uUwU*.5; c=mix(c,q,fn);
   float ey=length((vL.zy-vec2(.44,.045))*vec2(1.,1.)); if(fn<.5&&abs(vL.x)>.02) c=mix(c,vec3(.01)+uSunC*pow(max(dot(N,normalize(V+uSun)),0.),80.),smoothstep(.050,.038,ey)); // an eye
   c=underL(c,vP,N,al); float cov=mix(1.,mix(.85,.22,vH)*(.6+.4*ray),fn)*smoothstep(2.5,7.,D); if(cov<.995&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>cov) discard; gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
-// little lights in a box round the camera: bubbles under the water, stars out in space
+// the near stars, out in space, in a box round the camera
 const dotVS = `attribute vec4 iR; uniform vec4 uB,uK; uniform float uTime; varying vec2 vU; varying float vA,vT;
-void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B; float t=uTime;
-  if(uK.w<.5) o+=vec3(sin(t*1.7+iR.w*40.)*.4,t*(1.2+iR.w*2.6),cos(t*1.3+iR.w*30.)*.4); else o+=vec3(t*.6,0.,t*1.4)*iR.w;
-  vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); float edge=1.-smoothstep(.65,1.,max(abs(d.x),max(abs(d.y),abs(d.z))));
-  vA=edge*(uK.w<.5?step(P.y,uB.w)*step(cm.y,uB.w+.5)*smoothstep(1.5,5.,length(P-cameraPosition)):1.); vT=iR.w; vec4 v=viewMatrix*vec4(P,1.); float sz=uK.w<.5?.018+iR.w*.04:max(.4+iR.w*iR.w*2.6,-v.z*.0016);
-  v.xy+=position.xy*sz; gl_Position=projectionMatrix*v; }`;
-const dotFS = `uniform vec4 uK; uniform vec3 uCol; uniform float uTime; varying vec2 vU; varying float vA,vT; void main(){ float r=length(vU); if(r>1.) discard;
-  float a; vec3 c=uCol; if(uK.w<.5) a=smoothstep(1.,.78,r)*smoothstep(.42,.8,r)*.9+smoothstep(.35,.0,length(vU-vec2(-.35,.35)))*.8; else { a=exp(-r*r*9.)*1.6+exp(-r*r*60.)*3.; c=mix(vec3(.75,.82,1.),vec3(1.,.86,.62),fract(vT*7.))*(.7+.3*sin(uTime*(2.+vT*5.)+vT*90.)); }
-  c*=uK.w<.5?1.:uCol.x; gl_FragColor=vec4(c*a*vA,0.); }`;
-// the trail of bubbles off the droplet, and spray, all placed from here
-const trailVS = `attribute vec4 iP; varying vec2 vU; varying float vA; void main(){ vU=position.xy; vA=min(iP.w,1.); vec4 v=viewMatrix*vec4(iP.xyz,1.); v.xy+=position.xy*(.12+.25*(1.-vA)); gl_Position=projectionMatrix*v; }`;
-const trailFS = `varying vec2 vU; varying float vA; uniform vec3 uCol; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(1.,.75,r)*smoothstep(.35,.8,r)+smoothstep(.3,0.,length(vU-vec2(-.3,.3)))*.7; gl_FragColor=vec4(uCol*a*vA,0.); }`;
+void main(){ vU=position.xy; vec3 B=uK.xyz, cm=uB.xyz; vec3 o=iR.xyz*B+vec3(uTime*.6,0.,uTime*1.4)*iR.w; vec3 P=cm+(fract((o-cm)/B)-.5)*B; vec3 d=(P-cm)/(B*.5); vA=1.-smoothstep(.65,1.,max(abs(d.x),max(abs(d.y),abs(d.z)))); vT=iR.w;
+  vec4 v=viewMatrix*vec4(P,1.); v.xy+=position.xy*max(.4+iR.w*iR.w*2.6,-v.z*.0016); gl_Position=projectionMatrix*v; }`;
+const dotFS = `uniform vec3 uCol; uniform float uTime; varying vec2 vU; varying float vA,vT; void main(){ float r=length(vU); if(r>1.) discard; float a=exp(-r*r*9.)*1.6+exp(-r*r*60.)*3.; vec3 c=mix(vec3(.75,.82,1.),vec3(1.,.86,.62),fract(vT*7.))*(.7+.3*sin(uTime*(2.+vT*5.)+vT*90.))*uCol.x; gl_FragColor=vec4(c*a*vA,0.); }`;
 // light coming down through the water in sheets
 const shaftVS = `attribute vec4 iR; uniform vec4 uB; uniform float uTime; varying vec2 vU; varying float vK;
 void main(){ vU=position.xy; float a=iR.x*6.283+uTime*.01, d=18.+iR.y*110.; vec3 base=vec3(uB.x+cos(a)*d,uB.w,uB.z+sin(a)*d); float L=70.+iR.z*80., W=2.5+iR.w*8.;
@@ -122,6 +115,22 @@ void main(){ float r=vR.x; if(r<1.45||r>2.35) discard; float b=texture2D(uTex,ve
   vec3 c=mix(uA,uB,b)*(uSunC*.5+uAmb*.4); gl_FragColor=vec4(c*a*uK.z,a*uK.z); }`;
 const ringVS = `varying vec3 vN,vW; varying vec2 vR; void main(){ vR=vec2(length(position.xy),0.); vN=vec3(0.,0.,1.); vec4 w=modelMatrix*vec4(position,1.); vW=w.xyz; gl_Position=projectionMatrix*viewMatrix*w; }`;
 
+// ---- rock standing out of the sea floor. One sum says how high it is at any place on it, so what grows on it is rooted in it, and you can not go through it
+const RV = 3, RT = [0, 0.22, 0.42, 0.58, 0.7, 0.79, 0.86, 0.92, 0.97, 1.02, 1.2];
+const rockR = (v, a) => 1 + 0.17 * Math.sin(a * 2 + v * 2.1) + 0.11 * Math.sin(a * 3 + v * 4.3) + 0.06 * Math.sin(a * 7 + v);
+function rockY(v, x, z) { const r = Math.hypot(x, z), a = Math.atan2(z, x), t = r / rockR(v, a); if (t >= 1.2) return -0.6; if (t > 1) return -(t - 1) * 3; const q = Math.pow(t, [4.2, 3.0, 5.5][v]), n = Math.sin(x * 2.3 + v * 3 + Math.sin(z * 1.9)) * Math.sin(z * 2.7 + v * 5 + Math.sin(x * 1.7 + 2)), st = ss((n + 0.15) / 0.3); return (1 - q) * (0.66 + 0.24 * st + 0.10 * Math.sin(x * 6.1 + z * 4.7 + v)) + (1 - q) * 0.05 * Math.sin(x * 13 - z * 11); }
+function rockG(v) { const N = 28, P = [], H = [], I = []; RT.forEach((t, j) => { for (let i = 0; i < N; i++) { const a = i / N * TAU, r = t * rockR(v, a), x = Math.cos(a) * r, z = Math.sin(a) * r, y = rockY(v, x, z); P.push(x, y, z); H.push(y); if (j) { const b = j * N + i, c = j * N + (i + 1) % N, d = b - N, e = c - N; I.push(b, d, c, c, d, e); } } }); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); g.setIndex(I); g.computeVertexNormals(); return g; }
+const reefRockVS = `${HEAD}attribute vec4 iP,iS; attribute float aH; varying vec3 vP,vN; varying float vH,vG; varying vec2 vC; void main(){ float c=cos(iP.w), s=sin(iP.w); vec3 k=vec3(iS.x,iS.y,iS.x), p=position*k, n=normalize(normal/k); p.xz=mat2(c,-s,s,c)*p.xz; n.xz=mat2(c,-s,s,c)*n.xz; vP=iP.xyz+p; vN=n; vH=aH; vG=p.y; vC=iS.zw; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
+const reefRockFS = `${HEAD}${UNDER}${HIDE}uniform vec3 uCor[8],uSandA,uStone; varying vec3 vP,vN; varying float vH,vG; varying vec2 vC;
+void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); float D=length(rp); vec3 V=-rp/D; if(D<7.&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>smoothstep(1.6,4.,D)) discard; uwSh=cloudSh(vP); float nr=smoothstep(110.,18.,D);
+  vec4 a=hid(vP,N,.115), b=mix(vec4(.3,.5,0.,.5),hid(vP,N,.52),nr); vec2 bg=vec2(tx(vP.xz*.061+vP.y*.05).r,tx(vP.zx*.17+vP.y*.13).g); float ly=tx(vec2(vP.y*.16+bg.x*.5,vC.x)).r, up=N.y;
+  vec3 al=mix(uStone*1.1+vec3(.05,.055,.05),vec3(.36,.34,.29),.55)*(.60+.55*b.a)*(.70+.5*ly)*(1.-.55*smoothstep(.62,.9,a.b))*mix(.55,1.,smoothstep(0.,.18,a.r)); // bare rock in layers, pitted and cracked
+  vec3 cr=uCor[int(vC.y+.5)]; al=mix(al,mix(cr*.55,vec3(.42,.20,.26),.45),smoothstep(.52,.72,bg.y+(.5-up)*.18)*.65); // a pink and rust crust of living things on it
+  float tu=smoothstep(.35,.85,up)*smoothstep(.38,.62,bg.x+b.g*.12); al=mix(al,vec3(.17,.21,.075)*(.65+.7*b.a),tu*.8); // short weed on what faces the light
+  float sd=clamp(smoothstep(.5,-.02,vG+bg.y*1.1-.55)+smoothstep(.93,.99,up)*smoothstep(.55,.7,bg.y)*.7,0.,1.); al=mix(al,uSandA,sd); // and sand drifted up round its foot and lying in its hollows
+  if(D<110.) N=bumq(N,vP,DH((hgr(vP,N,.115,vec2(.35,.5))+hgr(vP,N,.52,vec2(.10,.12))*nr)*(1.-sd*.8),vP),.8);
+  float nl=max(dot(N,uSun),0.), ao=mix(.38,1.,smoothstep(-.2,1.4,vG))*mix(.55,1.,N.y*.5+.5), rim=pow(1.-max(dot(N,V),0.),3.);
+  vec3 c=al*(uSunC*(nl*.95*uwSh+.03)+uAmb*(.72+.5*N.y)+uSandA*uSunC*max(-N.y+.2,0.)*.10+.05*uDeep.x)*ao+(uUwU*.22+uSunC*.05)*rim*(al+.04)*ao; c=underL(c,vP,N,al); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // ---- shapes. Each vertex knows how far up it is (aH), so it can sway and take its colour
 function join(list) { const P = [], N = [], H = []; for (const [g, h] of list) { const q = soften(g); const p = q.attributes.position.array, n = q.attributes.normal.array; for (let i = 0; i < p.length; i += 3) { P.push(p[i], p[i + 1], p[i + 2]); N.push(n[i], n[i + 1], n[i + 2]); H.push(typeof h === 'function' ? h(p[i], p[i + 1], p[i + 2]) : h); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); return g; }
 function limb(a, b, r0, r1, n = 5, cap = false) { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r1, r0, L, n, 1, !cap); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; }
@@ -165,7 +174,7 @@ const rnd4 = (n, R = Math.random) => Float32Array.from({ length: n * 4 }, R);
 
 export class Deep {
   // what the shaders need, put in with everything else before any material is made
-  static uniforms(v) { return { uSeaX: v(sea.x), uSecN: v(0), uSecW: v(MELT), uSecS: v(new Float32Array(MAXP)), uSecL: v(Array.from({ length: MAXP * 3 }, () => new V4())), uWat: v(new V4(0.1, 0.55, 0.6, 0.7)), uWat2: v(new V4(0, 1, 0, 0)), uDeep: v(new V4(1, 0, 0, 0)), uDeepS: v(new V4()), uDeepC: v(new V3(0.6, 0.9, 1)), uDeepP: v([0, 1, 2, 3].map(() => new V4())), uDeepQ: v([0, 1, 2, 3].map(() => new V3())) }; }
+  static uniforms(v) { return { uSeaX: v(sea.x), uSwP: v(new V3()), uSecN: v(0), uSecW: v(MELT), uSecS: v(new Float32Array(MAXP)), uSecL: v(Array.from({ length: MAXP * 3 }, () => new V4())), uSecR: v(Array.from({ length: MAXP }, () => new V4())), uWat: v(new V4(0.1, 0.55, 0.6, 0.7)), uWat2: v(new V4(0, 1, 0, 0)), uDeep: v(new V4(1, 0, 0, 0)), uDeepS: v(new V4()), uDeepC: v(new V3(0.6, 0.9, 1)), uDeepP: v([0, 1, 2, 3].map(() => new V4())), uDeepQ: v([0, 1, 2, 3].map(() => new V3())) }; }
   constructor(V, put, pal) {
     V.U.uDeepS.value = V.U.uShip.value; // the droplet, under the name the water's shaders know it by
     this.V = V; this.pal = pal; this.w = null; this.k = []; this.kp = []; this.ev = () => {}; const U = V.U, mat = V.mat, v = (value) => ({ value }), q = V.q;
@@ -173,15 +182,15 @@ export class Deep {
     const G = shapes(); this.G = G;
     // the surface. A sheet round the camera, fine near you and coarse far off
     { const n = 150, P = [], I = []; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(x / n * 2 - 1, y / n * 2 - 1, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + n + 1, i + 1, i + 1, i + n + 1, i + n + 2); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I);
-      this.sheetU = { uSkZ: v(new V3()), uSkH: v(new V3()), uSkS: v(new V3(0, 1, 0)), uC: v(new V3()), uRip: v(new V4()), uSwP: v(new V3()), uWh: v([0, 1, 2, 3].map(() => new V4())) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
+      this.sheetU = { uSkZ: v(new V3()), uSkH: v(new V3()), uSkS: v(new V3(0, 1, 0)), uC: v(new V3()), uRip: v(new V4()), uSwP: U.uSwP, uWh: v([0, 1, 2, 3].map(() => new V4())) }; this.sheet = put(new THREE.Mesh(g, mat(sheetVS, sheetFS, { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, this.sheetU)), 9); this.sheet.visible = false; }
     const put0 = put; put = (m, o) => { m.userData.late = true; return put0(m, o); }; // none of what follows is on the start screen, so its shaders are built after the game has opened (warm in view.js)
     // the reef
-    this.corU = { uCor: v(CORAL) }; const cm = mat(coralVS, coralFS, { side: THREE.DoubleSide }, this.corU); this.cor = G.coral.map((geo) => { const [g, A] = inst(geo, 220, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, cm), 1); m.visible = false; return { g, A, m }; });
+    this.corU = { uCor: v(CORAL) }; const cm = mat(coralVS, coralFS, { side: THREE.DoubleSide }, this.corU); { const rm = mat(reefRockVS, reefRockFS, {}, this.corU); this.rocks = [0, 1, 2].map((v) => { const [g, A] = inst(rockG(v), 110, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, rm), 1); m.visible = false; m.castShadow = true; return { g, A, m }; }); }
+    this.cor = G.coral.map((geo) => { const [g, A] = inst(geo, 220, [['iP', 4], ['iS', 4]]); const m = put(new THREE.Mesh(g, cm), 1); m.visible = false; m.castShadow = true; return { g, A, m }; });
     { const [g, A] = inst(G.fish, 520, [['iA', 4], ['iB', 4]]); this.fishU = { uFa: v(FISH.map((f) => col(f[0]))), uFb: v(FISH.map((f) => col(f[1]))) }; this.fish = { g, A, m: put(new THREE.Mesh(g, mat(fishVS, fishFS, { side: THREE.DoubleSide }, this.fishU)), 1) }; this.fish.m.visible = false; }
-    // bubbles drifting up all round you, and stars out in space: one box of points that wraps round the camera
+    // stars out in space: one box of points that wraps round the camera
     const dot = (n, k, c) => { const g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; const u = { uB: v(new V4()), uK: v(k), uCol: v(c), uTime: U.uTime }; const m = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: dotVS, fragmentShader: dotFS, uniforms: u, ...add })), 12); m.visible = false; return { g, u, m, n }; };
-    this.bub = dot(34, new V4(46, 34, 46, 0), new V3(0.55, 0.75, 0.8)); /* a few bubbles, small, not a cloud of dots */ this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
-    { const n = this.tn = 90, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); this.tA = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4).setUsage(THREE.DynamicDrawUsage); g.setAttribute('iP', this.tA); g.instanceCount = n; this.trail = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: trailVS, fragmentShader: trailFS, uniforms: { uCol: v(new V3(0.7, 0.9, 1)) }, ...add })), 12); this.trail.visible = false; this.tp = Array.from({ length: n }, () => ({ x: 0, y: 0, z: 0, s: 0, t: 0, vy: 0 })); this.ti = 0; }
+    this.star = dot(1600, new V4(1400, 900, 1400, 1), new V3(1, 1, 1));
     { const n = 22, g = new THREE.InstancedBufferGeometry(), b = quadG(); g.setAttribute('position', b.attributes.position); g.setIndex(b.index); g.setAttribute('iR', new THREE.InstancedBufferAttribute(rnd4(n), 4)); g.instanceCount = n; this.shaftU = { uB: v(new V4()), uTime: U.uTime, uCol: v(new V3()) }; this.shaft = put(new THREE.Mesh(g, new THREE.ShaderMaterial({ vertexShader: shaftVS, fragmentShader: shaftFS, uniforms: this.shaftU, ...add, side: THREE.DoubleSide })), 12); this.shaft.visible = false; }
     // space: rocks drifting about, and planets close enough to see the weather on
     { const [g, A] = inst(G.rock, 90, [['iP', 4], ['iQ', 4]]); this.rock = { g, A, m: put(new THREE.Mesh(g, mat(rockVS, rockFS)), 1) }; this.rock.m.visible = false; }
@@ -207,7 +216,7 @@ export class Deep {
   // how much of each part there is at s
   at(s, k) { return weights(this.parts, s - this.b0(), k, this.W); }
   // the ground's parts, for the shaders. A world's own parts stay under the ground after it is gone, until the next world puts its own land down (main.js amps)
-  secU(f, O) { const U = this.V.U, L = f.L, P = f.P, b = f.at ?? amp.s0; U.uSecN.value = P.length; U.uSecW.value = f.W || MELT; for (let i = 0; i < MAXP; i++) { const j = Math.min(i, P.length - 1), l = L[j]; U.uSecS.value[i] = b + P[j].at - O; U.uSecL.value[i * 3].set(l[0], l[1], l[2], l[3]); U.uSecL.value[i * 3 + 1].set(l[4], l[5], l[6], l[7]); U.uSecL.value[i * 3 + 2].set(l[8], l[9], l[10], l[11]); } }
+  secU(f, O) { const U = this.V.U, L = f.L, P = f.P, b = f.at ?? amp.s0; U.uSecN.value = P.length; U.uSecW.value = f.W || MELT; for (let i = 0; i < MAXP; i++) { const j = Math.min(i, P.length - 1), l = L[j]; U.uSecS.value[i] = b + P[j].at - O; U.uSecL.value[i * 3].set(l[0], l[1], l[2], l[3]); U.uSecL.value[i * 3 + 1].set(l[4], l[5], l[6], l[7]); U.uSecL.value[i * 3 + 2].set(l[8], l[9], l[10], l[11]); U.uSecR.value[i].set(l[15], l[16], l[17], l[18]); } }
   // before the sky is worked out: mix the parts' skies, and the sea's clock and chop, for wherever the camera is
   frame(st, dt) {
     const V = this.V, U = V.U, w = WORLDS[V.world]?.own ? WORLDS[V.world] : WORLDS[MADE]; if (w !== this.w) this.setup(w); if (st.p?.s != null && V.world === MADE) this.last = { s: st.p.s, x: st.p.x }; // where the droplet got to, for the maker
@@ -231,7 +240,7 @@ export class Deep {
       L.x += (vx / l * 0.7 - L.x) * kk; L.y += (vy / l * 0.6 - 0.16 - L.y) * kk; L.z += (-vs / l - L.z) * kk; const n = L.length() || 1; U.uUwD.value.set(L.x / n, L.y / n, L.z / n, sub * ss((lv - c.y - 70) / 200)); } // your lamp comes on as the sun goes, and points where you are going
     // for the shaders: how much of the sun's light got down to the camera, how bright the droplet is down here, how big the swell on the top is, and that the deep is on
     this.dm = sub > 0 ? Math.max(0, lv - c.y) : 0; U.uDeep.value.set(sub > 0 ? 1 + ((this.gC ?? 1) - 1) * sub : 1, (0.12 + 1.15 * ss((this.dm - 25) / 260)) * sub, Qc[14] || (w.own ? 0.9 : 0.35), 1);
-    { const T = sea.t, ph = (b, w) => ((b * O + w * T) % TAU + TAU) % TAU; this.sheetU.uSwP.value.set(ph(SWELL[0][1], SWELL[0][2]), ph(SWELL[1][1], SWELL[1][2]), ph(SWELL[2][1], SWELL[2][2])); } // the swell's phase, kept small for the picture U.uDeepC.value.copy(U.uCore.value);
+    { const T = sea.t, ph = (b, w) => ((b * O + w * T) % TAU + TAU) % TAU; this.sheetU.uSwP.value.set(ph(SWELL[0][1], SWELL[0][2]), ph(SWELL[1][1], SWELL[1][2]), ph(SWELL[2][1], SWELL[2][2])); } /* the swell's phase, kept small for the picture */ U.uDeepC.value.copy(U.uCore.value);
   }
   // the palette under the water, made from the one above it. dm: metres down
   wet(A, c, cl, dp, dm = 0) {
@@ -254,14 +263,14 @@ export class Deep {
     this.draw(st, dt);
   }
   pr(v) { const t = clamp(((v ?? 0) - 0.22) / 0.56, 0, 1); return t * t * (3 - 2 * t); }
-  show(w, u, s) { this.sheet.visible = !!w; if (!w) this.dome.visible = false; this.cor.forEach((o) => { o.m.visible = !!w && o.g.instanceCount > 0; }); this.fish.m.visible = !!w && this.fish.g.instanceCount > 0; this.bub.m.visible = !!u; this.shaft.visible = false; /* the shafts are drawn from the waves now (aqua.js) */ this.trail.visible = !!w; this.star.m.visible = this.rock.m.visible = !!s; if (!s) { this.planets.forEach((m) => { m.visible = false; }); this.ring.visible = false; } }
+  show(w, u, s) { this.sheet.visible = !!w; if (!w) this.dome.visible = false; for (const l of [this.cor, this.rocks]) l.forEach((o) => { o.m.visible = !!w && o.g.instanceCount > 0; }); this.fish.m.visible = !!w && this.fish.g.instanceCount > 0; this.shaft.visible = false; /* the shafts are drawn from the waves now (aqua.js) */ this.star.m.visible = this.rock.m.visible = !!s; if (!s) { this.planets.forEach((m) => { m.visible = false; }); this.ring.visible = false; } }
   // everything this draws, for this frame
   draw(st, dt) {
     const V = this.V, U = V.U, P = this.parts, c = st.cam, O = V.O, q = V.q, near = 1500; let wet = false, sp = false; const y = c.s - this.b0();
     for (const p of P) { const a = p.at - near, b = (P[P.indexOf(p) + 1]?.at ?? 1e9) + near; if (y > a && y < b) { if (p.lake) wet = true; if (p.q.kind === 4) sp = true; } }
     this.show(wet, wet && this.sub > 0.02, sp && this.space > 0.01); this.dome.visible = wet && this.sub > 0.6; if (V.O !== this.wasO) { this.wasO = V.O; this.cell = { cor: null, fish: null, rock: null }; }
-    if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.bubbles(st, dt, O); }
-    if (wet && this.sub > 0.02) { const gk = U.uDeep.value.x; this.bub.u.uCol.value.set(0.55, 0.75, 0.8).multiplyScalar(Math.max(0.1, gk)); this.trail.material.uniforms.uCol.value.set(0.7, 0.9, 1).multiplyScalar(Math.max(0.35, gk)); this.bub.u.uB.value.set(c.x, c.y, -(c.s - O), this.lv - 0.3); this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
+    if (wet) { this.sheetU.uC.value.set(c.x, c.y, c.s - O); this.reef(c, O, q); this.school(c, O, q); this.silt(st, dt); }
+    if (wet && this.sub > 0.02) { this.shaftU.uB.value.set(c.x, 0, -(c.s - O), this.lv); this.shaftU.uCol.value.copy(U.uSunC.value).multiplyScalar(0.11 * this.sub).multiply(U.uWat.value.clone().addScalar(0.5)); }
     if (sp) this.cosmos(c, O, q);
     this.cos.draw(st, dt, sp ? this.space : 0);
     if (wet) this.abyss.draw(st, dt); else this.abyss.off();
@@ -271,17 +280,30 @@ export class Deep {
   // a patch of reef in every square of ground under the water, the same each time you pass
   // Under the water only what is ahead of you is drawn. From above, only what the water lets you see: the surface hides the floor once the way down to it is long enough (sheetFS works it out the same way)
   reef(c, O, q) {
-    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), up = c.y - this.lv, above = this.sub <= 0 && up > 3, hb = above ? Math.ceil(up / 4) : 0, W = this.V.U.uWat, W2 = this.V.U.uWat2.value, mixy = (a, b, t) => a + (b - a) * t, kw = mixy(mixy(0.11, 0.014, W.value.w), 0.9, W2.w), key = cx + ',' + cs + ',' + q + ',' + hb + ',' + Math.round(Math.log2(kw) * 4); if (this.cell.cor === key) return; if (this.cell.cor == null || this.cellsOf !== this.w) { this.cells = new Map(); this.cellsOf = this.w; } this.cell.cor = key; if (this.cells.size > 1600) this.cells.clear(); const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0);
+    const S = 26, cx = Math.floor(c.x / S), cs = Math.floor(c.s / S), up = c.y - this.lv, above = this.sub <= 0 && up > 3, hb = above ? Math.ceil(up / 4) : 0, W = this.V.U.uWat, W2 = this.V.U.uWat2.value, mixy = (a, b, t) => a + (b - a) * t, kw = mixy(mixy(0.11, 0.014, W.value.w), 0.9, W2.w), key = cx + ',' + cs + ',' + q + ',' + hb + ',' + Math.round(Math.log2(kw) * 4); if (this.cell.cor === key) return; if (this.cell.cor == null || this.cellsOf !== this.w) { this.cells = new Map(); this.cellsOf = this.w; } this.cell.cor = key; if (this.cells.size > 1600) this.cells.clear(); const r = [6, 8, 10][q], cap = [90, 160, 220][q], n = this.cor.map(() => 0), rn = [0, 0, 0], rcap = [36, 70, 110][q];
     for (const [i, j] of RINGS) { if (i * i + j * j > r * r) break; const L = this.patch(cx + i, cs + j);
-      for (const p of L) { if (above) { const D = Math.hypot(p[0] - c.x, p[2] - c.s, up); if (p[7] * kw * D / (hb * 4) > 5) continue; } const o = this.cor[p[6]], at = n[p[6]]; if (at >= cap) continue; n[p[6]]++; o.A.iP.array.set([p[0], p[1], -(p[2] - O), p[3]], at * 4); o.A.iS.array.set([p[4], p[5], p[6] === 4 ? 0.9 : p[6] === 1 ? 0.12 : 0.03, p[6]], at * 4); } }
+      for (const k of L.rocks) { if (above) { const D = Math.hypot(k[0] - c.x, k[2] - c.s, up); if (k[9] * kw * D / (hb * 4) > 5) continue; } const o = this.rocks[k[6]], at = rn[k[6]]; if (at >= rcap) continue; rn[k[6]]++; o.A.iP.array.set([k[0], k[1], -(k[2] - O), k[3]], at * 4); o.A.iS.array.set([k[4], k[5], k[7], k[8]], at * 4); }
+      for (const p of L) { if (above) { const D = Math.hypot(p[0] - c.x, p[2] - c.s, up); if (p[7] * kw * D / (hb * 4) > 5) continue; } const o = this.cor[p[6]], at = n[p[6]]; if (at >= cap) continue; n[p[6]]++; o.A.iP.array.set([p[0], p[1], -(p[2] - O), p[3]], at * 4); o.A.iS.array.set([p[4], p[5], p[6] === 4 ? 0.9 : p[6] === 1 ? 0.14 : 0, p[6]], at * 4); } }
+    this.rocks.forEach((o, i) => { o.g.instanceCount = rn[i]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = rn[i] > 0; });
     this.cor.forEach((o, i) => { o.g.instanceCount = n[i]; o.A.iP.needsUpdate = o.A.iS.needsUpdate = true; o.m.visible = n[i] > 0; });
   }
-  // what grows in one square: x, floor, s, turn, size, colour, kind, how deep
+  // what stands and grows in one square. Rocks first: x, foot, s, turn, how wide, how high, which shape, a number of its own, colour, how deep.
+  // Then what grows: x, floor, s, turn, size, colour, kind, how deep. Nearly all of the coral is on rock, the way it is in the sea, and everything goes down into what it stands on, on its low side as well
   patch(X, Z) {
-    const id = X + ',' + Z, old = this.cells.get(id); if (old) return old; const S = 26, L = []; this.cells.set(id, L); const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), cor = this.parts.reduce((a, p, m) => a + p.q.cor * (p.lake ? 1 : 0) * kk[m], 0), kl = this.parts.reduce((a, p, m) => a + (p.q.kelp || 0) * (p.lake ? 1 : 0) * kk[m], 0); let m = Math.floor((0.6 + R() * 5) * cor + kl * (1 + R() * 4)); if (Math.abs(X * S) > 900) m = 0;
-    for (let t = 0; t < m; t++) { const x = (X + R()) * S, s = (Z + R()) * S, g = height(x, s), Q = amp.sec(s), d = Q[10] > 0.6 ? Q[9] - g : 0; if (d < 1.5) { R(); R(); R(); continue; } const kind = d > 14 && R() < 0.28 + 0.62 * kl ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(R() * 7)], sc = (kind === 4 ? Math.min((0.7 + R() * 0.8) * (1 + kl * 0.9), (d - 2.5) / 17) : 0.6 + R() * 1.3) * Math.min(1, d / 5), turn = R() * TAU, hue = Math.floor(R() * 8); L.push([x, g - 0.2, s, turn, sc, hue, kind, d]); }
+    const id = X + ',' + Z, old = this.cells.get(id); if (old) return old; const S = 26, L = []; L.rocks = []; this.cells.set(id, L); const R = hash(X, Z), s0 = (Z + R()) * S; const kk = this.at(s0, this.kp), sum = (f) => this.parts.reduce((a, p, m) => a + f(p.q) * (p.lake ? 1 : 0) * kk[m], 0), cor = sum((q) => q.cor), kl = sum((q) => q.kelp || 0); let m = Math.floor((0.6 + R() * 5) * cor + kl * (1 + R() * 4)); if (Math.abs(X * S) > 900) return L;
+    const deepAt = (x, s) => { const Q = amp.sec(s); return Q[10] > 0.6 ? Q[9] - floorAt(x, s) : 0; }, lean = (x, s) => Math.hypot(floorAt(x + 1.5, s) - floorAt(x - 1.5, s), floorAt(x, s + 1.5) - floorAt(x, s - 1.5)) / 3;
+    const field = 0.5 + 0.5 * Math.sin(X * 0.53 + Math.sin(Z * 0.31) * 1.7) * Math.cos(Z * 0.41 + X * 0.17); // they come in fields, with open sand between
+    const rn = R() < 0.10 + 0.55 * field * Math.min(1, 0.35 + cor + kl * 0.4) ? 1 + Math.floor(R() * R() * 3.4) : 0; for (let t = 0; t < rn; t++) { const x = (X + 0.15 + R() * 0.7) * S, s = (Z + 0.15 + R() * 0.7) * S, d = deepAt(x, s), a = R(), b = R(), c = R(), e = R(), hu = R(); if (d < 5) continue;
+      const off = Math.abs(x - pathX(s)), w = (1.6 + a * a * 5.5) * (off < 30 ? 0.7 : 1) * (d > 90 ? 1.7 : 1), h = Math.min(w * (0.38 + b * 0.75), d * 0.4, off < 26 ? 1.7 : 99); L.rocks.push([x, floorAt(x, s) - 0.15 - lean(x, s) * w * 0.55, s, c * TAU, w, h, Math.floor(e * RV), hu, Math.floor(hu * 8), d]); }
+    for (let t = 0; t < m; t++) { let x = (X + R()) * S, s = (Z + R()) * S; const a = R(), b = R(), c = R(), e = R(), f = R(), hue = Math.floor(R() * 8), kr = R(); let d = deepAt(x, s); if (d < 1.5) continue;
+      const weed = d > 14 && a < 0.28 + 0.62 * kl, kind = weed ? 4 : [0, 0, 1, 2, 2, 3, 5][Math.floor(b * 7)], sc = (weed ? Math.min((0.7 + c * 0.8) * (1 + kl * 0.9), (d - 2.5) / 17) : 0.6 + c * 1.3) * Math.min(1, d / 5), foot = [0.5, 0.25, 1.5, 0.8, 0.45, 0.5][kind] * sc; let y = null;
+      if (L.rocks.length && kr < (weed ? 0.5 : 0.92)) { const k = L.rocks[Math.floor(f * L.rocks.length)], q = Math.sqrt(e) * 0.8, an = kr * 97, u = Math.cos(an) * q, v = Math.sin(an) * q, cc = Math.cos(k[3]), sn = Math.sin(k[3]), wx = cc * u + sn * v, wz = -sn * u + cc * v, r = foot * 0.7 / k[4]; const lo = Math.min(rockY(k[6], u, v), rockY(k[6], u + r, v), rockY(k[6], u - r, v), rockY(k[6], u, v + r), rockY(k[6], u, v - r)); x = k[0] + wx * k[4]; s = k[2] - wz * k[4]; y = k[1] + lo * k[5] - 0.08 * sc; d = deepAt(x, s); }
+      else if (!weed && kr > 0.35) continue; // hardly any coral starts on bare sand
+      if (y == null) y = floorAt(x, s) - 0.12 - lean(x, s) * foot; L.push([x, y, s, f * TAU, sc, hue, kind, d]); }
     return L;
   }
+  // the top of the rock at x, s, if there is one there
+  rockTop(x, s) { const S = 26, cx = Math.floor(x / S), cs = Math.floor(s / S); let top = -1e9; if (!this.cells || this.cellsOf !== this.w) return top; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const L = this.cells.get((cx + i) + ',' + (cs + j)); if (!L) continue; for (const k of L.rocks) { const dx = (x - k[0]) / k[4], dz = -(s - k[2]) / k[4]; if (dx * dx + dz * dz > 1.7) continue; const c = Math.cos(k[3]), n = Math.sin(k[3]), y = rockY(k[6], c * dx - n * dz, n * dx + c * dz); if (y > 0) top = Math.max(top, k[1] + y * k[5]); } } return top; }
   // schools of fish, each going round and round its own spot. They do not follow you
   school(c, O, q) {
     if (this.w.own) { this.fish.g.instanceCount = 0; this.fish.m.visible = false; return; } // the deep has its own (abyss.js)
@@ -291,9 +313,10 @@ export class Deep {
         for (let f = 0; f < many && n < cap; f++, n++) { A.iA.array.set([x + (R() - 0.5) * 3, yy + (R() - 0.5) * rr * 0.5, -(s - O) + (R() - 0.5) * 3, R() * TAU], n * 4); A.iB.array.set([rr * (0.55 + R() * 0.6), sp * (0.9 + R() * 0.2), big * (0.8 + R() * 0.4), kind], n * 4); } } }
     this.fish.g.instanceCount = n; A.iA.needsUpdate = A.iB.needsUpdate = true; this.fish.m.visible = n > 0;
   }
-  bubbles(st, dt, O) {
-    const p = st.p, T = this.tp, A = this.tA.array; if (dt > 0 && p.y != null && this.under) { const n = 1 + Math.floor(Math.min(4, Math.hypot(p.vs || 0, p.vy || 0) / 25)); for (let i = 0; i < n; i++) { const o = T[this.ti++ % T.length]; Object.assign(o, { x: p.x + (Math.random() - 0.5) * 1.2, y: p.y + (Math.random() - 0.5) * 1.2, s: p.s - Math.random() * 2, t: 1.6 + Math.random() * 1.6, vy: 1 + Math.random() * 2 }); } }
-    T.forEach((o, i) => { if (o.t > 0) { o.t -= dt; o.vy += dt * 2; o.y += o.vy * dt; o.x += Math.sin(o.t * 6 + i) * dt * 0.5; if (o.y > this.lp - 0.2) o.t = 0; } A.set([o.x, o.y, -(o.s - O), Math.max(0, o.t)], i * 4); }); this.tA.needsUpdate = true;
+  // low over the sea floor your wake lifts the fine sand off it. It hangs, spreads and drifts with the water
+  silt(st, dt) {
+    const p = st.p; if (!(dt > 0) || p.y == null || !this.under || st.hide) return; const V = this.V, h = p.y - floorAt(p.x, p.s), k = clamp(1 - (h - 1.5) / 9, 0, 1) * clamp(((p.vs || 0) - 14) / 26, 0, 1); if (k <= 0) return;
+    const c = V.sandCol(0.8), g = this._sg || (this._sg = [0]); g[0] += dt * 34 * k * [0.5, 0.8, 1][V.q]; while (g[0] > 1) { g[0]--; const d = Math.random() < 0.5 ? -1 : 1, b = Math.random() * dt, x = p.x + d * (0.6 + Math.random() * 2.6), s = p.s - 3 - Math.random() * 5 - p.vs * b; V.part(x, floorAt(x, s) + 0.3 + Math.random() * 0.8, s, d * (1.2 + 2.4 * Math.random()), 0.6 + 1.4 * Math.random() * k, p.vs * 0.10, c, 0.07 + 0.07 * k, 1.1 + 1.6 * Math.random(), 2.2 + 2 * Math.random(), 0.15, 1.7); }
   }
   // the near stars, rocks and planets
   cosmos(c, O, q) {
@@ -312,6 +335,7 @@ export class Deep {
   move(p) {
     if (!this.on() || typeof amp.sec !== 'function') return; const Qp = amp.sec(p.s), lv = Qp[10] > 0.5 ? Qp[9] + (sea.up ? sea.up(p.x, p.s) : 0) : NONE, k = this.at(p.s, this.kp); let gr = 0; this.parts.forEach((q, i) => { gr += q.q.grav * k[i]; }); this.lp = lv;
     const g = p.fall ? FALL_G : FLOAT_G, d = lv - p.y, was = this.under; this.under = lv > NONE + 1 && d > 0;
+    if (this.under) { const rt = this.rockTop(p.x, p.s) + 1.3; if (p.y < rt) { p.y += (rt - p.y) * (1 - Math.exp(-DT * 16)); if (p.vy < 4) p.vy = 4; } } // rock is rock: you ride up over it
     if (this.under) { // it floats you up, and lets you dive when you hold
       // deep down the water holds you less and you go slower, the way everything does down there
       const dk = ss((d - 50) / 450), want = p.fall ? 20 + 6 * dk : -(this.w.own ? 17 : 30) * ss(d / 3.5) * (1 - 0.45 * dk), dr = Math.exp(-DT * (p.fall ? 0.9 : 1.6)); p.vy += (g - want) * DT; p.vy *= dr; p.vx *= Math.exp(-DT * 0.8); if (p.vs < 46) p.vs += (46 - p.vs) * DT * 1.2; p.vs *= Math.exp(-DT * 0.05); p.water = Math.min(1, p.water + DT * 0.06);

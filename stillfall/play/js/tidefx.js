@@ -62,12 +62,12 @@ void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(
   float sp=vR.y*3.+log(max(r,.02))*7.+t*(1.6+2.4/(r+.25)), arm=pow(.5+.5*sin(sp),6.)*(.5+.5*tx(vec2(sp*.05,r*2.)).r), ring=smoothstep(.06,.0,abs(r-.98))*.8+smoothstep(.2,.0,abs(r-.9))*.25*smoothstep(60.,260.,length(vP-cameraPosition));
   float fo=clamp(arm*smoothstep(1.1,.6,r)*smoothstep(.05,.25,r)+ring,0.,1.)*uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
   // the water darkens down the throat to a near black eye, and the light glances off the turning wall
-  vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.06,1.,smoothstep(.02,.55,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.28,wall)); fo*=mix(.5,1.,smoothstep(.3,.85,r)); // down the throat the water is deep, not a mirror of the sky, and the foam thins c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;
+  vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.06,1.,smoothstep(.02,.55,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.28,wall)); fo*=mix(.5,1.,smoothstep(.3,.85,r)); /* down the throat the water is deep, not a mirror of the sky, and the foam thins */ c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;
   float st=smoothstep(.7,.95,tx(vec2(sp*.08,r*5.-t*.4)).g)*wall*.35; c=mix(c,(uSunC*.5+uAmb*1.1)*.95,clamp(fo+st,0.,1.)); c*=mix(.35,1.,smoothstep(.0,.13,r)); // streaks on the wall, and the eye
   float a=smoothstep(1.25,1.02,r)*mix(.75+.25*fo,1.,uW2.y*uW2.w); /* from under the water it stays the thin skin it was */ gl_FragColor=vec4(fogged(c,rp,vP.y+30.)*a,a); }`;
 // ---- rings on the water where you touched it, and where you skim it
 const ringVS = `attribute vec4 iA,iB; varying vec2 vU; varying float vA; void main(){ vU=position.xy; float s=iB.x*(.4+iB.y*2.); vA=iB.z; vec3 P=iA.xyz+vec3(position.x*s,0.,position.y*s*iB.w); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
-const ringFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float r=length(vU); if(r>1.) discard; float a=smoothstep(.72,.9,r)*smoothstep(1.,.92,r)+smoothstep(.5,.62,r)*smoothstep(.7,.62,r)*.4; gl_FragColor=vec4(uCol*a*vA,a*vA*.0); }`;
+const ringFS = `uniform vec3 uCol; varying vec2 vU; varying float vA; void main(){ float r=length(vU); if(r>1.) discard; vec2 n=vU/max(r,.01); float w=sin((r-1.)*26.), e=smoothstep(.15,.75,r)*smoothstep(1.,.86,r), lit=pow(max(dot(n,normalize(vec2(.45,-.9)))*w,0.),2.); /* small waves running out, seen only where their faces catch the sky */ gl_FragColor=vec4(uCol*lit*e*vA*.85,0.); }`;
 
 const quad = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); return g; };
 // a grid: n columns across (x from -1 to 1, closer together in the middle), and rows given by aR

@@ -27,7 +27,7 @@ export class Shade {
   find() { this.list = []; this.V.scene.traverse((o) => { if (o.castShadow && o.isMesh && o.material?.vertexShader) { o.layers.enable(1); this.list.push(o); } }); }
   draw(st) {
     const V = this.V, U = V.U, r = V.r; if (this.first) { for (const t of this.rt) { r.setRenderTarget(t); r.clear(true, true, false); } this.first = false; } if (!this.n) return; // the empty ones have to exist too, or the shader refuses to draw
-    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && U.uUw.value.x < 0.5 ? 1 : 0; U.uShK.value.x = want; if (!want) { this.f = 0; return; }
+    const sun = U.uSun.value, lit = Math.max(U.uSunC.value.x, U.uSunC.value.y, U.uSunC.value.z), want = lit > 0.02 && sun.y > 0.02 && !(U.uDeep.value.w > 0.5 && U.uDeep.value.x < 0.12) ? 1 : 0; /* under water too, until the sun is gone */ U.uShK.value.x = want; if (!want) { this.f = 0; return; }
     if (this.f % 45 === 0) this.find(); const l = this.list, own = l.map((o) => o.material); l.forEach((o, i) => { o.material = this.mat(own[i]); });
     const c = this.cam, p = V.cam.position, D = V.cam.getWorldDirection(this._d || (this._d = new V3())), h = Math.hypot(D.x, D.z) || 1, s = this._s || (this._s = new V3());
     CAS.forEach((q, i) => { if (i && this.f % (V.q > 1 ? 2 : 3)) return; s.set(p.x + D.x / h * q.a, Math.min(p.y, (st.p?.y ?? p.y) + 10), p.z + D.z / h * q.a); const L = q.w; c.left = c.bottom = -L; c.right = c.top = L; c.near = 0; c.far = q.d * 2; c.updateProjectionMatrix();

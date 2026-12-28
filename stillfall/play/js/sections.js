@@ -1,15 +1,15 @@
 // A level made in parts. Each part has its own land, sky, water and weather, and flying from one into the next they melt together over MELT metres.
 // This is the part the ground and the droplet both read, so it stays plain numbers. deep.js does the picture.
-import { amp, sea } from './terrain.js';
+import { amp, sea, relOf } from './terrain.js';
 export const MELT = 520, NONE = -320, MAXP = 8;
 const ss = (x) => { x = x < 0 ? 0 : x > 1 ? 1 : x; return x * x * (3 - 2 * x); };
 // how far into each melt a place is. k[i] is how much of part i there is at s, once the parts before it are mixed in
 export function weights(P, y, k, W = MELT) { k.length = P.length; k[0] = 1; for (let i = 1; i < P.length; i++) { const t = ss((y - P[i].at) / W + 0.5); k[i] = t; if (t > 0) for (let j = 0; j < i; j++) k[j] *= 1 - t; } return k; }
 // the land under a part, as 9 numbers, then the water level, how much water there is (1 a lake, 0 dry), and how far the floor sinks under it. One shared answer, so asking costs nothing
 // W: how long each melt is. at: where the level starts, if it is always the same place (a world of its own, see fathom.js), or the start of the flight if not
-// past those twelve: 12 can you go under it (1) or is it a floor you bounce on (0), 13 can you see into it (1) or is it murky (0), 14 how high the slow swell on it is
+// past those twelve: 12 can you go under it (1) or is it a floor you bounce on (0), 13 can you see into it (1) or is it murky (0), 14 how high the slow swell on it is, 15 to 18 the relief on the land (terrain.js)
 export function profile(P, W = MELT, at = null) {
-  const N = 15, Q = new Float64Array(N), L = P.map((p) => { const w = wet(p.q, p.lake); return [...p.q.land, p.wat, p.lake ? 1 : 0, p.lake ? p.q.dep : 0, w.under, w.see, w.lake ? swellH(p.q) : 0]; }); let last = NaN, base = NaN;
+  const N = 19, Q = new Float64Array(N), L = P.map((p) => { const w = wet(p.q, p.lake); return [...[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => p.q.land[i] || 0), p.wat, p.lake ? 1 : 0, p.lake ? p.q.dep : 0, w.under, w.see, w.lake ? swellH(p.q) : 0, ...relOf(p.q.land)]; }); let last = NaN, base = NaN;
   const f = (s) => { const s0 = at ?? amp.s0; if (s === last && s0 === base) return Q; last = s; base = s0; const y = s - s0, a = L[0]; for (let k = 0; k < N; k++) Q[k] = a[k];
     for (let i = 1; i < L.length; i++) { const t = ss((y - P[i].at) / W + 0.5); if (t <= 0) break; const b = L[i]; for (let k = 0; k < N; k++) Q[k] += (b[k] - Q[k]) * t; } return Q; };
   f.L = L; f.P = P; f.W = W; f.at = at; return f;
