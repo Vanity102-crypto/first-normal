@@ -66,7 +66,8 @@ export function makeApi(sql, { salt = 'stillfall', now = () => Date.now() } = {}
     async 'POST /level/:c/run'(req, b, ip, c) {
       const p = await player(req, ip, true), l = await find(c, p); await limit('run:' + p.id, 200, 3600); await sweep(); const own = l.owner === p.id;
       const [m] = await sql`insert into stillfall.marks(level_id,player_id,tries) values(${l.id},${p.id},1) on conflict(level_id,player_id) do update set tries=stillfall.marks.tries+1 returning tries`;
-      const counts = !own && m.tries <= TRIES; if (counts) { await sql`update stillfall.levels set tries=tries+1,plays=plays+${m.tries === 1 ? 1 : 0} where id=${l.id}`; await rate(l.id); }
+      const easy = !!b.easy, counts = !own && !easy && m.tries <= TRIES; // chill flights are played, but nobody counts them
+      if (counts || !own && m.tries === 1) { await sql`update stillfall.levels set tries=tries+${counts ? 1 : 0},plays=plays+${m.tries === 1 ? 1 : 0} where id=${l.id}`; await rate(l.id); } if (easy) return { run: null };
       const [r] = await sql`insert into stillfall.runs(level_id,player_id,print,counts) values(${l.id},${p.id},${l.print},${counts}) returning id`; return { run: r.id };
     },
     async 'POST /run/:c/done'(req, b, ip, id) {
