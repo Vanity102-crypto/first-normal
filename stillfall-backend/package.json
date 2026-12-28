@@ -1,0 +1,1 @@
+{"name":"stillfall-backend","private":true,"type":"module","scripts":{"rules":"node rules.mjs","dev":"node dev.mjs","test":"node test.mjs"},"dependencies":{"postgres":"3.4.7"},"devDependencies":{"esbuild":"0.25.12"}}
