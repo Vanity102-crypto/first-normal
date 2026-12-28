@@ -1,8 +1,0 @@
-// Is every course the same laid at once, laid a bit at a time, and as an older copy of the game lays it? And how long is the longest bit?   node laid.mjs [dir of the older play/js]
-const N = new URL('../../stillfall/play/js/', import.meta.url).pathname, O = process.argv[2]; globalThis.window = globalThis; globalThis.WorkerGlobalScope = undefined;
-const get = async (d) => ({ C: await import(d + '/course.js'), T: await import(d + '/terrain.js'), W: (await import(d + '/worlds.js')).WORLDS }); const a = await get(N), b = O ? await get(O) : a; let bad = 0;
-for (let w = 0; w < a.W.length; w++) { if (w === 11 || w === 12) continue; for (const [sd, chill] of [[1000 + w, false], [8919 + w, true]]) { const s0 = w * a.C.LEN, js = (l) => JSON.stringify(l, (k, v) => typeof v === 'number' ? +v.toFixed(9) : v);
-    const amps = (m) => { Object.assign(m.T.amp, { a: m.W[w].land, b: m.W[w].land, s0, w: 900, sec: m.W[w].sec || null }); }; try { amps(b); amps(a); } catch (e) { console.log('amps', e.message); process.exit(1); }
-    const o = js(b.C.build(b.W[w], s0, sd, chill)); const t0 = performance.now(), n = js(a.C.build(a.W[w], s0, sd, chill)), t1 = performance.now() - t0; const go = a.C.builder(a.W[w], s0, sd, chill); let l, k = 0, big = 0; const bits = [], where = []; do { const t = performance.now(); l = go(0); const d = performance.now() - t; bits.push(d); if (d > 4) where.push(k); k++; } while (!l); const m = js(l); bits.sort((x, y) => y - x);
-    if (o !== n || n !== m) bad++; console.log(w, a.W[w].name, chill ? 'calm' : '', `${l.length} things, old=${o === n} bits=${n === m}, at once ${t1.toFixed(0)} ms, ${k} bits, longest ${bits.slice(0, 3).map((x) => x.toFixed(1))} ms ${where.join()}`); } }
-console.log(bad ? 'DIFFERENT ' + bad : 'ALL THE SAME');
