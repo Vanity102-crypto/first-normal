@@ -5,7 +5,7 @@ import { Heaven } from './boss.js';
 import { SKIES } from './skies.js';
 import * as THREE from './three.module.js';
 import * as S from './shaders.js';
-import { phases, NPH, NSEA, seaPh, amp, height } from './terrain.js';
+import { phases, NPH, NSEA, seaPh, amp, height, ground, water } from './terrain.js';
 import { shapes, merged, frame, triShape, PLACES } from './landmarks.js';
 import { WORLDS, MADE, EBB, ROOST } from './worlds.js';
 import { rng, pathX } from './course.js';
@@ -234,20 +234,37 @@ export class View {
   sandC0(k = 1) { const U = this.U, a = this.tr >= 0 ? U.uSandB.value : U.uSandA.value, s = U.uSunC.value, m = U.uAmb.value, w = this.tr >= 0 ? U.uWet.value.y : U.uWet.value.x; if (w > 0.5) return new V3(0.55, 0.85, 0.85).multiplyScalar(0.55 * k * Math.min(1.2, 0.35 + s.x * 0.22 + m.x)); const c = new V3(a.x * (s.x * 0.45 + m.x), a.y * (s.y * 0.45 + m.y), a.z * (s.z * 0.45 + m.z)), l = (c.x * 0.35 + c.y * 0.5 + c.z * 0.15) * 1.25; return c.set(c.x * 0.45 + l * 0.62, c.y * 0.5 + l * 0.5, c.z * 0.55 + l * 0.38).multiplyScalar(k * 0.82); }
   // --- everything that stands on the ground
   hideX(o) { const c = this.cam.position, d = this._f || (this._f = new V3()); const dx = o.x - c.x, dz = -(o.s - this.O) - c.z, l = Math.hypot(dx, dz), m = (o.h || o.r || 40) * 1.2 + 30; if (l < m) return false; return (dx * d.x + dz * d.z) / l < this._fc - m / l; }
+  // where a piece of scenery touches the ground: the points of its base (round its own ground line, local y 0, or its lowest part if nothing
+  // of it is down there), spread round it. Worked out once for each shape
+  feet(g) {
+    const F = this._feet || (this._feet = new WeakMap()); let r = F.get(g); if (r) return r; const a = g.attributes.position; r = { P: [], h: 1 }; F.set(g, r); if (!a) return r;
+    let lo = 1e9, hi = -1e9; for (let i = 0; i < a.count; i++) { const y = a.getY(i); if (y < lo) lo = y; if (y > hi) hi = y; } const w = (hi - lo) * 0.05; let y0 = Math.max(lo, Math.min(0, hi)), n = 0;
+    for (let i = 0; i < a.count; i++) if (Math.abs(a.getY(i) - y0) <= w) n++; if (!n) y0 = lo;
+    const B = []; for (let i = 0; i < a.count; i++) { const y = a.getY(i); if (Math.abs(y - y0) > w) continue; const x = a.getX(i), z = a.getZ(i), k = Math.floor((Math.atan2(z, x) / 6.2832 + 0.5) * 24) % 24, d = x * x + z * z; if (!B[k] || d > B[k][3]) B[k] = [x, y, z, d]; }
+    r.P = B.filter(Boolean); r.h = hi - lo; return r;
+  }
+  // put a piece of scenery down once, so that none of its base hangs over the ground drawn under it: the point of its base that is highest over
+  // the ground comes down to touch it, a little into it. o.y itself moves, so what you can hit is where you see it
+  fit(o, g, p, q, z) {
+    o.fit = 1; if (o.hy != null) return 0; const wt = water(o.s), F = this.feet(g), v = this._fv || (this._fv = new V3()); if (!F.P.length) return 0; let need = 1e9;
+    for (const f of F.P) { v.set(f[0], f[1], f[2]).multiply(z).applyQuaternion(q); need = Math.min(need, (wt > 0 ? -wt - 12 : ground(p.x + v.x, o.s - v.z)) - (p.y + v.y)); } if (wt > 0) { if (need >= 0) return 0; o.y += need; return need; } /* out at sea its foot goes under the lowest trough, or it would stand on air between two waves */
+    const d = need - 0.25 - 0.003 * F.h * z.y; o.y += d; return d;
+  }
   place(items, s0, cur) {
     const M = this._m || (this._m = new THREE.Matrix4()), q = this._q || (this._q = new THREE.Quaternion()), e = this._e || (this._e = new THREE.Euler()), p = this._p || (this._p = new V3()), z = this._z || (this._z = new V3()), n = {}; for (const k in this.inst) n[k] = 0; let portal = null, nl = 0, ne = 0; this.items = items; this.herd = [];
     for (let i = Math.max(0, cur - 60); i < items.length; i++) {
       const o = items[i]; if (o.s < s0 - (o.big ? 330 : 130)) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy; if (o.s > s0 + 3400) break; const t = o.t; if (t === 'ruin' && !o.big && o.s > s0 + 2000 && o.h < 90 && !o.w) continue; if (this.hideX(o)) continue;
       if (t === 'cipher' || t === 'beam') continue; if (t === 'worm') continue; if (t === 'beast') { if (o.s < s0 + (o.big ? 3400 : 1500)) this.herd.push(o); continue; } if (t === 'portal') { if (!o.quiet) portal = portal || o; continue; }
       if (t === 'lift') { if (nl < 20 && o.s < s0 + 1650) { const m = this.lifts[nl++], H = o.top + 20; m.visible = true; m.position.set(o.x, o.y + H / 2 - 5, -(o.s - this.O)); m.scale.set(o.r * 0.9, H, o.r * 0.9); } continue; }
-      if (t === 'echo') { if (o.s > s0 + 2300 || ne > 1) continue; const m = this.spots[ne], b = this.beacons[ne]; ne++; const key = o.w * 3 + o.n; let g = this.placeG.get(key); if (!g) { g = merged(PLACES[o.w][o.n]()); this.placeG.set(key, g); } m.geometry = g; m.visible = true; m.position.set(o.x, o.y, -(o.s - this.O)); m.rotation.set(0, o.a, 0); m.updateMatrixWorld(); b.visible = o.on; b.position.set(o.x, o.y + 320, m.position.z); const w = 2.4 + Math.min(1, (o.s - s0) / 900) * 4; b.scale.set(w, 640, w); if (key === 17) { if (!this.first) { this.first = new THREE.Mesh(this.bodyG, this.dm); this.first.frustumCulled = false; this.first.renderOrder = 3; this.scene.add(this.first); } this.firstOn = true; this.first.scale.setScalar(17); this.first.rotation.set(Math.PI / 2, 0, 0); this.first.position.set(o.x, o.y + 44 + Math.sin(this.time * 0.5) * 2, m.position.z); this.first.updateMatrixWorld(); } continue; }
+      if (t === 'echo') { if (o.s > s0 + 2300 || ne > 1) continue; const m = this.spots[ne], b = this.beacons[ne]; ne++; const key = o.w * 3 + o.n; let g = this.placeG.get(key); if (!g) { g = merged(PLACES[o.w][o.n]()); this.placeG.set(key, g); } m.geometry = g; m.visible = true; m.position.set(o.x, o.y, -(o.s - this.O)); m.rotation.set(0, o.a, 0); if (!o.fit) m.position.y += this.fit(o, g, m.position, m.quaternion.setFromEuler(m.rotation), m.scale); m.updateMatrixWorld(); b.visible = o.on; b.position.set(o.x, o.y + 320, m.position.z); const w = 2.4 + Math.min(1, (o.s - s0) / 900) * 4; b.scale.set(w, 640, w); if (key === 17) { if (!this.first) { this.first = new THREE.Mesh(this.bodyG, this.dm); this.first.frustumCulled = false; this.first.renderOrder = 3; this.scene.add(this.first); } this.firstOn = true; this.first.scale.setScalar(17); this.first.rotation.set(Math.PI / 2, 0, 0); this.first.position.set(o.x, o.y + 44 + Math.sin(this.time * 0.5) * 2, m.position.z); this.first.updateMatrixWorld(); } continue; }
       if (t === 'tunnel') continue; if (t !== 'ruin' && o.s > s0 + 1900 && t !== 'gate') continue; if (t === 'gate' && !o.on) continue;
       const k = t === 'spire' ? t + o.k : t === 'ruin' ? o.k : t, m = this.inst[k]; if (!m || n[k] >= m.instanceMatrix.count) continue; p.set(o.x, o.y, -(o.s - this.O)); e.set(0, o.a || 0, 0); z.setScalar(1);
       if (t === 'spire') { p.y -= 3; z.set(o.r * 1.15, o.h + 3, o.r * 1.15); } else if (t === 'stone' && o.hy != null && o.hy < o.r) { // afloat: it lies over with the slope of the wave under it, a little late, and slides down it and back
         const E = o.r * 1.1, gx = (height(o.x + E, o.s) - height(o.x - E, o.s)) / (2 * E), gs = (height(o.x, o.s + E) - height(o.x, o.s - E)) / (2 * E), k = 0.08; o.tx = (o.tx ?? gx) + (gx - (o.tx ?? gx)) * k; o.ts = (o.ts ?? gs) + (gs - (o.ts ?? gs)) * k; e.set(o.ts * 0.9, 0, o.tx * 0.9); q.setFromEuler(e); const y = this._yq || (this._yq = new THREE.Quaternion()); y.setFromEuler(e.set(0.2, o.a * 2 + this.time * 0.03, 0)); q.multiply(y); z.setScalar(o.r); p.x -= o.tx * o.r * 0.8; p.z += o.ts * o.r * 0.8; M.compose(p, q, z); m.setMatrixAt(n[t]++, M); continue; }
       else if (t === 'stone') { e.set(o.a, o.a * 2 + this.time * 0.07, 0); z.setScalar(o.r); p.y += Math.sin(this.time * 0.6 + o.a) * 0.7; } else if (t === 'gate') { e.set(0, 0, 0); if (o.sz) z.setScalar(o.sz); }
-      else if (k === 'ruin0') { p.y -= 8; z.set(o.r, o.h * 1.2, o.r); } else if (k === 'ruin1') { e.set(0.12, (o.a % 1) - 0.5, (o.a % 0.7) - 0.35); z.setScalar(o.h * 0.55); } else if (k === 'ruin2') { e.set(0, (o.a % 1.2) - 0.6, 0.1); z.setScalar(o.h * 0.55); } else if (k === 'ruin3') { p.y -= 6; z.set(o.h * 0.22, o.h, o.h * 0.22); } else if (t === 'ruin') { p.y -= o.h * 0.03; z.setScalar(o.h * { dish: 0.45, tree: 0.8, lattice: 0.42, pillars: 0.6, ribs: 0.8, shards: 0.8, barrels: 0.7, steps: 0.8, rings: 0.8 }[k]); if (k === 'ribs' || k === 'barrels') e.y = (o.a % 1.4) - 0.7; if (k === 'shards') p.y += Math.sin(this.time * 0.4 + o.a) * 1.2; }
-      M.compose(p, q.setFromEuler(e), z); m.setMatrixAt(n[k]++, M);
+      else if (k === 'ruin0') { p.y -= 8; z.set(o.r, o.h * 1.2, o.r); } else if (k === 'ruin1') { e.set(0.12, (o.a % 1) - 0.5, (o.a % 0.7) - 0.35); z.setScalar(o.h * 0.55); } else if (k === 'ruin2') { e.set(0, (o.a % 1.2) - 0.6, 0.1); z.setScalar(o.h * 0.55); } else if (k === 'ruin3') { p.y -= 6; z.set(o.h * 0.22, o.h, o.h * 0.22); } else if (t === 'ruin') { p.y -= o.h * 0.03; z.setScalar(o.h * { dish: 0.45, tree: 0.8, lattice: 0.42, pillars: 0.6, ribs: 0.8, shards: 0.8, barrels: 0.7, steps: 0.8, rings: 0.8 }[k]); if (k === 'ribs' || k === 'barrels') e.y = (o.a % 1.4) - 0.7; }
+      q.setFromEuler(e); if (!o.fit && t !== 'gate' && t !== 'stone') p.y += this.fit(o, m.geometry, p, q, z);
+      M.compose(p, q, z); m.setMatrixAt(n[k]++, M);
     }
     for (const k in this.inst) { this.inst[k].count = n[k]; this.inst[k].visible = n[k] > 0; this.inst[k].instanceMatrix.needsUpdate = true; } for (let i = nl; i < this.lifts.length; i++) this.lifts[i].visible = false; for (let i = ne; i < 2; i++) this.spots[i].visible = this.beacons[i].visible = false; if (this.first) { this.first.visible = !!this.firstOn; this.firstOn = false; }
     this.po = portal; this.portal.visible = this.veil.visible = !!portal; if (portal) { this.portal.position.set(portal.x, portal.y + 62, -(portal.s - this.O)); this.veil.position.copy(this.portal.position); }
