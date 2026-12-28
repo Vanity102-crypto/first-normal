@@ -52,18 +52,33 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Land:** `land` has 13 numbers. The last four are relief: spurs, washes, ledges, crags. It's gentle within 30 m of the path and full from 180 m. Ledges on steep ground turn into stripes, so keep them low there. The ninth number is water: from 4 up the sea is level, with waves and no valleys.
 - **Things in the sea:** floating things ride `rise()`, rooted ones stand on `floorAt`. Weed, coral and marine snow move with `surge()`, the same three swells as the surface. Whatever grows stands on the lowest ground under its whole foot (`low` in deep.js, `foot` in reef.js), and nothing grows where that would half bury it. `dev/r4-light/roots.py` measures every arm of every plant. Drops on the camera glass are off under water, they read as bubbles. Reef rock is one sum, `rockY` in deep.js, for its shape, the coral on it and bumping into it.
 - **Reefs (deep.js):** otherworldly on purpose, never a copy of an Earth reef. Eleven kinds, from `shapes()`: branching antlers, rolled croziers, spiral shells, open-mouthed tubes, kelp, tilted halos, barrels, pillars, leaf flowers, rubble and sea grass, each in a near and a light far version. `patch()` lays out one 26 m square: heaps of rock with ledges, growth crowded on them, thinning into sand, shelves down slopes, and a way through kept open. `TH` gives each stretch three colours of its own. `grow()` roots everything on the lowest point under its foot; after a change run `roots.py PORT 14,1900`. `reef()` works out only a few new squares a frame. `reeftri.py` counts triangles.
+- **Tall ferns (`weedVS`, `weedFS`):** the tallest plant has its own material. `aW` holds how far each corner lies from its blade's middle line, so blades fold down to nothing near the camera, or between it and the droplet. Never bring the dotted fade back for them.
+- **How much reef is drawn:** `LEVEL` in deep.js, five levels, measured in Fathom's thickest stretches with `levels.py PORT 14,300`. Settings Light, Fine and Full start on 0-based levels 1, 2 and 4, and phones one lower.
+
+| Level | Grows out to | Fine shapes within | Most of each plant, near and far | Most of each rock | Share of plants kept | Triangles |
+|---|---|---|---|---|---|---|
+| 0 | 130 m | 12 m | 14 and 110 | 70 | 45% | about 0.28 million |
+| 1 | 156 m | 18 m | 30 and 180 | 100 | 65% | about 0.65 million |
+| 2 | 208 m | 24 m | 60 and 300 | 150 | 85% | about 1.2 million |
+| 3 | 234 m | 29 m | 95 and 450 | 210 | all | about 1.6 million |
+| 4 | 260 m | 34 m | 130 and 640 | 260 | all | about 2.0 million |
+
+  `pace()` watches frame times under water. Over 11.8 ms (85 a second), or 1.3 times the screen's best, it goes down a step at a time and keeps the change only if frames got 4.5% faster. It goes back up after a smooth spell. Shadows only at Full. `pace.mjs JSDIR` plays it against made-up machines. It's off in tests (`__test`).
 - **Stone arches:** one every 190 m of reef (`arcAt`), most over the way through and 34 m or more wide. `bump()` turns the droplet aside.
 - **Out at sea (course.js):** `seaKind()` takes away what walks and swaps stairs, dishes and trees for ruins that can stand drowned. `fit()` in view.js puts a ruin's foot under the lowest trough. `gc.py` lists anything over water that hangs.
 - **Sky behind you:** `skyMap` runs the painted sky on past its right edge and melts it into the left one, so there's no seam or mirror. `back.py PORT OUT ids` looks straight back.
 - **Whirlpools:** foam comes from `eddy()` in shaders.js. Never let a turning speed that depends on the distance from the middle run with `uTime`: it winds up into rings.
 - **Nothing is built in the middle of a frame:** `hold()` in view.js keeps a thing out of the picture until its shader is ready, and `early()` in shade.js builds the shadow versions ahead. In tests it's off unless `window.__hold` is set. `late.py` names anything that would still stop the picture.
+- **Shaders ahead of time:** `sweep()` in view.js goes through the scene at every world start and builds what isn't built yet, six at a time, and `warmPost()` builds the full-picture passes side by side before the start screen. `hold()` stays as the last guard. `tools/stalls.py` flies a world and lists every frame that builds or uploads something.
 - **Grass:** blades are stored in packs, neighbours together, so the graphics card can skip whole tufts outside the picture. Its haze is worked out at the corners.
 - **Not done:** frame rate on a real graphics card or phone has not been measured since this work. Before it, Lull and Hush ran at 85 fps on an RX 6700 XT, with single stops of 237 and 532 ms.
 
 ## How to publish now (since cache 58)
 1. Pull main first, never force push.
 2. Run `python3 stillfall/tools/stamp.py`. It raises the cache number in sw.js and gives every game file an address with its own content in it (the import map in play/index.html), so a browser can never mix old and new files after an update. Skipping it leaves changed files at their old addresses for up to 10 minutes in players' caches.
-3. Rebuild the offline zip, commit, push.
+3. Rebuild the offline zip (`dev/r4-bakunawa/zip.py REPO ESBUILD`), commit, push.
+4. Before the push, from `dev/r4-light`, against a local server: `worlds.py PORT 0,1,2` opens each world and an `old` saved level, `starts.py PORT new,old,ow11,won,lost,broken,kill` starts the game with new and old saves and after lost graphics, `zipcheck.py ZIP` opens the offline copy, and `gc.py` runs tools/groundcheck.js. Fly the boss tests when boss files changed.
+5. After the push, wait for the Pages deploy, then read stillfall/sw.js on the real site: it names the version.
 Notes: View now takes `new View(canvas, { pp })` (pp is the power preference, used by the lighter retry). `V.warm()` is now async and builds shaders with compileAsync. If the 3D start fails, the start screen shows the real reason in small print and a Try again button; a code error first fetches every file fresh once.
 
 ## Branches
@@ -71,6 +86,15 @@ r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one 
 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
+
+## The Buddha and Everwake, second pass (branch r9-buddha)
+- **Speed:** the wind at your back carries you at `PACE` (112 to 124 m/s) and `way()` in mountain.js lays strings of prayer wheels, updrafts with a dive after them, and wind tunnels. `drop()` puts a wind down each side of a palm. `raise()` is the hand that comes up out of the snow, fly through its fingers.
+- **Fair:** attacks wait in `queue`. `serve()` lets one go only when `open()` finds a way out for slow and quick hands alike. Check any change with `node dev/bud3/fair.mjs 40` (Buddha) and `node dev/bud3/evfair.mjs 40` (Everwake): they fly it hundreds of times with 0.6 s of reaction. Last run: 237 of 240 and 76 of 80 flights without a hit.
+- **Everwake** (boss.js) lays every attack round one bending line, `path()` and `at()`, and nothing is put within `HW` of it. Its rings glide to your height. It is `EYE` 2400 m to the lids at `FAR` 6000 m, the clouds open in front of it (`shafts`), and its gold is carved by `heaven.early()` when Vigil is next, not at page load.
+- **Movement:** `move()` in mountain.js. Springs (`spr`) for his body and arms, breath held before a blow, eyes first and head after, fingers one at a time.
+- **Face:** from Callum's drawing 19, in `dev/bud2/sdf.h` (`headsd`, the lines are `brow_`, `ul_`, `ll_`, `ml_`). `look.c` shows it in a second, `pack.py` bakes `buddata.js`.
+- **No words:** the beads round his neck (mala.js) count the lines left, his lids drop, and the first line of the fight has wheels leading through it. mounthud.js only hides the progress line.
+- The giant of the soul stage (cyclops.js) walks and looks, it has no attacks.
 
 ## The Bakunawa (world 15, Ebb)
 A night sea under the last of seven moons, from the Visayan story of the serpent that eats moons and gives the last one back when people beat gongs at it. Its gate stands after Fathom's in the river of time. `play/?see=bakunawa` goes straight to it on the first press.
@@ -109,3 +133,12 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
+
+## The Far Shore (levels people made)
+- **What it is:** Player levels on the start screen, the second gate on the river, and a plain web page at `stillfall/levels/`. Find a level, press it and fly, like it, go on to the next. Post is in the maker.
+- **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` the small pictures (SVG, drawn from a short list of numbers), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
+- **In main.js** it only hears about flights: `far.began` when one of a made level starts or starts over, `far.ended` at its end, `far.own` when the maker tests its own from the start. A level is put in place once the picture is dark (`pre` in `begin`), because the one before it may still be on the screen. Doing it earlier crashes the picture.
+- **What counts:** only flights from the start and not in chill mode. A level has to be flown to the end by its maker before it can go up.
+- **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
+- **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
+- **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
