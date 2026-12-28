@@ -8,11 +8,11 @@ import { pathX } from './course.js';
 import { RUN, midZ, topZ, halfZ, cross } from './beingride.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 export const EGEL = { K: 3.7, base: 6, R: 208, off: 352 }; // metres to one of his units, how many of them are under the snow, how wide he is at the snow
-export const ORDERS = { Hush: ['egel'], Lull: ['sleeper'] }, DOZ = { K: 3.1 };
+export const ORDERS = { Amber: ['dozer'], Hush: ['egel'], Lull: ['sleeper'] }, DOZ = { K: 3.1 };
 export function beings(world, s0, L, seed, add) {
   if (world.made || L < 4000) return; for (const k of ORDERS[world.name] || []) {
     if (k === 'egel') { const s = s0 + L * 0.535, sd = seed % 2 ? -1 : 1, x = pathX(s) + sd * EGEL.off; add({ t: 'being', k, x, s, y: height(x, s), r: EGEL.R, h: 900, ph: 0, sd }); }
-    else if (k === 'dozer') { let best = null; for (let q = s0 + 560; q < s0 + 1250; q += 15) { const c = pathX(q) + 0.35 * DOZ.K, h = [-60, -42, -20, 0, 20, 42, 60].map((d) => height(c + d, q)), v = Math.max(...h) - Math.min(...h) + Math.abs(height(c, q + 25) - height(c, q - 25)) * 0.7; if (!best || v < best[2]) best = [q, c, v, Math.min(h[1], h[5], h[0], h[6])]; } const [s, x, , y] = best; add({ t: 'being', k, x, s, y: y - 2, r: 75, h: 140 }); }
+    else if (k === 'dozer') { let best = null; for (let q = s0 + 520; q < s0 + 1500; q += 12) { const c = pathX(q), at = (d, e = 0) => height(c + d, q + e), foot = [-52, -42, 44, 54].map((d) => Math.min(at(d, -14), at(d, 14))), mid = Math.max(at(0), at(-20), at(20), at(0, -20)), lo = Math.min(...foot), hi = Math.max(...foot); let block = 0; for (let e = 60; e <= 260; e += 40) block = Math.max(block, at(0, -e) - lo - 34); /* it has to be seen from a way back, over the dune before it */ const v = (hi - lo) + Math.max(0, mid - lo - 8) * 1.5 + block * 1.2; if (!best || v < best[2]) best = [q, c, v, (lo * 2 + hi) / 3]; } const [s, x, , y] = best; add({ t: 'being', k, x, s, y: y - 4, r: 75, h: 140 }); }
     else { const s = s0 + L * 0.79, x = pathX(s + 260) - 92, y = Math.min(height(x, s), height(x, s + 80), height(x + 80, s + 80)); const o = add({ t: 'being', k, x, s, y, r: 210, h: 260 });
       // its breath: two slow columns of warm air in front of the beak, and rings along the feathers
       for (const [d, top, v] of [[-520, 120, 56], [-370, 215, 69], [-225, 290, 74]]) { const q = s + d, X = d < -300 ? pathX(q) : o.x + 14; add({ t: 'lift', x: X, y: height(X, q), s: q, r: 50, top, v, breath: 1 }); }

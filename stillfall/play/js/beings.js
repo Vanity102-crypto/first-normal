@@ -9,13 +9,16 @@ import { LIFT } from './soundmix.js';
 const V3 = THREE.Vector3, Q4 = THREE.Quaternion, M4 = THREE.Matrix4, ex = (dt, r) => 1 - Math.exp(-dt * r), X1 = new V3(1, 0, 0), Y1 = new V3(0, 1, 0), Z1 = new V3(0, 0, 1), _q = new Q4(), _r = new Q4(), _a = new V3(), _m = new M4(), one = new V3(1, 1, 1);
 const SET = {
   egel: { eye: [0.70, 0.70, 0.62], glow: [1.0, 0.84, 0.56], snow: 0.74, sway: [1.3, 55, -30, 0.35], x: [0, 0, 1, 0] },
-  dozer: { eye: [0.92, 0.80, 0.58], glow: [1.5, 0.95, 0.5], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] },
+  // his eyes: smoky amber set in the stone, dark at the edge, with a low fire a long way in
+  dozer: { fs: { eye: `vec3 e=normalize(vT.xyz); float th=acos(clamp(-e.z,-1.,1.)), an=atan(e.y,e.x), fib=tx(vec2(an*.95,th*1.2)).r*.6+tx(vec2(an*2.3,th*2.)).g*.4, pu=.17*(1.+.2*uLook), ir=.72;
+    float iri=smoothstep(ir+.10,ir-.10,th), pup=smoothstep(pu+.03,pu-.02,th); al=mix(vec3(.030,.018,.014),pow(uEyeC,vec3(2.2))*(.25+.9*fib),iri); al=mix(al,vec3(.002,.002,.004),pup); al*=mix(.30,1.,ao);
+    em=pow(uEyeC,vec3(2.2))*uGlowC*(1.-pup)*iri*smoothstep(ir,pu,th)*(.06+.8*uLook)*(.35+1.2*fib)*ao; sp=.8; sh=180.; ` }, eye: [0.86, 0.52, 0.24], glow: [1.9, 1.15, 0.6], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] },
   sleeper: { eye: [0.8, 0.8, 0.7], glow: [1, 0.9, 0.7], snow: 0, sway: [0, 0, 1, 0], x: [0.85, 0, 1, 0] }
 };
 class Being {
   constructor(V, k, J, PAR) { this.V = V; this.k = k; this.J = J.map((p) => new V3(...p)); this.PAR = PAR; this.P = J.map((p) => new V3(...p)); this.Q = J.map(() => new Q4()); this.M = Array.from({ length: NB }, () => new M4()); const S = SET[k], v = (value) => ({ value });
     this.u = { uB: v(this.M), uK: v(1), uGy: v(0), uLook: v(0), uSnow: v(S.snow), uWetK: v(0), uX: v(new THREE.Vector4(...S.x)), uSway: v(new THREE.Vector4(...S.sway)), uEyeC: v(new V3(...S.eye)), uGlowC: v(new V3(...S.glow)), uPLt: v([new THREE.Vector4(), new THREE.Vector4()]), uPLc: v([new V3(), new V3()]) };
-    this.mat = V.mat(beingVS, beingFS(), { side: THREE.DoubleSide }, this.u); this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; this.mesh.castShadow = true; this.ready = false; V.scene.add(this.mesh); }
+    this.mat = V.mat(beingVS, beingFS(S.fs), { side: THREE.DoubleSide }, this.u); this.mesh = new THREE.Mesh(new THREE.BufferGeometry(), this.mat); this.mesh.frustumCulled = false; this.mesh.renderOrder = 1; this.mesh.visible = false; this.mesh.castShadow = true; this.ready = false; V.scene.add(this.mesh); }
   async make() { if (this.asked) return this.asked; return (this.asked = new Promise((y) => { const got = (o) => { this.mesh.geometry = geometry(o); this.ready = true; try { this.V.precompile([this.mesh]).then(() => { this.V.meet(this.mesh); this.V.shade?.early([this.mesh]); }); } catch { /* it is met later */ } y(); }, here = () => import('./beingmade.js').then((m) => got(m.MADE[this.k]()));
     try { const w = new Worker(new URL('./beingworker.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { got(data); w.terminate(); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(this.k); } catch { here(); } })); }
   // a joint, turned this much from how it was drawn
@@ -72,6 +75,7 @@ class Sleeper extends Being {
     if (dt > 0 && in_ < -0.2 && V.alive.puff && Math.random() < dt * 5) { const g = height(o.x - 120, o.s - 120); V.alive.puff(o.x - 110 + Math.random() * 30, g + 14, o.s - 115, 26, 0.45, 4, 8, 3, -18, 8, 0); } return 0; }
 }
 // ---------- the Dozer. It nods. When you are close the long lid grinds up, two eyes find you, and when you have gone through they sink shut again
+const LIDS = -1; // which way round x brings the lid down
 class Dozer extends Being {
   constructor(V, k, m) { super(V, k, m.DJ, [0, 0, 1, 1, 1, 1]); this.b = m.DB; this.T = 0; this.op = 0; this.ey = this.ep = 0; this.nod = 0; }
   pose(o, st, dt) {
@@ -80,7 +84,7 @@ class Dozer extends Being {
     m.position.set(o.x, o.y + 6 * K, -(o.s - V.O)); m.rotation.set(0, Math.PI, 0); m.scale.setScalar(K); m.updateMatrixWorld(); this.u.uK.value = K; this.u.uGy.value = o.y;
     const e = _a.set(o.x, m.position.y + 32 * K, m.position.z), dx = -(p.x - e.x), dy = p.y - e.y, dz = Math.max(30, Math.abs(ds)) * 0.8 + 20; this.ey += (clamp(Math.atan2(-dx, dz), -0.5, 0.5) * A - this.ey) * ex(dt, 4); this.ep += (clamp(Math.atan2(dy, dz), -0.42, 0.3) * A + 0.25 * sl - this.ep) * ex(dt, 4);
     this.Q[0].identity(); this.P[0].copy(this.J[0]); this.fk(b.head, eul(-0.035 * sl * (1 + 0.5 * nod) - 0.02 * jolt * sl, 0, 0.012 * nod * sl)); this.P[b.head].y += 0.55 * A + 0.10 * nod * sl;
-    this.fk(b.lid, eul(-0.10 * A, 0, 0.02 * sl)); this.P[b.lid].y += -1.75 * sl + 1.35 * A; this.fk(b.low, eul(0, 0, 0)); this.P[b.low].y += -0.35 * A + 0.35 * sl; this.fk(b.eyeL, eul(this.ep, this.ey, 0)); this.fk(b.eyeR, eul(this.ep, this.ey, 0)); this.bones(); this.u.uLook.value = A;
+    this.fk(b.lid, eul((0.72 * sl + (0.13 + 0.02 * nod) * A) * LIDS, 0, 0.02 * sl)); this.fk(b.low, eul(0, 0, 0)); this.fk(b.eyeL, eul(this.ep, this.ey, 0)); this.fk(b.eyeR, eul(this.ep, this.ey, 0)); this.bones(); this.u.uLook.value = A;
     // sand shaken loose from the lintel as it lifts
     if (dt > 0 && A > 0.05 && A < 0.8 && V.part && !st.hide) for (let i = 0; i < 3; i++) V.part(o.x + (Math.random() - 0.5) * 95, m.position.y + 22.5 * K, o.s + (Math.random() - 0.5) * 30, 0, -4 - Math.random() * 8, 0, V.sandCol(0.9), 0.6, 0.8 + Math.random() * 1.6, 1.6 + Math.random(), 22, 1.5);
     m.visible = true; return 0; }

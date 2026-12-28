@@ -78,7 +78,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=norm
     float g=tx(vec2(vT.y*1.7+vT.z*9.,vT.x*.6)).r; al*=(.55+.75*g)*mix(.5,1.35,vT.x)*mix(.45,1.,ao); sp=.08; sh=12.; sss=.35;
   } else if(kd<7.5){ em=al*uGlowC*vT.x; al*=.2; }
   else { // old stone: laid down in layers, stained where rain has run down it, cracked, sand lying on whatever faces up
-    float m=nz(vL*.017,W), g=nb(vL*.09,W), p=nb(vL*.33,W), st=tx(vec2(vL.y*.045+m*.25,.3)).r, run=tx(vec2((vL.x+vL.z)*.05,vL.y*.004)).b, ck=pow(1.-abs(nb(vL*.028+m*.2,W)*2.-1.),22.)*step(.45,m); al*=(.62+.55*m)*(.74+.5*st)*(.8+.4*g); al*=1.-.42*smoothstep(.5,.8,run)*(1.-abs(M.y)); al*=1.-.65*ck*near; al*=mix(vec3(.26,.22,.26),vec3(1.),pow(ao,.8)); h=(g-.5)*.7*near+(p-.5)*.22*near-ck*.35+(st-.5)*.35; sp=.05; sh=12.;
+    float m=nz(vL*.017,W), g=nb(vL*.09,W), p=nb(vL*.33,W), st=tx(vec2(vL.y*.045+m*.25,.3)).r, run=tx(vec2((vL.x+vL.z)*.05,vL.y*.004)).b, ck=pow(1.-abs(nb(vL*.028+m*.2,W)*2.-1.),22.)*step(.45,m); al*=(.62+.55*m)*(.74+.5*st)*(.8+.4*g); al*=1.-.42*smoothstep(.5,.8,run)*(1.-abs(M.y)); al*=1.-.65*ck*near; al*=mix(vec3(.26,.22,.26),vec3(1.),pow(ao,.8)); h=(g-.5)*.42*near+(p-.5)*.12*near-ck*.12+(st-.5)*.22; sp=.05; sh=12.;
     al=mix(al,mix(uSandA,vec3(.5),.15)*.9,smoothstep(.55,.95,N.y+(g-.5)*.5)*.8); }
   @OWN@
   N=bumq(N,vP,DS(h*uK),1.);
@@ -87,6 +87,7 @@ void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=norm
   float NL=dot(N,uSun), csh=mix(.25,1.,cloudSh(vP)), nl=smoothstep(-.22,.9,NL)*csh;
   vec3 c=al*(uSunC*nl*.95*mix(1.,ao,.5)+(uAmb*(.72+.35*N.y)+uHor*.12)*mix(.28,1.,ao)+mix(uSandA,uSandB,front(vec2(vP.x,-vP.z)))*uSunC*.12*max(-N.y,0.));
   c+=al*uSunC*vec3(1.,.55,.40)*sss*.5*pow(max(dot(-V,uSun),0.),2.)*smoothstep(-.9,.3,NL)*csh+al*uSunC*vec3(.30,.10,.07)*sss*smoothstep(-.5,.05,NL)*smoothstep(.45,-.05,NL)*ao;
+  if(kd>7.5) c+=al*mix(uSandA,uSandB,front(vec2(vP.x,-vP.z)))*uSunC*(.24-.16*N.y)*mix(.3,1.,ao); // the lit sand all round throws light up it
   float NV=max(dot(N,V),0.), rim=pow(1.-NV,3.); c+=(uSunC*.42*pow(max(dot(-V,uSun),0.),2.)+uHor*.32+uMid*.12)*rim*(al+.10)*ao;
   c+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),sh)*sp*nl+min(skyBase(reflect(-V,N)),vec3(4.))*(.04+.96*pow(1.-NV,5.))*sp*.9*ao;
   { float lum=dot(uSunC*.35+uAmb,vec3(.3,.6,.1)), ng=smoothstep(.45,.06,lum); c+=al*vec3(.10,.13,.20)*ng*max(dot(N,normalize(vec3(-.35,.7,.62))),0.)*ao+(al+.05)*vec3(.16,.24,.36)*pow(1.-NV,2.6)*ng*.7*ao; }
