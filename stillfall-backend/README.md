@@ -43,6 +43,7 @@ What this cannot stop: somebody who takes the game apart can send any picture of
 ## Changing it
 
 - After a change to `levels.js`, `sections.js`, `spacekit.js`, `farlevel.js` or `air.js` in the game: `node rules.mjs`, then deploy the function again, and put the game live after the server, not before. An old server turns away a level with a new part in it, and quietly leaves out light and sky it does not know. `node rules.mjs --check` says if it is needed. The function's own address answers with the mark of the rules it runs.
+- What runs now is version 2 (Dec 28 2026): a short index.ts that takes api.js from this repo at commit 0a35d17. Either that way or all files at once is fine.
 - Deploy with **Verify JWT off** (players sign in with their own key): `supabase functions deploy stillfall --no-verify-jwt`.
 - The project pauses after about a week with almost no traffic. Open it in Supabase and press Restore. Until then the game works as always, and the page shows the levels that come with it.
 

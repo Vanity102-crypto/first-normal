@@ -16,7 +16,8 @@ export const FIN = { n: 9, gap: 8.5, H: 13 };
 export const EMB = { R: 3.2, near: 26, fuse: 0.32, blast: 8.5, graze: 17 };
 
 // ---------- laid out with the course, from a seed of its own so nothing else moves. The course is all there by now: lights, rings, rising air, herds and wild ones
-export function foes(world, s0, L, seed, add, chill, out) {
+// yield: the course may stop here for this frame (builder in course.js)
+export function* foes(world, s0, L, seed, add, chill, out) {
   const w = WHO[world.name]; if (!w || world.made || world.boss) return; const R = rng(seed * 31 + 9001), r = (a, b) => a + (b - a) * R();
   // where the clear lines and the rings are, and everything else that something should not sit on top of
   const lights = out.filter((o) => o.t === 'mote' || o.t === 'gate' || o.t === 'cipher'), solid = out.filter((o) => o.t === 'spire' || o.t === 'stone' || o.t === 'node' || o.t === 'echo' || o.t === 'lift' || o.t === 'beam' || o.t === 'tunnel' || o.t === 'keeper' || o.t === 'twins' || o.t === 'flock' || o.t === 'climber'),
@@ -25,14 +26,14 @@ export function foes(world, s0, L, seed, add, chill, out) {
     && !herd.some((o) => (o.big || !air) && Math.hypot(o.x - x, o.s - s) < (o.big ? (air ? 10 : 40) + o.r : 22) + rad) && !worm.some((o) => Math.abs((o.cs ?? o.s) - s) < (air ? 90 : 140)) && !mine.some((o) => Math.abs(o.s - s) < 520);
   const clear = (x, s, rad, up = 1e9) => !lights.some((o) => Math.abs(o.s - s) < rad + 6 && Math.abs(o.x - x) < rad + 6 && (o.y == null || o.y - height(o.x, o.s) < up));
   // the crests along the path: you come off one and land on its far face, so nothing goes just after one, or just before the next
-  const cr = []; { let a = height(pathX(s0), s0), b = height(pathX(s0 + 4), s0 + 4); for (let s = s0 + 8; s < s0 + L; s += 4) { const h = height(pathX(s), s); if (b > a && b >= h && b - height(pathX(s + 50), s + 50) > 6) cr.push(s - 4); a = b; b = h; } }
+  const cr = []; { let a = height(pathX(s0), s0), b = height(pathX(s0 + 4), s0 + 4); for (let s = s0 + 8; s < s0 + L; s += 4) { const h = height(pathX(s), s); if (b > a && b >= h && b - height(pathX(s + 50), s + 50) > 6) cr.push(s - 4); a = b; b = h; if ((s - s0) % 256 === 0) yield; } }
   const landing = (s) => cr.some((c) => s - c > -20 && s - c < 80);
   // can you see it coming: a clear line to it from the path behind, from a little over the ground
   const seen = (x, s, y, back) => { for (const B of back) { const q = s - B, bx = pathX(q), by = height(bx, q) + 9; for (let k = 1; k < 12; k++) { const u = k / 12, gx = bx + (x - bx) * u, gs = q + (s - q) * u; if (height(gx, gs) > by + (y - by) * u + 0.4) return false; } } return true; };
   const n = (w.maw || w.holder || w.fin || w.ember || w.ice)[chill ? 1 : 0];
   // ---------- the mouths go in the low ground between crests, on the line you are flying, in sand flat enough to lie open on
   if (w.maw) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 700 + (L - 1400) * i / n, b = s0 + 700 + (L - 1400) * (i + 1) / n;
-    for (let k = 0; k < 560 / n; k++) { const s = r(a, b), off = r(-22, 22), x = pathX(s) + off, z = r(1, 1.22), gy = height(x, s), [gx, gs] = slope(x, s), g = Math.hypot(gx, gs), rad = (MAW.R + MAW.L) * z;
+    for (let k = 0; k < 560 / n; k++) { if (k % 16 === 0) yield; const s = r(a, b), off = r(-22, 22), x = pathX(s) + off, z = r(1, 1.22), gy = height(x, s), [gx, gs] = slope(x, s), g = Math.hypot(gx, gs), rad = (MAW.R + MAW.L) * z;
       if (g > 0.65 || landing(s) || !room(x, s, rad * 0.5) || !clear(x, s, rad * 0.8, 30)) continue; let lo = 0; for (let e = 0; e < 8; e++) { const t = e * 0.785; lo = Math.max(lo, Math.abs(height(x + Math.cos(t) * rad, s + Math.sin(t) * rad) - gy - (gx * Math.cos(t) + gs * Math.sin(t)) * rad)); } if (lo > 7 * z) continue;
       const v = -g * 10 - lo - Math.abs(off) * 0.08 + R(); if (best && v < best.v) continue; if (!seen(x, s, gy + 1, [130, 210])) continue; best = { x, s, gy, z, v }; }
     if (best) mine.push(add({ t: 'maw', foe: 1, x: best.x, s: best.s, gy: ground(best.x, best.s), z: best.z, y: best.gy, r: (MAW.R + MAW.L) * best.z, ph: r(0, 6.28), st: 0 })); }
@@ -43,16 +44,16 @@ export function foes(world, s0, L, seed, add, chill, out) {
       mine.push(add({ t: 'holder', foe: 1, x: c.x, s: c.s, y, cx: c.x, cs: c.s, cr: c.r, cy: c.y, cv: c.v || 52, z: r(1, 1.15), ph: r(0, HOLD.T), r: HOLD.R * 1.6 })); } }
   // ---------- the fins lie across the way in a line, where the sea is open and nothing else is near
   if (w.fin) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 600 + (L - 1200) * i / n, b = s0 + 600 + (L - 1200) * (i + 1) / n;
-    for (let k = 0; k < 240 / n; k++) { const s = r(a, b), x = pathX(s) + r(-12, 12), an = r(-0.5, 0.5) + (R() < 0.5 ? 0 : 0.15), len = FIN.n * FIN.gap; if (!room(x, s, len * 0.4) || !clear(x, s, len * 0.5, 18)) continue; const v = R() - Math.abs(an); if (!best || v > best.v) best = { x, s, an, v }; }
+    for (let k = 0; k < 240 / n; k++) { if (k % 16 === 0) yield; const s = r(a, b), x = pathX(s) + r(-12, 12), an = r(-0.5, 0.5) + (R() < 0.5 ? 0 : 0.15), len = FIN.n * FIN.gap; if (!room(x, s, len * 0.4) || !clear(x, s, len * 0.5, 18)) continue; const v = R() - Math.abs(an); if (!best || v > best.v) best = { x, s, an, v }; }
     if (best) mine.push(add({ t: 'fin', foe: 1, x: best.x, s: best.s, a: best.an, z: r(1.05, 1.25), y: 0, ph: r(0, 6.28), r: FIN.n * FIN.gap * 0.5 })); }
   // ---------- the embers drift in loose handfuls in the air over the low ground, off to one side of the line, never across a ring
   if (w.ember) for (let i = 0; i < n; i++) { let best = null; const E0 = world.name === 'Cinder' ? 2500 : 1500, a = s0 + 800 + (L - E0) * i / n, b = s0 + 800 + (L - E0) * (i + 1) / n; // and well clear of the end of Cinder, where the warden is
-    for (let k = 0; k < 360 / n; k++) { const s = r(a, b), x = pathX(s) + r(-30, 30), gy = height(x, s), y = gy + r(12, 26); if (!room(x, s, 14, 1) || !clear(x, s, 30)) continue; if (!seen(x, s, y, [180])) continue; const v = R(); if (!best || v > best.v) best = { x, s, y, gy, v }; }
+    for (let k = 0; k < 360 / n; k++) { if (k % 16 === 0) yield; const s = r(a, b), x = pathX(s) + r(-30, 30), gy = height(x, s), y = gy + r(12, 26); if (!room(x, s, 14, 1) || !clear(x, s, 30)) continue; if (!seen(x, s, y, [180])) continue; const v = R(); if (!best || v > best.v) best = { x, s, y, gy, v }; }
     if (best) { const m = 5 + (R() * 3 | 0), E = []; for (let j = 0; j < m; j++) { const an = j / m * 6.283 + r(-0.4, 0.4), rr = r(5, 16); E.push({ x: Math.cos(an) * rr, y: r(-5, 5), s: Math.sin(an) * rr * 1.3, ph: r(0, 6.28), z: r(0.8, 1.2), f: null, gone: 0 }); }
       mine.push(add({ t: 'embers', foe: 1, x: best.x, s: best.s, y: best.y, gy: best.gy, e: E, ph: r(0, 6.28), r: 24 })); } }
   // ---------- the ice lies flat in the valleys, on ground nearly level, on the way you would skim
   if (w.ice) for (let i = 0; i < n; i++) { let best = null; const a = s0 + 600 + (L - 1200) * i / n, b = s0 + 600 + (L - 1200) * (i + 1) / n;
-    for (let k = 0; k < 560 / n; k++) { const s = r(a, b), x = pathX(s) + r(-30, 30), A = r(22, 30), B = A * r(1.05, 1.35), an = r(-0.35, 0.35), gy = height(x, s), [gx, gs] = slope(x, s); if (Math.hypot(gx, gs) > 0.42 || !room(x, s, B * 0.6) || landing(s - B) || landing(s) || !clear(x, s, B * 0.7, 20)) continue;
+    for (let k = 0; k < 560 / n; k++) { if (k % 16 === 0) yield; const s = r(a, b), x = pathX(s) + r(-30, 30), A = r(22, 30), B = A * r(1.05, 1.35), an = r(-0.35, 0.35), gy = height(x, s), [gx, gs] = slope(x, s); if (Math.hypot(gx, gs) > 0.42 || !room(x, s, B * 0.6) || landing(s - B) || landing(s) || !clear(x, s, B * 0.7, 20)) continue;
       let lo = 0; for (let e = 0; e < 10; e++) { const t = e * 0.628, ex = x + Math.cos(t) * A * Math.cos(an) - Math.sin(t) * B * Math.sin(an), es = s + Math.cos(t) * A * Math.sin(an) + Math.sin(t) * B * Math.cos(an); lo = Math.max(lo, Math.abs(height(ex, es) - gy - (gx * (ex - x) + gs * (es - s)))); } if (lo > 6) continue;
       const v = -lo - Math.hypot(gx, gs) * 12 + R(); if (best && v < best.v) continue; if (!seen(x, s - B * 0.5, gy + 0.5, [150])) continue; best = { x, s, A, B, an, gy, v }; }
     if (best) mine.push(add({ t: 'ice', foe: 1, x: best.x, s: best.s, gy: best.gy, A: best.A, B: best.B, a: best.an, r: best.B, cr: [], st: 0 })); }

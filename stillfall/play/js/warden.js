@@ -6,7 +6,7 @@ import { HEAD } from './shaders.js';
 import { height, ground } from './terrain.js';
 import { WolfFx } from './wardfx.js';
 import { SoulGate } from './soulgate.js';
-import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, coatSteps, buildHard } from './wolfbody.js';
+import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, coatSteps, hardSteps } from './wolfbody.js';
 import { Warden, WARD, K, RING } from './wolf.js';
 import { WolfAir, AIR } from './wolfair.js';
 export { Warden, WARD };
@@ -157,7 +157,7 @@ export class WardenView {
   // a paw comes down: dust and embers kicked up round it, and the ground takes the weight
   step(k, p, f) { const w = this.w; if (!this.rig || w.st === 'off' || w.st === 'sleep') return; const s = this.V.O - p.z, x = p.x, g = height(x, s); this.fx2.step(x, g, s, f); if (f > 0.3 && w.ev) w.ev('wd_step', { x, y: g, s, k: f }); void k; }
   // his hide takes a moment to build, so it is built a little each frame from when Cinder starts (wolf.js sets pre), a few milliseconds at a time
-  prep() { const k = !WolfRig.hide ? 'hide' : !WolfRig.coat ? 'coat' : !WolfRig.hard ? 'hard' : 'geo'; if (k === 'hard') { WolfRig.hard = buildHard(); return; } if (this.gk !== k) { this.gk = k; this.gen = k === 'hide' ? hideSteps() : k === 'coat' ? coatSteps(WolfRig.hide) : WolfRig.geoSteps(); }
+  prep() { const k = !WolfRig.hide ? 'hide' : !WolfRig.coat ? 'coat' : !WolfRig.hard ? 'hard' : 'geo'; if (this.gk !== k) { this.gk = k; this.gen = k === 'hide' ? hideSteps() : k === 'coat' ? coatSteps(WolfRig.hide) : k === 'hard' ? hardSteps() : WolfRig.geoSteps(); }
     const t0 = performance.now(); let r; do r = this.gen.next(); while (!r.done && performance.now() - t0 < 2.5); if (r.done) { WolfRig[k] = r.value; this.gen = null; } }
   // then his shaders, two at a time, long before he wakes, and his body handed to the graphics card on a frame of its own
   async early() { const V = this.V, seen = new Set(), L = [this.rig.mesh, this.grate, this.chain, this.sheet, this.wall, this.fallM, this.seaM, this.pit, this.breath, this.glow, ...this.rings, ...this.balls, ...this.marks, ...this.air.all(), this.fx2.gw, this.fx2.cm].filter((o) => { const k = o && o.material.vertexShader + o.material.fragmentShader; return k && !seen.has(k) && seen.add(k); }), rest = (ms) => new Promise((y) => setTimeout(y, ms)); for (let i = 0; i < L.length; i += 2) { await V.precompile(L.slice(i, i + 2)); await rest(80); } V.meet?.(this.rig.mesh); }

@@ -6,7 +6,7 @@ import { Moments } from './moments.js'; // what happens as you pass a place in a
 import { Far } from './far.js'; // the levels people made
 import { LEVELS, LVL, clean as cleanL, apply as applyL } from './levels.js';
 import { amp, height, sea } from './terrain.js';
-import { build, LEN, long, pathX } from './course.js';
+import { builder, build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim.js';
 import { Sound } from './audio.js';
 import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
@@ -90,7 +90,7 @@ function drawNight() { drawNew(); const L = tonight(), e = $('tn'), D = save.dw;
 
 // ---------- state
 let nxt = 0, wasFull = false, orbV = 0.35, orbS = 0, orbA = 0, orbB = 0, splash = 0;
-let mode = 'menu', screen = 'menu', prev = 'menu', sel = 0, world = 0, drift = false, p, items = [], cur = { i: 0 }, s0 = 0, nextBuilt = false, beam = null, lap = 0, run, endT = 0, fade = 1, fadeTo = 0, fadeC = new Vector3(0.02, 0.02, 0.04), rad = 0, shake = 0, dark = 0, slow = 1, ps = { x: 0, y: 0, s: 0 }, acc = 0, auto = false, autoN = 0, hint = 0, hintT = 0, cam = { x: 0, y: 30, s: -20, tx: 0, ty: 20, ts: 20, roll: 0, fov: 66 }, photo = null, swirl = 0;
+let mode = 'menu', screen = 'menu', prev = 'menu', sel = 0, world = 0, drift = false, p, items = [], cur = { i: 0 }, s0 = 0, nextBuilt = false, laying = null, beam = null, lap = 0, run, endT = 0, fade = 1, fadeTo = 0, fadeC = new Vector3(0.02, 0.02, 0.04), rad = 0, shake = 0, dark = 0, slow = 1, ps = { x: 0, y: 0, s: 0 }, acc = 0, auto = false, autoN = 0, hint = 0, hintT = 0, cam = { x: 0, y: 30, s: -20, tx: 0, ty: 20, ts: 20, roll: 0, fov: 66 }, photo = null, swirl = 0;
 const input = { fall: false, steer: 0, dash: 0, boost: false, aim: 0 }, keys = {}, ptr = { on: false, x0: 0, x: 0, y0: 0, y: 0, mouse: null, my: 0, id: null };
 // chill mode keeps the size of everything and takes the edge off
 let chill = false; const soft = () => chill || !save.set.sway ? 0.3 : 1, LAND = (i) => i === HUSH && mount.flat ? FLAT : chill && WORLDS[i].chaos ? WORLDS[i].land.map((v, k) => v * ([0.8, 1, 0.8, 0.85, 1, 1, 1, 1, 0.62][k] ?? 1)) : WORLDS[i].land;
@@ -119,7 +119,7 @@ function dailyEnd() {
 function launch(i, o = {}) { mark('world ' + (WORLDS[i]?.name || i) + ' at quality ' + V.q + (V.shade?.off ? '' : ' with shadows'));
   warden.reset(); mount.reset(); bak.reset(); peng.reset(); klin.reset(); if (!o.again) { mount.from = 0; mount.met = false; }
   daily = o.daily ? today() : null; chill = !!save.set.chill && !daily; sea.t = 0;
-  world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); rare.reset(); items = i === RIVER ? [] : rare.lay(build(WORLDS[i], s0, seed(i), chill), i, s0, long(WORLDS[i]), seed(i), { not: auto || daily, from: s0 }); cur = { i: 0 }; nextBuilt = false; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
+  world = i; lap = 0; drift = !!o.drift; auto = !!o.auto; s0 = (i + (drift ? NW * (1 + Math.floor(Math.random() * 40)) : 0)) * LEN; if (drift) lap = 1 + Math.floor(Math.random() * 1000); nxt = pickNext(i); amps(i, i, s0); rare.reset(); items = i === RIVER ? [] : rare.lay(build(WORLDS[i], s0, seed(i), chill), i, s0, long(WORLDS[i]), seed(i), { not: auto || daily, from: s0 }); cur = { i: 0 }; nextBuilt = false; laying = null; beam = null; dark = 0; endT = 0; low = hard = lastVx = 0; rad = 0; slow = 1; swirl = 0;
   p = newState(s0 + (o.at || 0)); p.chill = chill; p.sky = WORLDS[i].sky ? 1 : 0; p.far = Math.max(0, ...items.map((o) => o.t === 'tunnel' ? o.D + 60 : 0)); boss.reset(); boss.on = !!WORLDS[i].boss; deadT = 0; V.setHurt(0, true); V.setSky(boss.on ? 0 : null, true); warpT = riseT = skyIn = 0; p.x = o.x ?? pathX(p.s); p.y = Math.max(height(p.x, p.s) + (auto ? 24 : 34), above(p.s) + 16); if (WORLDS[i].deep && !o.at) p.y = Math.max(p.y, 26); if (p.sky || WORLDS[i].high && !o.at) high(); ps = { ...p }; acc = 0; V.pulses = []; V.trails.forEach((t) => { t.h = []; }); V.whales.forEach((w) => { w.s0 = null; w.g = null; w.side = 0; w.rode = 0; w.cd = 0; w.rx = w.up = w.st = 0; }); V.bt = 9; V.stormT = 1.5; V.setWorld(i, (p.s - s0) / len()); V.fresh(); V.prep(i); lc = null; if (daily) daily.par = par(); snapCam(); snd.w = WORLDS[i].like ?? i; snd.flow = 0; accent(i);
   feats.enter(i);
   // what this world will draw is built now, in the background, before it is met: the seated mountain starts unpacking at the start of Hush, and every shader not built yet is built a few at a time (view.js sweep)
@@ -330,7 +330,7 @@ function portal() {
   if (L) medalLeg(was, L);
   if (L) feats.done(was);
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
-  s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; if (!auto && mode === 'play') been(world); V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
+  laying?.(); /* it is long done, but the course must be there */ s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; if (!auto && mode === 'play') been(world); V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
   if (world !== WARD) warden.ext = 0; if (world !== HUSH) mount.ext = 0;
   if (world !== was) heal({ V, p, snd, boss, warden, live: mode === 'play' && !auto }); // every world starts you whole (heal.js)
   if (world !== was) feats.enter(world);
@@ -361,7 +361,10 @@ function tick() {
   rare.step(DT, { p, items, ev, chill, live: mode === 'play' && !auto && !daily, keep: store }); rareSnd.tick(rare, mode === 'play' && !auto); // the rare ones (rare.js)
   medalTick();
   feats.tick(DT);
-  if (!nextBuilt && !warden.hold && !mount.hold && !bak.hold && !peng.hold && !klin.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; items = items.slice(cur.i).concat(rare.lay(build(WORLDS[n], e, seed(n), chill), n, e, long(WORLDS[n]), seed(n), { not: auto || daily || mode !== 'play', from: p.s })); lap -= k; cur.i = 0; }
+  if (!nextBuilt && !warden.hold && !mount.hold && !bak.hold && !peng.hold && !klin.hold && !daily && world !== MADE && !(world === LAST && !drift && !auto) && p.s > s0 + len() - 3900) { nextBuilt = true; V.prep(nextWorld()); const n = nextWorld(), e = s0 + len(); amps(world, n, e); if (n === world) for (const o of items) if (o.t === 'portal') o.quiet = true; const k = drift || auto ? 1 : 0; lap += k; const sd = seed(n); lap -= k;
+    // the next course is laid a few milliseconds a frame: all at once it stopped the picture for a moment in every world
+    const go = builder(WORLDS[n], e, sd, chill), not = auto || daily || mode !== 'play'; laying = (ms) => { const l = go(ms); if (!l) return; laying = null; items = items.slice(cur.i).concat(rare.lay(l, n, e, long(WORLDS[n]), sd, { not, from: p.s })); cur.i = 0; }; }
+  laying?.(1.5);
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;
