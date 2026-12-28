@@ -8,7 +8,7 @@ const VS = `${HEAD}attribute vec4 iA; attribute vec4 iN; varying vec3 vP; varyin
 const FS = `${HEAD}${GROUND}uniform sampler2D uHid; uniform vec4 uSoil; varying vec3 vP; varying vec4 vA,vN;
 void main(){ float k=vA.z; if(k<.012) discard; vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=normalize(vN.xyz); if(dot(N,V)<0.) N=-N; float u=vA.x, v=vA.y, h=vA.w, t=vN.w; vec2 p=vec2(vP.x,-vP.z);
   float w=front(p), wet=mix(uWet.x,uWet.y,w); vec4 big=ts(p*0.001220703125), md=ts(p*0.00634765625);
-  vec4 a0=ts(vec2(u*.03,h*.02-uTime*.05)); vec4 a1=tx(vec2(u*.11+a0.g*.22+h*.012,h*mix(.085,.050,wet)-uTime*.24+a0.b*.25)), a2=tx(vec2(u*.37+a1.b*.20,h*mix(.26,.13,wet)-uTime*.50)); float n3=tx(vec2(u*1.3,h*.70-uTime*1.3)).b, n1=a1.r, n2=a2.g;
+  vec4 a0=ts(vec2(u*.03,h*.02-uTime*.05)); vec4 a1=tx(vec2(u*.11+a0.g*.22+h*.012,h*mix(.085,.050,wet)-uTime*.24+a0.b*.25)), a2=tx(vec2(u*.37+a1.b*.20,h*mix(.26,.13,wet)-uTime*.50)); vec2 wp=(a1.gb-.5)*.9+(a2.rb-.5)*.35; float n3=clamp((tx(vec2(u*.83+h*.47,h*.61-u*.29-uTime*.95)+wp).b+tx(vec2(u*1.13-h*.39,h*.53+u*.41-uTime*1.35)-wp.yx).r-1.)*.80+.5,0.,1.), n1=a1.r, n2=a2.g; // two pictures at odd angles, pushed about by a third, so the holes never line up in rows
   vec3 alb=mix(mix(uSand2A,uSand2B,w),mix(uSandA,uSandB,w),smoothstep(.25,.72,big.r*.6+md.g*.4)); vec3 vn=mix(uVeinA,uVeinB,w);
   float e=v+(n1-.5)*mix(.62,.85,wet)+(n2-.5)*mix(.40,.60,wet)+t*mix(.30,.42,wet), a, bk=pow(max(dot(-V,uSun),0.),3.), nl=dot(N,uSun); vec3 col;
   N=normalize(N+vec3(a2.r-.5,a1.g-.5,a2.b-.5)*mix(.9,.7,wet));
@@ -45,7 +45,7 @@ export class Split {
       this.throw(p, dt, nx, ns, dx, ds, v, sp, wet, reed);
     }
     // the wall only stands when you are going fast enough to throw one. Slow, or through grass, it is only grains and turned earth
-    const vis = reed ? 0 : sm(0.28, 0.72, sp); let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && vis > 0.02 && !st.hide; if (!this.m.visible) return;
+    const vis = reed || this.bare ? 0 : sm(0.28, 0.72, sp); let any = 0; for (const h of H) any = Math.max(any, h.k[0], h.k[1]); any = Math.max(any, k[0], k[1]); this.m.visible = any > 0.03 && vis > 0.02 && !st.hide; if (!this.m.visible) return;
     if (reed) { const a = V.U.uSandA.value; this.soil.value.set(0.13 + a.x * 0.25, 0.075 + a.y * 0.16, 0.04 + a.z * 0.22, 0.85); } else this.soil.value.w = 0;
     const O = V.O, P = this.P.array, A = this.A.array, B = this.B.array, u0 = Math.floor(this.u / 100) * 100, big = 1.0 + 4.0 * Math.min(1.1, sp);
     for (let i = 0; i < N; i++) {

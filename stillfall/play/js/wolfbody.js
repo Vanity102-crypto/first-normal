@@ -134,38 +134,40 @@ function sweep(pts, r0, r1, n = 7, m = 16, pw = 1, flat = 1) {
 function blob(c, r, n = 8) { const g = new THREE.SphereGeometry(1, n, Math.max(4, n >> 1)); g.scale(r.x, r.y, r.z).translate(c.x, c.y, c.z); const p = g.attributes.position.array, nn = g.attributes.normal.array; return { P: [...p], N: [...nn], Q: new Array(p.length / 3).fill(0), I: [...g.index.array] }; }
 function ring(c, ax, R, r, n = 20, m = 6) { const g = new THREE.TorusGeometry(R, r, m, n); g.lookAt(ax.clone().normalize()); g.translate(c.x, c.y, c.z); const p = g.attributes.position.array, nn = g.attributes.normal.array; return { P: [...p], N: [...nn], Q: new Array(p.length / 3).fill(0.5), I: [...g.index.array] }; }
 
-export function buildHard() {
+export function buildHard() { const g = hardSteps(); let r; do r = g.next(); while (!r.done); return r.value; }
+// the same a little at a time, like the hide and the coat
+export function* hardSteps() {
   const out = [], put = (bone, kind, g, h = -1) => out.push({ bone, kind, g, h }), C = (a) => new THREE.CatmullRomCurve3(a);
   for (let i = 0; i < 3; i++) { const P2 = (x, y, z) => hp(i, x, y, z), h = `head${i}`, j = `jaw${i}`, s = HEAD[i].sc;
     // horns: each head a pair that sweeps back off the brow and curls up and forward, like a ram's but sharper. The middle one also has a blade between them
-    for (const x of [-1, 1]) put(h, 1, sweep([P2(x * 6, 13, 3), P2(x * 13, 21, -8), P2(x * 23, 29, -14), P2(x * 30, 42, -8), P2(x * 26, 55, 6)], 4.8 * s, 0.25, 8, 18, 1.2), i);
+    for (const x of [-1, 1]) yield put(h, 1, sweep([P2(x * 6, 13, 3), P2(x * 13, 21, -8), P2(x * 23, 29, -14), P2(x * 30, 42, -8), P2(x * 26, 55, 6)], 4.8 * s, 0.25, 8, 18, 1.2), i);
     if (i === 1) put(h, 1, sweep([P2(0, 13, 13), P2(0, 25, 9), P2(0, 42, 4), P2(0, 66, 2)], 6.2, 0.15, 6, 12, 1.1, 0.4), i);
-    // eyes, set into their sockets and a little slanted
+    yield; // eyes, set into their sockets and a little slanted
     for (const x of [-1, 1]) { const c0 = P2(x * 7.7, 5.7, 18.4), e = blob(v3(0, 0, 0), v3(2.5 * s, 1.35 * s, 3.9 * s), 12), o = new V3(), rt = new THREE.Quaternion().setFromEuler(new THREE.Euler(0.5, -x * 0.3, 0)); for (const A of [e.P, e.N]) for (let k = 0; k < A.length; k += 3) { o.fromArray(A, k).applyQuaternion(rt); if (A === e.P) o.add(c0); o.toArray(A, k); } put(h, 3, e, i); }
     // teeth: the long ones at the corners, a row of small ones behind
     const c = Math.cos(JAW0), sn = Math.sin(JAW0), J = (x, y, z) => { const yy = y * c - z * sn, zz = y * sn + z * c; return P2(x, -8 + yy, 7 + zz); };
-    for (const x of [-1, 1]) { put(h, 2, sweep([P2(x * 3.6, -6.2, 44), P2(x * 3.9, -11.5, 44.6), P2(x * 3.5, -16.5, 43.2)], 1.5 * s, 0.1, 5, 4), i); put(j, 2, sweep([J(x * 3.6, 2.5, 30), J(x * 3.8, 6.5, 30.5), J(x * 3.4, 9.5, 29.8)], 1.1 * s, 0.1, 5, 4), i);
+    for (const x of [-1, 1]) { yield; put(h, 2, sweep([P2(x * 3.6, -6.2, 44), P2(x * 3.9, -11.5, 44.6), P2(x * 3.5, -16.5, 43.2)], 1.5 * s, 0.1, 5, 4), i); put(j, 2, sweep([J(x * 3.6, 2.5, 30), J(x * 3.8, 6.5, 30.5), J(x * 3.4, 9.5, 29.8)], 1.1 * s, 0.1, 5, 4), i);
       for (let k = 0; k < 4; k++) { put(h, 2, sweep([P2(x * (5.6 + k * 0.4), -6, 34 - k * 5), P2(x * (5.6 + k * 0.4), -9, 34 - k * 5)], 0.9 * s, 0.1, 4, 2), i); put(j, 2, sweep([J(x * (4.6 + k * 0.5), 2.5, 25 - k * 5), J(x * (4.6 + k * 0.5), 5, 25 - k * 5)], 0.8 * s, 0.1, 4, 2), i); } }
-    // the inside of the mouth: a dark tongue and throat that light up red before he breathes
+    yield; // the inside of the mouth: a dark tongue and throat that light up red before he breathes
     put(j, 6, blob(J(0, 3, 16), v3(5.5 * s, 2.4 * s, 14 * s), 10), i); put(h, 6, blob(P2(0, -6.5, 24), v3(5.5 * s, 2.2 * s, 17 * s), 10), i);
     // an iron collar at the root of each neck, spiked, with the ring the chain is fixed to
     const b = NB[i][0], m = NB[i][1], ax = m.clone().sub(b).normalize(), cc = b.clone().lerp(m, 0.42); put(`na${i}`, 4, ring(cc, ax, 18.5, 2.6, 22, 6), i);
-    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 0.3, side = v3(1, 0, 0).applyAxisAngle(ax, 0), u = side.clone().applyAxisAngle(ax, a), q = cc.clone().addScaledVector(u, 19); put(`na${i}`, 4, sweep([q, q.clone().addScaledVector(u, 9)], 2.2, 0.1, 5, 2), i); }
+    yield; for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2 + 0.3, side = v3(1, 0, 0).applyAxisAngle(ax, 0), u = side.clone().applyAxisAngle(ax, a), q = cc.clone().addScaledVector(u, 19); put(`na${i}`, 4, sweep([q, q.clone().addScaledVector(u, 9)], 2.2, 0.1, 5, 2), i); }
     put(`na${i}`, 4, ring(cc.clone().add(v3(NX[i] * 6, -17, 8)), v3(1, 0, 0), 5, 1.6, 12, 5), i);
-    // spines down the back of each neck
+    yield; // spines down the back of each neck
     for (let k = 0; k < 4; k++) { const u = 0.2 + k * 0.22, q = b.clone().lerp(NB[i][2], u).add(v3(0, 13 - k * 1.5, -9)), d = v3(NX[i] * 0.2, 0.8, -0.6).normalize(); put(k < 2 ? `na${i}` : `nb${i}`, 5, sweep([q, q.clone().addScaledVector(d, 10 - k), q.clone().addScaledVector(d, 18 - k * 2).add(v3(0, 0, -4))], 2.8, 0.1, 5, 4)); }
   }
   // spines down the back, tallest over the shoulders, then down the tail
   const back = [[0, 121, 44, 'chest', 22], [0, 123, 30, 'chest', 26], [0, 121, 16, 'chest', 24], [0, 116, 2, 'spine', 20], [0, 111, -12, 'spine', 17], [0, 108, -26, 'spine', 15], [0, 109, -40, 'hips', 15], [0, 111, -54, 'hips', 16], [0, 109, -68, 'hips', 13], [0, 104, -82, 'hips', 10]];
-  for (const [x, y, z, b, L] of back) { const q = v3(x, y - 3, z), d = v3(0, 0.82, -0.57); put(b, 5, sweep([q, q.clone().addScaledVector(d, L * 0.55).add(v3(0, 0, -1)), q.clone().addScaledVector(d, L).add(v3(0, -2, -5))], L * 0.17, 0.12, 6, 6)); }
-  for (let i = 0; i < 4; i++) for (const u of [0.3, 0.8]) { const q = TAIL[i].clone().lerp(TAIL[i + 1], u), r = [8.5, 7, 5.5, 4][i]; put(`t${i}`, 5, sweep([q.clone().add(v3(0, r - 1.5, 0)), q.clone().add(v3(0, r + 5 - i, -6)), q.clone().add(v3(0, r + 7 - i, -12))], 1.8 - i * 0.25, 0.1, 5, 4)); }
+  for (const [x, y, z, b, L] of back) { yield; const q = v3(x, y - 3, z), d = v3(0, 0.82, -0.57); put(b, 5, sweep([q, q.clone().addScaledVector(d, L * 0.55).add(v3(0, 0, -1)), q.clone().addScaledVector(d, L).add(v3(0, -2, -5))], L * 0.17, 0.12, 6, 6)); }
+  for (let i = 0; i < 4; i++) for (const u of [0.3, 0.8]) { yield; const q = TAIL[i].clone().lerp(TAIL[i + 1], u), r = [8.5, 7, 5.5, 4][i]; put(`t${i}`, 5, sweep([q.clone().add(v3(0, r - 1.5, 0)), q.clone().add(v3(0, r + 5 - i, -6)), q.clone().add(v3(0, r + 7 - i, -12))], 1.8 - i * 0.25, 0.1, 5, 4)); }
   // the shoulders and haunches each carry a short ridge of blades, like the plates on the pictures
-  for (const s of SD) { const n = s < 0 ? 'L' : 'R'; for (let k = 0; k < 3; k++) { const q = v3(s * 36, 98 - k * 9, 46 - k * 6), d = v3(s * 0.7, 0.5, -0.5).normalize(); put(`sc${n}`, 5, sweep([q, q.clone().addScaledVector(d, 9), q.clone().addScaledVector(d, 15).add(v3(0, -1, -3))], 2.6, 0.1, 5, 4)); }
-    for (let k = 0; k < 3; k++) { const q = v3(s * 39, 88 - k * 8, -62 + k * 4), d = v3(s * 0.75, 0.45, -0.5).normalize(); put(`th${n}`, 5, sweep([q, q.clone().addScaledVector(d, 8), q.clone().addScaledVector(d, 13).add(v3(0, -1, -3))], 2.3, 0.1, 5, 4)); }
+  for (const s of SD) { const n = s < 0 ? 'L' : 'R'; for (let k = 0; k < 3; k++) { yield; const q = v3(s * 36, 98 - k * 9, 46 - k * 6), d = v3(s * 0.7, 0.5, -0.5).normalize(); put(`sc${n}`, 5, sweep([q, q.clone().addScaledVector(d, 9), q.clone().addScaledVector(d, 15).add(v3(0, -1, -3))], 2.6, 0.1, 5, 4)); }
+    for (let k = 0; k < 3; k++) { yield; const q = v3(s * 39, 88 - k * 8, -62 + k * 4), d = v3(s * 0.75, 0.45, -0.5).normalize(); put(`th${n}`, 5, sweep([q, q.clone().addScaledVector(d, 8), q.clone().addScaledVector(d, 13).add(v3(0, -1, -3))], 2.3, 0.1, 5, 4)); }
     put(`fa${n}`, 5, sweep([v3(s * 28, 50, 28), v3(s * 28.5, 49, 21), v3(s * 29, 45, 14)], 2.4, 0.1, 5, 4)); // a spur off the elbow
     // claws, curved down into the ground, and the dew claw higher up
-    for (const [dx, dz] of [[-10, 8], [-3.5, 13], [3.5, 13], [10, 8]]) { const a = v3(s * 27 + dx * 1.03, 6.4, 64 + dz), b = a.clone().add(v3(dx * 0.16, 1.2, 9)), c = a.clone().add(v3(dx * 0.26, -5.8, 17)); put(`fw${n}`, 2, sweep([a, b, c], 3.3, 0.12, 6, 8)); }
-    for (const [dx, dz] of [[-9, 7], [-3.2, 11], [3.2, 11], [9, 7]]) { const a = v3(s * 28 + dx * 1.03, 6, -67 + dz), b = a.clone().add(v3(dx * 0.14, 1, 7.5)), c = a.clone().add(v3(dx * 0.22, -5.4, 14)); put(`hw${n}`, 2, sweep([a, b, c], 2.9, 0.12, 6, 8)); }
+    for (const [dx, dz] of [[-10, 8], [-3.5, 13], [3.5, 13], [10, 8]]) { yield; const a = v3(s * 27 + dx * 1.03, 6.4, 64 + dz), b = a.clone().add(v3(dx * 0.16, 1.2, 9)), c = a.clone().add(v3(dx * 0.26, -5.8, 17)); put(`fw${n}`, 2, sweep([a, b, c], 3.3, 0.12, 6, 8)); }
+    for (const [dx, dz] of [[-9, 7], [-3.2, 11], [3.2, 11], [9, 7]]) { yield; const a = v3(s * 28 + dx * 1.03, 6, -67 + dz), b = a.clone().add(v3(dx * 0.14, 1, 7.5)), c = a.clone().add(v3(dx * 0.22, -5.4, 14)); put(`hw${n}`, 2, sweep([a, b, c], 2.9, 0.12, 6, 8)); }
     put(`fp${n}`, 2, sweep([v3(s * 31.5, 14, 48), v3(s * 33, 12, 52), v3(s * 33, 9, 53.5)], 1.4, 0.1, 5, 4));
   }
   // the ring on his back the gate's chain is made fast to

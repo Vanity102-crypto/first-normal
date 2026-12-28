@@ -15,7 +15,7 @@ const CAS = [{ w: 62, a: 42, d: 420 }, { w: 400, a: 300, d: 1500 }];
 export class Shade {
   constructor(V) { this.V = V; this.f = 0; this.cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.cam.layers.set(1); this.bias = new M4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1); this.mats = new Map(); this.list = []; this.make(); }
   // the first thing to go when the game is not keeping up. The ground is baked again, because its simple painted shadows come back
-  set(on) { if (this.never) on = false; if (!!this.off === !on) return; this.off = !on; this.make(); this.V.maps.forEach((m) => { m.x = null; }); }
+  set(on) { if (this.never) on = false; if (!!this.off === !on) return; this.off = !on; this.make(); if ((this.V.fadeNow || 0) > 0.95 || !this.V.time) this.V.maps.forEach((m) => { m.x = null; }); else this.V.renew(-1e9); } // in flight a few rows a frame, or the picture would stop for it
   make() {
     this.rt?.forEach((t) => { t.depthTexture.dispose(); t.dispose(); }); const n = this.n = this.off || (this.phone && this.V.q < 2) ? 0 : [0, 1024, 1536][this.V.q]; /* phones only get them at the highest quality */ this.rt = null; const U = this.V.U;
     // even where there are no shadows the shader wants something to look at
