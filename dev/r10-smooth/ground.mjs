@@ -1,0 +1,7 @@
+// tools/groundcheck.js on the rig: run.sh NAME ground.mjs [worlds, like 0,3,5]. MADE=1 also walks the maker levels. First it proves the creatures and landmarks of each world arrive
+import fs from 'fs'; import * as h from './host.mjs';
+globalThis.fetch = async (u) => { if (String(u).startsWith('data:')) return new Response(Buffer.from(String(u).split(',')[1], 'base64')); throw new Error('off'); }; await h.load('main.js'); const V = globalThis.__sf.V, { WORLDS } = await h.load('worlds.js');
+const L = process.argv[2] ? process.argv[2].split(',').map(Number) : [...Array(18).keys()]; globalThis.GC_MADE = process.env.MADE ? 1 : 0; let miss = 0;
+for (const w of L) { if (w === 11) continue; V.prep(w); await new Promise((r) => setTimeout(r, 250)); await h.sculpted(V); const c = V.cast(w), no = c.filter((k) => !V.made[k]), pl = [0, 1, 2].filter((n) => !V.placeG.has(w * 3 + n)); miss += no.length; console.log(`world ${w}: ${c.length} creatures made, missing [${no}], landmarks missing [${pl}]`); }
+globalThis.GC_WORLDS = L.filter((w) => w !== 11 && w !== 12); const src = fs.readFileSync(new URL('../../stillfall/tools/groundcheck.js', import.meta.url), 'utf8').replace(/import\('\.\/js\//g, "__imp('"); globalThis.__imp = (f) => h.load(f);
+console.log(await new (Object.getPrototypeOf(async function () {}).constructor)(src)()); console.log(miss ? 'MISSING ' + miss : 'ALL CREATURES THERE'); process.exit(0);
