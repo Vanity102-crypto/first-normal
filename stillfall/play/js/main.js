@@ -137,8 +137,10 @@ let warpTo = 0; function warp() {
 const leave = () => fadeOut(() => { $('hud').classList.remove('on'); $('card').classList.remove('on'); tip(''); show(null); far.flying() ? (menuBack(), far.home()) : maker.home(); });
 // the row on the start screen: the worlds, then every level in the game. From LVL up is a level. A level is always open, and it is a flight of its own
 // The deep, the serpent's sea and the back of the bird are stops on the way like any world, and open from the start. The soul stage only shows once you have been let through to it
-const OWN = LEVELS.map((l) => cleanL(l)), EXTRA = [DEEP, EBB, ROOST, SOUL, MOORING]; let ROW = [], row = false; const rows = () => (ROW = [...ORDER.filter((k) => k !== SOUL || save.soul), ...OWN.map((_, i) => LVL + i)]);
-const shut = (i) => i >= LVL ? false : i === SOUL ? !save.soul : EXTRA.includes(i) ? false : at(i) > save.far;
+const OWN = LEVELS.map((l) => cleanL(l)), EXTRA = [DEEP, EBB, ROOST, SOUL, MOORING]; let ROW = [], row = false; const rows = () => (ROW = [...ORDER.filter((k) => k !== SOUL || soulOpen()), ...OWN.map((_, i) => LVL + i)]);
+// the soul stage is open once Threnody is put to sleep, straight away, not only after the next visit
+const soulOpen = () => !!(save.soul || save.won?.warden || save.won?.soul);
+const shut = (i) => i >= LVL ? false : i === SOUL ? !soulOpen() : EXTRA.includes(i) ? false : at(i) > save.far;
 // places you have been, kept from now on. Older saves have a time, a medal or a win to go by
 function been(i) { if (i === MADE || i === RIVER || i >= LVL || save.vw?.[i]) return; (save.vw ||= {})[i] = 1; store(); }
 // someone who has never flown is shown no new marks: to them everything is new. The worlds stay open all the same
@@ -161,7 +163,7 @@ function tip(h) { const e = $('tip'); if (e._h === h) return; e._h = h; e.classL
   if (h) { e.textContent = ''; h.split('|').forEach((s, i) => { if (i % 2) { const k = document.createElement('kbd'); k.textContent = s; e.append(k); } else e.append(s); }); } e.classList.toggle('on', !!h); }
 // after this world: the next one along, or whatever was picked for endless
 // the next world along the way. A shut soul stage is passed by; any other world opens when you get there
-const onFrom = (i) => { for (let k = 1; k <= NW; k++) { const w = ORDER[(at(i) + k) % NW]; if (w !== SOUL || save.soul) return w; } return ORDER[0]; };
+const onFrom = (i) => { for (let k = 1; k <= NW; k++) { const w = ORDER[(at(i) + k) % NW]; if (w !== SOUL || soulOpen()) return w; } return ORDER[0]; };
 function pickNext(i) { if (i === WARD && !drift && !auto && !daily && !shut(SOUL)) return SOUL; if (!drift || auto) return auto ? FREE[(Math.max(0, FREE.indexOf(i)) + 1) % FREE.length] : onFrom(i); const L = endList(); if (L.length < 2) return L[0] ?? i; if (save.end.mix) { const o = L.filter((x) => x !== i); return o[Math.floor(Math.random() * o.length)]; } return L.find((x) => at(x) > at(i)) ?? L[0]; }
 const endList = () => { const L = FREE.filter((x) => save.end.w.includes(x)); return L.length ? L : FREE.slice(); };
 function teach(dt) {
