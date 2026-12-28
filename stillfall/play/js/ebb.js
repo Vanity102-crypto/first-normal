@@ -7,7 +7,7 @@ import { profile } from './sections.js';
 import { LEN } from './course.js';
 import { amp, sea } from './terrain.js';
 const W = WORLDS[EBB], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
-export const BASE = EBB * LEN, END = W.len, MW = 700, NEXT = ORDER[ORDER.indexOf(1) + 1];
+export const BASE = EBB * LEN, END = W.len, MW = 700, NEXT = ORDER[ORDER.indexOf(EBB) + 1];
 const FAR = 1e7;
 // each part: where it starts, its land, how deep the floor sinks, water colour, how clear, reef, weed
 const PARTS = [

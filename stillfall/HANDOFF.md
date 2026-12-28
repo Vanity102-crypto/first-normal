@@ -22,9 +22,11 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
   - Checks: `node dev/bud2/dodge.mjs 8` flies whole fights with a 0.25 s reaction, `solo` tries each attack alone, `way 0` to `way 3` looks for a way out of every attack (found in all tries). `node dev/bud2/run.mjs script.js W H` takes pictures of the real game.
   - What he brings down is sized by how fast you can get to one side (`reach`), so a slow flyer is never trapped.
   - Not checked: a real graphics card or phone, and the sound by ear (only measured).
-- **Three-headed wolf boss: LIVE from cache 48.** He is about 2,700 m tall (`K` in wolf.js), stands over Cinder's last gate and is on the horizon from the start of the level.
+- **Three-headed wolf boss: LIVE from cache 48.** He is about 2,200 m tall (`K` in wolf.js), stands over Cinder's last gate and is on the horizon from the start of the level.
   - wolf.js is the fight: three burning rings on chains, fly through each one. Ring one gone: his chest opens (`schest`, `lava`, `seaStep`) and lava floods the land, the heat lifts you unless you dive. Ring two gone: he pounces over you (`spounce`), fly out between his legs. Ring three gone: he howls, burns apart, and a wind carries you to the gate and the soul stage. Distances are the constants at the top (`HOME`, `NEAR`, `RING.d`); attack warnings are in `TELL`.
   - wolfbody.js is his body (skin, blades of fur, bones), warden.js draws him and his attacks, wolfair.js is the haze, smoke banks, ruins and falling lumps of lava, wardfx.js is what he does to the ground and sky, wolfsnd.js and wolfmus.js are his sounds and music, wardhud.js his health bar, soulgate.js the portal after him.
+  - Round r9: he tears the clouds open with his roar (`airs`, `clear` in wolf.js, the veil in wolfair.js) and they stay open for the fight. `lean()` in warden.js is the camera that keeps his three heads and you in the picture. `way()` in wolf.js runs before every blow: if a slow flyer with a 0.7 s reaction would have no way out, he holds the blow back. His body is built in small steps (`prep()` in warden.js). No words in the fight.
+  - `node fair.mjs` tries every blow from many places and speeds with a 0.6 s reaction (0 hits). `LAG=0.6 sh cb2.sh human 0 15` runs whole fights. `see.js` measures how much of him is in the picture.
   - Checks, in dev/r3-wolf/rig: `sh cb2.sh human 0 19` runs 20 fights with a 0.25 s reaction (20 of 20 won, 0 hits at cache 48). `WHAT=roar,mv_chest_1_1.8 node game.mjs p4.js` renders moments of the real game in Node. `sg.js` plays from the wake to the soul stage. Needs `npm i gl@10.0.0-rc.3 jsdom` next to the scripts and the path in host.mjs.
   - Not checked: a real graphics card or phone, and the sound by ear.
 - Whirlpools, wave pools and reef life are in, but had no fresh visual check in the last pass.
@@ -133,3 +135,28 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+
+## The rare ones
+Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
+- **When:** `rare.js` decides. Something never met comes about 7 times in 10, and is certain if the last world that could have had one had none, so a first full playthrough meets at least two. After that about 1 run in 5. Never in today's fall, on autopilot or in a made level. `lay()` clears worms, beams and titans out of its stretch when the course is laid out, so nothing pops away in front of you. It starts once the flight has been quiet for a few seconds, and at the latest at `must`.
+- **Files:** each has its numbers in one file and its looks in another. `rareview.js` picks what is drawn and builds shaders ahead, `rarekit.js` has dust, lights and ribbons for all of them, `raresnd.js` the sounds and music. Events start with `xr_`.
+- **`?rare=fetch`** makes it come every time its world is flown.
+- **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
+- **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
+
+## The order of the worlds
+- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
+- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world.
+
+## Lines made for speed
+Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
+- **lines.js** is all of it as plain numbers. `PLAN` says what each world has and where, in metres from its start. `L` are shapes of the ground: rollers to pump (Lull, Shelf, Horizon), half-pipes and slots with banked walls (`B`), and high spines off to one side (`D` over 0, `side`). `S` are streams: wind along the ground, currents at sea. A stream only ever adds speed, and lets you steer out.
+- **Two ways through:** the wide streams on the way you fly anyway run at 120 to 130 m/s. The narrow ones on the spines, in the slots and in the quick water off to the side run at 150 to 158, with rings on them so you can see there is one.
+- **The ground is still one height:** `lineAt()` in lines.js and `lineH()` in its GLSL are the same sum, and both sit inside `height()` and `smoothH()`. Checked against the baked map to within 13 cm in eight worlds, which is as fine as that map stores heights. At most 8 shapes in view (`NLN`).
+- **A stream inside a shape** follows that shape's line by itself, winding and all. At sea a stream says its own `M`.
+- **linesfx.js** draws them: sand, seeds, spores, ash, snow and dust in thin sheets on the ground, foam and smooth dark water at sea. `LOOK` has how thick, how white, how much it glows and how fine, for each world. The shader is built in `prep()`.
+- **Sound:** `stream` in audio.js as it picks you up, and the wind in your ears rises while it has you (`run` in `wind()`).
+- **Nothing hard stands in them** (`linesClear`). Keep new things out of a line, or build them round it. In Lull, 4100 to 4900 is kept free for the sleeper.
+- **Measuring:** `dev/r9-flow/flow.mjs 0,6` flies worlds with a quick and a slow pilot and sets the slow one down every 130 m. `all.sh 1` does them all in half a minute. `QUIET.md` has the stretches from before and after.
+- After changing `PLAN`: run flow.mjs, groundcheck.js, and take the medal times again (`REF` in medals.js is only for browsers where the worker can't run).
+- **Not checked:** speed on a real graphics card, a phone, and the sound by ear.

@@ -47,7 +47,7 @@ export function Droplet(g) {
       b.append(cv, s); b.onclick = () => { if (got && f.id !== now) pick(f.id); }; shp.append(b);
       shelf.cards.push({ cv, id: f.id, lock: !got, off: j * 0.7, tint: f.id === 'drop' ? col(f0.tint) : null, core: f.id === 'drop' ? col(...f0.core) : null }); });
     // the medal times, world by world, in the order you meet them
-    med.textContent = ''; for (const w of ORDER) { const m = medals.times(w), got = save.md[w] || 0, b = save.mt?.[w] ?? save.wb?.[w], far = ORDER.indexOf(w) > save.far, r = document.createElement('div'); if (!m) continue;
+    med.textContent = ''; for (const w of ORDER.filter((k) => k <= 10)) { const m = medals.times(w), got = save.md[w] || 0, b = save.mt?.[w] ?? save.wb?.[w], far = ORDER.indexOf(w) > save.far, r = document.createElement('div'); if (!m) continue;
       r.innerHTML = `<i class="md" style="--m:${MCOL[got] || 'transparent'}"></i><b></b><span class="bt"></span><span class="ms"></span>`; r.querySelector('b').textContent = WORLDS[w].name; r.querySelector('.bt').textContent = far ? 'Further on' : b ? clock(b) : 'Not flown yet'; r.setAttribute('aria-label', `${WORLDS[w].name}. ${got ? MNAME[got] + ' medal' : 'No medal yet'}. Gold ${clock(m[0])}, silver ${clock(m[1])}, bronze ${clock(m[2])}`);
       r.querySelector('.ms').innerHTML = m.map((t, i) => `<span style="--m:${MCOL[3 - i]}"${got >= 3 - i ? ' class="y"' : ''}>${clock(t)}</span>`).join(''); med.append(r); }
     cl.textContent = now === 'drop' ? 'Color' : 'Color, for the droplet';

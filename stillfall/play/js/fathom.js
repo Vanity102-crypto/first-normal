@@ -9,7 +9,7 @@ import { amp, height } from './terrain.js';
 
 const W = WORLDS[DEEP], clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 export const BASE = DEEP * LEN, END = W.len, MW = 300; // where it starts, how long it is, and how long each melt from one part to the next takes
-export const NEXT = ORDER[ORDER.indexOf(1) + 1]; // the way out goes on to the world after Tide
+export const NEXT = ORDER[ORDER.indexOf(DEEP) + 1]; // the way out goes on to the world after this one
 export const SEA = 0; // the water's top, everywhere in here
 const nine = (l) => [...l, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0].slice(0, 13);
 // the parts: where each starts, its land, how deep the floor sinks under the water, water colour, how clear, reef, weed, and the deep look (0 sun, 1 twilight, 2 the dark)
