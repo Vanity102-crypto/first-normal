@@ -7,6 +7,7 @@ import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { phases, NPH, NSEA, seaPh, amp, height, floorAt, ground, water } from './terrain.js';
 import { shapes, merged, frame, triShape, PLACES } from './landmarks.js';
+import { stance, src, ready } from './solids.js';
 import { WORLDS, MADE, EBB, ROOST, MOORING } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
@@ -115,7 +116,7 @@ export class View {
     // sky
     const quad = new THREE.PlaneGeometry(2, 2); this.sky = put(new THREE.Mesh(quad, mat(S.skyVS, S.skyFS, { depthWrite: false })), 5); this.skyA = this.sky.material; this.skyB = mat(S.skyVS, S.skyLiveFS, { depthWrite: false });
     // instanced stone
-    const G = shapes(), om = mat(S.objVS, S.objFS, { side: THREE.DoubleSide }); this.inst = {}; this.om = om; const cap = { spire0: 60, spire1: 60, spire2: 60, ruin0: 30, ruin1: 30, ruin2: 30, ruin3: 30, dish: 24, tree: 30, lattice: 24, pillars: 30, ribs: 36, shards: 30, barrels: 24, steps: 24, rings: 24, node: 10, gate: 18, stone: 60 };
+    const G = shapes(); src.shape = G; src.place = (k) => this.placeG.get(k); { const L = Object.keys(G).filter((k) => /^(spire|ruin|dish|tree|lattice|pillars|ribs|shards|barrels|steps|rings)/.test(k)), next = () => { const k = L.shift(); if (k) { ready(k); setTimeout(next, 30); } }; setTimeout(next, 60); } const om = mat(S.objVS, S.objFS, { side: THREE.DoubleSide }); this.inst = {}; this.om = om; const cap = { spire0: 60, spire1: 60, spire2: 60, ruin0: 30, ruin1: 30, ruin2: 30, ruin3: 30, dish: 24, tree: 30, lattice: 24, pillars: 30, ribs: 36, shards: 30, barrels: 24, steps: 24, rings: 24, node: 10, gate: 18, stone: 60 };
     for (const k in cap) { const m = put(new THREE.InstancedMesh(G[k], om, cap[k]), 1); m.count = 0; this.inst[k] = m; }
     this.portal = put(new THREE.Mesh(G.portal, om), 1); this.array = put(new THREE.Mesh(G.array, om), 1); this.array.visible = false;
     const pm = this.pm = mat(S.dropVS, S.portalFS, pre && { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.CustomBlending, blendSrc: THREE.SrcAlphaFactor, blendDst: THREE.OneMinusSrcAlphaFactor, blendSrcAlpha: THREE.ZeroFactor, blendDstAlpha: THREE.OneFactor }, { uN1: v(new V3()), uN2: v(new V3()), uN3: v(new V3()), uK: v(1) });
@@ -264,10 +265,10 @@ export class View {
       if (t === 'echo') { if (o.s > s0 + 2300 || ne > 1) continue; const m = this.spots[ne], b = this.beacons[ne]; ne++; const key = o.w * 3 + o.n; let g = this.placeG.get(key); if (!g) { g = merged(PLACES[o.w][o.n]()); this.placeG.set(key, g); } m.geometry = g; m.visible = true; m.position.set(o.x, o.y, -(o.s - this.O)); m.rotation.set(0, o.a, 0); if (!o.fit) m.position.y += this.fit(o, g, m.position, m.quaternion.setFromEuler(m.rotation), m.scale); m.updateMatrixWorld(); b.visible = o.on; b.position.set(o.x, o.y + 320, m.position.z); const w = 2.4 + Math.min(1, (o.s - s0) / 900) * 4; b.scale.set(w, 640, w); if (key === 17) { if (!this.first) { this.first = new THREE.Mesh(this.bodyG, this.dm); this.first.frustumCulled = false; this.first.renderOrder = 3; this.scene.add(this.first); } this.firstOn = true; this.first.scale.setScalar(17); this.first.rotation.set(Math.PI / 2, 0, 0); this.first.position.set(o.x, o.y + 44 + Math.sin(this.time * 0.5) * 2, m.position.z); this.first.updateMatrixWorld(); } continue; }
       if (t === 'tunnel') continue; if (t !== 'ruin' && o.s > s0 + 1900 && t !== 'gate') continue; if (t === 'gate' && !o.on) continue;
       const k = t === 'spire' ? t + o.k : t === 'ruin' ? o.k : t, m = this.inst[k]; if (!m || n[k] >= m.instanceMatrix.count) continue; p.set(o.x, o.y, -(o.s - this.O)); e.set(0, o.a || 0, 0); z.setScalar(1);
-      if (t === 'spire') { p.y -= 3; z.set(o.r * 1.15, o.h + 3, o.r * 1.15); } else if (t === 'stone' && o.hy != null && o.hy < o.r) { // afloat: it lies over with the slope of the wave under it, a little late, and slides down it and back
+      if (t === 'stone' && o.hy != null && o.hy < o.r) { // afloat: it lies over with the slope of the wave under it, a little late, and slides down it and back
         const E = o.r * 1.1, gx = (height(o.x + E, o.s) - height(o.x - E, o.s)) / (2 * E), gs = (height(o.x, o.s + E) - height(o.x, o.s - E)) / (2 * E), k = 0.08; o.tx = (o.tx ?? gx) + (gx - (o.tx ?? gx)) * k; o.ts = (o.ts ?? gs) + (gs - (o.ts ?? gs)) * k; e.set(o.ts * 0.9, 0, o.tx * 0.9); q.setFromEuler(e); const y = this._yq || (this._yq = new THREE.Quaternion()); y.setFromEuler(e.set(0.2, o.a * 2 + this.time * 0.03, 0)); q.multiply(y); z.setScalar(o.r); p.x -= o.tx * o.r * 0.8; p.z += o.ts * o.r * 0.8; M.compose(p, q, z); m.setMatrixAt(n[t]++, M); continue; }
       else if (t === 'stone') { e.set(o.a, o.a * 2 + this.time * 0.07, 0); z.setScalar(o.r); p.y += Math.sin(this.time * 0.6 + o.a) * 0.7; } else if (t === 'gate') { e.set(0, 0, 0); if (o.sz) z.setScalar(o.sz); }
-      else if (k === 'ruin0') { p.y -= 8; z.set(o.r, o.h * 1.2, o.r); } else if (k === 'ruin1') { e.set(0.12, (o.a % 1) - 0.5, (o.a % 0.7) - 0.35); z.setScalar(o.h * 0.55); } else if (k === 'ruin2') { e.set(0, (o.a % 1.2) - 0.6, 0.1); z.setScalar(o.h * 0.55); } else if (k === 'ruin3') { p.y -= 6; z.set(o.h * 0.22, o.h, o.h * 0.22); } else if (t === 'ruin') { p.y -= o.h * 0.03; z.setScalar(o.h * { dish: 0.45, tree: 0.8, lattice: 0.42, pillars: 0.6, ribs: 0.8, shards: 0.8, barrels: 0.7, steps: 0.8, rings: 0.8 }[k]); if (k === 'ribs' || k === 'barrels') e.y = (o.a % 1.4) - 0.7; }
+      else p.y += stance(o, k, e, z); /* solids.js: what stops you stands exactly like this */
       q.setFromEuler(e); if (!o.fit && t !== 'gate' && t !== 'stone') p.y += this.fit(o, m.geometry, p, q, z);
       M.compose(p, q, z); m.setMatrixAt(n[k]++, M);
     }

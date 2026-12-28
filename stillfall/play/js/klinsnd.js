@@ -46,8 +46,8 @@ export class KlinSnd extends BakSnd {
       case 'kl_cut': this.boom(t, 0.8, 72); S.hit(t, 0.6, 3400, 0.6, 0.25); this.big(t, R + 12 + [0, 0, 3, 5, 7, 8][Math.min(5, d.n)], 0.24); this.rattle(t + 0.05, 0.26, 1.2, 26); this.rush(t + 0.3, 2.2, 0.34, 200, 1500, 0.3); break;
       case 'kl_crash': this.boom(t, 1.0, 50); this.boom(t + 0.25, 0.6, 38); S.hit(t, 0.6, 2200, 0.5, 1.4); this.big(t + 0.05, R - 5, 0.26); for (let i = 0; i < 20; i++) S.hit(t + 0.1 + rnd() * 1.6, 0.16, 700 + rnd() * 3000, 4, 0.12); break;
       case 'kl_miss': case 'kl_missq': S.swell('sine', 220, 130, t, 0.05, 0.7, 0.07, 400, 700); break;
-      case 'kl_volley': this.rattle(t, 0.09, 0.8, 10); S.swell('triangle', 330, 1250, t, T, T + 0.05, 0.05, 700, 5200); this.rush(t + T * 0.3, T * 0.68, 0.30, 500, 3000, 0.2); break;
-      case 'kl_land': this.boom(t, 0.60 * k, 80); S.hit(t, 0.36 * k, 2600, 0.7, 0.3); S.osc('triangle', 310 + rnd() * 80, t, 0.002, 0.7, 0.07 * k, [S.fx, S.rev]); break;
+      case 'kl_run': this.rattle(t, 0.09, 0.8, 10); S.swell('triangle', 330, 1250, t, T, T + 0.05, 0.05, 700, 5200); this.rush(t + T * 0.3, T * 0.68, 0.30, 500, 3000, 0.2); break;
+      case 'kl_lit': this.boom(t, 0.60 * k, 80); S.hit(t, 0.36 * k, 2600, 0.7, 0.3); S.osc('triangle', 310 + rnd() * 80, t, 0.002, 0.7, 0.07 * k, [S.fx, S.rev]); break;
       case 'kl_raise': S.swell('sawtooth', 55, 220, t, T, T + 0.05, 0.07, 120, 3000); S.swell('sine', 110, 440, t, T, T + 0.05, 0.08, 300, 2400); [0, 0.25, 0.5, 0.68, 0.82, 0.92].forEach((u, i) => S.osc('triangle', hz(R + 24 + i * 2), t + u * T, 0.002, 0.35, 0.05 + 0.01 * i, [S.fx, S.rev])); break;
       case 'kl_slam': this.boom(t, 1.0, 62); this.rush(t, 0.08, 0.6, 1200, 3400, 0.9); S.osc('sawtooth', 73, t, 0.01, 1.2, 0.10, [S.fx, S.rev]); S.hit(t, 0.5, 5200, 0.5, 0.7, 'highpass'); break;
       case 'kl_focus': this.groan(t, 0.14, 64, 1.2); S.swell('sine', 262, 1046, t, T, T + 0.1, 0.05, 500, 5000); S.swell('sine', 393, 1570, t, T, T + 0.1, 0.03, 500, 6000); this.rush(t, T, 0.14, 900, 4800, 0.2); break;

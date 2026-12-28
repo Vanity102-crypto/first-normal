@@ -11,6 +11,8 @@ import { newState, step, pilot, toss, BEASTS, wormAt, wormHead, DT } from './sim
 import { Sound } from './audio.js';
 import { foeSound } from './foesnd.js'; // the things out to get you, and what every hit sounds like
 import { ravStep } from './ravine.js'; import { hurt } from './sim.js'; // the bridge across the ravine in Lull
+import { meet as meetBeing } from './being.js';
+import { touch as touchSolid } from './solids.js';
 import { Seated } from './buddha.js'; import { BudView } from './budfx.js'; import { budSound } from './budsnd.js'; // the one that sits in Hush and strikes
 import { Mountain, HUSH, FLAT } from './mountain.js'; import { MountView } from './mountfx.js'; import { mountSound, MountMusic } from './mountsnd.js'; import { mountHud } from './mounthud.js';
 import { Boss } from './boss.js';
@@ -368,7 +370,8 @@ function tick() {
 }
 // ---------- camera
 const SHOTS = [[0, 1.35, 0.75], [0.40, 1.25, 0.6], [0, 2.1, 1.25], [-0.42, 1.3, 0.62], [0.14, 1.1, 0.42], [-0.2, 1.8, 0.9]]; let cine = 0, barK = 0, aimK = 0;
-function snapCam() { cam.x = p.x; cam.s = p.s - 22; cam.y = p.y + 9; cam.tx = p.x; cam.ty = p.y + 2; cam.ts = p.s + 40; cam.roll = 0; for (const k of ['yaw', 'b', 'o', 'co', 'dv', 'dip', 'h', 'yy', 'g']) cam[k] = undefined; }
+const camOut = [0, 0, 0];
+function snapCam() { camOut.fill(0); cam.x = p.x; cam.s = p.s - 22; cam.y = p.y + 9; cam.tx = p.x; cam.ty = p.y + 2; cam.ts = p.s + 40; cam.roll = 0; for (const k of ['yaw', 'b', 'o', 'co', 'dv', 'dip', 'h', 'yy', 'g']) cam[k] = undefined; }
 function camera(dt, q) {
   const k = (r) => 1 - Math.exp(-dt * r), g = height(q.x, q.s), hi = clamp((q.y - g - 4) / 60, 0, 1), sp = clamp((p.vs - 50) / 80, 0, 1), sw = save.set.sway; let ox = 0, back = 12.6 + hi * 13 - sp * 1.6 + (p.grounded ? 0 : 1.8), up = 3.7 + hi * 5 + (p.grounded ? 0 : 1.1);
   if (auto) { const a = V.time * 0.10; ox = Math.sin(a) * 13 * Math.min(1, innerWidth / innerHeight * 0.75); back = 17 + Math.cos(a * 0.7) * 5; up = 5.5 + Math.sin(a * 1.3) * 2.4; } else { back -= low * 1.7; up -= low * (p.grounded ? 0.5 : 1.3); } if (p.ride) { back += p.ride.s * 0.34; up += p.ride.s * 0.13; }
@@ -382,6 +385,9 @@ function camera(dt, q) {
   cam.h = (cam.h ?? up) + (up - (cam.h ?? up)) * k(3); cam.yy = (cam.yy ?? q.y) + (q.y - (cam.yy ?? q.y)) * k(9) + p.vy * dt * 0.72; cam.yy = clamp(cam.yy, q.y - 5, q.y + 9); cam.y = cam.yy + cam.h + cam.dip;
   soul.inside(cam);
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
+  { // nor can it be inside anything you can not be inside of: it is eased out along the nearest skin
+    const o = camOut, c = { x: cam.x, y: cam.y, s: cam.s, vx: 0, vy: 0, vs: 0, boost: 0, water: 0 }; for (const q of items) { if (q.s > cam.s + 900) break; if (q.s < cam.s - 900) continue; if (q.t === 'being') { for (let i = 0; i < 3; i++) meetBeing(Object.assign(c, { vx: 0, vy: 0, vs: 3000 }), { ...q, thru: 1 }); /* quick, so it comes all the way out at once */ } else if (!q.big && (q.t === 'ruin' || q.t === 'spire' || q.t === 'echo') && Math.abs(q.s - cam.s) < 200 && Math.abs(q.x - cam.x) < 200) { const h = touchSolid(c, q); if (h) { c.x += h[0] * h[3] * 2; c.y += h[1] * h[3] * 2; c.s += h[2] * h[3] * 2; } } }
+    const e = k(12); o[0] += (clamp(c.x - cam.x, -14, 14) - o[0]) * e; o[1] += (clamp(c.y - cam.y, -14, 14) - o[1]) * e; o[2] += (clamp(c.s - cam.s, -14, 14) - o[2]) * e; cam.x += o[0]; cam.y += o[1]; cam.s += o[2]; }
   { const wt = V.deep.camWater(cam.x, cam.s, p); if (wt != null && cam.y < wt + 1.4) cam.y = wt + 1.4; } // water you are on top of is a floor to the camera too
   const ly = q.y * 0.5 + cam.y * 0.5 + 0.7 - hi * 5 + clamp(p.vy, -50, 40) * 0.09; aimK += ((p.fall && !p.grounded ? input.aim : 0) - aimK) * k(5); cam.ty += (ly + aimK * 5.5 - cam.ty) * k(8) + p.vy * dt * 0.6; cam.ty = clamp(cam.ty, cam.y - 16, cam.y + 6); cam.tx = cam.x - cam.o * (auto ? 1.2 : 0.4) + Math.sin(Y2) * (34 + cam.b) + p.vx * 0.10; cam.ts = cam.s + Math.cos(Y2) * (34 + cam.b);
   cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);

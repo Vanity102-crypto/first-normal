@@ -4,6 +4,7 @@ import { WORLDS, CORE as ORDER } from './worlds.js';
 import { amp, height, sea } from './terrain.js';
 import { build, LEN, long, pathX } from './course.js';
 import { newState, step, pilot } from './sim.js';
+import './solids.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // the same start a world gets from the menu, the same course, the same autopilot as today's fall
 function fly(w, boost) {
@@ -17,7 +18,7 @@ function fly(w, boost) {
 const hash = (s) => { let h = 2166136261; for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 onmessage = async ({ data }) => {
   let sig = '';
-  try { const t = await Promise.all(['sim.js', 'course.js', 'terrain.js', 'worlds.js', 'lines.js', 'being.js', 'beingride.js'].map((f) => fetch(new URL('./' + f, import.meta.url)).then((r) => r.text()))); sig = hash(t.join('|')); } catch { /* go on without one */ }
+  try { const t = await Promise.all(['sim.js', 'course.js', 'terrain.js', 'worlds.js', 'lines.js', 'being.js', 'beingride.js', 'solids.js', 'landmarks.js'].map((f) => fetch(new URL('./' + f, import.meta.url)).then((r) => r.text()))); sig = hash(t.join('|')); } catch { /* go on without one */ }
   if (sig && sig === data.sig) { postMessage({ sig, same: true }); return; }
   const out = {}; for (const w of ORDER) { const a = fly(w, false), b = fly(w, true), t = Math.min(a || 1e9, b || 1e9); if (t < 1e9) out[WORLDS[w].name] = +t.toFixed(2); }
   postMessage({ sig, t: out });

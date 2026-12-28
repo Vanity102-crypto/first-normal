@@ -18,7 +18,7 @@ const SET = {
     float in_=smoothstep(-24.,-20.,vL.z); vec2 q=vec2(vL.x/23.5,(vL.y-84.)/15.), k=vec2((abs(vL.x)-10.4)/8.4,(vL.y-86.8)/7.2); float s=max(smoothstep(-.35,.80,q.y),smoothstep(.50,1.,length(q))*.9); s=mix(1.,.17,s)*mix(.34,1.,smoothstep(.62,1.15,length(k))); s=mix(1.,s,in_); al*=s; ao*=mix(1.,s,.75); if(kd>3.5) al*=.62; }` }, eye: [0.40, 0.33, 0.17], glow: [1.0, 0.9, 0.6], snow: 0.74, sway: [1.3, 55, -30, 0.35], x: [0, 0, 1, 0] },
   dozer: { fs: { eye: OLDEYE, own: `if(kd>7.5&&vL.y<33.3&&vL.z<-1.&&length(vec2(vL.x/11.7,(vL.y-32.)/6.7))<1.){ // dark where the lid hangs over the face, and black down in the sockets
     float d=min(length(vL.xy-vec2(4.6,32.2)),length(vL.xy-vec2(-3.6,32.4))), s=mix(.05,1.,smoothstep(2.75,3.05,d))*mix(.55,1.,smoothstep(2.9,5.2,d))*mix(.45,1.,smoothstep(33.2,30.6,vL.y)); al*=s; ao*=mix(1.,s,.8); }` }, eye: [0.60, 0.30, 0.11], glow: [1.5, 0.9, 0.5], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] },
-  sleeper: { eye: [0.8, 0.8, 0.7], glow: [1, 0.9, 0.7], snow: 0, sway: [0, 0, 1, 0], x: [0.85, 0, 1, 0] }
+  sleeper: { eye: [0.8, 0.8, 0.7], glow: [1, 0.9, 0.7], snow: 0, sway: [0, 0, 1, 0], x: [0, 0, 1, 0] }
 };
 class Being {
   constructor(V, k, J, PAR) { this.V = V; this.k = k; this.J = J.map((p) => new V3(...p)); this.PAR = PAR; this.P = J.map((p) => new V3(...p)); this.Q = J.map(() => new Q4()); this.M = Array.from({ length: NB }, () => new M4()); const S = SET[k], v = (value) => ({ value });
@@ -77,10 +77,10 @@ class Egel extends Being {
     const dn = 1 - A; this.fk(b.fore, eul(0.35 * dn, 0.5 * dn, -1.55 * dn)); this.fk(b.hand, eul(0.55 * dn, 0, 0.5 * dn)); if (A > 0.9) { const k = (A - 0.9) * 10; this.P[b.hand].x += Math.sin(this.hy) * 3 * k; } this.bones(); this.u.uLook.value = see * 0.55; this.u.uPLt.value[0].w = 0; m.visible = true; this.drift(o, yaw);
     return ss(1500, 700, Math.abs(ds)) * ss(0.35, 1, a + (ds < 0 ? 1 : 0)) * (st.live === false ? 0 : 1); }
 }
-// ---------- the Sleeper. It breathes, very slowly, and nothing you do wakes it
+// ---------- the Sleeper. It breathes, very slowly. It never wakes, but it knows you are there: the light behind its shut eye comes up, and it lifts its head to let you by
 class Sleeper extends Being {
-  constructor(V, k, m) { super(V, k, m.SJ, [0, 0, 1]); this.b = m.SB; this.T = 0; }
-  pose(o, st, dt) { const V = this.V, m = this.mesh; this.T += dt; const N = V.beings, ds = o.s - st.p.s; if (N) { if (ds < 900 && ds > 0) N.tell(st, o, 'felt', 'be_breath'); if (o.rode === 1) { o.rode = 0; N.tell(st, o, 'rode', 'be_ride'); } } const br = Math.sin(this.T * 0.7), in_ = Math.sin(this.T * 0.7 - 0.5); m.position.set(o.x, o.y, -(o.s - V.O)); m.scale.setScalar(SK); m.updateMatrixWorld(); this.u.uGy.value = o.y; this.u.uK.value = SK; this.Q[0].identity(); this.P[0].copy(this.J[0]); this.fk(1, eul(0.004 * br, 0, 0.012 * br)); this.fk(2, eul(0, 0, 0.014 * in_)); this.bones(); m.visible = true;
+  constructor(V, k, m) { super(V, k, m.SJ, [0, 0, 1]); this.b = m.SB; this.T = 0; this.near = 0; this.g0 = this.u.uGlowC.value.clone(); }
+  pose(o, st, dt) { const V = this.V, m = this.mesh; this.T += dt; const N = V.beings, ds = o.s - st.p.s; this.near += ((ds < 760 && ds > -160 ? 1 : 0) - this.near) * ex(dt, 0.9); const nr = this.near; this.u.uGlowC.value.copy(this.g0).multiplyScalar(0.7 + 0.35 * Math.sin(this.T * 0.7) + 6.5 * nr); if (N) { if (ds < 900 && ds > 0) N.tell(st, o, 'felt', 'be_breath'); if (o.rode === 1) { o.rode = 0; N.tell(st, o, 'rode', 'be_ride'); } } const br = Math.sin(this.T * 0.7), in_ = Math.sin(this.T * 0.7 - 0.5); m.position.set(o.x, o.y, -(o.s - V.O)); m.scale.setScalar(SK); m.updateMatrixWorld(); this.u.uGy.value = o.y; this.u.uK.value = SK; this.Q[0].identity(); this.P[0].copy(this.J[0]); this.fk(1, eul(0.004 * br, 0.05 * nr, 0.012 * br - 0.10 * nr)); this.fk(2, eul(0, 0, 0.014 * in_)); this.bones(); m.visible = true;
     // its breath, out of the nostrils and along the ground
     if (dt > 0 && in_ < -0.2 && V.alive.puff && Math.random() < dt * 5) { const g = height(o.x - 120, o.s - 120); V.alive.puff(o.x - 110 + Math.random() * 30, g + 14, o.s - 115, 26, 0.45, 4, 8, 3, -18, 8, 0); } return 0; }
 }

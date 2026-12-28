@@ -6,11 +6,11 @@ import * as G from './klingeo.js';
 import { rng } from './course.js';
 const { join, loft } = G, V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
 // one of them, one long, bow to +z, its deck to +y. Few faces, because there are so many
-export function skiff() {
-  const L = [], hull = [[-0.5, 0.075, 0.10, -0.03], [-0.34, 0.105, 0.075, -0.09], [0, 0.115, 0.05, -0.11], [0.30, 0.075, 0.065, -0.07], [0.52, 0.004, 0.13, 0.05]].map(([z, w, y, k]) => [[-w, y, z], [-w * 0.7, (y + k) / 2 - 0.01, z], [0, k, z], [w * 0.7, (y + k) / 2 - 0.01, z], [w, y, z]]), flat = (g) => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; };
-  L.push([flat(loft(hull)), null, [0.5, 0.5, 0.56], 4], [flat(loft(hull.map((h) => [h[0], h[4]]))), null, [0.10, 0.08, 0.10], 0]);
-  for (const [z, w, y0, h, b] of [[0.10, 0.20, 0.10, 0.34, 0.09], [-0.22, 0.16, 0.10, 0.27, 0.07]]) { const S = [0, 0.5, 1].map((v) => [-1, 0, 1].map((u) => [u * w * (0.72 + 0.28 * (1 - v)), y0 + h * v, z + b * Math.sin(Math.PI * (0.15 + 0.7 * v)) * (1 - 0.7 * u * u)])); L.push([loft(S), null, [1, 1, 1], 3]); }
-  L.push([new THREE.OctahedronGeometry(0.035), new THREE.Matrix4().makeTranslation(0, 0.16, -0.5), [2.2, 1.25, 0.5], 2]); return join(L);
+export function skiff() { // the small ones he is made of: the same thing with less on it. A sharp dark body, two blades swept forward (they carry the colour), an eye
+  const L = [], flat = (g) => { const q = g.toNonIndexed(); q.computeVertexNormals(); return q; }, body = [[-0.50, 0.012, 0.02], [-0.26, 0.085, 0.075], [0.06, 0.105, 0.095], [0.34, 0.060, 0.060], [0.54, 0.004, 0.006]].map(([z, w, h]) => [[-w, 0, z], [0, h, z], [w, 0, z], [0, -h, z]]);
+  L.push([flat(loft(body, true)), null, [0.5, 0.5, 0.56], 4]);
+  for (const s of [1, -1]) for (const [k, up] of [[1, 0.24], [0.66, -0.20]]) { const P = [0, 0.33, 0.68, 1].map((u) => { const x = s * (0.05 + 0.34 * Math.sin(u * 1.75)) * k, y = up * u, z = -0.14 - 0.16 * Math.sin(u * 2.3) + 0.50 * u * u * k, w = (0.135 * Math.pow(1 - u, 0.6) + 0.004) * k; return [[x, y, z + w], [x, y + 0.012 * (1 - u), z], [x, y, z - w]]; }); L.push([loft(P), null, [1, 1, 1], 3]); }
+  L.push([new THREE.OctahedronGeometry(0.035), new THREE.Matrix4().makeTranslation(0, 0, -0.5), [0.6, 1.8, 1.8], 2]); return join(L);
 }
 // places for n of them. Bright edges first and close together, so that every line of the drawing is a line of ships
 export function berths(n) {
@@ -29,7 +29,7 @@ export function host(n) {
 // a flat net of nx by ny
 export const grid = (nx, ny, y0 = 0, x0 = -1) => { const P = [], I = []; for (let j = 0; j <= ny; j++) for (let i = 0; i <= nx; i++) P.push(x0 + (1 - x0) * i / nx, y0 + (1 - y0) * j / ny, 0); for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i; I.push(a, a + 1, a + nx + 1, a + 1, a + nx + 2, a + nx + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); return g; };
 // every shape of the fight that takes a moment to make, by name, for a picture of quality q (holes: klin.js has them, and this file can't load it). klinworker.js makes them all, and klinbody.js makes for itself whatever it was not given
-export const KIT = ['ship', 'anchor', 'link', 'lock', 'hoop', 'harpoon', 'mark', 'wheel', 'tooth', 'heart'];
+export const KIT = ['ship', 'scout', 'pylon', 'anchor', 'link', 'lock', 'hoop', 'mark', 'wheel', 'tooth', 'heart'];
 export const pieces = (q, holes) => ({ floor: () => grid([110, 150, 190][q], [170, 240, 300][q]), hall: () => grid([60, 80, 100][q], 40, 0, 0), ...Object.fromEntries(KIT.map((k) => [k, () => G[k]()])), veil, host: () => host([1300, 2400, 3200][q]), shell: () => G.shell(holes) });
 // uHo: how far gathered (0 a stream, 1 his face), how far it has turned, how hard he is hit, how far the well has them. uHx: how many are lost for good (0 to 1), how bright their lamps are
 export const hostVS = (HEAD, SH, parts) => `${HEAD}${SH}attribute vec4 aC,iP,iQ,iK; uniform mat4 uB[${parts}]; uniform vec4 uMe,uHo,uHx; varying vec3 vP,vN,vL; varying vec4 vC,vE; vec3 qr(vec4 q,vec3 v){ return v+2.*cross(q.xyz,cross(q.xyz,v)+q.w*v); }

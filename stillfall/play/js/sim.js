@@ -7,6 +7,8 @@ import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
 // water you can not go through, and water that moves (tide.js fills these in). f: the top of the water where you are, if it is a floor to you now. after: once a step. h, no, hz: for the autopilot
 export const lid = { f: null, after: null, h: null, no: null, must: null, hz: 0 };
+// the landmarks, in the shape you see them in (solids.js fills this in, where there are shapes)
+export const solid = { touch: null };
 export function newState(s = 0) { return { x: 0, y: height(0, s) + 14, s, vx: 0, vy: 0, vs: 52, air: 0, grounded: false, fall: false, flow: 0, best: 0, boost: 0, inv: 0, water: 0.35, jet: 0, jetK: 0, bounce: 0, score: 0, clean: 0, perfect: 0, top: 0, hi: 0, maxAir: 0, vio: 0, sup: 0, ride: null, rideV: 0, rideY: 0, roof: 0, touch: -9, worms: [], k: amps([]), chill: false, dead: false, t: 0, lastS: s, was: false, held: 0, roll: 0, rollD: 0, rollCd: 0, lift: 0 }; }
 // what you can bring along, two at a time
 export const AMPS = [
@@ -155,9 +157,9 @@ function touch(p, o, B, ev, ride) {
 }
 function things(p, items, cursor, ev, steer = 0) {
   const dt = DT, K = p.k, ride = !!p.ride;
-  while (cursor.i < items.length && items[cursor.i].s < p.s - (p.far || (p.sky ? 540 : 60))) cursor.i++;
+  while (cursor.i < items.length && items[cursor.i].s < p.s - (p.far || (p.sky ? 540 : 170))) cursor.i++;
   for (let i = cursor.i; i < items.length; i++) {
-    const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
+    const o = items[i]; if (o.s > p.s + 520) break; if (solid.touch && !ride && !o.big && (o.t === 'ruin' || o.t === 'spire' || o.t === 'echo') && Math.abs(o.s - p.s) < 200 && Math.abs(o.x - p.x) < 200) { const h = solid.touch(p, o); if (h) bump(p, o, h, ev); } if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;
     if (o.wild) { meet(p, o, ev, dt, ride); continue; }
     if (o.t === 'being') { being(p, o); continue; }
@@ -182,12 +184,15 @@ function things(p, items, cursor, ev, steer = 0) {
     } else if (o.t === 'cipher') { if (dx * dx + dy * dy + ds * ds < 13 * 13) { o.on = false; p.water = 1; ev('cipher', o); } }
     else if (o.t === 'node') { if (dx * dx + ds * ds < o.r * o.r && dy > -30) { o.on = false; p.water = one(p.water + 0.25); ev('node', o); } }
     else if (ride && (o.t === 'spire' || o.t === 'stone')) continue;
+    else if (solid.touch && (o.t === 'spire' || o.t === 'ruin')) continue;
     else if (o.t === 'spire') { const up = (p.y - o.y) / o.h; if (up < 0.95) { const rr = o.r * (1 - up * 0.75) + 1.2; if (dx * dx + ds * ds < rr * rr) hurt(p, ev, o, dx); } }
     else if (o.t === 'ruin') { if (ride) continue; if (o.solid && !(p.y > o.y + o.h * 0.9)) { const rr = o.r * 0.62 * (1 - Math.max(0, p.y - o.y) / o.h * 0.6) + 1; if (dx * dx + ds * ds < rr * rr) hurt(p, ev, o, dx); } }
-    else if (o.t === 'stone') { const rr = o.r * 0.92 + 1.1; if (dx * dx + dy * dy + ds * ds < rr * rr) hurt(p, ev, o, dx); }
+    else if (o.t === 'stone') { const rr = o.r * 0.92 + 1.1; const d = Math.hypot(dx, dy, ds) || 1; if (d < rr) { hurt(p, ev, o, dx); slide(p, -dx / d, -dy / d, -ds / d, rr - d, dx <= 0 ? 1 : -1, 1, 2); } }
     else if (o.t === 'portal') { if (ds <= 0) { o.on = false; p.boost = 1.6; p.water = 1; ev('portal', o); } }
   }
 }
+// a landmark. Towers and trees hurt, as they always have. Everything else turns you aside, and costs a little speed the moment you hit it
+function bump(p, o, h, ev) { const fresh = o.hit == null || p.t - o.hit > 0.7; if (fresh) o.side = Math.abs(h[0]) > 0.25 ? Math.sign(h[0]) : p.x >= o.x ? 1 : -1; const sd = o.side; /* one way round, kept until you are clear of it */ if (o.t === 'spire' || o.solid) hurt(p, ev, o, o.x - p.x); const vn = slide(p, h[0], h[1], h[2], h[3], sd, fresh ? 0.92 : 1, 3); if (fresh && vn > 12 && !(o.t === 'spire' || o.solid)) { p.flow = 0; ev('nudge', o); } o.hit = p.t; }
 // legs, necks and heads of the ones you are small next to. They are where you see them
 function limbs(p, o, B, ev, fresh) {
   const z = o.z, c = Math.cos(o.hd), q = Math.sin(o.hd), X = p.x - o.bx, S = p.s - o.bs, al = X * q + S * c, ac = X * c - S * q, y = (p.y - o.by) / z; let hit = null;

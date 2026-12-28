@@ -8,6 +8,9 @@ export const S = { on: false, lim: 1e12, in: 0, ring: [], q: 0, qv: 0 };
 export function reset() { Object.assign(S, { on: false, lim: 1e12, in: 0, ring: [], q: 0, qv: 0 }); over.h = null; over.v = null; }
 // the folds of the dust and of the plates, across the way you fly: [how high, how long, how much it slants, where it starts]. Every length fits 4096
 const W = [[16, 409.6, 0.0010, 0.6], [5.2, 4096 / 22, -0.0058, 2.2], [1.4, 4096 / 43, 0.0090, 0.4]], WI = [[13, 409.6, 0, 1.2], [3.2, 4096 / 25, 0.0030, 0.2]];
+// the tusks that stand over the valley, one pair after another: number k is at s, w across, and leans and turns a little. klinview.js draws them, klin.js keeps you out of them
+export const TUSK = 1450; export const tuskAt = (k) => ({ s: k * TUSK + 520, w: 430 + 50 * Math.sin(k * 2.4), rx: -0.05 * Math.sin(k * 1.7), ry: 0.10 * Math.sin(k * 3.1) });
+export const tusk = (u) => { const a = u * 1.46; return [Math.cos(a) * (1 + 0.10 * Math.sin(u * 3.14)), -0.16 + Math.sin(a) * 1.34, 0.05 * Math.sin(u * 3), 0.115 * Math.pow(1 - u, 0.70) + 0.006]; }; // its middle line, u from the foot to the point: across, up, along, half as wide
 export const HALL = 300; // how far it is from the gutter to the middle of the hall inside
 const CELL = 256;
 // one roll of the dice for each square of ground, in whole numbers, so the graphics card rolls the same
@@ -22,6 +25,7 @@ export function floor(x, s) {
   for (const r of S.ring) { const d = (Math.hypot(x - r.x, s - r.s) - r.r) / r.w; if (d > -3 && d < 3) h += r.a * Math.exp(-d * d); }
   return h + S.q;
 }
+export const tuskY = (q) => Math.min(floor(-q.w, q.s), floor(q.w, q.s)); // how high its feet stand
 // how fast the ground is coming up under you
 export function lift(x, s) { let v = S.qv; for (const r of S.ring) { const d = (Math.hypot(x - r.x, s - r.s) - r.r) / r.w; if (d > -3 && d < 3) v += r.a * Math.exp(-d * d) * 2 * d * r.v / r.w; } return clamp(v, -40, 40); }
 export function on() { S.on = true; over.h = (x, s) => (s < S.lim ? floor(x, s) : null); over.v = (x, s) => (s < S.lim ? lift(x, s) : null); }

@@ -1,10 +1,10 @@
 // Klin, and the false moon he raised, as plain numbers: where every part of the fight is, what it is doing, and what it does to you. The picture is klinview.js.
 // Two old stories met in it. In Nakhshab a man in a silver mask is said to have raised a moon of his own out of a well, every night, bright enough to see for miles.
-// And in the Irish annals ships were seen in the air, with their crews, and one of them let down an anchor that caught. Klin is a face made of such ships: a false face, for a false moon.
-// Here the well is a hole in the sky, his moon is what keeps it open, and his ships come up through it for as long as the heart of the moon is beating.
-//   calm    the dust of a dead moon, and one old wreck moored over it. Hold to dive, and break the lock on its chain
-//   rise    a second moon comes up over the edge of the first. Behind it the well opens, his ships pour out of it, and close up into his face
-//   fleet   his ships moor to pull the moon to its place. Cut one loose and the moon it was pulling pulls it in: it goes through the shell
+// And in the Irish annals ships were seen in the air, and one of them let down an anchor that caught. What came up out of the well here has no crew. Klin is a face made of drones: a false face, for a false moon.
+// Here the well is a hole in the sky, his moon is what keeps it open, and his drones come up through it for as long as the heart of the moon is beating.
+//   calm    the dust of a dead moon, and one dead drone moored over it. Hold to dive, and break the lock on its chain
+//   rise    a second moon comes up over the edge of the first. Behind it the well opens, his drones pour out of it, and close up into his face
+//   fleet   his drones moor to pull the moon to its place. Cut one loose and the moon it was pulling pulls it in: it goes through the shell
 //   tide    the shell is broken, and the heart shows. Its light burns, and only a wreck's shadow is safe
 //   fall    the last chain goes, the moon comes down to you, and you fall up into it
 //   heart   a hall of turning wheels with the heart at the far end, and his face looking in. Twice through it
@@ -12,7 +12,7 @@
 import { height } from './terrain.js';
 import { slide } from './sim.js';
 import { pathX, rng } from './course.js';
-import { S as FL, reset as flReset, on as flOn, floor } from './mooring.js';
+import { S as FL, reset as flReset, on as flOn, floor, TUSK, tuskAt, tuskY, tusk } from './mooring.js';
 const TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ex = (dt, r) => 1 - Math.exp(-dt * r), mix = (a, b, t) => a + (b - a) * t;
 export const NEED = [1, 3, 5, 7]; // how many chains and strikes end each part
 export const MR = 680, WELL = { y: 2350, D: 7400, R: 2300 }; // how big the false moon is, and where the well stands
@@ -21,12 +21,12 @@ export const HEART = { r: 46, y: 40 };
 export const HOOP = 25;
 export const HOLES = [[-0.34, 0.30], [0.42, 0.10], [-0.05, -0.18], [0.12, 0.56]]; // where each ship goes in, seen from where you are: across, up
 // the attacks. tell: from the first sign to when it can hurt you
-export const ATK = { harp: { tell: 2.9, r: 37, stand: 1.2 }, blade: { tell: 3.0, w: 44, len: 300, stand: 0.9 }, glare: { tell: 3.1, half: 48, burn: 1.15 }, rack: { tell: 3.0, gap: 60, high: 66 } };
+export const ATK = { run: { tell: 3.0, n: 9, gap: 110, wide: 215, half: 56, bend: 64, high: 58 }, blade: { tell: 3.0, w: 44, len: 300, stand: 0.9 }, glare: { tell: 3.1, half: 48, burn: 1.15 }, rack: { tell: 3.0, gap: 60, high: 66 } };
 export class Klin {
   constructor() { this.reset(); }
   reset() {
     this.st = 'off'; this.T = 0; this.t = 0; this.ext = 0; this.hold = false; this.done = false; this.rung = 0; this.hits = 0; this.over = false; this.its = null; this.po = null; this.flash = 0; this.pain = 0; this.quake = 0; this.next = 0; this.n = 0; this.gT = 0; this.said = {}; this.R = rng(47);
-    this.locks = []; this.ships = []; this.vol = []; this.blade = null; this.glare = null; this.racks = []; this.hoops = []; this.heard = 0; this.hoopT = 0; this.well = 0; this.dawn = 0; this.end = 0; this.beat = 0; this.bph = 0; this.gone = 0; this.lub = 0;
+    this.locks = []; this.ships = []; this.run = null; this.blade = null; this.glare = null; this.racks = []; this.hoops = []; this.heard = 0; this.hoopT = 0; this.well = 0; this.dawn = 0; this.end = 0; this.beat = 0; this.bph = 0; this.gone = 0; this.lub = 0;
     this.M = { x: 0, y: -1400, s: 0, vx: 0, vy: 0, vs: 0, on: false, sp: 0, hole: [-1, -1, -1, -1], shut: 1, k: 1 }; this.F = { x: 0, y: -3200, s: 0, vx: 0, vy: 0, vs: 0, on: false, lx: 0, ly: 0, eye: 0, shout: 0, come: 0, gath: 0 }; this.Q = { D: 1500, x: 0, y: 0, s: 0, on: false, st: 'far', t: 0, hurt: 0, gates: 0, cd: 0 }; flReset();
   }
   // three hits: back to the start of the part you were in, with the chains you had cut
@@ -41,7 +41,7 @@ export class Klin {
     if (this.st === 'off') { flOn(); const b = this.back0; this.back0 = null; if (b) { this.rung = b.rung; this.start(b.st, p); } else this.go('calm'); p.y = Math.max(p.y, floor(p.x, p.s) + 30); }
     this.hold = !this.done; if (!p.dead && this.st !== 'fall') { const lo = this.st === 'heart' ? 88 : 80; if (p.vs < lo) p.vs += (lo - p.vs) * dt * 0.9 + 10 * dt; } // the pull of the moon is ahead of you all the way
     this['do_' + this.st](p, dt, p.s - w.s0);
-    this.pulse(p, dt); this.moon(p, dt); this.him(p, dt); this.chains(p, dt); this.fleet(p, dt); this.attacks(p, dt); this.rings(p, dt); this.ground(p, dt);
+    this.pulse(p, dt); this.moon(p, dt); this.him(p, dt); this.chains(p, dt); this.fleet(p, dt); this.attacks(p, dt); this.rings(p, dt); this.ground(p, dt); if (!FL.in && this.st !== 'fall' && !p.dead) this.tusks(p);
     this.pain = Math.max(0, this.pain - dt * 0.7); this.flash = Math.max(0, this.flash - dt * 0.8); this.F.shout = Math.max(0, this.F.shout - dt);
     const po = this.po; if (po) { if (!this.done) po.s = Math.max(w.s0 + w.base, p.s + 7600); po.x = 0; po.y = floor(0, po.s); po.on = true; this.ext = po.s - (w.s0 + w.base); FL.lim = po.s + 260; }
   }
@@ -51,12 +51,12 @@ export class Klin {
   do_rise(p, dt) {
     const T = this.T, M = this.M, F = this.F; this.quake = ss(T / 1.5) * (1 - ss((T - 14) / 5)); if (T > 0.5) this.ev1('quake', 'kl_quake'); if (!M.on && T > 0.8) { M.on = true; M.x = 0; M.y = -1500; M.s = p.s + 2900; M.vs = p.vs; M.vy = M.vx = 0; } if (T > 2.2) this.ev1('rise', 'kl_rise');
     M.shut = 1 - ss((T - 9) / 2.5) * 0.9; if (T > 9.5) this.ev1('well', 'kl_well'); this.well = ss((T - 9.5) / 4); if (!F.on && T > 10) { F.on = true; F.x = 0; F.y = 0; F.s = p.s + 4900; F.vs = p.vs; F.vx = F.vy = 0; } if (T > 11) this.ev1('him', 'kl_him'); F.come = ss((T - 10) / 3.4); F.gath = clamp((T - 11.6) / 5.2, 0, 1); F.eye = ss((T - 16.9) / 0.6); if (T > 16.9) this.ev1('eyes', 'kl_eyes'); if (T > 18.4) this.ev1('shout', 'kl_shout'); if (T > 18.4 && T < 18.5) F.shout = 2.2; if (T > 22) this.go('fleet'); }
-  do_fleet(p, dt) { if (this.rung >= NEED[1] && !(this.heard > 0) && !this.busy()) { this.go('tide'); return; } if (this.T > 3) this.fight(p, ['harp', 'blade', 'harp', 'harp', 'blade'], 1.4); }
-  do_tide(p, dt) { this.M.shut *= Math.exp(-dt); if (this.rung >= NEED[2] && !(this.heard > 0) && !this.busy()) { this.go('fall'); return; } if (this.T > 3) this.fight(p, ['glare', 'harp', 'blade', 'glare', 'blade', 'harp'], 0.9, 5); }
+  do_fleet(p, dt) { if (this.rung >= NEED[1] && !(this.heard > 0) && !this.busy()) { this.go('tide'); return; } if (this.T > 3) this.fight(p, ['run', 'blade', 'blade'], 1.4); }
+  do_tide(p, dt) { this.M.shut *= Math.exp(-dt); if (this.rung >= NEED[2] && !(this.heard > 0) && !this.busy()) { this.go('fall'); return; } if (this.T > 3) this.fight(p, ['glare', 'run', 'blade', 'glare', 'blade'], 0.9); }
   do_fall(p, dt) { // the moon comes down, and its pull is stronger than the ground's
     const T = this.T; p.inv = Math.max(p.inv, 1); if (T > 0.2) this.ev1('fallup', 'kl_fall'); const g = floor(p.x, p.s), k = ss(T / 1.6); p.vy += (mix(p.vy, 24 + 46 * ss((T - 0.8) / 2.5), k) - p.vy) * ex(dt, 3) + 19 * k * dt; p.vs += (150 - p.vs) * ex(dt, 0.5) * k; p.vx += (clamp(-p.x, -60, 60) - p.vx) * ex(dt, 1) * k; if (T > 0.5) { p.grounded = false; p.air = Math.max(p.air, 0.4); }
     if (T > 5.6) { this.ev('kl_in', {}); this.inside(p); this.go('heart'); } }
-  inside(p) { FL.in = 1; FL.ring = []; this.locks = []; this.ships = []; this.vol = []; this.blade = this.glare = null; this.hoops = []; p.x = clamp(p.x, -60, 60); p.y = floor(p.x, p.s) + 150; p.vy = -6; p.vx = 0; p.grounded = false; p.inv = Math.max(p.inv, 1.5); const Q = this.Q, F = this.F; Object.assign(Q, { on: true, st: 'far', t: 0, D: 1700, x: 0, s: p.s + 1700, y: 150, gates: 0, hurt: this.rung > NEED[2] ? 1 : 0 }); F.x = 0; F.y = 0; F.s = p.s + 2100; F.vs = p.vs; F.vx = F.vy = 0; F.on = true; F.eye = F.come = F.gath = 1; this.quake = 0.3; }
+  inside(p) { FL.in = 1; FL.ring = []; this.locks = []; this.ships = []; this.run = this.blade = this.glare = null; this.hoops = []; p.x = clamp(p.x, -60, 60); p.y = floor(p.x, p.s) + 150; p.vy = -6; p.vx = 0; p.grounded = false; p.inv = Math.max(p.inv, 1.5); const Q = this.Q, F = this.F; Object.assign(Q, { on: true, st: 'far', t: 0, D: 1700, x: 0, s: p.s + 1700, y: 150, gates: 0, hurt: this.rung > NEED[2] ? 1 : 0 }); F.x = 0; F.y = 0; F.s = p.s + 2100; F.vs = p.vs; F.vx = F.vy = 0; F.on = true; F.eye = F.come = F.gath = 1; this.quake = 0.3; }
   do_heart(p, dt) {
     const Q = this.Q, T = this.T; this.quake = 0.12 + 0.2 * (this.rung - NEED[2]); Q.t += dt; if (Q.cd > 0) Q.cd -= dt; const need = this.rung > NEED[2] ? 3 : 2;
     if (Q.st === 'far') { Q.D += (1500 - Q.D) * ex(dt, 1.4); Q.s = p.s + Q.D; Q.x += (0 - Q.x) * ex(dt, 1); Q.y += (HEART.y + 105 + 12 * Math.sin(this.t * 0.8) - Q.y) * ex(dt, 1.2);
@@ -79,7 +79,7 @@ export class Klin {
   him(p, dt) { const F = this.F; if (!F.on) return; const T = this.T, t = this.t, inn = this.st === 'heart'; const y = 0, x = inn ? 0 : pathX(p.s) * 0.2 + 120 * Math.sin(t * 0.13) + (this.blade ? this.blade.x * 0.3 : 0); this.glide(F, x, y + 30 * Math.sin(t * 0.5) - 90 * this.pain, p.s + (inn ? 2100 : this.blade ? 4400 : 4700) + (this.st === 'free' ? this.end * 2500 : 0) + this.pain * 200, this.st === 'rise' ? 2.2 : 0.9, p, dt);
     const D = Math.max(400, F.s - p.s), e = ex(dt, 2.4); F.lx += (clamp((p.x - F.x) / D * 2.2, -0.6, 0.6) - F.lx) * e; F.ly += (clamp((p.y - (F.y + 2700)) / D, -0.8, 0.4) - F.ly) * e; }
   // ---- the chains. Where an anchor of his has bitten, there is a lock on it, and that is what you can break
-  moor(p, at, off, old) { const s = p.s + at, x = clamp(pathX(s) + (this.R() * 2 - 1) * off, -170, 170), sd = this.R() < 0.5 ? 1 : -1, g = { x, s, y: floor(x, s), t: 0, k: old ? 1 : 0, sd, old, a: this.R() * TAU, id: this.gid = (this.gid || 0) + 1 }; g.ship = this.ship(20 + g.id, old ? { st: 'wreck', x: x + sd * 60, y: g.y + 300, s: s + 210, sc: 2.0, old: 1 } : { st: 'moor', x: x + sd * 700, y: g.y + 1250, s: s + 2300, sc: 2.1 }); g.ship.to = [x + sd * 70, g.y + 330, s + 190]; this.ships.push(g.ship); this.locks.push(g); if (!old) this.ev('kl_moor', g); return g; }
+  moor(p, at, off, old) { const s = p.s + at, x = clamp(pathX(s) + (this.R() * 2 - 1) * off, -170, 170), sd = this.R() < 0.5 ? 1 : -1, g = { x, s, y: floor(x, s), t: 0, k: old ? 1 : 0, sd, old, a: this.R() * TAU, id: this.gid = (this.gid || 0) + 1 }; g.ship = this.ship(20 + g.id, old ? { st: 'wreck', x: x + sd * 60, y: g.y + 300, s: s + 210, sc: 2.0, old: 1 } : { st: 'moor', x: x + sd * 700, y: g.y + 1250, s: s + 2300, sc: 3.0 }); g.ship.to = [x + sd * 70, g.y + 350, s + 190]; this.ships.push(g.ship); this.locks.push(g); if (!old) this.ev('kl_moor', g); return g; }
   chains(p, dt) {
     for (const g of this.locks) { const was = g.t; g.t += dt; if (!g.old) { g.k = clamp((g.t - 1.5) / 0.75, 0, 1); if (was < 2.25 && g.t >= 2.25) { this.ev('kl_bite', g); this.ripple(g.x, g.s, 5, 22, 150); } } g.y = floor(g.x, g.s); if (g.hit) { g.ht += dt; continue; } if (g.k < 1) continue; const dx = p.x - g.x, ds = p.s - g.s, l = Math.hypot(dx, ds), hold = !!p.fall && !p.ride;
       if (l < LOCK.r + (hold ? 11 : 2) && p.y < g.y + LOCK.h + 8 && !p.dead) { if (hold) this.cut(g, p); else { const k = 1 / (l || 1); slide(p, dx * k, 0.12, ds * k, LOCK.r + 2 - l, dx >= 0 ? 1 : -1, 0.9); if (!(g.cd > this.t)) { this.ev('kl_knock', { x: p.x, y: p.y, s: p.s }); } g.cd = this.t + 1; } } else if (ds > LOCK.r + 30 && !g.gone) { g.gone = 1; this.gT = this.T + 1.2; g.ship.st = 'leave'; this.ev('kl_miss', g); } }
@@ -87,8 +87,8 @@ export class Klin {
   cut(g, p) { g.hit = 1; g.ht = 0; this.rung++; const n = this.rung; p.boost = Math.max(p.boost, 1.2); p.water = 1; p.vs += 18; p.vy = Math.max(p.vy, 30); p.inv = Math.max(p.inv, 1.4); p.grounded = false; this.ripple(g.x, g.s, 8, 28, 460); g.ship.st = 'cut'; g.ship.t = 0; g.ship.hole = n - 2; g.ship.from = [g.ship.x, g.ship.y, g.ship.s - p.s]; this.ev('kl_cut', { x: g.x, y: g.y, s: g.s, n }); this.gT = this.T + 5; this.heard = 2.9; }
   ripple(x, s, a, w, v) { FL.ring.unshift({ x, s, r: 8, a, w, v }); FL.ring.length = Math.min(4, FL.ring.length); }
   flinch(p) { if (this.st === 'calm') return; this.pain = 1; this.F.shout = 1.4; this.ev('kl_flinch', { n: this.rung, x: this.M.x, y: this.M.y, s: this.M.s }); }
-  // ---- his ships
-  ship(i, o) { const r = rng(300 + i * 7), q = { i, x: 0, y: 0, s: 0, hd: 0, pt: 0, rl: 0, sc: 1.6 + r() * 0.9, st: 'sail', t: 0, u: 0, q: r(), lit: 1, old: 0, ...o }; return q; }
+  // ---- his drones (called ships in the code, as they once were)
+  ship(i, o) { const r = rng(300 + i * 7), q = { i, x: 0, y: 0, s: 0, hd: 0, pt: 0, rl: 0, sc: 2.3 + r() * 1.3, st: 'sail', t: 0, u: 0, q: r(), lit: 1, old: 0, ...o }; return q; }
   // where on the moon a ship goes in
   port(i, r = 1) { const M = this.M, h = HOLES[clamp(i, 0, 3)], z = Math.sqrt(Math.max(0, 1 - h[0] * h[0] - h[1] * h[1])); return [M.x + h[0] * MR * r, M.y + h[1] * MR * r, M.s - z * MR * r]; }
   fleet(p, dt) {
@@ -103,15 +103,17 @@ export class Klin {
       if (dt > 0) { const vx = (o.x - x0) / dt, vy = (o.y - y0) / dt, vs = (o.s - s0) / dt - (o.st === 'sail' || o.st === 'cut' || o.st === 'drawn' ? p.vs : 0), h = Math.hypot(vx, vs), e = ex(dt, 1.8); if (o.st !== 'wreck' && h > 18) { let d = Math.atan2(vx, vs) - o.hd; d = Math.atan2(Math.sin(d), Math.cos(d)); if (!o.set) { o.hd += d; o.set = 1; } else o.hd += d * e; o.pt += (clamp(Math.atan2(vy, h), -0.7, 0.7) - o.pt) * e; if (o.st === 'sail') o.rl += (clamp(-d * 0.6, -0.3, 0.3) + sway * Math.sin(this.t * 0.7 + o.q * 9) - o.rl) * e; } } }
     this.ships = this.ships.filter((o) => !o.dead && o.s > p.s - 640 && !(o.st === 'leave' && o.t > 9)); }
   // ---- what he throws at you
-  fight(p, pat, gap, many = 4) {
-    if (!this.locks.some((g) => !g.hit && !g.gone) && this.T > this.gT) this.moor(p, 1120 + this.R() * 120, 55); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
+  fight(p, pat, gap) { const k = pat[this.n % pat.length];
+    if (!this.locks.some((g) => !g.hit && !g.gone) && this.T > this.gT && k !== 'run' && !this.run) this.moor(p, 1120 + this.R() * 120, 55); if (this.T < this.next || this.busy()) return;
     // nothing that would still be going on when you get to the lock: first you dodge, then you break it
-    let m = 1e9; for (const g of this.locks) if (!g.hit && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(64, p.vs)); if (m < ({ harp: 5.0, blade: 4.6, glare: 5.2 })[k] + 1.4) return; this.n++; this.next = this.T + gap * (this.chill ? 1.8 : 1); if (k === 'harp') this.volley(p, many); else if (k === 'blade') this.swing(p); else this.shine(p); }
-  busy() { return !!(this.blade || this.glare || this.racks.length || this.vol.some((q) => q.t < q.T + 0.5)); }
+    let m = 1e9; for (const g of this.locks) if (!g.hit && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(64, p.vs)); if (m < ({ run: 16, blade: 4.6, glare: 5.2 })[k] + 1.4) return; this.n++; this.next = this.T + gap * (this.chill ? 1.8 : 1); if (k === 'run') this.string(p); else if (k === 'blade') this.swing(p); else this.shine(p); }
+  busy() { return !!(this.blade || this.glare || this.racks.length || this.run); }
   hoop(x, s, up = 20) { this.hoops.push({ x, s, y: floor(x, s) + up, t: 0, up, q: this.R() * TAU }); }
-  // spears from the ships ahead, in a row with a way through, and a ring of wind in the way through
-  volley(p, n) { const A = ATK.harp, T = A.tell * (this.chill ? 1.3 : 1), V = clamp(p.vs, 56, 125), wd = 96, open = 1 + Math.floor(this.R() * (n - 1)), mid = clamp(p.x + p.vx * 0.5, -210, 210), sd = this.R() < 0.5 ? 1 : -1; let o = null; for (const q of this.ships) if (q.st === 'sail' && q.s > p.s + 700 && (!o || q.s < o.s)) o = q; const h = o ? [o.x, o.y, o.s] : [sd * 700, 900, p.s + 1900]; this.ev('kl_volley', { x: h[0], s: h[2], tell: T });
-    for (let i = 0; i < n; i++) { const dl = i * 0.16, s = p.s + V * (T + dl) + 120 + (this.R() - 0.5) * 36, x = mid + (i - (n - 1) / 2) * wd + (i >= open ? 34 : -34) + (this.R() - 0.5) * 12; this.vol.push({ x, s, t: -dl, T, r: A.r * (0.85 + this.R() * 0.3), q: this.R(), hx: h[0] + (this.R() - 0.5) * 160, hy: h[1], hs: h[2] - p.s, land: 0 }); } this.hoop(mid + (open - n / 2) * wd, p.s + V * (T + 0.3) + 130); }
+  // his drones drop out of the sky two by two and string light between them, down both sides of a way that winds and closes in. Stay between the walls until it lets you out
+  string(p) { const A = ATK.run, T = A.tell * (this.chill ? 1.3 : 1), s = p.s + clamp(p.vs, 64, 130) * T + 70, cx = clamp(p.x + p.vx * 0.5, -130, 130), sd = cx > 60 ? -1 : cx < -60 ? 1 : this.R() < 0.5 ? 1 : -1, L = (A.n - 1) * A.gap; const r = this.run = { s, L, cx, sd, t: 0, tell: T, was: null, k: 0, post: [] };
+    for (let i = 0; i < A.n; i++) for (const e of [-1, 1]) { const q = s + i * A.gap, [c, h] = this.way(q); r.post.push({ i, e, s: q, x: c + e * h, q: this.R(), hx: e * (420 + 500 * this.R()), hy: 700 + 300 * this.R(), hs: 1500 + 900 * this.R(), k: 0, up: 0 }); } for (const i of [2, 5]) this.hoop(this.way(s + i * A.gap)[0], s + i * A.gap); this.ev('kl_run', { x: cx, s, tell: T }); }
+  // where the way is, that far on: [its middle, half as wide]
+  way(s) { const r = this.run, A = ATK.run, v = clamp((s - r.s) / A.gap, 0, A.n - 1), i = Math.min(A.n - 2, Math.floor(v)), at = (k) => { const u = k / (A.n - 1); return [r.cx * (1 - 0.6 * u) + r.sd * A.bend * Math.sin(u * 5.6) * ss(u / 0.3), mix(A.wide, A.half, ss(u / 0.36))]; }, a = at(i), b = at(i + 1); return [mix(a[0], b[0], v - i), mix(a[1], b[1], v - i)]; }
   // the dark of his face fills with light from the chin up, his star lights on it, and a lance of that light comes down along the way you are going
   swing(p) { const A = ATK.blade, T = A.tell * (this.chill ? 1.3 : 1), V = clamp(p.vs, 56, 130), x = clamp(p.x + p.vx * 0.35, -210, 210), s = p.s + V * T - 110; this.blade = { x, s, t: 0, tell: T, w: A.w, sd: x > 0 ? 1 : -1 }; this.ev('kl_raise', this.blade); for (const d of [-1, 1]) if (Math.abs(x + d * 98) < 300) this.hoop(x + d * 98, s + 130); }
   // the shutters of the moon open, and its light comes down like the light of a burning glass. A wreck hangs in it, and throws one long shadow
@@ -119,13 +121,16 @@ export class Klin {
   // a rack of teeth comes up across the hall, with one gone
   rack(p) { const A = ATK.rack, T = A.tell * (this.chill ? 1.3 : 1), s = p.s + clamp(p.vs, 60, 135) * T + 100, c = clamp(p.x + p.vx * 0.4, -150, 150), d = 55 + this.R() * 50, sd = c > 50 ? -1 : c < -50 ? 1 : this.R() < 0.5 ? 1 : -1, r = { s, gx: clamp(c + sd * d, -190, 190), t: 0, tell: T, ps: 1, k: 0 }; this.racks.push(r); this.hoop(r.gx, s, 24); this.ev('kl_rack', { x: r.gx, s, tell: T }); }
   slap(p, x, s, why) { if (p.inv > 0 || this.over || p.dead) return; this.hits++; if (this.chill) this.hits = Math.min(this.hits, 2); p.inv = 2.4; p.vs *= 0.66; p.vx = (p.x >= x ? 1 : -1) * 38; p.vy = Math.max(p.vy, 26); p.grounded = false; p.boost = 0; p.water = Math.max(p.water, 0.4); this.over = this.hits >= 3; this.ev('slap', { n: Math.min(3, this.hits), over: this.over, x, s, by: why }); }
+  // the tusks are stone, wherever you meet one
+  tusks(p) { const q = tuskAt(Math.round((p.s - 520) / TUSK)), ds = p.s - q.s, w = q.w; if (Math.abs(ds) > 0.35 * w) return; const c = Math.cos(q.ry), n = Math.sin(q.ry), X = (p.x * c + ds * n) / w, Z = (ds * c - p.x * n) / w, Y = (p.y - tuskY(q)) / w - Z * q.rx, sd = X < 0 ? -1 : 1; let b = 1e9, e = null;
+    for (let i = 0; i <= 40; i++) { const t = tusk(i / 40), dx = Math.abs(X) - t[0], dy = Y - t[1], dz = Z + t[2], d = Math.hypot(dx, dy, dz * 1.35) - t[3] * 0.92; if (d < b) { b = d; e = [dx, dy, dz * 1.35]; } } const pen = -(b * w) + 1.6; if (pen <= 0) return; const l = Math.hypot(...e) || 1, nx = sd * e[0] / l, ns = e[2] / l; this.bump(p, this._tk ||= {}, nx * c - ns * n, e[1] / l, ns * c + nx * n, pen); if (this.t - (this._tk.at ?? -9) > 1) this._tk.bump = 0; this._tk.at = this.t; }
   bump(p, q, nx, ny, ns, pen, keep = 0.94) { slide(p, nx, ny, ns, pen, nx >= 0 ? 1 : -1, keep); if (!q.bump) { q.bump = 1; this.ev('kl_knock', { x: p.x, y: p.y, s: p.s }); } }
   attacks(p, dt) {
-    for (const q of this.vol) { q.t += dt; q.gy = floor(q.x, q.s); const e = clamp(q.t / q.T, 0, 1); if (e < 1) { const f = clamp((e - 0.30) / 0.70, 0, 1); q.f = f; q.px = mix(q.hx, q.x, f); q.ps = mix(p.s + q.hs, q.s, f); q.py = mix(q.hy, q.gy, f * f) + 420 * f * (1 - f); } else { if (!q.land) { q.land = 1; q.f = 1; this.ev('kl_land', q); this.ripple(q.x, q.s, 4, 18, 120); } q.px = q.x; q.ps = q.s; q.py = q.gy; const a = q.t - q.T, dx = p.x - q.x, ds = p.s - q.s, l = Math.hypot(dx, ds); if (a < 0.45 && l < q.r * (1 - 0.35 * a) + 2 && p.y < q.gy + 110) this.slap(p, q.x, q.s, 'harp'); else if (l < 6.5 && p.y < q.gy + 78) this.bump(p, q, dx / (l || 1), 0.1, ds / (l || 1), 6.5 - l); } }
-    this.vol = this.vol.filter((q) => q.s > p.s - 200 || q.t < q.T);
+    const r = this.run; if (r) { const A = ATK.run; r.t += dt; r.k = ss((r.t - r.tell * 0.62) / (r.tell * 0.38)); if (r.k >= 1 && !r.lit) { r.lit = 1; this.ev('kl_lit', r); } for (const q of r.post) { q.k = ss((r.t - q.i * 0.10) / (r.tell * 0.58)); if (p.s > q.s + 30) q.up += dt; }
+      const [c, h] = this.way(p.s), d = p.x - c, out = Math.abs(d) - h, on = r.lit && p.s > r.s && p.s < r.s + r.L && p.y < floor(p.x, p.s) + A.high; if (on && r.was != null && (Math.abs(out) < 3.5 || out * r.was < 0)) this.slap(p, r.was < 0 ? c + Math.sign(d) * (h + 30) : c, p.s, 'wall'); r.was = on ? out : null; if (p.s > r.s + r.L + 60) this.run = null; }
     const b = this.blade; if (b) { const A = ATK.blade; b.t += dt; const a = b.t - b.tell, in_ = p.s > b.s - 30 && p.s < b.s + A.len; if (a >= -0.1 && !b.hit) { b.hit = 1; this.ev('kl_slam', b); this.ripple(b.x, b.s + 160, 12, 36, 260); } if (a > -0.03 && a < 0.14 && in_ && Math.abs(p.x - b.x) < b.w + 2) this.slap(p, b.x, p.s, 'lance'); if (a > A.stand + 0.9) this.blade = null; }
     const l = this.glare; if (l) { l.t += dt; const a = l.t - l.tell; if (a >= 0 && !l.on) { l.on = 1; this.ev('kl_burn', l); } if (a >= 0 && a < ATK.glare.burn && Math.abs(p.x - l.x) > l.half + 2) this.slap(p, l.x + (p.x > l.x ? -1 : 1), p.s, 'glare'); if (a > ATK.glare.burn + 0.7) this.glare = null; }
-    for (const r of this.racks) { r.t += dt; const u = r.t / r.tell; r.k = u < 0.5 ? 0.14 * ss(u / 0.4) + 0.02 * Math.sin(r.t * 38) * u : 0.14 + 0.86 * ss((u - 0.5) / 0.35); if (u > 0.82 && !r.up) { r.up = 1; this.ev('kl_stand', r); } const ds = r.s - p.s; if (r.ps > 0 && ds <= 0) { const h = p.y - floor(p.x, p.s), d = Math.abs(p.x - r.gx); if (d > ATK.rack.gap + 1 && h < ATK.rack.high) this.slap(p, r.gx > p.x ? p.x + 1 : p.x - 1, p.s, 'rack'); else this.ev('kl_through', { x: p.x, s: p.s }); r.out = r.t; } r.ps = ds; } this.racks = this.racks.filter((r) => r.s > p.s - 200);
+    for (const r of this.racks) { r.t += dt; const u = r.t / r.tell; r.k = u < 0.5 ? 0.14 * ss(u / 0.4) + 0.02 * Math.sin(r.t * 38) * u : 0.14 + 0.86 * ss((u - 0.5) / 0.35); if (r.down) { r.down += dt; r.k *= 1 - ss((r.down - 0.12) / 0.45); } if (u > 0.82 && !r.up) { r.up = 1; this.ev('kl_stand', r); } const ds = r.s - p.s; if (r.ps > 0 && ds <= 0) { const h = p.y - floor(p.x, p.s), d = Math.abs(p.x - r.gx); if (d > ATK.rack.gap + 1 && h < ATK.rack.high && r.k > 0.3) { if (!r.down) { r.down = 1e-3; this.slap(p, r.gx > p.x ? p.x + 1 : p.x - 1, p.s, 'rack'); } /* they are iron: they hold you, and only then go down */ p.s = r.s - 0.6; p.vs = Math.min(p.vs, 24); p.vx = Math.sign(r.gx - p.x) * Math.max(30, Math.abs(p.vx)); } else { if (!r.down) this.ev('kl_through', { x: p.x, s: p.s }); r.out = r.t; } } r.ps = r.s - p.s; } this.racks = this.racks.filter((r) => r.s > p.s - 200);
   }
   // ---- rings of wind: what is left of a machine that once told the hours. Go through one and it throws you on
   rings(p, dt) {

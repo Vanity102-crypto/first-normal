@@ -44,7 +44,9 @@ Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul s
 
 ## Where the work is
 
-As of 2026-12-28 morning. Version 80 is the current one: 79, the rebuilt level maker, plus two fixes.
+As of 2026-12-28 afternoon. Version 81 is the current one.
+
+**Version 81, from Callum's list:** what you can see you can no longer fly through (HANDOFF.md, "What is solid"), and the camera stays out of it too. Mooring is rebuilt: Klin's ships are drones, tusks as high as mountains stand over the valley, and his rain of spears, which was too close to Bakunawa's and the Peng's, is now a way between walls of light. The Sleeper in Lull is a hill of rock with a face in it and no longer a bird.
 
 New since 74: fewer freezes and smoother loading, a hidden speed test (add ?bench to the game's address), the soul stage opens right after Threnody, and the new level maker: ready-made starts, a surprise level, a picture of every part, 12 skies, about 45 light and sky settings that can change along the level, 11 more creatures and landmarks to place, and your own shot from inside the level as its picture. The live server (function "stillfall", Supabase project "fractal") was updated for it on 2026-12-28. Its code is in stillfall-backend. A backup of the old server code and tables is kept apart from this copy, in Callum's Claude project files under stillfall-handoff/backups. Never put that backup in the repo: it can hold players' data.
 

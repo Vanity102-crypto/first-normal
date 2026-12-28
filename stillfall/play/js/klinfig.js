@@ -1,6 +1,6 @@
 // Klin, from Callum's drawing. Every line of him is traced from it: px() turns a place on the drawing into a place on him, so the numbers below are the drawing's own.
 // The drawing is flat, so what is new here is only how far each piece stands out. A tall helm cut in flat planes that comes to a rounded point, two slits at its crown,
-// one dark polished panel from the crown to the chin, and two long eyes that run down like tears under sharp brows. It is a mould: his ships take their places on it (klinhost.js).
+// one dark polished panel from the crown to the chin, and two long eyes that run down like tears under sharp brows. It is a mould: his drones take their places on it (klinhost.js).
 // Kinds as in klingeo.js, and two more: 8 the dark panel of his face, that fills with light before he strikes, 9 the dark under his plates.
 import * as THREE from './three.module.js';
 const V3 = THREE.Vector3, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), mix = (a, b, t) => a + (b - a) * t;
