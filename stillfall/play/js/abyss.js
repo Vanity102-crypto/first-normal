@@ -1,7 +1,7 @@
 // What lives in the deep, and the light down there. deep.js draws the water itself and calls in here after it.
 // In any water: snow falling through it, and the droplet's own glow, which is most of the light once the sun has gone.
-// In Fathom (fathom.js) only: schools going round their own spot, glowing lures on the floor that open when you pass, vents with their heat going up,
-// two huge slow things far off in the dark, and the currents shown by what they carry. None of them follows you.
+// In Fathom (fathom.js) only: schools of fish going round their own spot, glowing lures on the floor that open when you pass, vents with their heat going up,
+// two great jellies far off in the dark, beating slowly, and the currents shown by what they carry. None of them follows you.
 import * as THREE from './three.module.js';
 import { HEAD, UNDER } from './shaders.js';
 import { amp, height } from './terrain.js';
@@ -27,10 +27,14 @@ function mk(list) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('aK', new THREE.Float32BufferAttribute(K, 1)); g.setAttribute('aH', new THREE.Float32BufferAttribute(H, 1)); g.setAttribute('aA', new THREE.Float32BufferAttribute(A, 1)); return g;
 }
 const tube = (pts, r0, r1, n = 16, rs = 5) => { const c = new THREE.CatmullRomCurve3(pts), g = new THREE.TubeGeometry(c, n, 1, rs, false), p = g.attributes.position, L = pts.length; for (let i = 0; i <= n; i++) { const t = i / n, o = c.getPointAt(t), r = r0 + (r1 - r0) * t; for (let j = 0; j <= rs; j++) { const k = i * (rs + 1) + j; p.setXYZ(k, o.x + (p.getX(k) - o.x) * r, o.y + (p.getY(k) - o.y) * r, o.z + (p.getZ(k) - o.z) * r); } } return g; };
-function glint() { // a crescent blade with a seed of light at its heart and two threads trailing off its horns. Nose to +z
-  const blade = new THREE.TorusGeometry(0.6, 0.075, 4, 16, Math.PI).rotateX(Math.PI / 2).scale(1, 0.55, 1).translate(0, 0, -0.35);
-  const seed = new THREE.SphereGeometry(0.14, 8, 6).translate(0, 0, 0.2), out = [[blade, 0, (x) => Math.abs(x) / 0.66], [seed, 1, 0]];
-  for (const d of [-1, 1]) { const f = new THREE.PlaneGeometry(0.05, 1.5, 1, 6).rotateX(Math.PI / 2).translate(d * 0.57, 0, -0.35 - 0.75); out.push([f, 2, (x, y, z) => clamp((-0.35 - z) / 1.5, 0, 1), d]); }
+function glint() { // a fish, nose to +z and a little over one long: a deep flat body, a forked tail, fins above and below and at its sides, and eyes that sit in its head
+  const n = 14, m = 10, P = [], I = [], hi = (t) => 0.185 * Math.sin(Math.PI * Math.min(1, t ** 0.62 * 0.93 + 0.02)) ** 0.85 + 0.012, mid = (t) => 0.02 * Math.sin(t * 3) - 0.012;
+  for (let i = 0; i <= n; i++) { const t = i / n, h = hi(t), w = h * (0.46 - 0.16 * t); for (let j = 0; j <= m; j++) { const a = j / m * TAU, y = Math.cos(a); P.push(Math.sin(a) * w, y * h * (y < 0 ? 1.12 : 0.95) + mid(t), 0.52 - t * 0.96); if (i < n && j < m) { const v = i * (m + 1) + j; I.push(v, v + m + 1, v + 1, v + 1, v + m + 1, v + m + 2); } } }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); const at = (x, y, z) => clamp((0.52 - z) / 1.3, 0, 1), out = [[g, 0, at]];
+  const fin = (pts, tri, k) => { const f = new THREE.BufferGeometry(); f.setAttribute('position', new THREE.Float32BufferAttribute(pts.flat(), 3)); f.setIndex(tri); f.computeVertexNormals(); out.push([f, 2, at, k]); };
+  fin([[0, 0, -0.40], [0, 0.07, -0.52], [0, 0.27, -0.78], [0, 0.06, -0.62], [0, -0.07, -0.52], [0, -0.27, -0.78], [0, -0.06, -0.62]], [0, 1, 3, 1, 2, 3, 0, 6, 4, 4, 6, 5, 0, 3, 6], 0);
+  fin([[0, hi(0.3) * 0.9, 0.22], [0, 0.30, 0.02], [0, 0.24, -0.10], [0, hi(0.7) * 0.8, -0.16]], [0, 1, 2, 0, 2, 3], 0); fin([[0, -hi(0.55) * 1.0, -0.02], [0, -0.27, -0.16], [0, -hi(0.8) * 0.9, -0.24]], [0, 1, 2], 0);
+  for (const d of [-1, 1]) { fin([[d * 0.06, -0.05, 0.20], [d * 0.20, -0.12, 0.05], [d * 0.17, -0.15, 0.00], [d * 0.055, -0.10, 0.12]], [0, 1, 2, 0, 2, 3], d); out.push([new THREE.SphereGeometry(0.036, 9, 7).translate(d * 0.052, 0.035, 0.365), 1, 0, d]); }
   return mk(out);
 }
 function lure() { // a dome on the floor with petals closed over its top, and a stalk with a lamp on it. Up is +y, it leans to +x
@@ -38,7 +42,7 @@ function lure() { // a dome on the floor with petals closed over its top, and a 
   for (let i = 0; i < 7; i++) { const a = i / 7 * TAU + 0.2, g = new THREE.PlaneGeometry(1.35, 2.1, 6, 12), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const y = p.getY(j) + 1.05, x = p.getX(j), t = y / 2.1; p.setXYZ(j, x * (0.55 + 0.75 * t - 1.22 * t * t * t) , y + Math.cos(x * 5) * 0.05 * t, -0.42 * t * t - 0.55 * x * x * (0.4 + t) + Math.sin(x * 11) * 0.03 * t); } g.rotateX(-0.55).rotateY(Math.PI / 2 - a).translate(Math.cos(a) * 1.2, 0.32, Math.sin(a) * 1.2); out.push([g, 3, (x, y) => clamp((y - 0.3) / 2, 0, 1), a]); }
   for (let i = 0; i < 9; i++) { const a = i / 9 * TAU, g = new THREE.ConeGeometry(0.1, 0.55, 5).rotateZ(-0.5).rotateY(-a).translate(Math.cos(a) * 0.85, 0.75, Math.sin(a) * 0.85); out.push([g, 4, 0.5]); }
   out.push([tube([new V3(0, 0.7, 0), new V3(0.25, 3, 0.1), new V3(1.1, 5.6, 0.3), new V3(1.9, 7.3, 0.2), new V3(1.75, 8.1, 0.1)], 0.17, 0.05, 40, 9), 2, (x, y) => clamp(y / 8.1, 0, 1)]);
-  out.push([new THREE.SphereGeometry(0.46, 20, 14).translate(1.75, 8.45, 0.1), 1, 1], [new THREE.TorusGeometry(0.62, 0.03, 4, 18).rotateX(Math.PI / 2).translate(1.75, 8.45, 0.1), 1, 1]);
+  out.push([new THREE.SphereGeometry(0.46, 24, 18).scale(0.86, 1.16, 0.86).translate(1.75, 8.45, 0.1), 1, 1]); for (let i = 0; i < 5; i++) { const a = i / 5 * TAU, c = Math.cos(a), s = Math.sin(a); out.push([tube([new V3(1.75, 7.95, 0.1), new V3(1.75 + c * 0.42, 8.15, 0.1 + s * 0.42), new V3(1.75 + c * 0.5, 8.6, 0.1 + s * 0.5), new V3(1.75 + c * 0.24, 9.02, 0.1 + s * 0.24)], 0.05, 0.02, 14, 6), 2, 1]); } // the lamp hangs in a cage of five fingers
   return mk(out);
 }
 function vent() { // a chimney of black rock, one unit high and one across, a mouth of heat on top and a ring of worms round its foot
@@ -49,31 +53,34 @@ function vent() { // a chimney of black rock, one unit high and one across, a mo
   for (let i = 0; i < 16; i++) { const a = R() * TAU, k = 1.15 + R() * 1.2, h = 0.8 + R() * 1.8, g = new THREE.CylinderGeometry(0.06, 0.09, h, 8, 3, true).translate(Math.cos(a) * k, h / 2, Math.sin(a) * k); out.push([g, 2, (x, y) => y / h]); out.push([new THREE.SphereGeometry(0.15, 10, 8).scale(1, 1.5, 1).translate(Math.cos(a) * k, h + 0.08, Math.sin(a) * k), 5, 1]); }
   return mk(out);
 }
-function drifter() { // a lantern tower that drifts: a spine hung with lamps, three wheels turning round it each its own way, sails under the top one and a crown of thorns. Up is +y, one unit across
-  const out = [], limb = (a, b, r) => { const d = new V3().subVectors(b, a), L = d.length(), g = new THREE.CylinderGeometry(r, r, L, 4, 1, true); g.translate(0, L / 2, 0); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new V3(0, 1, 0), d.normalize())); g.translate(a.x, a.y, a.z); return g; };
-  out.push([tube([new V3(0, 1.05, 0), new V3(0.02, -1, 0), new V3(-0.03, -3, 0.02), new V3(0.02, -5.2, 0)], 0.06, 0.012, 40, 6), 2, (x, y) => clamp((1.05 - y) / 6.25, 0, 1)]);
-  [[0.62, 0.045, 0.5, 0.32], [0.46, 0.035, -0.55, -0.42], [0.3, 0.028, -1.75, 0.55]].forEach(([R, r, y, tl], i) => { const tilt = (g) => g.rotateZ(tl).translate(0, y, 0), ang = (x, yy, z) => Math.atan2(z, x) / TAU + 0.5;
-    out.push([tilt(new THREE.TorusGeometry(R, r, 6, 56).rotateX(Math.PI / 2)), 0, ang, i]); for (let k = 0; k < 6; k++) { const a = k / 6 * TAU; out.push([tilt(limb(new V3(0, 0, 0), new V3(Math.cos(a) * R, 0, Math.sin(a) * R), r * 0.3)), 0, k / 6, i]); }
-    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU + 0.3; out.push([tilt(new THREE.SphereGeometry(r * 1.3, 6, 4).translate(Math.cos(a) * R, 0, Math.sin(a) * R)), 1, k / 10, 10 + i]); } });
-  out.push([new THREE.SphereGeometry(0.13, 12, 10).scale(1, 1.3, 1).translate(0, 0.95, 0), 1, 0, 20]);
-  for (let k = 0; k < 13; k++) out.push([new THREE.SphereGeometry(0.035 + 0.02 * (k % 2), 6, 4).translate(0, 0.3 - k * 0.42, 0), 1, (0.75 + k * 0.42) / 6.25, 30 + k]);
-  for (let k = 0; k < 9; k++) { const a = k / 9 * TAU, g = new THREE.ConeGeometry(0.03, 0.5, 4).translate(0, 0.25, 0).rotateZ(-0.7).rotateY(-a).translate(Math.cos(a) * 0.06, 1.08, Math.sin(a) * 0.06); out.push([g, 4, (x, y) => clamp((y - 1.08) / 0.4, 0, 1), k]); }
-  for (let i = 0; i < 3; i++) { const a = i / 3 * TAU + 0.5, L = 3.4 + i * 0.5, g = new THREE.PlaneGeometry(0.55, L, 2, 30), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const t = (L / 2 - p.getY(j)) / L; p.setX(j, p.getX(j) * Math.max(0, 1 - t) ** 0.7); } g.translate(0, -L / 2 + 0.45, 0).rotateY(-a + Math.PI / 2).translate(Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5); out.push([g, 3, (x, y) => clamp((0.45 - y) / L, 0, 1), i]); }
+function drifter() { // the great jelly: a bell with ribs in it that beats, a hem of lamps, four frilled arms down the middle and a skirt of long threads. Up is +y, about one unit across and six long
+  const out = [], n = 26, m = 64, P = [], I = [], H = [], prof = (t) => { const a = t * 1.72; return [0.60 * Math.sin(a) ** 0.86 * (1 - 0.10 * Math.max(0, a - 1.35)), 0.62 * Math.cos(a) + 0.42]; };
+  const bell = (k, lo) => { const p = [], ix = []; for (let i = 0; i <= n; i++) { const t = i / n, [r, y] = prof(t); for (let j = 0; j <= m; j++) { const a = j / m * TAU, sc = t > 0.9 ? 1 + (t - 0.9) * 0.5 * Math.cos(a * 16) : 1; p.push(Math.cos(a) * r * k * sc, lo + y * k, Math.sin(a) * r * k * sc); if (i < n && j < m) { const v = i * (m + 1) + j; ix.push(v, v + 1, v + m + 1, v + 1, v + m + 2, v + m + 1); } } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); return g; };
+  const down = (x, y) => clamp((1.04 - y) / 0.72, 0, 1); out.push([bell(1, 0), 0, down, 0], [bell(0.80, 0.03), 0, down, 1]);
+  const [er, ey] = prof(1); for (let k = 0; k < 32; k++) { const a = k / 32 * TAU; out.push([new THREE.SphereGeometry(0.0085 + 0.004 * (k % 2), 8, 6).translate(Math.cos(a) * er * 1.03, ey - 0.005, Math.sin(a) * er * 1.03), 1, 1, k]); }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4; out.push([new THREE.TorusGeometry(0.105, 0.030, 8, 26).scale(1, 0.8, 1).rotateX(Math.PI / 2).rotateY(-a).translate(Math.cos(a) * 0.2, 0.66, Math.sin(a) * 0.2), 4, 0.5, k]); }
+  for (let k = 0; k < 40; k++) { const a = k / 40 * TAU, L = 2.6 + 2.8 * Math.abs(Math.sin(k * 2.4)), c = Math.cos(a) * er, d = Math.sin(a) * er; out.push([tube([new V3(c, ey, d), new V3(c * 1.03, ey - L * 0.3, d * 1.03), new V3(c * 0.98, ey - L * 0.65, d * 0.98), new V3(c * 0.9, ey - L, d * 0.9)], 0.0075, 0.0012, 30, 4), 2, (x, y) => clamp((ey - y) / 5.4, 0, 1), k]); }
+  for (let k = 0; k < 4; k++) { const a = k / 4 * TAU + 0.4, L = 3.3 + 0.5 * (k % 3), g = new THREE.PlaneGeometry(1, L, 8, 90), p = g.attributes.position; for (let j = 0; j < p.count; j++) { const t = clamp((L / 2 - p.getY(j)) / L, 0, 1), u = p.getX(j) * 2, w = 0.15 * (1 - t) ** 0.8 * (0.55 + 0.45 * Math.min(1, t * 6)), fr = u * u; p.setXYZ(j, u * w * (1 + 0.25 * Math.sin(t * 60 + k)), 0.62 - t * L, fr * w * 0.75 * Math.sin(t * 74 + u * 2 + k * 2) + 0.03 * Math.sin(t * 9 + k)); } g.computeVertexNormals(); g.rotateY(-a + 0.6).translate(Math.cos(a) * 0.09, 0, Math.sin(a) * 0.09); out.push([g, 3, (x, y) => clamp((0.62 - y) / L, 0, 1), k]); }
   return mk(out);
 }
 
 // ---- shaders
-const glintVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aK,aH,aA; varying vec3 vP,vN; varying float vK,vH; varying vec4 vB;
-void main(){ float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.16,-sin(a)*r*.62);
+const glintVS = `${HEAD}${UNDER}attribute vec4 iA,iB; attribute float aK,aH,aA; varying vec3 vP,vN; varying float vK,vH; varying vec4 vB; varying vec3 vL;
+void main(){ vL=position; float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.16,-sin(a)*r*.62);
   vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.32,-cos(a)*r*.62)*sign(iB.y));
   vec3 d=c-uDeepS.xyz; float l=length(d); c+=d/max(l,.01)*max(0.,15.-l)*.9; // they give you room
   vec3 sd=normalize(cross(vec3(0.,1.,0.),f)), up=cross(f,sd); vec3 p=position*iB.z;
-  float t=uTime*(5.+abs(iB.y)*4.)+iA.w*7.; if(aK<.5) p.y+=sin(t)*aH*aH*.22*iB.z; if(aK>1.5){ p.x+=sin(t-aH*3.)*aH*.25*iB.z; p.y+=cos(t*.8-aH*2.6)*aH*.2*iB.z; }
+  float t=uTime*(5.+abs(iB.y)*4.)+iA.w*7.; p.x+=sin(t*1.7-aH*3.4)*(.02+aH*aH*.17)*iB.z; if(aK>1.5&&abs(aA)>.5) p.y+=sin(t*1.1)*.05*iB.z*(abs(position.x)-.05)*6.; // it swims from its tail
   vP=c+sd*p.x+up*p.y+f*p.z; vN=sd*normal.x+up*normal.y+f*normal.z; vK=aK; vH=aH; vB=iB; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const glintFS = `${HEAD}${UNDER}uniform vec3 uGa[3],uGb[3]; varying vec3 vP,vN; varying float vK,vH; varying vec4 vB;
+const glintFS = `${HEAD}${UNDER}uniform vec3 uGa[3],uGb[3]; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vB;
 void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!gl_FrontFacing) N=-N; int i=int(floor(vB.w+.02)); vec3 a=uGa[i], b=uGb[i];
-  float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),3.); vec3 c=a*(uSunC*nl*.6+uAmb*1.1)+b*fr*.25*uDeep.x; c=underL(c,vP,N,a);
-  c+=b*(vK>.5&&vK<1.5?2.6:vK>1.5?.55*(1.-vH):fr*.35)*(i==0?.35:1.); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
+  // dark along the back, bright on the belly, a stripe down the side and small scales that catch the light; the deep ones carry a row of lamps along the belly
+  float px=length(fwidth(vL)), y=vL.y*5.2, sc=.5+.5*sin(vL.z*95.+sin(vL.y*95.)*1.6), fine=smoothstep(.02,.004,px); vec3 al=mix(mix(a*1.05,vec3(.86,.90,.92),i==0?.55:.12),a*(i==0?vec3(.20,.30,.36):vec3(.35)),smoothstep(-.12,.42,y)); al*=1.-.35*smoothstep(.10,.03,abs(y-.10))*step(vK,.5); al*=mix(1.,.80+.4*sc,fine*step(vK,.5));
+  if(vK>1.5) al*=.75+.35*sin(vL.y*150.+vL.z*60.)*fine; float gill=smoothstep(.012,.0,abs(vL.z-.27+vL.y*vL.y*1.6))*step(vK,.5)*fine; al*=1.-.5*gill;
+  float nl=max(dot(N,uSun),0.)*.7+.3, fr=pow(1.-abs(dot(N,V)),3.); vec3 H=normalize(V+uSun); vec3 c=al*(uSunC*nl*.6+uAmb*1.1)+uSunC*pow(max(dot(N,H),0.),30.)*(i==0?.55:.2)*step(vK,.5)*(.4+.6*sc)*uDeep.x; c=underL(c,vP,N,al)+uUwU*(al+.02)*(max(N.y,0.)*.8+.25+fr*1.4);
+  if(vK>.5&&vK<1.5){ float r=length(vL.yz-vec2(.035,.365)); c=r<.017?vec3(.004):mix(al*.3,vec3(.75,.72,.50)*(uAmb+uSunC*.4),smoothstep(.034,.026,r)); c+=pow(max(dot(N,H),0.),120.)*uSunC*uDeep.x; }
+  if(i>0){ vec2 q=vec2(vL.z*15.,vL.y+.095+.05*smoothstep(-.1,-.45,vL.z)); float d=length(vec2(fract(q.x)-.5,q.y*15.)); c+=b*step(vK,.5)*smoothstep(.34,.10,d)*step(-.36,vL.z)*step(vL.z,.30)*(1.6+.9*sin(uTime*2.+vL.z*8.)); c+=b*fr*.05+a*uDeep.y*.10*(.6+.4*N.y); }
+  gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const lureVS = `${HEAD}${UNDER}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
 void main(){ vec3 p=position, n=normal; float rx=iS.y, t=uTime*.7+iS.z;
   if(aK>2.5&&aK<3.5){ vec3 r=vec3(cos(aA),0.,sin(aA)), h=r*1.2+vec3(0.,.32,0.); vec3 v=p-h; float vr=dot(v,r), vy=v.y, th=rx*1.15+sin(t*1.3+aA)*.04; float c=cos(th), s=sin(th); vec3 tg=v-r*vr-vec3(0.,vy,0.);
@@ -87,7 +94,7 @@ void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); if(!g
   vec3 al=vK<.5?vec3(.16,.05,.09):vK>2.5&&vK<3.5?mix(vec3(.30,.07,.12),vec3(.75,.32,.4),vH):vK>4.5?vec3(.5,.1,.1):vec3(.12,.08,.1);
   float nl=max(dot(N,uSun),0.)*.7+.3; float gr=tx(vL.xy*.31+vL.z*.27).r*.6+tx(vL.zx*.9).g*.4; al*=.55+.9*gr; vec3 c=al*(uSunC*nl*.6+uAmb*1.1)*mix(.5,1.,clamp(vL.y*.6,0.,1.)); c=underL(c,vP,N,al); float rm=pow(1.-abs(dot(N,V)),2.5); c+=(al*1.4+L*.05)*rm*(uUwU*.8+L*.22*br+uDeepC*uDeep.y*.05);
   vec4 pt=texture2D(uHid,vK<.5?vec2(atan(vL.z,vL.x)*.32,vL.y*.21):vec2(vL.x+vL.z,vL.y)*.16); float dots=vK<.5||vK>2.5&&vK<3.5?smoothstep(.16,.50,pt.r)*smoothstep(.70,.80,pt.g)*(.35+.65*pow(.5+.5*sin(uTime*1.6+pt.g*40.),2.))*.8:0.; // little lights all over it, slow
-  if(vK>.5&&vK<1.5) c+=L*(1.6+2.4*rx)*br*(1.+4.*rx);
+  if(vK>.5&&vK<1.5) { float f=max(dot(N,V),0.); c+=mix(L,vec3(1.),.35*f*f*f)*(.22+1.9*f*f*(.75+.5*tx(vL.xy*.7+vL.z*.5).g))*(1.+1.5*rx)*br*(1.+4.*rx); }
   c+=L*dots*(.25+1.6*rx); if(vK>3.5&&vK<4.5) c+=L*rx*2.6; if(vK>2.5&&vK<3.5) c+=L*rx*rx*(1.-vH)*.9*pow(max(dot(N,V),0.),.5);
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 const ventVS = `${HEAD}${UNDER}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH; varying vec4 vS;
@@ -103,19 +110,23 @@ void main(){ vec3 rp=vP-cameraPosition, N=normalize(vN); if(!gl_FrontFacing) N=-
   gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // these glow by themselves and add up, so they need no light. How much of them the water lets through, by distance
 const FADE = `float seen(vec3 rp){ float D=length(rp); return exp(-pow(D*uFog,1.35))*exp(-D*.0011*uMist*.5); }`;
-const driftVS = `${HEAD}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN; varying float vK,vH,vA; varying vec4 vS;
-void main(){ vec3 p=position, n=normal; float t=uTime*.6+iS.y, b=sin(t)*.5+.5;
-  float ri=aK<.5?aA:aK<1.5&&aA>9.5&&aA<12.5?aA-10.:-1.; if(ri>-.5){ float a=t*(ri<.5?.42:ri<1.5?-.63:.9); p.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*p.xz; n.xz=mat2(cos(a),-sin(a),sin(a),cos(a))*n.xz; } // the wheels turn
-  float w=clamp((1.05-p.y)/6.25,0.,1.); if(aK>1.5&&aK<3.5||aK>.5&&aK<1.5&&aA>29.5){ p.x+=sin(t*.7-w*4.+aA)*w*.55; p.z+=cos(t*.55-w*3.2+aA*1.7)*w*.4; } // the spine and the sails hang and sway, and the lamps on it go with it
+const driftVS = `${HEAD}attribute vec4 iP,iS; attribute float aK,aH,aA; varying vec3 vP,vN,vL; varying float vK,vH,vA; varying vec4 vS;
+void main(){ vL=position; vec3 p=position, n=normal; float t=uTime*.6+iS.y;
+  float be=sin(t*1.5), beat=be*(.75-.25*be); // the bell beats: it draws in quickly and opens slowly, and everything that hangs from it follows a little later
+  if(aK<1.5||aK>3.5){ float k=aK<1.5&&aK>.5?1.:aK>3.5?.15:aH; p.xz*=1.-beat*.13*k*k; p.y+=beat*.055*(1.-k*.4)-abs(beat)*.02*k; }
+  else { float hm=aK<2.5?1.:.25, lag=sin(t*1.5-aH*5.), w=aH; p.xz*=1.-lag*(.75-.25*lag)*.13*hm*(1.-w*.6); p.y+=beat*.04; p.x+=(sin(t*.55-w*5.+aA*.35)*.42+sin(t*1.1-w*11.+aA)*.07)*w; p.z+=(cos(t*.47-w*4.2+aA*.3)*.36+cos(t*.9-w*9.+aA*1.7)*.07)*w; }
   float cy=cos(iP.w), sy=sin(iP.w); p.xz=mat2(cy,-sy,sy,cy)*p.xz; n.xz=mat2(cy,-sy,sy,cy)*n.xz;
   vP=iP.xyz+p*iS.x; vN=n; vK=aK; vH=aH; vA=aA; vS=iS; gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const driftFS = `${HEAD}${FADE}
 #define TWO_PI 6.2831853
-uniform vec3 uDa,uDb; varying vec3 vP,vN; varying float vK,vH,vA; varying vec4 vS;
+uniform vec3 uDa,uDb; varying vec3 vP,vN,vL; varying float vK,vH,vA; varying vec4 vS;
 void main(){ vec3 rp=vP-cameraPosition, V=-normalize(rp), N=normalize(vN); float fr=pow(1.-abs(dot(N,V)),2.2), t=uTime*.6+vS.y;
-  float band=smoothstep(.82,1.,sin(vH*16.-t*2.2+vA)*.5+.5), slow=.6+.4*sin(t*.5+vA);
-  float run=smoothstep(.8,1.,sin(vH*TWO_PI*3.-t*2.5+vA*2.)*.5+.5), down=smoothstep(.7,1.,sin(vA*.9-t*2.)*.5+.5);
-  vec3 c=vK<.5?uDa*(fr*.7+.06)+uDb*run*.9:vK<1.5?uDb*(vA>29.5?.8+2.4*down:vA>19.5?3.2*slow:1.4*(.4+.6*run)):vK<2.5?uDa*.25+uDb*band*1.2:vK<3.5?uDa*(fr*.4+.05)*(1.-vH*.6)+uDb*band*(1.-vH)*.7:uDa*.3+uDb*vH*vH*1.5;
+  float an=atan(vL.z,vL.x), wave=pow(.5+.5*sin(vH*7.-t*2.4),6.), ribs=pow(.5+.5*cos(an*16.),18.), net=smoothstep(.62,.80,tx(vec2(an*.9,vH*.8)).r)*smoothstep(.15,.5,vH); vec3 c;
+  if(vK<.5) c=uDa*(fr*.55+.035)*(vA>.5?.5:1.)+(uDa*.35+uDb*wave*1.1)*ribs*smoothstep(.06,.3,vH)*(vA>.5?.6:.45)+uDa*net*.10+uDb*smoothstep(.93,1.,vH)*.35;
+  else if(vK<1.5) c=uDb*(.9+2.6*pow(.5+.5*sin(vA*.7854-t*3.),4.));
+  else if(vK<2.5) c=(uDa*.30+uDb*pow(.5+.5*sin(vH*26.-t*3.+vA),10.)*1.3)*(1.-vH*.75);
+  else if(vK<3.5) c=(uDa*(fr*.30+.05)+uDb*(wave*.22+.05)*(.5+.5*fr))*(1.-vH*.7)*(.7+.6*tx(vec2(vH*6.,vA*.3+vL.x)).g);
+  else c=mix(uDa,vec3(.95,.55,1.),.65)*(fr*.5+.20)*(.8+.2*sin(t*1.5));
   gl_FragColor=vec4(c*seen(rp)*vS.z,0.); }`;
 // points of light that add up: snow, the droplet's halo, what the currents carry, the vents' smoke
 const snowVS = `${HEAD}${UNDER}attribute vec4 iR; uniform vec4 uB; varying vec2 vU; varying float vA,vL;
@@ -138,7 +149,7 @@ const sprVS = `${HEAD}${FADE}attribute vec4 iP,iC; varying vec2 vU; varying vec4
 const sprFS = `varying vec2 vU; varying vec4 vC; void main(){ float r=length(vU); if(r>1.) discard; float e=1.-r*r, a=(exp(-r*r*7.)*.42+exp(-r*r*44.)*.6)*e*e; gl_FragColor=vec4(vC.rgb*a,0.); }`;
 const seedVS = `${HEAD}${FADE}${UNDER}attribute vec4 iA,iB; uniform vec3 uGb[3]; varying vec2 vU; varying vec4 vC;
 void main(){ vU=position.xy; float a=iA.w+uTime*iB.y, r=iB.x; vec3 c=iA.xyz+vec3(cos(a)*r,sin(a*2.+iA.w*3.)*r*.16,-sin(a)*r*.62); vec3 d=c-uDeepS.xyz; float l=length(d); c+=d/max(l,.01)*max(0.,15.-l)*.9;
-  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.32,-cos(a)*r*.62)*sign(iB.y)); c+=f*.2*iB.z; int i=int(iB.w); vC=vec4(uGb[i]*(i==0?0.:.55)*seen(c-cameraPosition)*(.7+.3*sin(uTime*2.+iA.w*9.)),0.);
+  vec3 f=normalize(vec3(-sin(a)*r,cos(a*2.+iA.w*3.)*r*.32,-cos(a)*r*.62)*sign(iB.y)); c+=f*.2*iB.z; int i=int(iB.w); vC=vec4(uGb[i]*(i==0?0.:.45)*smoothstep(50.,220.,length(c-cameraPosition))*seen(c-cameraPosition)*(.7+.3*sin(uTime*2.+iA.w*9.)),0.);
   vec4 v=viewMatrix*vec4(c,1.); v.xy+=position.xy*iB.z*.9; gl_Position=projectionMatrix*v; }`;
 const quad = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, -1, 1, 0, 1, 1, 0], 3)); g.setIndex([0, 1, 2, 1, 3, 2]); return g; };
 const inst = (geo, n, attrs) => { const g = new THREE.InstancedBufferGeometry(); for (const k in geo.attributes) g.setAttribute(k, geo.attributes[k]); if (geo.index) g.setIndex(geo.index); const A = {}; for (const [k, w] of attrs) { A[k] = new THREE.InstancedBufferAttribute(new Float32Array(n * w), w).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, A[k]); } g.instanceCount = 0; return [g, A]; };
@@ -216,7 +227,7 @@ export class Abyss {
   drift(L, dt, O, y) {
     const A = this.dr.A, V = this.V, T = this.V.time; let any = false;
     L.dr.forEach((o, i) => { const a = o.ph + T * TAU / o.T, x = o.x + Math.cos(a) * o.R, s = o.s + Math.sin(a) * o.R * 0.7, yy = o.y + Math.sin(a * 2) * 20, near = Math.abs(s - y) < 2600; any ||= near; o.at = [x, yy, s];
-      A.iP.array.set([x, yy, -(BASE + s - O), -a], i * 4); A.iS.array.set([o.sc, o.ph * 3, near ? ss((2600 - Math.abs(s - y)) / 600) : 0, 0], i * 4);
+      A.iP.array.set([x, yy, -(BASE + s - O), -a], i * 4); A.iS.array.set([o.sc, o.ph * 3, (near ? ss((2600 - Math.abs(s - y)) / 600) : 0) * this.D.sub, 0], i * 4);
       if (near && Math.random() < dt * 9) { const r = o.sc * 0.4, b = Math.random() * TAU, h = Math.random() * o.sc * 4; V.part(x + Math.cos(b) * r, yy - h, BASE + s + Math.sin(b) * r, (Math.random() - 0.5) * 0.6, 0.4 + Math.random(), (Math.random() - 0.5) * 0.6, new V3(0.4, 1.2, 1.1), 0, 1.4 + Math.random() * 2, 5 + Math.random() * 4, -0.05, 0.3); } });
     A.iP.needsUpdate = A.iS.needsUpdate = true; this.dr.m.visible = any;
   }
