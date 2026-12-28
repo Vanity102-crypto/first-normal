@@ -8,7 +8,7 @@ import { MH, EYES, FING, HL, PALM, STAND, NEED } from './mountain.js';
 import { skins, JOINT, THUMBJ } from './mountskin.js';
 import { WORLDS } from './worlds.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, M4 = THREE.Matrix4, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, R = Math.random, r = (a, b) => a + (b - a) * R(), v = (value) => ({ value }), lerp = (a, b, k) => a + (b - a) * k;
-const GOLD = new V3(2.6, 1.75, 0.75), HEADC = [0, 0.776, 0.010], HS = 0.114, EYE = [0.305, 0.015, 0.505], ER = 0.325; // the same numbers the head was carved with
+const GOLD = new V3(2.6, 1.75, 0.75), HEADC = [0, 0.776, 0.010], HS = 0.114, EYE = [0.312, 0.015, 0.490], ER = 0.325, EYO = 0.056; // the same numbers the head was carved with
 // ---------- stone
 const STONEV = `${S.HEAD}attribute vec2 aO; attribute vec3 aB; varying vec3 vP,vN,vL,vM,vX,vY,vZ; varying vec2 vO; varying float vH;
 #ifdef NB
@@ -213,7 +213,7 @@ export class MountView {
   makeHead(k4, air, own = {}, df = {}) { const { mesh, mat, nm, V, U } = this, H = new THREE.Group(); H.matrixAutoUpdate = false; H.add(mesh('head', mat({ MAP: 1, HEADP: 1, ...df }, { ...nm('head'), uK4: k4, ...own }))); const lm = mat({ ...df }, { uK4: k4, ...own, uSk: v(new V4(0, 0, 1, 0)) });
     const eyes = [-1, 1].map((s) => { const u = { uE: v(new V4()), uAir: air, uGc: U.uGc }, ball = new THREE.Mesh(new THREE.SphereGeometry(ER, 40, 24), V.mat(EYEV, EYEF, {}, u)), lid = mesh('lid', lm); ball.frustumCulled = false; ball.matrixAutoUpdate = false; ball.renderOrder = 1; H.add(ball, lid); return { s, ball, lid, u }; }); return { H, eyes }; }
   // o: how far open, k: how much light is in it, fl: a flash, lk: where it looks
-  poseEye(e, o, k, fl, lk) { const B = e.ball.matrix.makeTranslation(...HEADC).multiply(T1.makeRotationX(-0.10)).multiply(T1.makeScale(HS, HS, HS)).multiply(T1.makeTranslation(e.s * EYE[0], EYE[1], EYE[2])); T1.makeScale(1 / HS, 1 / HS, 1 / HS); e.lid.matrix.copy(B).multiply(T2.makeRotationX(lerp(0.17, -0.42, o))).multiply(T1); e.u.uE.value.set(lk, lerp(-0.02, 0.012, o), 0.06 + o * 0.85 * k, fl); e.ball.visible = o > 0.04 || fl > 0.05; e.ball.matrixWorldNeedsUpdate = e.lid.matrixWorldNeedsUpdate = true; }
+  poseEye(e, o, k, fl, lk) { const B = e.ball.matrix.makeTranslation(...HEADC).multiply(T1.makeRotationX(-0.10)).multiply(T1.makeScale(HS, HS, HS)).multiply(T1.makeTranslation(e.s * EYE[0], EYE[1], EYE[2])); T1.makeScale(1 / HS, 1 / HS, 1 / HS); e.lid.matrix.copy(B).multiply(T2.makeRotationX(lerp(0.10, -0.25, o))).multiply(T1); e.u.uE.value.set(lk + e.s * EYO, lerp(-0.02, 0.012, o), 0.06 + o * 0.85 * k, fl); e.ball.visible = o > 0.04 || fl > 0.05; e.ball.matrixWorldNeedsUpdate = e.lid.matrixWorldNeedsUpdate = true; }
   // the bands of cloud round him, always there: [across, up, out], in his own units
   bandAt(i, first) { const o = this.pf[i], lo = i < 16; Object.assign(o, { band: 1, x: r(-1.25, 1.25), y: lo ? r(-0.02, 0.02) : r(0.22, 0.44), z: lo ? r(0.42, 0.75) : (R() < 0.6 ? r(0.24, 0.5) : r(-0.5, -0.3)), vx: r(0.002, 0.006) * (R() < 0.5 ? -1 : 1), z0: lo ? r(0.025, 0.045) : r(0.018, 0.035), a: lo ? r(0.2, 0.42) : r(0.10, 0.28), as: r(3, 5.5), se: R(), l: first ? r(0.2, 1) * 40 : 40, L: 40 }); }
   // what he breathes out: a slow cloud from under his nose, that rolls down in front of him

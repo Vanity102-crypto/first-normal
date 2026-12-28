@@ -15,7 +15,7 @@ export const FLAT = [23, 20, 13, 0, 0, 56, 0, 36];
 export const NEED = [3, 3, 4]; // lines to cut for each eye
 const DIST = [6400, 6000, 5600]; // how far off he is with each eye open
 // the eyes, in his own units. 0 his right (on your left), 1 his left, 2 the one between the brows
-export const EYES = [[-0.0350, 0.787, 0.104], [0.0350, 0.787, 0.104], [0, 0.821, 0.114]];
+export const EYES = [[-0.0420, 0.787, 0.098], [0.0420, 0.787, 0.098], [0, 0.821, 0.114]];
 // a palm of earth. L: from the wrist to the fingertips, in metres. The shape it hits with is the shape you see: the same bones as the sculpture
 export const HL = 0.218, FING = [[-0.0355, -0.0960, -0.17, 0.0866, 0.0118], [-0.0120, -0.1010, -0.055, 0.1009, 0.0126], [0.0120, -0.1000, 0.055, 0.0952, 0.0123], [0.0345, -0.0930, 0.18, 0.0775, 0.0110]];
 const THUMB = [[-0.026, -0.022], [-0.0840, -0.1010], 0.0140];
@@ -182,7 +182,7 @@ export class Mountain {
   // something this heavy starts slowly, runs on a little past where it meant to stop, and settles. w: how quick, z: how much it is held back
   spr(x, v, to, dt, w, z) { for (let i = 0; i < x.length; i++) { v[i] += ((to[i] - x[i]) * w * w - v[i] * 2 * z * w) * dt; x[i] += v[i] * dt; } }
   move(dt, p) { dt = Math.min(dt, 0.05); const act = this.st === 'fight' || this.st === 'wake' || this.st === 'turn', calm = this.calm;
-    for (let i = 0; i < 3; i++) { this.lid[i] += (this.want[i] - this.lid[i]) * ex(dt, this.want[i] < 0.05 ? 1.1 : 1.7); this.flash[i] = Math.max(0, this.flash[i] - dt * 1.7); }
+    for (let i = 0; i < 3; i++) { this.lid[i] += (this.want[i] - this.lid[i]) * ex(dt, this.want[i] < 0.05 ? 1.1 : this.st === 'wake' ? 0.65 : 1.7); this.flash[i] = Math.max(0, this.flash[i] - dt * 1.7); }
     this.halo += clamp(this.haloW - this.halo, -dt / 3.2, dt / 3.6); this.fold += (this.foldW - this.fold) * ex(dt, 1.1); if (!this.arms) this.armsRest(); if (!this.vL) { this.vL = [0, 0, 0]; this.vK = [0, 0]; this.gaze = [0, 0]; }
     // he breathes: in slowly, a stop at the top, out quicker. While a hand is up he holds it, and lets it go when it lands
     const pr = this.press, fT = PALM.tell * this.slowK; if (pr) pr.t += dt; const pt_ = pr ? pr.t : 99, hold = act && pt_ > 0.7 && pt_ < fT; this.breath += dt * (0.95 - 0.4 * calm) * (hold ? 0.12 : 1); const bp = this.breath % 6.2832, br = (bp < 3.5 ? ss(bp / 3.2) : 1 - ss((bp - 3.6) / 2.2)) * 0.011 - 0.004; this.br = br; if (bp > 3.7 && !this.out) { this.out = 1; this.puff = (this.puff || 0) + 1; } if (bp < 3) this.out = 0;
