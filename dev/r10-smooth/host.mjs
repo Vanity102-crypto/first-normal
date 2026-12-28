@@ -12,7 +12,7 @@ win.HTMLCanvasElement.prototype.getContext = function (k) { if (k === '2d') retu
 const cv = doc.getElementById('c'); Object.defineProperty(cv, 'clientWidth', { value: W }); Object.defineProperty(cv, 'clientHeight', { value: H }); let cw = W, ch = H; Object.defineProperty(cv, 'width', { get: () => cw, set: (v) => { cw = v; } }); Object.defineProperty(cv, 'height', { get: () => ch, set: (v) => { ch = v; } });
 gl.canvas ??= cv;
 // canvas pictures (names on gates) go up as plain pixels
-{ const t2 = gl.texImage2D.bind(gl), s2 = gl.texSubImage2D.bind(gl), px = (s) => s && s.tagName === 'CANVAS' ? new Uint8Array(s.width * s.height * 4) : null;
+{ const t2 = gl.texImage2D.bind(gl), s2 = gl.texSubImage2D.bind(gl), px = (s) => s && s.bmp ? s.bmp : s && s.tagName === 'CANVAS' ? new Uint8Array(s.width * s.height * 4) : null;
   gl.texImage2D = (...a) => { const s = a[a.length - 1], d = px(s); return d ? t2(a[0], a[1], a[2], s.width, s.height, 0, a[a.length - 3], a[a.length - 2], d) : t2(...a); };
   gl.texSubImage2D = (...a) => { const s = a[a.length - 1], d = px(s); return d ? s2(a[0], a[1], a[2], a[3], s.width, s.height, a[a.length - 3], a[a.length - 2], d) : s2(...a); }; }
 win.matchMedia = () => ({ matches: false, addEventListener() {}, addListener() {} }); const G = globalThis; const set = (k, v) => Object.defineProperty(G, k, { value: v, writable: true, configurable: true });
@@ -21,6 +21,7 @@ set('addEventListener', win.addEventListener.bind(win)); set('removeEventListene
 set('AudioContext', class { constructor() { return fake(); } }); set('webkitAudioContext', G.AudioContext); Object.defineProperty(doc, 'fonts', { value: { check: () => true, load: () => Promise.resolve([]), ready: Promise.resolve() } });
 set('WebGL2RenderingContext', gl.constructor);
 G.__test = true; if (process.env.SAVE) localStorage.setItem('stillfall1', process.env.SAVE);
+{ const { execFileSync } = await import('node:child_process'); set('createImageBitmap', async (b) => { const o = execFileSync('python3', ['-I', '-c', 'import sys,io,struct\nfrom PIL import Image\ni=Image.open(io.BytesIO(sys.stdin.buffer.read())).convert("RGBA").transpose(Image.FLIP_TOP_BOTTOM)\nsys.stdout.buffer.write(struct.pack("<II",*i.size)+i.tobytes())'], { input: Buffer.from(await b.arrayBuffer()), maxBuffer: 1e9 }); return { bmp: new Uint8Array(o.subarray(8)), width: o.readUInt32LE(0), height: o.readUInt32LE(4), close() {} }; }); }
 const warn = console.warn; console.warn = (...a) => { if (!/KHR_parallel|AudioContext|X4122|X3/.test(String(a[0]))) warn(...a.map((x) => String(x).slice(0, 1500))); };
 export { gl, win, doc };
 // a picture of what is on the canvas, or of a float target
