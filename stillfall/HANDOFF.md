@@ -89,6 +89,15 @@ r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
 
+## The Buddha and Everwake, second pass (branch r9-buddha)
+- **Speed:** the wind at your back carries you at `PACE` (112 to 124 m/s) and `way()` in mountain.js lays strings of prayer wheels, updrafts with a dive after them, and wind tunnels. `drop()` puts a wind down each side of a palm. `raise()` is the hand that comes up out of the snow, fly through its fingers.
+- **Fair:** attacks wait in `queue`. `serve()` lets one go only when `open()` finds a way out for slow and quick hands alike. Check any change with `node dev/bud3/fair.mjs 40` (Buddha) and `node dev/bud3/evfair.mjs 40` (Everwake): they fly it hundreds of times with 0.6 s of reaction. Last run: 237 of 240 and 76 of 80 flights without a hit.
+- **Everwake** (boss.js) lays every attack round one bending line, `path()` and `at()`, and nothing is put within `HW` of it. Its rings glide to your height. It is `EYE` 2400 m to the lids at `FAR` 6000 m, the clouds open in front of it (`shafts`), and its gold is carved by `heaven.early()` when Vigil is next, not at page load.
+- **Movement:** `move()` in mountain.js. Springs (`spr`) for his body and arms, breath held before a blow, eyes first and head after, fingers one at a time.
+- **Face:** from Callum's drawing 19, in `dev/bud2/sdf.h` (`headsd`, the lines are `brow_`, `ul_`, `ll_`, `ml_`). `look.c` shows it in a second, `pack.py` bakes `buddata.js`.
+- **No words:** the beads round his neck (mala.js) count the lines left, his lids drop, and the first line of the fight has wheels leading through it. mounthud.js only hides the progress line.
+- The giant of the soul stage (cyclops.js) walks and looks, it has no attacks.
+
 ## The Bakunawa (world 15, Ebb)
 A night sea under the last of seven moons, from the Visayan story of the serpent that eats moons and gives the last one back when people beat gongs at it. Its gate stands after Fathom's in the river of time. `play/?see=bakunawa` goes straight to it on the first press.
 - **The fight (bak.js, plain numbers, no drawing):** calm, climb, dark, shards, maw, free. Seven gongs: one to try, two more end the dark, three more end the falling moon, and the seventh is the moon itself, stuck in its throat. `NEED` sets how many, `ATK` holds every warning time and size. Three hits send you back to the start of the part you were in, with your gongs. A new part gives a wing back.
@@ -151,6 +160,9 @@ Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss figh
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+
+## Where the round nine tests are
+The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-buddha (dev/bud3).
 
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.

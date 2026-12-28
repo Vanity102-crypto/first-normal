@@ -20,7 +20,8 @@ static inline F mix(F a, F b, F k) { return a + (b - a) * k; }
 static inline F sst(F a, F b, F x) { F t = cl((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); }
 static inline F fract(F x) { return x - floorf(x); }
 static F TB[32768];
-static void init_noise(void) { uint32_t h = 7; for (int i = 0; i < 32768; i++) { h = (h ^ (h >> 15)) * 2246822519u + 1013904223u; h = (h ^ (h >> 13)) * 3266489917u; TB[i] = (h ^ (h >> 16)) / 4294967296.0f; } }
+static void init_face(void);
+static void init_noise(void) { uint32_t h = 7; for (int i = 0; i < 32768; i++) { h = (h ^ (h >> 15)) * 2246822519u + 1013904223u; h = (h ^ (h >> 13)) * 3266489917u; TB[i] = (h ^ (h >> 16)) / 4294967296.0f; } init_face(); }
 static inline F hh(int x, int y, int z) { return TB[(x & 31) | (y & 31) << 5 | (z & 31) << 10]; }
 static F noise(F x, F y, F z) { F X = floorf(x), Y = floorf(y), Z = floorf(z), u = x - X, w = y - Y, q = z - Z; int i = (int)X, j = (int)Y, k = (int)Z; u = u * u * u * (u * (u * 6 - 15) + 10); w = w * w * w * (w * (w * 6 - 15) + 10); q = q * q * q * (q * (q * 6 - 15) + 10);
   return mix(mix(mix(hh(i, j, k), hh(i + 1, j, k), u), mix(hh(i, j + 1, k), hh(i + 1, j + 1, k), u), w), mix(mix(hh(i, j, k + 1), hh(i + 1, j, k + 1), u), mix(hh(i, j + 1, k + 1), hh(i + 1, j + 1, k + 1), u), w), q) * 2 - 1; }
@@ -45,39 +46,63 @@ static F weather(V p, F k) { if (!FINE) return fbm(p.x * 9, p.y * 9, p.z * 9, 2)
 // ---------- the head. h: in head units (a tenth of his height), from the middle of it
 #define HC v(0, 0.776f, 0.010f)
 #define HS 0.114f
-#define EYX 0.305f
+#define EYX 0.312f
 #define EYY 0.015f
-#define EYZ 0.505f
+#define EYZ 0.490f
 #define EYR 0.325f
+#define EOX 0.368f // the middle of the opening. The ball sits a little nearer the nose, so that it goes round the side of his face as the face does
+#define EOW 0.142f
 static V hd(V p) { V q = mulk(sub(p, HC), 1 / HS); return rx(q, 0.10f); } // the face looks down a little
-static F hairline(F X, F z) { return 0.50f - 0.10f * X * X + (z < 0.35f ? (z - 0.35f) * 1.05f : 0); }
+static F hairline(F X, F z) { return 0.585f - 0.16f * X * X + (z < 0.35f ? (z - 0.35f) * 1.05f : 0); }
 // hair in small tight curls, each one a shell that winds in
 static F curls(V p, V c, F el0, F st) { V q = sub(p, c); F r = len(q), el = asinf(cl(q.y / r, -1, 1)), best = 9, bu = 0, bw = 0; int sgn = 1;
   int i0 = (int)floorf((el - el0) / st); for (int i = i0; i <= i0 + 1; i++) { F e = el0 + (i + 0.5f) * st, ce = cosf(e); int n = (int)fmaxf(1, roundf(6.2832f * ce / st)); F az = atan2f(q.x, q.z), f = az / 6.2832f * n - 0.5f * (i & 1); for (int j = (int)floorf(f); j <= (int)floorf(f) + 1; j++) { F a = (j + 0.5f * (i & 1)) * 6.2832f / n, du = (az - a) * ce, dw = el - e, d = sqrtf(du * du + dw * dw); if (d < best) { best = d; bu = du; bw = dw; sgn = (i + j) & 1 ? 1 : -1; } } }
   F R = st * 0.60f, k = best / R, dome = k < 1 ? sqrtf(1 - k * k) : 0, sp = 0.5f + 0.5f * cosf(atan2f(bw, bu) * sgn + k * 11); return (dome * st * 0.44f - (k < 0.95f ? sp * st * 0.10f * sst(0.05f, 0.3f, k) : 0)) * r; }
-static F headsd(V p) { V q = hd(p); F X = fabsf(q.x); V m = v(X, q.y, q.z);
-  F d = ell(m, v(0, 0.16f, -0.06f), v(0.78f, 0.90f, 0.93f));
-  d = smin(d, ell(m, v(0, -0.26f, 0.24f), v(0.665f, 0.84f, 0.74f)), 0.10f);
-  d = smin(d, ell(m, v(0, -0.80f, 0.40f), v(0.38f, 0.30f, 0.40f)), 0.22f);
-  d = smin(d, ell(m, v(0.33f, -0.40f, 0.56f), v(0.29f, 0.30f, 0.27f)), 0.22f); // round of the cheek
-  d = smin(d, ell(m, v(0, 0.30f, 0.56f), v(0.52f, 0.34f, 0.36f)), 0.2f); // forehead
-  // the socket under the brow, and the brow itself: one clean line from the nose out and round
-  d = smax(d, -ell(m, v(0.30f, 0.050f, 0.95f), v(0.25f, 0.105f, 0.130f)), 0.12f);
-  { V b0 = v(0.066f, 0.135f, 0.945f), b1 = v(0.15f, 0.222f, 0.925f), b2 = v(0.30f, 0.268f, 0.860f), b3 = v(0.46f, 0.225f, 0.735f), b4 = v(0.585f, 0.115f, 0.565f);
-    F b = fminf(fminf(cap(m, b0, b1, 0.024f, 0.026f), cap(m, b1, b2, 0.026f, 0.026f)), fminf(cap(m, b2, b3, 0.026f, 0.020f), cap(m, b3, b4, 0.020f, 0.004f))); d = smin(d, b, 0.090f); }
-  // the nose: straight, narrow at the root, a soft tip
-  { F n = cap(m, v(0, 0.13f, 0.93f), v(0, -0.27f, 1.115f), 0.056f, 0.078f); n = smin(n, ell(m, v(0, -0.300f, 1.100f), v(0.098f, 0.080f, 0.092f)), 0.05f); n = smin(n, ell(m, v(0.115f, -0.322f, 1.000f), v(0.066f, 0.062f, 0.090f)), 0.06f); n = smax(n, -ell(m, v(0.058f, -0.385f, 1.055f), v(0.028f, 0.030f, 0.045f)), 0.03f); d = smin(d, n, 0.075f); }
-  // the mouth. Full lips, corners just turned up
-  { d = smin(d, ell(m, v(0, -0.55f, 0.79f), v(0.31f, 0.18f, 0.20f)), 0.12f);
-    F up = fminf(cap(m, v(0.0f, -0.487f, 1.012f), v(0.055f, -0.470f, 1.010f), 0.026f, 0.029f), cap(m, v(0.055f, -0.470f, 1.010f), v(0.300f, -0.497f, 0.840f), 0.029f, 0.010f)), lo = fminf(cap(m, v(0.0f, -0.592f, 0.995f), v(0.10f, -0.580f, 0.965f), 0.041f, 0.037f), cap(m, v(0.10f, -0.580f, 0.965f), v(0.275f, -0.513f, 0.855f), 0.037f, 0.012f));
-    d = smin(d, up, 0.030f); d = smin(d, lo, 0.030f);
-    F ln = fminf(cap(m, v(0, -0.536f, 1.045f), v(0.06f, -0.527f, 1.035f), 0.012f, 0.012f), fminf(cap(m, v(0.06f, -0.527f, 1.035f), v(0.17f, -0.530f, 0.965f), 0.012f, 0.012f), cap(m, v(0.17f, -0.530f, 0.965f), v(0.310f, -0.476f, 0.825f), 0.012f, 0.007f))); d = smax(d, -ln, 0.022f);
-    d = smax(d, -cap(m, v(0, -0.385f, 1.055f), v(0, -0.445f, 1.050f), 0.018f, 0.020f), 0.05f); // under the nose
-    d = smax(d, -ell(m, v(0, -0.690f, 1.02f), v(0.15f, 0.030f, 0.075f)), 0.07f); d = smin(d, ell(m, v(0, -0.835f, 0.80f), v(0.17f, 0.125f, 0.155f)), 0.10f); }
-  // the eye: an opening with a lower lid round it. The upper lid is a piece of its own, it moves
-  { F ball = len(sub(m, v(EYX, EYY, EYZ))); V e = v((m.x - EYX) / 0.225f, m.y - EYY, m.z); F w = 1 - e.x * e.x; F lowl = -0.062f * (w > 0 ? powf(w, 0.8f) : 0) + 0.004f + 0.020f * e.x, up = 0.100f * (w > 0 ? powf(w, 0.60f) : 0) + 0.004f + 0.020f * e.x;
-    F lid = fabsf(ball - EYR - 0.012f) - 0.026f; lid = smax(lid, -(m.y - EYY) - 0.115f, 0.06f); lid = smax(lid, (m.y - EYY) - 0.135f, 0.05f); lid = smax(lid, fabsf(m.x - EYX) - 0.290f, 0.08f); lid = smax(lid, 0.60f - m.z, 0.02f); d = smin(d, lid, 0.060f);
-    F op = fmaxf(fmaxf(e.y - up, lowl - e.y), -w * 0.2f); op = smax(op, 0.62f - m.z, 0.01f); op *= 0.8f; d = smax(d, -op, 0.012f); F bx = smax(fabsf(m.x - EYX) - 0.200f, fabsf(m.y - EYY) - 0.15f, 0.08f); d = smax(d, -fmaxf(fmaxf(ball - EYR - 0.017f, bx), 0.55f - m.z), 0.004f); }
+// his face is Callum's drawing: high wide brows, small eyes under heavy lids set far apart, a broad nose with long sides and big curled nostrils, wide flat calm lips.
+// headbase is the face with nothing on it. What is drawn on it is laid along that surface
+static F headbase(V m) { F d = ell(m, v(0, 0.16f, -0.06f), v(0.78f, 0.90f, 0.93f));
+  d = smin(d, ell(m, v(0, -0.26f, 0.22f), v(0.700f, 0.84f, 0.74f)), 0.10f);
+  d = smin(d, ell(m, v(0, -0.80f, 0.38f), v(0.42f, 0.30f, 0.40f)), 0.22f);
+  d = smin(d, ell(m, v(0.40f, -0.36f, 0.50f), v(0.27f, 0.30f, 0.27f)), 0.22f); // round of the cheek
+  d = smin(d, ell(m, v(0, 0.33f, 0.52f), v(0.56f, 0.34f, 0.36f)), 0.2f); return d; } // forehead
+static F faceZ(F x, F y) { F z = 1.5f; for (int i = 0; i < 90; i++) { F d = headbase(v(x, y, z)); if (d < 0.0004f) break; z -= d * 0.8f; if (z < 0) break; } return z; }
+#define NB_ 9
+// brow, the edges of the lips and the line between them, as he drew them. dense() rounds them
+static const F brow_[NB_][2] = {{0.070f, 0.205f}, {0.112f, 0.278f}, {0.170f, 0.345f}, {0.245f, 0.394f}, {0.330f, 0.416f}, {0.415f, 0.408f}, {0.495f, 0.372f}, {0.565f, 0.315f}, {0.620f, 0.245f}};
+static const F ul_[7][2] = {{0.0f, -0.450f}, {0.065f, -0.440f}, {0.130f, -0.446f}, {0.200f, -0.455f}, {0.275f, -0.466f}, {0.345f, -0.478f}, {0.408f, -0.490f}};
+static const F ll_[7][2] = {{0.0f, -0.616f}, {0.080f, -0.615f}, {0.160f, -0.606f}, {0.235f, -0.586f}, {0.305f, -0.559f}, {0.365f, -0.526f}, {0.412f, -0.494f}};
+static const F ml_[7][2] = {{0.0f, -0.532f}, {0.070f, -0.528f}, {0.140f, -0.527f}, {0.215f, -0.525f}, {0.290f, -0.518f}, {0.365f, -0.504f}, {0.425f, -0.484f}};
+static F BL[33][2], U2[33][2], L2[33][2], M2[33][2]; static V BR[33];
+static void dense(const F (*a)[2], int n, F (*o)[2]) { for (int i = 0; i < 33; i++) { F t = i / 32.0f * (n - 1); int k = (int)t; if (k > n - 2) k = n - 2; F u = t - k; for (int c = 0; c < 2; c++) { F p1 = a[k][c], p2 = a[k + 1][c], p0 = k ? a[k - 1][c] : 2 * p1 - p2, p3 = k < n - 2 ? a[k + 2][c] : 2 * p2 - p1; o[i][c] = 0.5f * (2 * p1 + (p2 - p0) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (3 * p1 - p0 - 3 * p2 + p3) * u * u * u); } } }
+static void init_face(void) { dense(brow_, NB_, BL); dense(ul_, 7, U2); dense(ll_, 7, L2); dense(ml_, 7, M2); for (int i = 0; i < 33; i++) BR[i] = v(BL[i][0], BL[i][1], faceZ(BL[i][0], BL[i][1])); }
+// how far a place on the face is from a drawn line, seen from in front. at: how far along it, 0 to 1. sd: which side
+static F line2(F x, F y, const F (*L)[2], int n, F *at, F *sd) { F b = 9; for (int i = 0; i + 1 < n; i++) { F ax = L[i][0], ay = L[i][1], bx = L[i + 1][0] - ax, by = L[i + 1][1] - ay, t = cl(((x - ax) * bx + (y - ay) * by) / (bx * bx + by * by), 0, 1), dx = x - ax - bx * t, dy = y - ay - by * t, d = sqrtf(dx * dx + dy * dy); if (d < b) { b = d; if (at) *at = (i + t) / (n - 1); if (sd) *sd = bx * dy - by * dx; } } return b; }
+static inline F bump(F d, F w) { F k = d / w; return k < 1 ? (1 - k * k) * (1 - k * k) : 0; }
+static F headsd(V p) { V q = hd(p); F X = fabsf(q.x); V m = v(X, q.y, q.z); F d = headbase(m);
+  F fr = sst(0.25f, 0.50f, m.z); // only on the front of him
+  // under the brow the bone goes back, and the lid hangs full in it
+  d = smax(d, -ell(m, v(0.40f, 0.205f, 0.93f), v(0.235f, 0.105f, 0.165f)), 0.16f);
+  if (d < 0.15f && m.z > 0.2f && q.y > 0.05f && q.y < 0.62f) { F b = 9; for (int i = 0; i < 32; i++) { F t0 = i / 32.0f, t1 = (i + 1) / 32.0f; F r0 = 0.010f + 0.032f * sinf(3.1416f * powf(t0, 0.8f)), r1 = 0.010f + 0.032f * sinf(3.1416f * powf(t1, 0.8f)); b = smin(b, cap(m, BR[i], BR[i + 1], r0, r1), 0.014f); } d = smin(d, b + 0.003f, 0.038f);
+    F at = 0, sd = 0, l = line2(X * 0.985f, q.y - 0.040f, BL, 33, &at, &sd); d += 0.010f * bump(l, 0.020f) * fr * sst(0.02f, 0.2f, at) * sst(0.98f, 0.8f, at); } // the second line of the brow, cut in above it
+  // the nose. Broad all the way down, its long sides bending in and out again, a round end, and a nostril on each side that curls like a wave
+  { F y = q.y, w = 0.150f + 0.080f * sst(0.02f, 0.26f, y) + 0.030f * sst(0.02f, -0.20f, y); F zt = mix(0.985f, 1.150f, sst(0.22f, -0.27f, y)); V a = v(m.x / w, 0, (m.z - (zt - 0.21f)) / 0.21f); F n = (powf(powf(fabsf(a.x), 2.6f) + powf(fmaxf(a.z, 0), 2.6f), 1 / 2.6f) - 1) * fminf(w, 0.21f) * 0.8f; n = smax(n, y - 0.27f, 0.12f); n = smax(n, -y - 0.330f, 0.10f);
+    n = smin(n, ell(m, v(0, -0.275f, 1.090f), v(0.135f, 0.098f, 0.112f)), 0.06f); d = smin(d, n, 0.050f);
+    F al = ell(m, v(0.206f, -0.255f, 0.945f), v(0.150f, 0.122f, 0.112f)); d = smin(d, al, 0.042f);
+    F ax = X - 0.200f, ay = q.y + 0.250f, r = hypotf(ax, ay * 1.1f), an = atan2f(ay, ax) * 57.296f; if (an > 90) an -= 360; // from the top, out and round underneath to the inside: 90 down to -270
+    { F u = (75 - an) / 290, R = 0.082f - 0.050f * u * u; if (u > 0 && u < 1) d += 0.017f * bump(fabsf(r - R), 0.024f) * sst(0.0f, 0.35f, u) * sst(1.0f, 0.75f, u) * sst(0.86f, 0.97f, m.z); } // the curl
+    V o = sub(m, v(0.185f, -0.362f, 0.985f)); F no = ell(v(o.x, o.y - 2.2f * o.x * o.x, o.z), v(0, 0, 0), v(0.074f, 0.030f, 0.075f)); d = smax(d, -no, 0.022f); }
+  // the mouth: two long flat lips, as wide as his cheeks let them be, shut on something he knows
+  if (d > 0.35f || q.y > -0.15f) {} else { d = smin(d, ell(m, v(0, -0.53f, 0.70f), v(0.44f, 0.15f, 0.255f)), 0.12f);
+    if (d < 0.15f && m.z > 0.2f && q.y < -0.36f && q.y > -0.72f) { F at = 0, su = 0, sl = 0, du = line2(X, q.y, U2, 33, &at, &su), dl = line2(X, q.y, L2, 33, NULL, &sl), dm = line2(X, q.y, M2, 33, &at, NULL); int in = su < 0 && sl > 0 && X < 0.408f; F ed = fminf(du, dl), sg = in ? ed : -ed; F body = sst(-0.014f, 0.022f, sg), full = sinf(1.5708f * cl(sg / 0.040f, 0, 1));
+    d -= (0.020f * body + 0.018f * full) * fr; d += 0.028f * bump(dm, 0.017f) * fr; d += 0.008f * bump(hypotf(X - 0.440f, q.y + 0.480f), 0.050f) * fr; }
+    { F u = cl((q.y + 0.445f) / 0.085f, 0, 1); d += 0.012f * bump(X, 0.040f) * sst(0, 0.25f, u) * sst(1.0f, 0.75f, u) * fr; }
+    d = smax(d, -ell(m, v(0, -0.700f, 1.00f), v(0.20f, 0.030f, 0.075f)), 0.07f); d = smin(d, ell(m, v(0, -0.850f, 0.78f), v(0.19f, 0.125f, 0.155f)), 0.10f); }
+  // the eye: a small opening low under a heavy lid. The upper lid is a piece of its own, it moves
+  { F ball = len(sub(m, v(EYX, EYY, EYZ))), ex = (m.x - EOX) / EOW, ey = m.y - EYY, w = 1 - ex * ex, lowl = -0.040f * (w > 0 ? powf(w, 0.8f) : 0) + 0.002f, up = 0.080f * (w > 0 ? powf(w, 0.55f) : 0) + 0.002f;
+    F lid = fabsf(ball - EYR - 0.010f) - 0.030f; lid = smax(lid, hypotf((m.x - EOX) / 0.235f, (ey - 0.025f) / 0.140f) * 0.14f - 0.14f, 0.05f); lid = smax(lid, 0.50f - m.z, 0.02f); d = smin(d, lid, 0.070f);
+    { F cx = (X - EOX) / 0.185f, yy = EYY + 0.108f - 0.022f * cx * cx - 0.006f * cx; if (fabsf(cx) < 1.2f) d += 0.020f * bump(fabsf(m.y - yy), 0.022f) * fr * sst(1.15f, 0.6f, fabsf(cx)); } // where the lid folds
+    { F cx = (X - EOX) / 0.160f, yy = EYY - 0.078f + 0.028f * cx * cx; if (fabsf(cx) < 1.1f) d += 0.008f * bump(fabsf(m.y - yy), 0.020f) * fr * sst(1.05f, 0.5f, fabsf(cx)); }
+    F op = fmaxf(fmaxf(ey - up, lowl - ey), -w * 0.15f); op = smax(op, 0.56f - m.z, 0.01f); op *= 0.8f; d = smax(d, -op, 0.012f); F bx = smax(fabsf(m.x - EOX) - 0.135f, fabsf(ey) - 0.105f, 0.06f); d = smax(d, -fmaxf(fmaxf(ball - EYR - 0.017f, bx), 0.50f - m.z), 0.004f); }
   // the mark between the brows: a small coil. It is shut until the end
   { F r = hypotf(q.x, q.y - 0.30f), a = atan2f(q.y - 0.30f, q.x); if (r < 0.12f && q.z > 0.5f) { F k = r / 0.075f; d -= 0.020f * (k < 1 ? sqrtf(1 - k * k) : 0); if (FINE && k < 1) d += 0.006f * (0.5f + 0.5f * cosf(a + k * 12)); } }
   // long ears
