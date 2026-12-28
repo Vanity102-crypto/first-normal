@@ -12,10 +12,12 @@ const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, 
 const MIST = [0.86, 0.95, 1.05], STEAM = [1.0, 0.94, 0.88], FIRE = [2.2, 0.8, 0.22], GOLD = [2.3, 1.55, 0.6];
 export class BakView {
   constructor(V, bak) { this.V = V; this.bak = bak; this.made = false; this.live = false; this.pulse = 0; this.fl = new Float32Array(6); this.arc = V.scene.children.find((m) => m.material?.vertexShader?.includes('uniform vec3 uArc') && m.renderOrder === 6); } // arc: the ring across other skies. This one is empty but for the moons
-  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); return m; }
+  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); (this.ms ||= []).push(m); return m; }
+  // built, and its shaders made ready a few at a time, while you are still in the world before it (view.js prep)
+  async early() { if (this.made) return; this.make(); this.off(); const seen = new Set(), L = this.ms.filter((o) => { const k = o.material.vertexShader + o.material.fragmentShader; return !seen.has(k) && seen.add(k); }); for (let i = 0; i < L.length; i += 3) { await this.V.precompile(L.slice(i, i + 3)); await new Promise((y) => setTimeout(y, 120)); } }
   // everything is made the first time the sea is near, not before
   make() { if (this.made) return; this.made = true; const put = (m, o) => this.put(m, o); this.body = new BakBody(this.V, put); this.sea = new BakSea(this.V, put, this.body); this.kit = new BakKit(this.V, put); this.body.grow(); this.off(); }
-  off() { if (!this.made || this.isOff) return; this.isOff = true; this.sea.show(false); this.body.show(false, 0, false); this.kit.show(false); }
+  off() { if (!this.made || this.isOff) return; this.isOff = true; this.sea.show(false); this.body.show(false, 0, false); this.kit.show(false); this.V.reeds.visible = this.V.turf.visible = true; }
   // the parts of the floor move (ebb.js put). deep.js keeps its own list of where they are
   sync() { const D = this.V.deep; if (D.w === WORLDS[EBB] && D.parts) D.w.parts.forEach((p, i) => { D.parts[i].at = p.at; }); }
   // after the sky is worked out and before it is painted (view.js): the dark comes down over everything
@@ -24,7 +26,7 @@ export class BakView {
     const mul = (n, k) => U[n].value.multiplyScalar(k); const m = 1 - e; mul('uSunC', m * 0.96 + 0.04 + b.flash * 0.5); mul('uAmb', 1 - 0.52 * e + b.flash * 0.5); mul('uZen', 1 - 0.72 * e); mul('uMid', 1 - 0.74 * e); U.uHor.value.lerp(t.set(0.022, 0.040, 0.062), e * 0.9); U.uGlow.value *= m; U.uStar.value *= 1 + 0.9 * e; U.uNebK.value *= 1 + 0.6 * e; U.uDeckC.value.multiplyScalar(1 - 0.72 * e); if (V.deep.sub > 0.3 && e > 0) { mul('uAmb', 1 + 1.2 * e); U.uWat.value.lerp(this._w ||= new V4(), 0); U.uWat.value.x += 0.010 * e; U.uWat.value.y += 0.075 * e; U.uWat.value.z += 0.105 * e; } // under it, it is never quite black
   }
   update(st, dt) {
-    if (!this.live) { if (this.arcOff) { this.arc.visible = true; this.arcOff = false; } this.off(); return; } if (this.arc) { this.arc.visible = false; this.arcOff = true; } this.make(); this.isOff = false; const V = this.V, U = V.U, b = this.bak, B = this.body, S = this.sea, K = this.kit, c = st.cam, lv = SEA.lv; V.deep.sheet.visible = false; this.t = (this.t || 0) + dt;
+    if (!this.live) { if (this.arcOff) { this.arc.visible = true; this.arcOff = false; } this.off(); return; } if (this.arc) { this.arc.visible = false; this.arcOff = true; } this.make(); this.isOff = false; const V = this.V, U = V.U, b = this.bak, B = this.body, S = this.sea, K = this.kit, c = st.cam, lv = SEA.lv; V.deep.sheet.visible = false; V.reeds.visible = V.turf.visible = c.y < lv; /* grass on the sea bed: 490,000 triangles nobody sees from above */ this.t = (this.t || 0) + dt;
     K.start(lv); this.draw(st, dt); (b.draw || (() => {}))(this, st, dt);
     S.show(true); S.update(c, lv); S.U.uMn.value.w = b.moon.in ? 0 : 1 - b.dark * (b.moon.out ? 0 : 1); const sub = V.deep.sub > 0.5; B.show(true, lv, sub); K.end(dt); K.show(true);
     U.uDeepC.value.copy(U.uCore.value); S.mirror();

@@ -1,4 +1,5 @@
 // Levels made in the level maker. A level is only a small list of numbers, so it fits in a file or in a link.
+import { BOSS, BEAST } from './names.js'; // what things are called
 import { WORLDS, MADE } from './worlds.js';
 import { profile, NONE, MELT, MAXP, lakeOf } from './sections.js';
 import { SKIT, SGROUP } from './spacekit.js'; // what you can put down out in space
@@ -26,23 +27,23 @@ export const KIT = {
   u: ['Speed ring', '#ffffff', 40, 700, [0.7, 1.2, 2.6]],
   l: ['Rising wind', '#9fe8ff', 0, 0, [0.5, 1, 2.5], 'How high it goes'],
   t: ['Wind tunnel', '#9fe8ff', 20, 700, [0.4, 1, 3], 'How much it climbs'],
-  n: ['Water node', '#9fe8ff', 0, 0, [0.7, 1, 2]],
+  n: ['Wellspring', '#9fe8ff', 0, 0, [0.7, 1, 2]],
   s: ['Spike', '#ff7a5c', 0, 0, [0.4, 1, 3.5]],
   r: ['Floating rock', '#ff7a5c', 24, 400, [0.5, 1.2, 5]],
   b: ['Burning light', '#ff7a5c', 0, 0, [0.6, 1, 2.6]],
-  w: ['Giant worm', '#ff7a5c', 0, 0, [0.4, 1, 1.5]],
-  A: ['Gate walker', '#ffd27a', 0, 0, [0.5, 1, 3], '', 'strider'], B: ['Sun loop', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'grazer'], C: ['Shell', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'puff'],
-  D: ['Crystal stone', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'ram'], E: ['Fire bowl', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'crawler'], F: ['Boat flower', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'turtle'],
-  G: ['Rib runner', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'serpent'], H: ['Little one', '#ffd27a', 0, 0, [0.6, 1, 6], '', 'pip'], I: ['Moon on legs', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'moa'],
-  J: ['Tower mover', '#ffd27a', 0, 0, [0.5, 1, 5], '', 'snail'], K: ['Lantern', '#ffd27a', 0, 0, [0.5, 1, 4], '', 'jelly'],
-  L: ['Walking hill', '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: ['Street lamp', '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'], N: ['Rower', '#ffd27a', 0, 0, [1.5, 4.5, 9], '', 'skywhale'],
+  w: [BEAST.w[0], '#ff7a5c', 0, 0, [0.4, 1, 1.5]],
+  A: [BEAST.A[0], '#ffd27a', 0, 0, [0.5, 1, 3], '', 'strider'], B: [BEAST.B[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'grazer'], C: [BEAST.C[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'puff'],
+  D: [BEAST.D[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'ram'], E: [BEAST.E[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'crawler'], F: [BEAST.F[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'turtle'],
+  G: [BEAST.G[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'serpent'], H: [BEAST.H[0], '#ffd27a', 0, 0, [0.6, 1, 6], '', 'pip'], I: [BEAST.I[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'moa'],
+  J: [BEAST.J[0], '#ffd27a', 0, 0, [0.5, 1, 5], '', 'snail'], K: [BEAST.K[0], '#ffd27a', 0, 0, [0.5, 1, 4], '', 'jelly'],
+  L: [BEAST.L[0], '#ffd27a', 0, 0, [2.5, 6, 11], '', 'titan'], M: [BEAST.M[0], '#ffd27a', 0, 0, [2, 4.4, 9], '', 'longneck'], N: [BEAST.N[0], '#ffd27a', 0, 0, [1.5, 4.5, 9], '', 'skywhale'],
   v: ['Whirlpool', '#7fd8ff', 0, 0, [0.5, 1, 2.5]], p: ['Wave pool', '#7fd8ff', 0, 0, [0.5, 1, 2.5], 'How tall'], T: ['Tidal wave', '#ff9a6c', 0, 0, [0.6, 1, 1.8]], // water that moves (tide.js)
   0: ['Broken gate', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin0'], 1: ['Triangle', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin1'], 2: ['Hourglass', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin2'], 3: ['Tower', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin3'],
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
 export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Water that moves', 'vpT'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
 // the land itself: a ravine to drop into (ravine.js, the last slider is how long it runs), and the mountain that sits and strikes (buddha.js). It sits on whichever side of the path you put it
-KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = ['Seated giant', '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
+KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = [BOSS.mount, '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
 GROUPS[1][1] += 'W'; GROUPS.push(['The land', 'Y']);
 Object.assign(KIT, SKIT); GROUPS.push(SGROUP); // worlds, rock belts, black holes, stars, gas and comets (spacekit.js)
 // the land: what the slider is called, the most it goes to, and which wave it is in terrain.js

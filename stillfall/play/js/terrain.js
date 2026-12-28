@@ -62,7 +62,9 @@ export function mesa(x, s) {
 export function swell(x, s) { let h = 0; for (const w of SEA) h += w[2] * ((Math.exp(SK * (Math.sin(w[0] * x + w[1] * s - w[3] * sea.t) - 1)) - S0) * SN - 1); return h; }
 // how much sea there is here, and how fast its surface is coming up at you
 export const water = (s) => { if (amp.sec) return amp.sec(s)[8]; const a = amp.a[8] || 0, b = amp.b[8] || 0; return a === b ? a : a + (b - a) * ss((s - amp.s0) / amp.w); };
-export function rise(x, s) { const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
+// somewhere the ground is not land at all but the back of something alive (roost.js): it says how high it is, and how fast it is coming up
+export const over = { h: null, v: null };
+export function rise(x, s) { if (over.v) { const v = over.v(x, s); if (v != null) return v; } const k = water(s); if (!k) return 0; let h = 0; for (const w of SEA) { const q = w[0] * x + w[1] * s - w[3] * sea.t; h -= w[2] * w[3] * SK * Math.cos(q) * Math.exp(SK * (Math.sin(q) - 1)) * SN; } return h * k; }
 // land without its own four gets some from how big its hills are, so a level somebody made is not flat either
 export const relOf = (l) => l.length > 12 ? l.slice(9, 13) : [Math.min(16, 0.09 * (l[5] || 0) + 0.10 * (l[3] || 0) + 0.12 * (l[1] || 0)), Math.min(6, 0.03 * (l[5] || 0) + 0.05 * (l[0] || 0)), l[4] > 0 ? 0.5 : l[5] > 60 ? 0.25 : 0, Math.min(50, 0.25 * (l[5] || 0) + 0.2 * (l[3] || 0) - 8 > 0 ? 0.25 * (l[5] || 0) + 0.2 * (l[3] || 0) - 8 : 0)];
 export function relief(x, s, h, r0, r1, r2, r3) {
@@ -77,6 +79,7 @@ export function relief(x, s, h, r0, r1, r2, r3) {
   return h;
 }
 export function height(x, s) {
+  if (over.h) { const h = over.h(x, s); if (h != null) return h; }
   const Q = amp.sec && amp.sec(s), t = Q ? 0 : ss((s - amp.s0) / amp.w), A = Q || amp.a, B = Q || amp.b, K = (i) => A[i] + (B[i] - A[i]) * t; let h = 0;
   for (const w of WAVES) { const k = K(w[0]); if (k) h += k * w[1] * sin(w[2] * x + w[3] * s + w[7] + w[4] * sin(w[5] * x + w[6] * s + w[8])); }
   const cn = canyon(s) * K(CANYON), W = SIDE - 200 * cn, e = 1 - Math.exp(-(x * x) / (W * W)), r = RANGE, mt = K(MOUNT), me = K(MESA);
