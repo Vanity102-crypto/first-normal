@@ -17,7 +17,8 @@ const num = (n) => Math.round(n || 0).toLocaleString('en-US'), many = (n, a, b) 
 // a short print of a level for this browser's own notes
 const mark = (l) => { const s = print(l); let a = 0xdeadbeef, b = 0x41c6ce57; for (let i = 0; i < s.length; i++) { const c = s.charCodeAt(i); a = Math.imul(a ^ c, 2654435761); b = Math.imul(b ^ c, 1597334677); } return (a >>> 0).toString(36) + (b >>> 0).toString(36) + s.length.toString(36); };
 const house = HOUSE.map(({ code, level }) => { const l = clean(level), p = picOf(l); return { code, name: l.name, line: l.line, by: 'Stillfall', house: true, len: l.len, things: l.things.length, looks: [...new Set([l.look, ...l.sec.map((q) => q.look)])], kinds: [...new Set(p.p.map((q) => q[2]))], pic: p, diff: guess(l), rated: false, plays: 0, clears: 0, likes: 0, best: null, featured: true, level: l }; });
-const mine0 = (c) => house.find((h) => h.code === c), tri = (c, on) => `<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1.5 18.6 16.5H1.4Z" fill="${on ? c : 'none'}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
+const mine0 = (c) => house.find((h) => h.code === c), whole = (c) => { const h = c.house && mine0(c.code); return h ? { ...c, name: h.name, line: h.line, len: h.len, things: h.things, pic: h.pic, level: h.level } : c; }, // the server only counts for the ones that come with the game
+  tri = (c, on) => `<svg viewBox="0 0 20 18" aria-hidden="true"><path d="M10 1.5 18.6 16.5H1.4Z" fill="${on ? c : 'none'}" stroke="${c}" stroke-width="1.6" stroke-linejoin="round"/></svg>`;
 const HEART = '<svg viewBox="0 0 24 22" aria-hidden="true"><path d="M12 20C5 14.500 2 11 2 7a5 5 0 0 1 10-1.500A5 5 0 0 1 22 7c0 4-3 7.500-10 13Z"/></svg>';
 
 export function Far(g) {
@@ -43,7 +44,7 @@ export function Far(g) {
   async function load(next) {
     const my = ++job; if (!next) { page = 0; rows = []; more = false; state = 'wait'; body(); } else page++;
     const q = new URLSearchParams({ sort: tab, page }); if (text) q.set('q', text); if (look != null) q.set('look', look); if (kind != null) q.set('kind', kind); if (diff != null) q.set('diff', diff);
-    try { const r = await ask('GET', '/list?' + q); if (my !== job) return; rows = rows.concat(r.rows.filter((c) => !rows.some((x) => x.code === c.code)).map((c) => ({ ...c, level: c.house ? mine0(c.code)?.level : undefined }))); more = r.more; state = 'ok'; }
+    try { const r = await ask('GET', '/list?' + q); if (my !== job) return; rows = rows.concat(r.rows.filter((c) => !rows.some((x) => x.code === c.code) && (!c.house || mine0(c.code))).map(whole)); more = r.more; state = 'ok'; }
     catch (e) { if (my !== job) return; if (e.off) { if (next) { page--; say(fail(e)); return; } rows = house.filter(pass); more = false; state = 'off'; } else { state = 'bad'; note = e.message; } }
     body(next);
   }
@@ -67,11 +68,11 @@ export function Far(g) {
     if (state === 'bad') M.append(el('p', '', note)); if (state !== 'bad' && !rows.length) M.append(el('p', '', text || look != null || kind != null || diff != null ? 'Nothing like that yet. Try something else, or make it.' : tab === 'popular' ? 'Nobody has flown anything here yet. You could be the first.' : 'Nothing here yet.'));
     rows.forEach((c) => G.append(card(c, rows))); if (more) M.append(btn('Show more', () => load(true), 'fbig')); if (had) [...G.children][n0]?.querySelector('button')?.focus();
   }
-  async function surprise() { tick(); const last = read('stillfall-last', []); let c = null; try { const r = await ask('GET', '/list?sort=random', null, 6000); const L = r.rows.filter((x) => !x.house || mine0(x.code)); c = L.find((x) => !last.includes(x.code) && !x.mine) || L[0]; } catch { c = null; } if (!c) c = house.filter((h) => !last.includes(h.code))[0] || house[Math.floor(Math.random() * house.length)]; fly(c, null); }
+  async function surprise() { tick(); const last = read('stillfall-last', []); let c = null; try { const r = await ask('GET', '/list?sort=random', null, 6000); const L = r.rows.filter((x) => !x.house || mine0(x.code)); c = L.find((x) => !last.includes(x.code) && !x.mine) || L[0]; if (c) c = whole(c); } catch { c = null; } if (!c) c = house.filter((h) => !last.includes(h.code))[0] || house[Math.floor(Math.random() * house.length)]; fly(c, null); }
 
   // ---- one level
   async function open(code, c) {
-    view = 'one'; detail = c ? { ...c } : { code }; one(); const my = ++job; try { const r = await ask('GET', '/level/' + code); if (my !== job || view !== 'one') return; detail = { ...r, level: r.level || mine0(code)?.level }; mod = !!r.mod; } catch (e) { if (my !== job || view !== 'one') return; const h = mine0(code); if (e.off && h) detail = h; else if (c?.level) detail = c; else { detail = { code, gone: e.off ? fail(e) : e.message }; } } one(true);
+    view = 'one'; detail = c ? { ...c } : { code }; one(); const my = ++job; try { const r = await ask('GET', '/level/' + code); if (my !== job || view !== 'one') return; detail = whole(r); mod = !!r.mod; } catch (e) { if (my !== job || view !== 'one') return; const h = mine0(code); if (e.off && h) detail = h; else if (c?.level) detail = c; else { detail = { code, gone: e.off ? fail(e) : e.message }; } } one(true);
   }
   function one(done) {
     const c = detail; if (c.gone || !c.name) { const box = frame(c.gone ? 'Not here' : 'One moment', '', toList); if (c.gone) box.append(el('p', '', c.gone), add(el('div', 'row'), btn('See the other levels', toList, 'go'))); return; }
