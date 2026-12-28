@@ -48,12 +48,12 @@ export function soften(g, fold = 0.35) {
 }
 export class Aqua {
   constructor(V) {
-    this.V = V; this.t = 0; const n = 200, P = [], I = [], a = -0.14, b = 1.14; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(a + (b - a) * x / n, a + (b - a) * y / n, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1); }
+    this.V = V; this.t = 0; const n = 140, P = [], I = [], a = -0.14, b = 1.14; for (let y = 0; y <= n; y++) for (let x = 0; x <= n; x++) P.push(a + (b - a) * x / n, a + (b - a) * y / n, 0); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const i = y * (n + 1) + x; I.push(i, i + 1, i + n + 1, i + 1, i + n + 2, i + n + 1); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); const N = this.n = 512;
     this.rt = new THREE.WebGLRenderTarget(N, N, { type: THREE.HalfFloatType, format: THREE.RGBAFormat, depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter });
     this.m = new THREE.ShaderMaterial({ vertexShader: cauVS, fragmentShader: cauFS, uniforms: { uT: { value: 0 }, uTx: { value: TILE / N } }, depthTest: false, depthWrite: false, side: THREE.DoubleSide, transparent: true, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor });
     this.sc = new THREE.Scene(); const q = new THREE.Mesh(g, this.m); q.frustumCulled = false; this.sc.add(q); V.U.uCau.value = this.rt.texture; this.on = 0;
   }
   // the ripples, only while there is water to see them in
-  draw(dt, need) { const V = this.V; this.t = (this.t + dt * Math.max(0.35, V.U.uWat2.value.y)) % 600; V.U.uUw.value.w = this.t; if (!need && this.on) return; this.on = 1; const r = V.r; this.m.uniforms.uT.value = this.t; r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.sc, V.pc); }
+  draw(dt, need) { const V = this.V; this.t = (this.t + dt * Math.max(0.35, V.U.uWat2.value.y)) % 600; V.U.uUw.value.w = this.t; if (this.on && (!need || (this.n2 = (this.n2 || 0) + 1) & 1)) return; this.on = 1; /* every second frame is plenty */ const r = V.r; this.m.uniforms.uT.value = this.t; r.setRenderTarget(this.rt); r.setClearColor(0x000000, 0); r.clear(true, false, false); r.render(this.sc, V.pc); }
 }
