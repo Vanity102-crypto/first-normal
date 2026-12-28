@@ -18,8 +18,8 @@ const FEET = { strider: [[[4.9, -5, 0], [-4.9, -5, 3.14], [4.9, 5, 3.14], [-4.9,
 const TVS = `${S.HEAD}attribute vec2 aT; uniform vec4 uC[${NR}]; varying vec3 vP,vN; varying vec2 vT; void main(){ int i=int(aT.x); vec4 c=uC[i]; vec3 d=vec3(cos(aT.y),0.,sin(aT.y)); vec3 P=c.xyz+d*c.w; vP=P; vN=d; vT=vec2(aT.x/${NR - 1}.,aT.y); gl_Position=projectionMatrix*viewMatrix*vec4(P,1.); }`;
 const TFS = `${S.HEAD}${S.GROUND}uniform vec4 uTw; varying vec3 vP,vN; varying vec2 vT;
 void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D, N=normalize(vN); float f=abs(dot(N,V)), u=vT.x, a=vT.y*.15915+uTime*uTw.z*(.55+.6*(1.-u));
-  float s1=tx(vec2(a*3.+u*1.4,u*1.8-uTime*.55)).r, s2=tx(vec2(a*7.-u*.9,u*4.6-uTime*1.4)).g, st=smoothstep(.30,.80,s1*.62+s2*.55);
-  float al=(.10+.62*pow(1.-f,1.5))*(.35+.85*st)*smoothstep(0.,.10,u)*smoothstep(1.,.62,u)*uTw.x*smoothstep(2.,9.,D);
+  float s1=tx(vec2(a*2.+u*1.9,u*.42-uTime*.21)).r, s2=tx(vec2(a*5.+u*4.4,u*.75-uTime*.5)).g, /* long torn wisps wound up it, no rings */ st=smoothstep(.30,.80,s1*.62+s2*.55);
+  float al=(.05+.42*pow(1.-f,1.3))*smoothstep(.0,.35,f+.12)*(.15+1.05*st)*smoothstep(0.,.10,u)*smoothstep(1.,.62,u)*uTw.x*smoothstep(2.,9.,D);
   vec3 col=(uSunC*(.30+.25*st)+uAmb*.95+uHor*.18)*mix(vec3(.58,.66,.70),vec3(1.04),st); col=fogged(col,rp,vP.y+30.); gl_FragColor=vec4(col*al,al); }`;
 // the long one's body: a tube round the spine wild.js works out, head first
 const DVS = `${S.HEAD}attribute vec2 aR; uniform vec4 uSp[${SEG}]; uniform vec3 uSd; varying vec3 vP,vN; varying vec2 vR; void main(){ int i=int(aR.x); vec4 c=uSp[i]; vec3 a=uSp[max(i-1,0)].xyz, b=uSp[min(i+1,${SEG - 1})].xyz; vec3 T=normalize(a-b+vec3(0.,1e-4,0.));
