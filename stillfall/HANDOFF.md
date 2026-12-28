@@ -144,6 +144,10 @@ Enormous things that are only sometimes there. They are not bosses, most can't b
 - **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
 - **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
 
+## The order of the worlds
+- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
+- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world.
+
 ## Lines made for speed
 Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
 - **lines.js** is all of it as plain numbers. `PLAN` says what each world has and where, in metres from its start. `L` are shapes of the ground: rollers to pump (Lull, Shelf, Horizon), half-pipes and slots with banked walls (`B`), and high spines off to one side (`D` over 0, `side`). `S` are streams: wind along the ground, currents at sea. A stream only ever adds speed, and lets you steer out.
