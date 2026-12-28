@@ -159,7 +159,7 @@ export class WardenView {
   prep2() { if (!WolfRig.coat) WolfRig.coat = buildCoat(WolfRig.hide); else if (!WolfRig.hard) WolfRig.hard = buildHard(); }
   update(st, dt) {
     const w = this.w, V = this.V; if (w.pre && !this.made && !(WolfRig.hide && WolfRig.coat && WolfRig.hard)) { this.prep(); if (!w.see) { if (w.st === 'off' || w.st === 'sleep') return; } } if (w.st === 'off' || !w.b) { if (this.vis) { this.hide(); this.vis = false; V.cam.far = 9000; V.clearSky = false; } this.done = false; return; } this.make(); this.vis = true; V.cam.far = 17000; V.clearSky = w.st !== 'sleep' && !w.done;
-    if (w.done && !this.done) { V.maps.forEach((m) => { m.x = null; }); V.panFull = true; } this.done = w.done; if (w.see) V.ship.visible = false;
+    if (w.done && !this.done) V.renew(st.cam.s - 200); // the ground he lay on is laid down again, a few rows a frame this.done = w.done; if (w.see) V.ship.visible = false;
     const B = w.b, r = this.root, T = V.time, u = this.u; r.visible = true;
     // the cloud opens round him
     { const U = V.U, n = U.uHoleN.value | 0; if (n < 8) { U.uHole.value[n].set(B.x, B.s - V.O, 2800, 1); U.uHoleN.value = n + 1; } }

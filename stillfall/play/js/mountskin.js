@@ -1,19 +1,22 @@
 // Unpacks the sculpture of the seated mountain (buddata.js, made by dev/bud2) the first time it is wanted, and works out what bends with what.
 import * as THREE from './three.module.js';
 import { FING } from './mountain.js';
-const un = (b) => Uint8Array.from(atob(b), (c) => c.charCodeAt(0));
+// the browser reads it off to one side if it can
+const un = async (b) => { try { return new Uint8Array(await (await fetch('data:application/octet-stream;base64,' + b)).arrayBuffer()); } catch { return Uint8Array.from(atob(b), (c) => c.charCodeAt(0)); } };
+// this is done while you are flying, so it stops for a breath every few milliseconds
+let t0 = 0; const breath = async () => { if (performance.now() - t0 < 3) return; await new Promise((r) => setTimeout(r, 0)); t0 = performance.now(); };
 let got = null;
 export function skins() { return got || (got = load().catch((e) => { console.warn('mountain', e); got = null; throw e; })); }
 async function load() {
-  const { HEAD, SKIN, PIC } = await import('./buddata.js'), raw = new Uint8Array(await new Response(new Blob([un(SKIN)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), G = {}, M = {};
+  const { HEAD, SKIN, PIC } = await import('./buddata.js'), raw = new Uint8Array(await new Response(new Blob([await un(SKIN)]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer()), G = {}, M = {};
   for (const k in HEAD) { const h = HEAD[k], n = h.v, m = h.i; let o = h.o; const u16 = (c) => { const a = new Uint16Array(c); for (let i = 0; i < c; i++) a[i] = raw[o + i] | raw[o + c + i] << 8; o += c * 2; return a; };
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), A = new Float32Array(n * 2), B = new Float32Array(n * 3), I = new Uint16Array(m);
-    for (let c = 0; c < 3; c++) { const d = u16(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + ((d[i] >> 1) ^ -(d[i] & 1))) & 65535; P[i * 3 + c] = h.lo[c] + v / 65535 * h.s; } }
-    { const e = u16(m); let hw = -1; for (let i = 0; i < m; i++) { if (e[i] === 0) I[i] = ++hw; else I[i] = hw - e[i] + 1; } }
-    for (let i = 0; i < n; i++) { let x = (raw[o + i] - 128) / 127, y = (raw[o + n + i] - 128) / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; A[i * 2] = raw[o + n * 2 + i] / 255; A[i * 2 + 1] = raw[o + n * 3 + i] / 255; }
-    const w = BEND[k]; if (w) for (let i = 0; i < n; i++) { const q = w(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); B[i * 3] = q[0]; B[i * 3 + 1] = q[1]; B[i * 3 + 2] = q[2]; }
+    for (let c = 0; c < 3; c++) { const d = u16(n); let v = 0; for (let i = 0; i < n; i++) { v = (v + ((d[i] >> 1) ^ -(d[i] & 1))) & 65535; P[i * 3 + c] = h.lo[c] + v / 65535 * h.s; } await breath(); }
+    { const e = u16(m); let hw = -1; for (let i = 0; i < m; i++) { if (e[i] === 0) I[i] = ++hw; else I[i] = hw - e[i] + 1; } } await breath();
+    for (let i = 0; i < n; i++) { let x = (raw[o + i] - 128) / 127, y = (raw[o + n + i] - 128) / 127; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = (1 - Math.abs(y)) * (x >= 0 ? 1 : -1), b = (1 - Math.abs(x)) * (y >= 0 ? 1 : -1); x = a; y = b; } const l = Math.hypot(x, y, z) || 1; N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; A[i * 2] = raw[o + n * 2 + i] / 255; A[i * 2 + 1] = raw[o + n * 3 + i] / 255; if (!(i & 2047)) await breath(); }
+    const w = BEND[k]; if (w) for (let i = 0; i < n; i++) { const q = w(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]); B[i * 3] = q[0]; B[i * 3 + 1] = q[1]; B[i * 3 + 2] = q[2]; if (!(i & 1023)) await breath(); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('aO', new THREE.BufferAttribute(A, 2)); g.setAttribute('aB', new THREE.BufferAttribute(B, 3)); g.setIndex(new THREE.BufferAttribute(I, 1)); G[k] = g;
-    for (const [s, key] of [['m', k], ['mb', k + 'b']]) if (h[s]) { const im = await createImageBitmap(new Blob([un(PIC[key])], { type: 'image/jpeg' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; M[key] = { t, r: h[s] }; }
+    for (const [s, key] of [['m', k], ['mb', k + 'b']]) if (h[s]) { const im = await createImageBitmap(new Blob([await un(PIC[key])], { type: 'image/jpeg' }), { imageOrientation: 'flipY', premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(im); t.flipY = false; t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; t.needsUpdate = true; M[key] = { t, r: h[s] }; }
     await new Promise((r) => setTimeout(r, 0)); }
   return { G, M };
 }

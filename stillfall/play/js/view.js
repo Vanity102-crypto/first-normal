@@ -279,6 +279,13 @@ export class View {
     const now = l.filter(shown); this.rest = l.filter((o) => !shown(o)); try { await Promise.race([Promise.all(now.map((o) => this.r.compileAsync(o, this.cam, this.scene))), new Promise((y) => setTimeout(y, 20000))]); } catch { /* the draw below still builds them */ } this.main.scissorTest = true; this.main.scissor.set(0, 0, 8, 8); this.r.setRenderTarget(this.main); this.r.render(this.scene, this.cam); this.main.scissorTest = false; /* the first draw, on a few pixels */ const t = new THREE.Scene(); t.add(new THREE.Mesh(this.sky.geometry, this.skyB)); this.r.compileAsync?.(t, this.cam).catch(() => {}); }
   // build these shaders now, side by side and without a draw, so nothing stalls when they first show. A boss or a world that makes its meshes late calls this with them, shown or not
   precompile(list) { const L = (list || []).filter((o) => o && o.parent); if (!L.length) return Promise.resolve(); let pr; try { pr = Promise.all(L.map((o) => this.r.compileAsync(o, this.cam, this.scene))); } catch { pr = Promise.resolve(); } return Promise.race([pr.catch(() => {}), new Promise((y) => setTimeout(y, 8000))]); }
+  // draw one thing for the first time where nobody sees it, on a few pixels: that hands its shape and its pictures to the graphics card now, one thing at a time, and not all of them at once in the middle of a fight
+  first(o) {
+    const r = this.r, was = r.getRenderTarget(), M = this.main, t = this._f1 || (this._f1 = new THREE.Scene()), one = (mat, rt) => { const m = o.isPoints ? new THREE.Points(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); m.frustumCulled = false; t.add(m); rt.scissorTest = true; rt.scissor.set(0, 0, 4, 4); r.setRenderTarget(rt); r.render(t, this.cam); rt.scissorTest = false; t.remove(m); };
+    try { one(o.material, M); if (o.castShadow && this.shade?.n) one(this.shade.mat(o.material), this.shade.rt[1]); } catch { /* it is met later, as before */ } r.setRenderTarget(was);
+  }
+  // land that has changed from s on, a long way ahead: laid down again from there a few rows a frame. fresh() is for when everything changes and there is a moment to do it in
+  renew(s) { for (const m of this.maps) if (m.x != null) m.re = Math.floor(s / m.tx); }
   // after the start, everything else in a few at a time with a breath between
   async warmRest() { const L = (this.rest || []).slice(); this.rest = null; for (let i = 0; i < L.length; i += 4) { this.onStage?.('shaders after the start ' + i + ' of ' + L.length); await this.precompile(L.slice(i, i + 4)); await new Promise((y) => setTimeout(y, 300)); } this.onStage?.('all shaders built'); }
   // the rest of the shaders, one at a time, while you are on the start screen. Anything you reach sooner builds its own as always
@@ -294,6 +301,7 @@ export class View {
     for (const m of this.maps) { const n = m.n, x = Math.floor(cx / m.tx) - n / 2, s = Math.floor((cs + m.ahead) / m.tx) - n / 2;
       if (m.x == null || Math.abs(x - m.x) >= n || Math.abs(s - m.s) >= n) { m.x = x; m.s = s; for (let y = 0; y < n; y += 32) { this.strip(m, x, x + n, s + y, s + Math.min(n, y + 32)); this.r.getContext().flush(); } }
       else { const ds = s - m.s, dx = x - m.x; m.s = s; m.x = x; if (ds > 0) this.strip(m, x, x + n, s + n - ds, s + n); else if (ds < 0) this.strip(m, x, x + n, s, s - ds); if (dx > 0) this.strip(m, x + n - dx, x + n, s, s + n); else if (dx < 0) this.strip(m, x, x - dx, s, s + n);
+        if (m.re != null) { const a = Math.max(m.re, s), b = Math.min(s + n, a + 24); if (b > a) this.strip(m, x, x + n, a, b); m.re = b >= s + n ? null : b; }
         const k = this.tr >= 0 ? 14 : 3; m.roll = (m.roll + k) % n; this.strip(m, x, x + n, s + m.roll, Math.min(s + n, s + m.roll + k)); } }
     const m = this.maps[0]; this.U.uMapC.value.set((m.x + m.n / 2) * m.tx, (m.s + m.n / 2) * m.tx - this.O);
   }
