@@ -1,5 +1,5 @@
 // The flight. Suspended, the droplet floats. Drop suspension and it falls; a fall down a slope becomes speed.
-import { height, slope, crest, rise, sea, water } from './terrain.js';
+import { height, slope, crest, ground, rise, sea, water } from './terrain.js';
 import { meet } from './wild.js'; // the ones that do not walk in herds
 import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
@@ -45,8 +45,8 @@ export function beastAt(o, t) { // fills in where it is now
   if (o.j) { o.bx += Math.sin(o.ph * 3 + t * 0.37) * o.j; o.bs += Math.cos(o.ph * 2 + t * 0.29) * o.j; } // a herd walks together, each one a little on its own inside it
   const vx = Math.cos(a) * G * B.sp * 2.2, vs = Math.cos(b) * G * 0.55 * B.sp * 1.5; o.v = Math.hypot(vx, vs); stride(o, B, t, Math.atan2(vx, vs), G);
   if (B.fly) { if (o.g0 == null || water(o.s)) { o.g0 = height(o.x, o.s); if (!B.big && !water(o.s)) for (let k = 0; k < 6; k++) o.g0 = Math.max(o.g0, height(o.x + Math.cos(k * 1.047) * G, o.s + Math.sin(k * 1.047) * G * 0.55)); if (B.big || B.long) for (let d = -240; d <= 240; d += 60) o.g0 = Math.max(o.g0, height(o.x, o.s + d), height(o.x + d * 0.5, o.s)); } const u = o.ph * 7.77; o.by = o.g0 + B.fly[0] + (u - Math.floor(u)) * (B.fly[1] - B.fly[0]) + Math.sin(t * 0.6 + o.ph) * (B.big ? 9 : 2.5); }
-  else if (B.legs) { const c = Math.cos(o.hd), q = Math.sin(o.hd); let h = 0; for (const l of B.legs) { const al = -l[1] * o.z, ac = l[0] * o.z; { const X = o.bx + al * q + ac * c, Z = o.bs + al * c - ac * q; h += height(X, Z) + crest(X, Z); } } o.by = h / B.legs.length; } // the big ones stand on their feet, not on the middle of them
-  else o.by = height(o.bx, o.bs) + crest(o.bx, o.bs);
+  else if (B.legs) { const c = Math.cos(o.hd), q = Math.sin(o.hd); let h = 0; for (const l of B.legs) { const al = -l[1] * o.z, ac = l[0] * o.z; h += ground(o.bx + al * q + ac * c, o.bs + al * c - ac * q); } o.by = h / B.legs.length; } // the big ones stand on their feet, not on the middle of them, and each leg reaches its own ground (beastVS)
+  else o.by = ground(o.bx, o.bs);
   if (B.hop) { const h = t * 1.15 + o.ph * 3; o.up = Math.abs(Math.sin(h)); o.by += o.up * B.hop * o.z; } return B; }
 // it threw you: up if you came down on it, aside if you flew into its flank
 export function toss(p, up, side, soft = 1) {

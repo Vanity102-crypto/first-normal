@@ -100,6 +100,10 @@ function crests(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(s
 export const crest = () => 0;
 // the ground as it is drawn. The same as height()
 export const floorAt = height;
+// whatever stands on the land stands on this: the ground as it is drawn, which is height() itself now
+export const ground = height;
+// the lowest ground under something R wide, round its middle, so no side of it hangs in the air on a slope
+export function groundLow(x, s, R, n = 8) { let m = height(x, s); if (R > 0.05) for (let k = 0; k < n; k++) { const a = k * 6.2832 / n; m = Math.min(m, height(x + Math.cos(a) * R, s + Math.sin(a) * R)); } return m; }
 export const E = 0.5;
 export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2 * E), (height(x, s + E) - height(x, s - E)) / (2 * E)]; }
 

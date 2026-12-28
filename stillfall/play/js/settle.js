@@ -1,21 +1,33 @@
 // Making sure what was laid out makes sense once it starts moving. A herd walks as one and keeps its spacing, nobody wanders into a ruin,
 // a rock or a ring, the big ones look for ground flat enough to stand on, and nothing stands on a slope with half of its base in the air.
 // It runs after the course is laid out and draws from its own seed, so the course itself (rings, lights, trouble) stays where it was.
-import { height } from './terrain.js';
+import { height, ground, water } from './terrain.js';
 import { BEASTS } from './sim.js';
-import { rng } from './course.js';
+import { rng, pathX } from './course.js';
 // how far out each piece of scenery reaches near the ground, for its size (see view.js for how each one is scaled)
 const FOOT = { ruin1: 0.3, ruin2: 0.6, ruin3: 0.25, dish: 0.26, tree: 0.08, lattice: 0.41, pillars: 0.4, ribs: 0.3, shards: 0.42, barrels: 0.47, steps: 0.41, rings: 0.28 };
 const foot = (o) => o.t === 'ruin' ? (o.k === 'ruin0' ? o.r * 1.1 : o.h * (FOOT[o.k] ?? 0.3)) : o.t === 'spire' ? o.r * 1.5 : o.t === 'echo' ? o.r * 0.8 : o.t === 'node' ? o.r * 0.55 : o.t === 'lift' ? 9 : o.r;
-// the lowest ground under something this wide
-const low = (x, s, R) => { let m = height(x, s); for (let k = 0; k < 10; k++) { const a = k * 0.6283; m = Math.min(m, height(x + Math.cos(a) * R, s + Math.sin(a) * R)); } return m; };
 const rough = (x, s, R) => { let lo = 1e9, hi = -1e9; for (let k = 0; k < 12; k++) { const a = k * 0.5236, h = height(x + Math.cos(a) * R, s + Math.sin(a) * R); lo = Math.min(lo, h); hi = Math.max(hi, h); } return hi - lo; };
 const body = (o) => { const B = BEASTS[o.k]; return B.r * o.z * (1 + Math.min(B.L, 1.8)) * 0.5; };
 const top = (o) => { const B = BEASTS[o.k]; return B.fly ? B.fly[1] + B.ry * o.z : (B.y + B.ry) * o.z + (B.hop || 0) * o.z; };
+// how much of a thing may go under the ground on the low side before it is better moved: a share of how tall it is
+const deep = (o) => o.t === 'node' ? 1.4 : o.t === 'spire' ? Math.max(4, o.h * 0.2) : o.t === 'echo' ? 12 : (o.h || 60) * (o.big ? 0.15 : 0.25);
+function sit(o, R) {
+  const F = o.t === 'node' ? 5 : foot(o), top = (x, s) => { let lo = 1e9, hi = -1e9; for (let k = 0; k < 10; k++) { const a = k * 0.6283, h = ground(x + Math.cos(a) * F, s + Math.sin(a) * F); lo = Math.min(lo, h); hi = Math.max(hi, h); } const c = ground(x, s); return [Math.min(lo, c), Math.max(hi, c)]; };
+  let [lo, hi] = top(o.x, o.s);
+  if (R && o.t === 'ruin' && hi - lo > deep(o)) { const px = pathX(o.s), sd = Math.sign(o.x - px) || 1, n = o.big ? 18 : 14, far = o.big ? 300 : Math.max(40, F * 1.6); let best = hi - lo, bx = o.x, bs = o.s;
+    for (let i = 0; i < n; i++) { const x = o.x + sd * far * R(), s = o.s + (R() * 2 - 1) * far, [a, b] = top(x, s), q = b - a + Math.hypot(x - o.x, s - o.s) * 0.01; if (q < best) { best = q; bx = x; bs = s; lo = a; hi = b; } }
+    o.x = bx; o.s = bs; }
+  // stand on the lowest ground under it, and a little into it so the edge does not show, but never sink more than a share of it under the middle
+  const y = Math.max(lo, ground(o.x, o.s) - deep(o)) - (o.t === 'node' ? 0.3 : o.t === 'spire' ? 0.5 : Math.min(1.5, (o.h || 60) * 0.01)), k = o.y - y; o.y = y; if (o.h && k > 0) o.h += k;
+}
 export function settle(out, seed) {
-  const R = rng(seed * 7 + 4242), r = (a, b) => a + (b - a) * R(), sea = out.some((o) => o.hy != null);
-  // scenery sits down into the slope it is on, so no side of its base hangs in the air
-  for (const o of out) if (((o.t === 'ruin' && !o.big) || o.t === 'echo') && !o.sat) { o.sat = 1; const F = foot(o) * 0.85, d = height(o.x, o.s) - low(o.x, o.s, F); if (d > 0.5) { const k = Math.min(d, (o.h || 60) * 0.25); o.y -= k; if (o.h) o.h += k; } }
+  const R = rng(seed * 7 + 4242), r = (a, b) => a + (b - a) * R(), sea = out.some((o) => o.hy != null), Rs = rng(seed * 7 + 4343);
+  // scenery sits down into the slope it is on, on the ground as it is drawn, so no side of its base hangs in the air.
+  // Where the slope is too steep for that (a mesa edge, the side of a range) a ruin first looks a little further out and along for a gentler place
+  for (const o of out) if ((o.t === 'ruin' || o.t === 'echo' || o.t === 'spire' || o.t === 'node') && !o.sat && o.mine == null && !(water(o.s) > 0)) { o.sat = 1; sit(o, Rs); }
+  // what was put down in the maker stays where it was put, and only sits into the slope
+  for (const o of out) if ((o.t === 'ruin' || o.t === 'echo' || o.t === 'spire' || o.t === 'node') && !o.sat && o.mine != null && !(water(o.s) > 0)) { o.sat = 1; sit(o, null); }
   // the animals, a herd at a time
   const G = new Map(); for (const o of out) if (o.t === 'beast' && o.hg != null && BEASTS[o.k]) { if (!G.has(o.hg)) G.set(o.hg, []); G.get(o.hg).push(o); }
   const gs = [...G.values()].map((m) => { const B = BEASTS[m[0].k], j = B.big ? 0 : 2.5, c = m[0];
