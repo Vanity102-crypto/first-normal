@@ -9,7 +9,7 @@ export const MIX = {
   // what you do, what the world does
   jet_sup: -1.5, split: 3.5, violet: 4.5, full: 5.5, latch: 7.0, nudge: 10.0, thud: -1.0, bounce: 1.5, bounce_big: -0.5, clean: 2.5, clean_perfect: 4.5, roll: 4.0, pop: 14.0, hurt: 1.0, gate: 5.0, node: 5.0, tunnel: 0.5, echo: 2.5, lift: 3.5, cipher: 5.5, halo: 4.5, pass: -0.5, warp: -5.5, pillars: 4.0, strike: -1.5, worm: -3.5, wormup: 1.0, wormdown: 1.0, wall: -2.0, swarm: 6.5, rise: -2.5, barrage: -7.0, twist: -0.5, whirl: 6.5, inside: -3.0, cloud: -3.5, boom: -6.0, swing: 1.0, slap: -6.5, over: -5.0, aim: -2.5, beam: 1.5, flash: 10.5, portal: -3.0, delve: -2.5, ui: 13.5,
   // the warden of Cinder. Every attack starts its sound before it lands
-  wd_tri: 1.0, wd_chest: -1.0,  wd_howl: -2.0, wd_vent: -4.0, wd_wake: -0.5, wd_lock: -4.5, wd_eye: 11.0, wd_leap: -1.5, wd_charge: -1.0, wd_fire: 1.5, wd_boom: -4.0, wd_warn: 0.5, wd_bars: -2.0, wd_pour: -2.5, wd_wave: 3.5, wd_rear: 3.0, wd_lunge: -1.0, wd_snap: -2.0, wd_hit: -3.5, wd_sleep: 7.0, wd_open: 9.0,
+  wd_tri: 1.0, wd_mutter: -3.0, wd_chest: -1.0,  wd_howl: -2.0, wd_vent: -4.0, wd_wake: -0.5, wd_lock: -4.5, wd_eye: 11.0, wd_leap: -1.5, wd_charge: -1.0, wd_fire: 1.5, wd_boom: -4.0, wd_warn: 0.5, wd_bars: -2.0, wd_pour: -2.5, wd_wave: 3.5, wd_rear: 3.0, wd_lunge: -1.0, wd_snap: -2.0, wd_hit: -3.5, wd_sleep: 7.0, wd_open: 9.0,
   // near you in the world, and the feet of the giants
   n_spout: 6.5, n_lava: 10.5, n_impact: 2.5, n_rumble: 12.0, n_devil: 5.0, foot: -1.0,
   // the soul stage

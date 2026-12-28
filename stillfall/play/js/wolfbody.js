@@ -105,11 +105,11 @@ export function* hideSteps(h = 2.6) {
     let sx = 0, sy = 0, sz = 0, n = 0; for (const [a, b] of E) { const ga = g[a], gb = g[b]; if ((ga < 0) === (gb < 0)) continue; const t = ga / (ga - gb); sx += co[a][0] + (co[b][0] - co[a][0]) * t; sy += co[a][1] + (co[b][1] - co[a][1]) * t; sz += co[a][2] + (co[b][2] - co[a][2]) * t; n++; }
     VI[id(i, j, k)] = pos.length / 3; pos.push(lo.x + (i + sx / n) * h, lo.y + (j + sy / n) * h, lo.z + (k + sz / n) * h);
   } }
-  const idx = []; for (let k = 1; k < nz - 1; k++) for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[id(i, j, k)] < 0;
+  const idx = []; for (let k = 1; k < nz - 1; k++) { if (k % 3 === 0) yield 1; for (let j = 1; j < ny - 1; j++) for (let i = 1; i < nx - 1; i++) { const a = F[id(i, j, k)] < 0;
     if ((F[id(i + 1, j, k)] < 0) !== a) { const q = [VI[id(i, j - 1, k - 1)], VI[id(i, j, k - 1)], VI[id(i, j, k)], VI[id(i, j - 1, k)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
     if ((F[id(i, j + 1, k)] < 0) !== a) { const q = [VI[id(i - 1, j, k - 1)], VI[id(i - 1, j, k)], VI[id(i, j, k)], VI[id(i, j, k - 1)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
     if ((F[id(i, j, k + 1)] < 0) !== a) { const q = [VI[id(i - 1, j - 1, k)], VI[id(i, j - 1, k)], VI[id(i, j, k)], VI[id(i - 1, j, k)]]; if (q.every((v) => v >= 0)) a ? idx.push(q[0], q[1], q[2], q[0], q[2], q[3]) : idx.push(q[0], q[2], q[1], q[0], q[3], q[2]); }
-  }
+  } }
   // the normal from the slope of the sum, and the bones from how near each shape is: the nearest wins, the next ones share where two meet
   const N = pos.length / 3, nor = new Float32Array(N * 3), si = new Uint16Array(N * 4), sw = new Float32Array(N * 4), e = 0.6, wb = new Float32Array(BONES.length);
   const top = [0, 0, 0, 0];
@@ -176,11 +176,13 @@ export function buildHard() {
 // ---------- the coat: overlapping blades of black glass that lie the way a wolf's fur lies, long in the ruff and over the shoulders, along the back
 // and the tail, short on the legs, none on the muzzle, the belly or the paws. Each grows from one point of the hide and moves with it.
 // They are what breaks his outline into a pelt, and their flat faces are what catches the light. H: the hide
-export function buildCoat(H) {
+export function buildCoat(H) { const g = coatSteps(H); let r; do r = g.next(); while (!r.done); return r.value; }
+// the same a little at a time, so no frame has to wait for it
+export function* coatSteps(H) {
   let sd = 77; const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; }, n = H.pos.length / 3, ord = Array.from({ length: n }, (_, i) => i); for (let i = n - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [ord[i], ord[j]] = [ord[j], ord[i]]; }
   const P2 = [], Nn = [], K2 = [], RT = [], I = [], cell = 9, G = new Map(), key = (x, y, z) => `${Math.floor(x / cell)},${Math.floor(y / cell)},${Math.floor(z / cell)}`, p = v3(), N = v3(), t = v3(), sde = v3(), q = v3();
   const at = (a, b, c) => p.clone().addScaledVector(sde, a).addScaledVector(t, b).addScaledVector(N, c);
-  for (const v of ord) { p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
+  let cnt = 0; for (const v of ord) { if (++cnt % 100 === 0) yield 0; p.fromArray(H.pos, v * 3); N.fromArray(H.nor, v * 3); let b = 0; for (let k = 1; k < 4; k++) if (H.sw[v * 4 + k] > H.sw[v * 4 + b]) b = k; const nm = BONES[H.si[v * 4 + b]][0], g = nm.slice(0, 2); let L = 0, lift = 0.22, wd = 0.42;
     if (g === 'fw' || g === 'hw') { if (N.y < -0.35 || p.y < 5) continue; t.set(0, -0.35, 1); L = 6.5; lift = 0.2; wd = 0.6; }
     else if (nm.startsWith('head')) { const i = +nm[4], h = HEAD[i], x = (p.x - h.a.x) / h.sc, y = (p.y - h.a.y) / h.sc, z = (p.z - h.a.z) / h.sc; if (nm.length < 5) continue; const ey = Math.hypot(Math.abs(x) - 8.6, y - 5.8, (z - 18.4) * 0.6);
       if (z > 47 || ey < 4.2 || y > 17 || (z > 12 && N.y < -0.45)) continue; const bk = clamp((47 - z) / 42, 0, 1); L = lerp(5.5, y > 6 ? 10 : 15, bk * bk) * h.sc; t.set(Math.sign(x) * 0.35 * bk, z < 8 && y < -2 ? -0.5 : 0.06, -1); lift = lerp(0.1, 0.42, bk * bk); wd = lerp(0.62, 0.36, bk); }
@@ -208,16 +210,18 @@ const AX = new V3(1, 0, 0), qx = (a, o = new Q4()) => o.setFromAxisAngle(AX, a);
 const eu = (x, y, z, o = new Q4()) => o.setFromEuler(_e.set(x, y, z, 'YXZ'));
 export const PAWS = ['fwL', 'fwR', 'hwL', 'hwR'], PAIR = [1, 0, 3, 2];
 export class WolfRig {
-  // mat: a material made for a skinned mesh (warden.js). The hide is built once, the first time a wolf is made (about a tenth of a second)
-  constructor(mat) {
-    const H = WolfRig.hide || (WolfRig.hide = buildHide()), K = WolfRig.hard || (WolfRig.hard = buildHard()), F = WolfRig.coat || (WolfRig.coat = buildCoat(H)), nB = BONES.length;
+  // his skin, the hard parts and the coat put together as one mesh, a piece at a time
+  static *geoSteps() {
+    const H = WolfRig.hide || (WolfRig.hide = buildHide()), K = WolfRig.hard || (WolfRig.hard = buildHard()), F = WolfRig.coat || (WolfRig.coat = buildCoat(H));
     let n = H.pos.length / 3; for (const o of K) n += o.g.P.length / 3; n += F.root.length;
-    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), kd = new Float32Array(n * 3), idx = [...H.idx];
+    const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), si = new Uint16Array(n * 4), sw = new Float32Array(n * 4), kd = new Float32Array(n * 3); let ni = H.idx.length + F.I.length; for (const o of K) ni += o.g.I.length; const idx = new Uint32Array(ni); idx.set(H.idx); let at = H.idx.length; yield 0;
     pos.set(H.pos); nor.set(H.nor); si.set(H.si); sw.set(H.sw); let v = H.pos.length / 3; for (let i = 0; i < v; i++) kd[i * 3 + 1] = -1;
-    for (const o of K) { const b = BI[o.bone], m = o.g.P.length / 3; for (let i = 0; i < m; i++) { pos.set(o.g.P.slice(i * 3, i * 3 + 3), (v + i) * 3); nor.set(o.g.N.slice(i * 3, i * 3 + 3), (v + i) * 3); si[(v + i) * 4] = b; sw[(v + i) * 4] = 1; kd[(v + i) * 3] = o.kind; kd[(v + i) * 3 + 1] = o.h; kd[(v + i) * 3 + 2] = o.g.Q[i]; } for (const j of o.g.I) idx.push(v + j); v += m; }
-    pos.set(F.P, v * 3); nor.set(F.N, v * 3); kd.set(F.K, v * 3); F.root.forEach((h, i) => { for (let k = 0; k < 4; k++) { si[(v + i) * 4 + k] = H.si[h * 4 + k]; sw[(v + i) * 4 + k] = H.sw[h * 4 + k]; } }); for (const j of F.I) idx.push(v + j);
+    for (const o of K) { const b = BI[o.bone], m = o.g.P.length / 3; for (let i = 0; i < m; i++) { pos.set(o.g.P.slice(i * 3, i * 3 + 3), (v + i) * 3); nor.set(o.g.N.slice(i * 3, i * 3 + 3), (v + i) * 3); si[(v + i) * 4] = b; sw[(v + i) * 4] = 1; kd[(v + i) * 3] = o.kind; kd[(v + i) * 3 + 1] = o.h; kd[(v + i) * 3 + 2] = o.g.Q[i]; } for (const j of o.g.I) idx[at++] = v + j; v += m; yield 0; }
+    pos.set(F.P, v * 3); nor.set(F.N, v * 3); kd.set(F.K, v * 3); yield 0; for (let i = 0; i < F.root.length; i++) { const h = F.root[i]; for (let k = 0; k < 4; k++) { si[(v + i) * 4 + k] = H.si[h * 4 + k]; sw[(v + i) * 4 + k] = H.sw[h * 4 + k]; } if (i % 6000 === 5999) yield 0; } for (const j of F.I) idx[at++] = v + j; yield 0;
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('aR', new THREE.BufferAttribute(pos.slice(), 3)); g.setAttribute('aK', new THREE.BufferAttribute(kd, 3));
-    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(idx); g.boundingSphere = new THREE.Sphere(new V3(0, 80, -10), 260);
+    g.setAttribute('skinIndex', new THREE.Uint16BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.boundingSphere = new THREE.Sphere(new V3(0, 80, -10), 260); return g; }
+  // mat: a material made for a skinned mesh (warden.js). The hide is built once, the first time a wolf is made
+  constructor(mat) { if (!WolfRig.geo) { const it = WolfRig.geoSteps(); let r; do r = it.next(); while (!r.done); WolfRig.geo = r.value; } const g = WolfRig.geo, nB = BONES.length;
     this.bones = BONES.map((b, i) => { const o = new THREE.Bone(); o.name = b[0]; const p = PAR[i]; o.position.copy(REST[i]).sub(p < 0 ? _a.set(0, 0, 0) : REST[p]); return o; });
     this.bones.forEach((o, i) => { if (PAR[i] >= 0) this.bones[PAR[i]].add(o); });
     const mesh = this.mesh = new THREE.SkinnedMesh(g, mat); mesh.frustumCulled = false; mesh.add(this.bones[0]); mesh.updateMatrixWorld(true); mesh.bind(new THREE.Skeleton(this.bones));
@@ -241,9 +245,13 @@ export class WolfRig {
   pose(I, dt, M, gr) {
     this.t += dt; const B = this.bones, Q = this.Q, P = this.P, R = REST, bi = BI;
     // the trunk
+    // his weight goes over the feet that are down: the side whose paw is off the ground drops, and the shoulders and hips swing against each other
+    let sx = 0, sr = 0, tw = 0, dp = 0; if (I.air < 0.5) this.feet.forEach((f, k) => { if (!f.st) return; const u = Math.sin(Math.PI * f.st.t), sd = k % 2 ? 1 : -1; sx -= sd * u * 5.5; sr += sd * u * 0.045; tw += sd * u * (k < 2 ? 0.05 : -0.05); dp += u; });
+    const W = this.wt || (this.wt = [0, 0, 0, 0, 0]), wk = 1 - Math.exp(-dt * 5); [sx, sr, tw, dp].forEach((v, i) => { W[i] += (v - W[i]) * wk; }); W[4] *= Math.exp(-dt * 3.2); // W[4]: how hard a paw has just come down, taken up in his shoulders
+    I.hip.x += W[0]; I.hip.y -= W[3] * 2.2 + W[4] * 7; I.roll += W[1]; I.twist += W[2]; I.bend += W[4] * 0.05;
     P[0].copy(R[0]).add(I.hip); this.put(0, eu(I.pitch, I.twist, I.roll));
-    this.put(bi.spine, eu(I.bend * 0.5, I.twist * 0.6, -I.roll * 0.3, new Q4()).premultiply(Q[0]));
-    this.put(bi.chest, eu(I.bend * 0.5 + I.chest, I.twist * 0.6, -I.roll * 0.4, new Q4()).premultiply(Q[bi.spine]));
+    this.put(bi.spine, eu(I.bend * 0.5, I.twist * 0.6 - W[2] * 2.2, -I.roll * 0.3 - W[1] * 0.6, new Q4()).premultiply(Q[0]));
+    this.put(bi.chest, eu(I.bend * 0.5 + I.chest, I.twist * 0.6 + W[2] * 2.6, -I.roll * 0.4 + W[1] * 1.1, new Q4()).premultiply(Q[bi.spine]));
     // the necks and heads: each turns a part of the way, the head the rest. Then a nod of its own, and the jaw
     for (let i = 0; i < 3; i++) { const na = bi[`na${i}`], nb = bi[`nb${i}`], hd = bi[`head${i}`], jw = bi[`jaw${i}`];
       for (const b of [na, nb, hd]) this.put(b, this.inh(b).clone()); // hang as at rest first, to see where the head would point
@@ -262,11 +270,11 @@ export class WolfRig {
       if (!ground) { f.st = null; f.up = 1; } // in the air: the feet go where the pose says, and are put down where they are when he lands
       else if (lift > 0.02) { f.st = null; f.up = Math.max(f.up, lift); }
       else { if (f.up > 0) { f.up = 0; f.w.copy(f.cur || hw); f.w.y = 0; this.onStep?.(k, f.w, I.slam || 1); } // put down hard
-        if (f.st) { f.st.t += dt / f.st.T; if (f.st.t >= 1) { f.w.copy(f.st.b); f.st = null; this.onStep?.(k, f.w, 0.35 + 0.4 * I.heavy); } }
-        else { const far = Math.hypot(f.w.x - hw.x, f.w.z - hw.z), busy = this.feet.filter((o) => o.st).length; if (far > I.stride && busy < 2 && !this.feet[PAIR[k]].st) { const v = I.vel || _a.set(0, 0, 0), T2 = I.stepT; f.st = { a: f.w.clone(), b: hw.clone().addScaledVector(v, T2 * 0.6), t: 0, T: T2 }; } } }
+        if (f.st) { f.st.t += dt / f.st.T; if (f.st.t >= 1) { f.w.copy(f.st.b); f.st = null; W[4] = Math.min(1, W[4] + 0.55); this.onStep?.(k, f.w, 0.35 + 0.4 * I.heavy); } }
+        else { const far = Math.hypot(f.w.x - hw.x, f.w.z - hw.z), busy = this.feet.filter((o) => o.st).length; if (far > I.stride && busy < (I.walk ? 1 : 2) && !this.feet[PAIR[k]].st && !(I.walk && this.feet.some((o, j) => j !== k && !o.st && Math.hypot(o.w.x - home(j).x, o.w.z - home(j).z) > far + 1))) { const v = I.vel || _a.set(0, 0, 0), T2 = I.stepT; f.st = { a: f.w.clone(), b: hw.clone().addScaledVector(v, T2 * 0.6), t: 0, T: T2 }; } } }
       // where the foot is now, in his own frame
       let w; if (f.st) { const u = f.st.t, e = u * u * (3 - 2 * u); w = f.st.a.clone().lerp(f.st.b, e); w.y = 0; } else w = f.w.clone();
-      const m = w.clone().applyMatrix4(Mi); m.y = gr(m.x, m.z) + 0; let up = f.st ? Math.sin(Math.PI * f.st.t) * I.stepH : 0, curl = f.st ? Math.sin(Math.PI * f.st.t) : 0;
+      const m = w.clone().applyMatrix4(Mi); m.y = gr(m.x, m.z) + 0; let up = f.st ? Math.pow(Math.sin(Math.PI * Math.pow(f.st.t, 1.25)), 0.8) * I.stepH : 0, curl = f.st ? Math.sin(Math.PI * f.st.t) : 0;
       if (!ground || lift > 0.02) { const pr = R[f.b], tk = front ? I.tuckF : I.tuckH, kk = ground ? lift : 1; const want = _a.set(pr.x * (front ? I.wide : I.wideH), pr.y + tk.y, pr.z + tk.z).add(I.hip); if (!ground) m.copy(want); else m.lerp(want, kk); curl = Math.max(curl, kk * (front ? 0.9 : 0.4)); up = 0; f.cur = m.clone().applyMatrix4(M); }
       m.y += up + R[f.b].y; T.push([m, curl]); });
     // fore legs: the blade swings with the stride, the elbow bends back. Hind: the stifle bends forward and the hock back

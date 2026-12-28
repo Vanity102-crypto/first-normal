@@ -236,7 +236,6 @@ function footfall(o, B, [lx, lz, r, ph]) {
   if (d < 330) V.sand.fan(260 * big, () => { const a = Math.random() * 6.283, v = (9 + 20 * Math.random()) * big, X = x + Math.cos(a) * R0, S = s + Math.sin(a) * R0; V.sand.add(X, height(X, S) + 0.2, S, Math.cos(a) * v, 3 + 10 * Math.random(), Math.sin(a) * v, gc, 0.08, 1.6, wet); });
 }
 let slowT = 0; const slowmo = (t) => { if (cine > 0.5) slowT = t; };
-let cutY = 0, cutF = 0; // how far the view has gone in on the wolf
 let stopT = 0; // a hit stops the world for a moment when it lands
 // a real splash: a ring of it thrown out sideways, and a tail of drops left hanging where you were
 function water(k, vi) { const U = V.U, c = U.uAmb.value.clone().multiplyScalar(0.55).addScaledVector(U.uSunC.value, 0.12).multiply(vi ? new Vector3(0.9, 0.8, 1.1) : new Vector3(0.9, 1, 1.05)), w = c.clone().multiplyScalar(1.5), n = 30 + 90 * k | 0; for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, q = (7 + 16 * Math.random()) * (0.5 + k); V.part(p.x + Math.cos(a), p.y + Math.sin(a), p.s - 2, Math.cos(a) * q + p.vx * 0.6, Math.sin(a) * q + p.vy * 0.5, p.vs * (0.72 + Math.random() * 0.3), i % 4 ? c : w, 0.3, (i % 4 ? 0.10 : 0.35) + Math.random() * 0.22, 0.35 + Math.random() * 0.5, 26); } }
@@ -353,7 +352,7 @@ function camera(dt, q) {
   const cg = Math.max(height(cam.x, cam.s), height(cam.x + (q.x - cam.x) * 0.4, cam.s + 6)) + 2.1; cam.g = (cam.g ?? cg) + (cg - (cam.g ?? cg)) * k(26); if (cam.y < cam.g) cam.y = cam.g; cam.y = Math.max(cam.y, height(cam.x, cam.s) + 1.3);
   { const wt = V.deep.camWater(cam.x, cam.s, p); if (wt != null && cam.y < wt + 1.4) cam.y = wt + 1.4; } // water you are on top of is a floor to the camera too
   const ly = q.y * 0.5 + cam.y * 0.5 + 0.7 - hi * 5 + clamp(p.vy, -50, 40) * 0.09; aimK += ((p.fall && !p.grounded ? input.aim : 0) - aimK) * k(5); cam.ty += (ly + aimK * 5.5 - cam.ty) * k(8) + p.vy * dt * 0.6; cam.ty = clamp(cam.ty, cam.y - 16, cam.y + 6); cam.tx = cam.x - cam.o * (auto ? 1.2 : 0.4) + Math.sin(Y2) * (34 + cam.b) + p.vx * 0.10; cam.ts = cam.s + Math.cos(Y2) * (34 + cam.b);
-  cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cutF - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
+  cam.roll += ((-p.vx * 0.0022 - input.steer * (0.05 + hard * (0.06 + 0.10 * low))) * sw - cam.roll) * k(5); const f = 64 - cine * 13 + sp * 16 * (0.4 + 0.6 * sw) + rad * 13 * sw + (p.fall && !p.grounded ? 4 * sw : 0) + (low * 6 + hard * 4 + Math.min(1, p.jet) * 9) * sw; cam.fov += (f - cam.fov) * k(4.5); shake *= Math.exp(-dt * 5.5);
 }
 // ---------- the frame
 let last = performance.now();
@@ -413,11 +412,9 @@ export function frame(dt) {
   }
   const a = acc / DT, q = { x: ps.x + (p.x - ps.x) * a, y: ps.y + (p.y - ps.y) * a, s: ps.s + (p.s - ps.s) * a }; sea.t = Math.max(0, p.t - DT + a * DT); if (!still && endT === 0) camera(dt, q); if (endT > 0) { q.x = p.x; q.y = p.y; q.s = p.s; }
   if (warden.see && !still) warden.look(cam, dt); const mc = still ? null : V.mount.camera(cam, q, dt, cine);
-  // the view lifts to him as he wakes and as he falls, and leans his way in the fight
-  let wk = 0; if (!warden.see && !still && warden.cut > 0.01 && warden.b && world === WARD && mode === 'play') wk = warden.cut * (save.set.sway ? 1 : 0.4) * clamp((warden.b.s - p.s - 300) / 1100, 0, 1); cutF = warden.st === 'beaten' ? -16 * wk : 35 * wk * wk;
   let mk = null; if (mode === 'make') { mk = maker.tick(dt); [q.x, q.y, q.s] = mk.at; p.x = q.x; p.y = q.y; p.s = q.s; p.t += dt; sea.t = p.t; cur.i = 0; while (cur.i < items.length && items[cur.i].s < mk.s - 900) cur.i++; }
   const c = mk || (mode === 'photo' ? photoCam(q) : mc || { ...cam }); if (!still) { const j = shake * save.set.sway * (chill ? 0.2 : 0.5); if (cine > 0.01) { const T = V.time, h = 0.05 * cine * save.set.sway; c.x += Math.sin(T * 1.1) * h; c.y += Math.sin(T * 1.7 + 1) * h; c.ty += Math.sin(T * 1.3 + 2) * h * 2; } c.x += (Math.random() - 0.5) * j; c.y += (Math.random() - 0.5) * j; }
-  if (wk <= 0) cutY = 0; else { const B = warden.b, ds = Math.max(80, B.s - c.s), L = c.ts - c.s, up = B.g + B.h + (warden.st === 'beaten' ? 1900 - 900 * Math.min(1, Math.max(0, warden.T) / 6) : 1150), lk = (a, b, k) => a + (b - a) * k; let nd = 0; for (let i = 1; i < 14; i++) { const u = i / 14, h = height(lk(c.x, B.x, u), lk(c.s, B.s, u)) + 8 - lk(c.y, B.g + 600, u); nd = Math.max(nd, h / (1 - u)); } cutY += (clamp(nd, 0, 85) * clamp((wk - 0.3) / 0.4, 0, 1) - cutY) * (1 - Math.exp(-dt * 2.5)); c.y += cutY;  c.ty = lk(c.ty, c.y + (up - c.y) / ds * L, wk * 0.85); c.tx = lk(c.tx, c.x + (B.x - c.x) / ds * L, wk * 0.7); }
+  if (world === WARD && mode === 'play' && !still) V.ward.lean(c, q, dt, barK, save.set.sway ? 1 : 0.75); // the view takes in all of him
   if (world === ROOST && mode === 'play') V.peng.lean(c, q, dt, barK);
   if (world === EBB && mode === 'play') V.bak.lean(c, q, dt, barK); // the view goes up to it, but never so far that you lose yourself
   if (riv) riv.frame(dt, c);

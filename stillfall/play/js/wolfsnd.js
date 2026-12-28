@@ -41,6 +41,8 @@ export function wolfSound(S, n, d, t) {
   // his chest: chains let go one by one, the bars drop, and the furnace behind them comes up to a roar
   if (n === 'wd_chest') { const W = d.W || 3; S.deep(t, 0.35, 30, 46, W + 0.4, W * 0.9); S.breath(t, 0.20, 120, 900, W + 0.3, 0.92, 0.8); three(S, t + 0.2, 0.09, 44, 78, W, 20, 420, W * 0.8); for (let i = 0; i < 5; i++) { S.clang(t + W * (0.34 + i * 0.09), 74 + i * 9, 0.05, 1.8); S.hit(t + W * (0.34 + i * 0.09), 0.18, 320, 0.7, 0.5, 'lowpass'); } chain(S, t + W * 0.3, W * 0.5, 40, 0.06); S.tick(t, W, 18, 0.035, 500, 2200); return true; }
   if (n === 'wd_pour') { S.deep(t, 0.55, 62, 26, 5.2, 0.08); S.breath(t, 0.36, 160, 700, 5.6, 0.12, 0.5); S.breath(t + 0.3, 0.14, 1400, 3200, 5, 0.3, 0.9); S.hit(t, 0.4, 260, 0.5, 3.4, 'lowpass'); S.tick(t + 0.4, 4.6, 40, 0.05, 300, 1600); return true; }
+  // one head on its own: a growl to itself, or its teeth coming together
+  if (n === 'wd_mutter') { const f = [40, 33, 48][d.i || 0]; if (d.k === 'snap') { growl(S, t, 0.05 * near, f * 1.3, f * 2, 0.5, 34, 900, 0.1); S.clang(t + 0.72, 260, 0.022 * near, 0.5); S.hit(t + 0.72, 0.16 * near, 700, 0.8, 0.22); } else growl(S, t, 0.075 * near, f, f * 0.86, 2.2, 21, 620, 0.35); return true; }
   // a fountain of lava going up somewhere off to the side
   if (n === 'wd_vent') { S.deep(t, 0.2 * near, 60, 30, 1.6, 0.03); S.breath(t, 0.10 * near, 300, 900, 1.8, 0.12, 0.6); return true; }
   // the chain lifted: a whirl that climbs, then a crack along the ground
