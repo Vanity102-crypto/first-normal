@@ -89,6 +89,15 @@ r3-wolf, r3-water, r3-space, r3-soul, r3-giant, r3-buddha, r3-fix each hold one 
 ## Testing without a GPU
 Headless Chrome with swiftshader, set window.__test=true so the game does not run its own loop, then drive it with __sf.frame(dt). __sf.begin(world, {at}) starts a flight. __sf.V.setQuality(0) for speed. See dev/r3-*/ for examples.
 
+## The Buddha and Everwake, second pass
+- **Speed:** the wind at your back carries you at `PACE` (112 to 124 m/s) and `way()` in mountain.js lays strings of prayer wheels, updrafts with a dive after them, and wind tunnels. `drop()` puts a wind down each side of a palm. `raise()` is the hand that comes up out of the snow, fly through its fingers.
+- **Fair:** attacks wait in `queue`. `serve()` lets one go only when `open()` finds a way out for slow and quick hands alike. Check any change with `node dev/bud3/fair.mjs 40` (Buddha) and `node dev/bud3/evfair.mjs 40` (Everwake): they fly it hundreds of times with 0.6 s of reaction. Last run: 237 of 240 and 76 of 80 flights without a hit.
+- **Everwake** (boss.js) lays every attack round one bending line, `path()` and `at()`, and nothing is put within `HW` of it. Its rings glide to your height. It is `EYE` 2400 m to the lids at `FAR` 6000 m, the clouds open in front of it (`shafts`), and its gold is carved by `heaven.early()` when Vigil is next, not at page load.
+- **Movement:** `move()` in mountain.js. Springs (`spr`) for his body and arms, breath held before a blow, eyes first and head after, fingers one at a time.
+- **Face:** from Callum's drawing 19, in `dev/bud2/sdf.h` (`headsd`, the lines are `brow_`, `ul_`, `ll_`, `ml_`). `look.c` shows it in a second, `pack.py` bakes `buddata.js`.
+- **No words:** the beads round his neck (mala.js) count the lines left, his lids drop, and the first line of the fight has wheels leading through it. mounthud.js only hides the progress line.
+- The giant of the soul stage (cyclops.js) walks and looks, it has no attacks.
+
 ## The Bakunawa (world 15, Ebb)
 A night sea under the last of seven moons, from the Visayan story of the serpent that eats moons and gives the last one back when people beat gongs at it. Its gate stands after Fathom's in the river of time. `play/?see=bakunawa` goes straight to it on the first press.
 - **The fight (bak.js, plain numbers, no drawing):** calm, climb, dark, shards, maw, free. Seven gongs: one to try, two more end the dark, three more end the falling moon, and the seventh is the moon itself, stuck in its throat. `NEED` sets how many, `ATK` holds every warning time and size. Three hits send you back to the start of the part you were in, with your gongs. A new part gives a wing back.
@@ -127,7 +136,7 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
 
-## The Kunpeng (branch r9-kun)
+## The Kunpeng
 The Peng is now one whale-bird, and the fight has a second half. All its parts are drawn from numbers, so the picture and what can hurt you always agree.
 - `peng.js`: the fight. Parts: calm, wake, climb, storm, beak, then `turn` (it rolls you off and climbs away), `fall` (through cloud, over an ocean, it dives past you), `kun` (beside you over the sea) and `free`. In `kun` it runs moves (`mv_quill`, `mv_shed`, `mv_sweep`, `mv_leap`), then `mv_tire`: a wing hangs with ice on it, and you dive through the ice. Three of those win. `OUT` says which moves come before each. No words anywhere: each move has its own call, wind-up and mark on the water, and the eyes in its feathers open before it acts (`eyes`).
 - `kun.js`: where its whole body is. Only the head decides; the rest follows the head's own path. `kunview.js` hangs the wings, mantle, crest, whiskers and tail feathers on it. `kunsea.js` is the ocean, the stone pillars, the birds and its reflection.
@@ -159,7 +168,16 @@ Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss figh
 - **Next, best first:** race the ghost of the best flight. A first visit that puts you in a level at once. Start your own level from one you liked. News for makers on how many flew theirs. A new theme every week. A photo of each posted level itself, taken by a scheduled job that runs `shoot.mjs`.
 
 ## Where the round nine tests are
-The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish.
+The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, r9-beings, r9-space, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-beings, r9-space, r9-buddha (dev/bud3).
+
+## Klin (world 17, Mooring)
+A warlord whose face is made of about two and a half thousand of his own ships, from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). It has no name bar and no words in it, on purpose. Open from the start, next to Horizon.
+- **The fight, about 170 s:** `calm` (one old wreck on a chain, dive through the lock), `rise` (a false moon comes up, the well opens, his fleet pours out and closes into his face), `fleet` and `tide` (dodge, then dive through the lock on each chain: the ship it held crashes into the moon and breaks it open), `fall` (you fall up into the moon), `heart` (a hall of wheels, gaps in racks of teeth, dive through the heart twice), `free` (the moon breaks, the well takes the face back, sunrise). Three hits start the same part again (`back()`, `resume()`).
+- **Files, all in play/js:** `klin.js` is the fight as plain numbers, no drawing. `mooring.js` is the ground, once in JS and once in GLSL, and they must stay the same. `klinfig.js` is his head traced from the drawing, a mould. `klinhost.js` puts the ships on the mould and moves them, all on the card in one draw (`uHo`: gathered, turned, hit, taken by the well. `uHx`: lost for good, lamps). `klingeo.js` has the other shapes, `klinbody.js` the shaders, `klinview.js` places everything each frame, `klinsnd.js` the music and sounds.
+- **Attacks:** spears (stars burn on the ground where they land), the lance (his face panel fills with light, then a star lights on his brow), the moon's light (stay in the wreck's shadow), and in the hall the racks. Numbers in `ATK`. Rings of wind stand in the safe places and give speed.
+- **Tests:** `node dev/r9-space/sim.mjs 3` flies whole fights, `node dev/r9-space/sim.mjs way` shows that every attack leaves a way out from 135 starts each at 0.6 s reaction. Run both after any change to klin.js. `dev/r9-space/film` keeps the game open without a graphics card and films it: `python3 srv.py 9001 960 540 1`, then `python3 film.py 9001 NAME fleet 2 4 1.1 12 4` (paths at the top are for the machine it was made on).
+- **To see him:** `play/?see=klin`, or in the console `__sf.V.klin.b.resume({ st: 'fleet', rung: 2 })` after a reset.
+- **Not checked:** a real graphics card, a real phone, and the sound by ear.
 
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
@@ -169,9 +187,11 @@ Enormous things that are only sometimes there. They are not bosses, most can't b
 - **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
 - **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
 
+
+
 ## The order of the worlds
-- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
-- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world.
+- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Mooring (Klin), Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
+- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world. `save.ow` 14 is the same for Mooring, which came in just before Vigil.
 
 ## Lines made for speed
 Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
@@ -195,3 +215,24 @@ A long way down under the lake and back up, 12100 m, about 90 seconds. In order:
 - Test without a browser: `node dev/r9-soul/fair.mjs fly 9` flies the whole stage with a pilot that reacts 0.6 s late, `way` tries every danger from every place at 56 to 140 m/s. Last run: 3816 tries, 15 touched, none at the slowest speed.
 - New files need the import map: run stamp.py when you publish.
 - Not checked: frame rate on a real card, the sound by ear, a phone.
+
+## No words in flight
+- main.js flying() is true in play and photo; card(), say() and lore() show nothing then. Menus, pause, the river, the maker and the Far Shore keep their words.
+- The lessons of the first minute (teach) become signs: #tip.cue with two chevrons that sink (fall down the slope), rise (let go and float) or pulse left and right (steer), and the orb glows (#orb.call) when it is the orb's turn. CSS is in index.html next to the reduced motion rule.
+- Hidden in flight by CSS: the score, the names on the boss bars (#wdHp, #bkHp, #mhud), the time on a medal. The boss bars themselves stay until each boss shows its own wounds on its body (the boss threads).
+- The site's achievement notes (FNA in index.html) wait while window.FNHOLD() is true, so none pops up in flight.
+- Damage already shows on the droplet (a wing comes off, V.lose); the words that went with it are gone.
+
+## The beings from Callum's drawings 
+The drawings are in `/mnt/project-files/stillfall-art/` (numbered, upright copies). Each being keeps the drawing's own outline: its body file turns page positions straight into model units, so a line can be checked against the page.
+- **Files:** `being.js` is where each one stands and what it is to the droplet (numbers only, asked by `course.js` and `sim.js`). `beings.js` moves them, lights them and makes their sounds. `beingkit.js` has the tools for bodies and the one shader they all wear. `egel.js`, `sleeper.js` and `dozer.js` are the bodies, built in a worker (`beingworker.js`, list in `beingmade.js`) while you are still in the world before. `beingride.js` is the Sleeper's back as numbers, the same for the picture and for the ride.
+- **The look:** Egel and the Dozer share `OLDEYE` in `beings.js`: nearly black, wet, a worn iris in the lid's shadow. Keep eyes dark, a pale ball with a small pupil looks like a cartoon. Egel's hood shadow is in his `own` shader lines, his mist is `fogs()` and `drift()`.
+- **Medals:** the autopilot flies past all three; its best is now 62.2 s in Amber (63.4 before) and 40.6 s in Lull (35.9 before). `medalw.js` works the times out again when `being.js` changes.
+- **Adding one:** a body file that returns `Body.done()`, a line in `beingmade.js`, a place in `ORDERS` and `beings()` in `being.js`, and a class with `pose()` in `beings.js`.
+- **Done:**
+  - 20 **Egel** in Hush, 54% of the way, off to one side, about 330 m above the snow. His hand comes up to his lips as you get near, his eyes follow you, and near him the sound drops away (`hush()`, the master volume) and the snow hangs still (`alive.still`). One long shh and a slow heart are all that is left.
+  - 21 **the Sleeper** in Lull, crown 79% of the way (4,108 m), in the stretch r9-flow keeps free. Fly under its beak, or take the three columns of its breath over its head and ride the hood down for about 750 m. `onDeck()` in `being.js` is what holds you up, only when you come from above.
+  - 04 **the Dozer**, the sleepy stone gate, in Amber, on open ground a little past the start (`beings()` looks for a flat spot you can see from afar). He sleeps with one long lid down over both eyes, half lifts it as you come, and the way through between his legs gives you a push. His legs are solid.
+- **Where the others go:** 01 the crab, in Tide: its arms stand up out of the sea as an arch, it bows so you can skim its brow, then heaves you up. 02 the sleeping moons with one open eye, drifting in Shelf's night. 15 the paddled swimmer in Fathom, its paddles rowing one after the other along his arrows, trumpets sounding. 16 the leaf one in Bloom, old and eerie. 08 the long necked walker, 06, 07 and 09 as herds or giants on land. 05 the many eyed one for Horizon. 17 Vernon and 03 the hands belong to the soul stage, 10 and 12 to the Kunpeng, 19 to the Buddha, 00 is Klin, 11, 13 and 14 are with the encounters. 18 and 22 stay out.
+- **Tests:** `dev/r9-beings`, run in the Node rig of `dev/r3-wolf/rig` (host.mjs, game.mjs; use this folder's `see.pre.js`): `e1` and `e2` look at Egel, `s1` and `s2` at the Sleeper, and `s2` also flies the breath and the ride and prints the way. `d1` looks at the Dozer and `d2` flies through him.
+- **Not checked:** a real graphics card, a phone, the sounds by ear.

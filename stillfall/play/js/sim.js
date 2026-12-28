@@ -2,6 +2,7 @@
 import { height, slope, crest, ground, rise, sea, water } from './terrain.js';
 import { LN, carry } from './lines.js'; // wind along the ground, and currents
 import { meet } from './wild.js'; // the ones that do not walk in herds
+import { meet as being, onDeck } from './being.js'; // the beings from Callum's drawings, and the one you can ride down
 import { meet as foe } from './foes.js'; // the ones that are out to get you
 export const FLOAT_G = 19, FALL_G = 64, R0 = 1.5, DT = 1 / 120;
 // water you can not go through, and water that moves (tide.js fills these in). f: the top of the water where you are, if it is a floor to you now. after: once a step. h, no, hz: for the autopilot
@@ -111,7 +112,7 @@ export function step(p, input, items, cursor, ev, opt) {
   if (p.boost > 0) { p.boost -= dt; a += (p.sup > 0 ? 62 : 46) * F; }
   p.vs += a * dt; if (p.vs < 12) p.vs = 12;
   p.x += p.vx * dt; p.y += p.vy * dt; p.s += p.vs * dt;
-  const Lw = lid.f ? lid.f(p, items) : null, gh = (Lw ? Lw[2] : height(p.x, p.s)) + R0; // on water you can not go through, its top is the ground
+  const Lw = onDeck(p) || (lid.f ? lid.f(p, items) : null), gh = (Lw ? Lw[2] : height(p.x, p.s)) + R0; // on water you can not go through, its top is the ground
   if (p.y <= gh) {
     const [mx, ms] = Lw || slope(p.x, p.s), up = Lw ? Lw[3] : rise(p.x, p.s), n = 1 / Math.hypot(ms, 1), vn = (p.vy - up - p.vs * ms) * n;
     const sp = Math.hypot(p.vs, p.vy);
@@ -159,6 +160,7 @@ function things(p, items, cursor, ev, steer = 0) {
     const o = items[i]; if (o.s > p.s + 520) break; if (!o.on) continue; if (o.hy != null) o.y = height(o.x, o.s) + o.hy;
     const dx = o.x - p.x, ds = o.s - p.s;
     if (o.wild) { meet(p, o, ev, dt, ride); continue; }
+    if (o.t === 'being') { being(p, o); continue; }
     if (o.foe) { foe(p, o, ev, dt, ride); continue; }
     if (o.t === 'worm') { if (ds <= 0) wake(p, o, ev); continue; }
     if (o.t === 'beam') {

@@ -6,7 +6,7 @@ import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { WORLDS, ORDER, MADE, RIVER } from './worlds.js';
 import { SOUL } from './worlds.js';
-import { DEEP, EBB, ROOST } from './worlds.js';
+import { DEEP, EBB, ROOST, MOORING } from './worlds.js';
 import { LEVELS, LVL, clean as cleanL, look0 } from './levels.js';
 import { pathX } from './course.js';
 import { height } from './terrain.js';
@@ -35,7 +35,7 @@ export function River(g) {
   let list = [], C = 0;
   function lay() {
     // every world in the order of the way (worlds.js WAY). The soul stage stands just past Cinder, barred until you have been there. Some gates look like what is deep inside them
-    const IN = { [DEEP]: { zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] }, [EBB]: { zen: '#02040c', mid: '#0c2244', hor: '#5a86b4', sand: '#0a1c34', sand2: '#040a16', sunC: ['#eef2ff', 3.0], sun: [0, 26], disc: 9 }, [ROOST]: { zen: '#1a3a6e', mid: '#8fa6d0', hor: '#ffc890', sand: '#dfe8f6', sand2: '#6f86ae', sunC: ['#ffc070', 3.4], sun: [0, 12], disc: 3 } };
+    const IN = { [DEEP]: { zen: '#01061a', mid: '#0a3a74', hor: '#3fb4d4', sand: '#071a36', sand2: '#020814', sunC: ['#bfefff', 1.6], sun: [0, 70] }, [EBB]: { zen: '#02040c', mid: '#0c2244', hor: '#5a86b4', sand: '#0a1c34', sand2: '#040a16', sunC: ['#eef2ff', 3.0], sun: [0, 26], disc: 9 }, [ROOST]: { zen: '#1a3a6e', mid: '#8fa6d0', hor: '#ffc890', sand: '#dfe8f6', sand2: '#6f86ae', sunC: ['#ffc070', 3.4], sun: [0, 12], disc: 3 }, [MOORING]: { zen: '#02040a', mid: '#0a2a34', hor: '#5ad0c8', sand: '#6a6480', sand2: '#1a1830', sunC: ['#ffd8a0', 3.0], sun: [0, 22], disc: 7 } };
     list = ORDER.map((i) => ({ i, name: WORLDS[i].name, w: IN[i] ? { ...WORLDS[i], ...IN[i] } : WORLDS[i] }));
     list.splice(1, 0, { far: 1, name: PLACE.shore, w: { ...WORLDS[2], zen: '#0a0a2c', mid: '#4a2f96', hor: '#ffb98a', sand: '#49d6c8', sand2: '#123a5a', sunC: ['#fff0c8', 3.2], sun: [0, 16], disc: 5, star: 1 } }); // the second gate leads to the levels other people made (far.js)
     LEVELS.forEach((q, k) => { const l = cleanL(q); if (l) list.push({ i: LVL + k, lv: l, name: l.name, w: look0(l) }); });

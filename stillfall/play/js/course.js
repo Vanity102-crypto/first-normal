@@ -5,6 +5,7 @@ import { KIT } from './levels.js';
 import { SKIT } from './spacekit.js'; // what is out in space is spacelay.js's, not a thing on the way
 import { settle } from './settle.js';
 import { wilds } from './wild.js';
+import { beings, clearBeings } from './being.js'; // the beings from Callum's drawings
 import { foes, clearFoes } from './foes.js'; // the things out to get you
 import { KITW, tides } from './tide.js'; // water that moves: whirlpools, wave pools and tidal waves
 import { lines, linesClear, lineRings } from './lines.js'; // ground and wind made for speed
@@ -92,6 +93,7 @@ function lay(world, s0, seed, chill) {
   wilds(world, s0, L, seed, add, chill, out); // on the cliffs, in the air, and under the ground. See wild.js
   foes(world, s0, L, seed, add, chill, out); // and the few that are out to get you. See foes.js
   tides(world, s0, L, add, pathX); // the one big wave in Tide and in Squall. See tide.js
+  beings(world, s0, L, seed, add); // Egel, the Sleeper (being.js)
   seated(world, s0, L, seed, add); // and the mountain that sits and strikes (buddha.js)
   // scenery, each world with its own kit, and a few giants on the horizon
   const kit = world.kit, solid = { ruin0: 1, ruin3: 1, tree: 1 };
@@ -102,7 +104,7 @@ function lay(world, s0, seed, chill) {
   const motes = out.filter((o) => o.t === 'mote' || o.t === 'gate' || o.t === 'cipher');
   const keep = out.filter((o) => { if (o.t !== 'spire' && o.t !== 'stone') return true; return !homes.some(([a, b]) => Math.hypot(a - o.x, b - o.s) < 70) && !lifts.some((l) => Math.hypot(l.x - o.x, l.s - o.s) < l.r + 16) && !motes.some((m) => Math.abs(m.s - o.s) < 26 && Math.abs(m.x - o.x) < o.r + 9 && (o.t === 'spire' || Math.abs(m.y - o.y) < o.r + 8)); });
   settle(keep, seed);
-  clearFoes(keep);
+  clearFoes(keep); clearBeings(keep);
   if (world.made) return finish(ravFill(cuts, budFill(made(world, s0, keep, R).concat(keep.filter((o) => o.t === 'buddha'))), 1));
   return finish(linesClear(ravFill(cuts, budFill(keep)), s0, L));
 }

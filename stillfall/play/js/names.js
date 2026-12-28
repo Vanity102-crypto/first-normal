@@ -5,6 +5,7 @@ export const BOSS = {
   eye: 'Everwake', // the eye over Vigil, that has never once shut
   mount: 'The Mountain That Sits', // in Hush
   moon: 'Bakunawa', // in Ebb. The name it has had in the Philippines all along
+  klin: 'Klin', // in Mooring. The name is Callum's, and so is the Argo, his ship. It is for menus only: nothing is written in the fight itself
   bird: 'Peng' // in Roost. The name it has had since the Zhuangzi
 };
 // what Threnody does, for the buttons on ?see=threnody

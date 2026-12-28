@@ -44,9 +44,9 @@ Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul s
 
 ## Where the work is
 
-Version 73 is live: the Kunpeng (whale-bird, second half over an ocean), the rebuilt soul stage with the spiral hands, the Fetch (your giant double in Horizon), slopes, wind and currents in ten worlds, Threnody parting the clouds, the new world order, the Far Shore.
+Version 74 is live. In it: Klin and his world Mooring, Egel in Hush, the sleeping giant in Lull, the sleepy gate in Amber, the Buddha with a new face and ways to gain speed, a bigger Everwake, no words in flight, real pictures on the Far Shore, the Kunpeng, the rebuilt soul stage, the Fetch, slopes, wind and currents in ten worlds, Threnody parting the clouds, the new world order.
 
-Being finished: `r9-wordless` (no text in flight), `r9-buddha` (speed, fairness, a new face from drawing 19, a bigger Everwake), `r9-space` (Klin as a vast head made of ships, the Argo is his ship), `r9-beings` (Egel in Hush, the sleeping giant in Lull), real pictures for the Far Shore.
+Not live: `r9-carry` (the sun carriers for Amber, half built). Every other r9 branch below is in version 74.
 
 Branches at the time of writing, newest first:
 

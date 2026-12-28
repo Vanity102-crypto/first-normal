@@ -19,6 +19,8 @@ export function mountSound(s, n, d, D) {
   else if (n === 'bm_slam') { boom(s, t, Math.max(0.5, 1.15 - D / 1400)); bell(s, t + 0.02, 36.7, 0.10, 6); }
   else if (n === 'bm_crumble') { for (let i = 0; i < 22; i++) s.hit(t + R() * 1.4, 0.10 * R() + 0.03, 200 + R() * 1500, 1.6, 0.1 + R() * 0.2); s.hit(t, 0.2, 200, 0.7, 1.6, 'lowpass'); }
   else if (n === 'bm_graze') { s.pluck(74, t, 0.09, [s.fx, s.rev], 1.2); s.pluck(81, t + 0.07, 0.07, [s.fx, s.rev], 1.2); }
+  else if (n === 'bm_wheel') { const m = [62, 67, 69, 74, 79, 81][Math.min(5, d.n)]; bell(s, t, hz(m), 0.10, 2.4); s.pluck(m + 12, t + 0.03, 0.10, [s.fx, s.rev], 1.6); for (let i = 0; i < 7; i++) s.hit(t + i * 0.045, 0.05 * (1 - i / 8), 3200 + i * 260, 4, 0.03); rush(s, t, 0.12, 0.14, 500, 2600, 0.5); }
+  else if (n === 'bm_stand') { grind(s, t, 3.0, 0.42); boom(s, t + 0.2, 0.8); rush(s, t + 0.8, 1.8, 0.3, 120, 900, 3.5); for (let i = 0; i < 4; i++) s.knock(t + 0.5 + i * 0.25, 48 + i * 4, 0.4, 0.8, 400); }
   else if (n === 'bm_leap') { rush(s, t, 1.0, 0.22, 300, 1900, 0.2); s.osc('sawtooth', 146, t, 0.05, 0.5, 0.05, [s.fx, s.rev]).frequency.linearRampToValueAtTime(196, t + 0.4); }
   else if (n === 'bm_land') { s.knock(t, 62, 0.55, 0.7, 500); s.hit(t, 0.4, 260, 0.8, 0.9, 'lowpass'); }
   else if (n === 'bm_break') { for (let i = 0; i < 12; i++) s.hit(t + R() * 0.5, 0.16 * R() + 0.05, 500 + R() * 2600, 2.2, 0.06 + R() * 0.1); s.knock(t, 90, 0.25, 0.4, 900); }
