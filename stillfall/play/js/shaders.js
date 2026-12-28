@@ -90,6 +90,10 @@ ${SOULF}
 // how the water rocks under the waves on top of it: the same three swells as the surface (sections.js SWELL), felt less the deeper you go. P is the place, d how deep it is
 export const SURGE = `uniform vec3 uSwP; vec3 surge(vec3 P,float d){ vec2 p=vec2(P.x,-P.z); vec3 c=cos(vec3(dot(p,vec2(.031,.017)),dot(p,vec2(-.013,.041)),dot(p,vec2(.06,-.045)))+uSwP)*vec3(.55,.35,.18); vec2 v=(c.x*vec2(.877,.481)+c.y*vec2(-.302,.953)+c.z*vec2(.8,-.6))*(.6+uDeep.z)*exp(-max(d,0.)*.016); return vec3(v.x,0.,-v.y); }
 `;
+// foam turning in a whirlpool: long torn streaks that wind in, quicker toward the middle. an: angle, r: 0 the middle to 1 the edge, T: time and which way round.
+// Two sets take turns, each wound only a little before it fades out, or the difference in speed would wind them up into neat rings
+export const EDDY = `float eddy(float an,float r,float T,vec2 p){ float o=0., A=an*.15915+log(max(r,.02))*.85+T*.055; for(int i=0;i<2;i++){ float f=fract(abs(T)/11.+float(i)*.5), a=A+sign(T)*(f-.5)*11.*.055/(r+.22)+float(i)*.37; o+=(1.-abs(2.*f-1.))*(tx(vec2(a*3.,r*1.7+float(i)*.4)).r*.5+tx(vec2(a*9.,r*4.3+.3)).g*.34); } return o+tx(p).b*.16; }
+`;
 export const UNDER = `float uwSh=1.; /* how much of the sun reaches this spot: whoever knows its shadow says so before asking for the light */ uniform vec4 uWat,uWat2,uDeep,uDeepS; uniform vec3 uDeepC; uniform vec4 uDeepP[4]; uniform vec3 uDeepQ[4];
 vec2 wlev2(float y){ if(uSecN<.5) return vec2(-1e4,0.); vec4 a,b,c; secK(y,a,b,c); return c.yz; }
 float wlev(float y){ vec2 w=wlev2(y); return w.y<.02?-1e4:w.x; }

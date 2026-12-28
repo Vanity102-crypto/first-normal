@@ -3,7 +3,7 @@
 // under a lip of foam, and at the end the lip throwing itself forward and coming down in white. Wave pools are patches of rolling crests,
 // whirlpools a turning funnel with foam arms you can see from far off. And wherever the droplet touches any water: rings, a wake, and spray.
 import * as THREE from './three.module.js';
-import { HEAD, GROUND, UNDER } from './shaders.js';
+import { HEAD, GROUND, UNDER, EDDY } from './shaders.js';
 import { amp, height } from './terrain.js';
 import { wetOf, tideAt, tideH, TIDE, FACE, HOL } from './tide.js';
 const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
@@ -56,10 +56,10 @@ void main(){ if(vE<.01) discard; vec3 rp=vP-cameraPosition; float D=length(rp); 
 const whirlVS = `${HEAD}${GROUND}${UNDER}${BASE}uniform vec4 uW,uW2; varying vec3 vP; varying vec2 vR;
 void main(){ float r=position.x, a=position.y; vec2 p=vec2(uW.x+cos(a)*r*uW.z*1.25,uW.y+sin(a)*r*uW.z*1.25); float u=max(0.,1.-r*1.25), d=-uW.w*u*u*(3.-2.*u)*uW2.y;
   vP=vec3(p.x,wbase(p)+d+.2,-p.y); vP.y+=.004*length(vP-cameraPosition); vR=vec2(r*1.25,a); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const whirlFS = `${HEAD}${GROUND}${UNDER}uniform vec4 uW,uW2; uniform vec3 uBody; varying vec3 vP; varying vec2 vR;
+const whirlFS = `${HEAD}${GROUND}${UNDER}${EDDY}uniform vec4 uW,uW2; uniform vec3 uBody; varying vec3 vP; varying vec2 vR;
 void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp); vec3 N=normalize(cross(dFdx(vP),dFdy(vP))); if(dot(N,V)<0.) N=-N; float r=vR.x, t=uTime*uW2.x;
   // arms of foam winding in, turning faster near the middle
-  float w=log(max(r,.02))*.9+t*(.05+.09/(r+.25)), sp=(vR.y*.15915+w)*8., f1=tx(vec2((vR.y*.15915+w)*3.,r*1.7)).r, f2=tx(vec2((vR.y*.15915+w)*9.,r*4.3+.3)).g, f3=tx(vec2(vP.x,-vP.z)*.09).b, k=f1*.5+f2*.34+f3*.16; // foam pulled out into long torn streaks by the turning
+  float f3=tx(vec2(vP.x,-vP.z)*.09).b, k=eddy(vR.y,r,t,vec2(vP.x,-vP.z)*.09); // foam pulled out into long torn streaks by the turning
   float fo=smoothstep(.50,.70,k+.10*smoothstep(.9,.2,r))*smoothstep(1.12,.80,r)*.85+smoothstep(.62,.80,k)*smoothstep(1.2,1.,r)*.4; fo*=uW2.z; vec3 R=reflect(-V,N); R.y=abs(R.y); float fr=.04+.96*pow(1.-max(dot(N,V),0.),5.);
   // a turning dish of water: long streaks winding in, foam gathered in a ring where it is quickest, a little darker toward the middle but water all the way
   vec3 body=uBody*(uAmb*.6+uSunC*max(uSun.y,0.)*.3)*mix(.55,1.,smoothstep(.0,.6,r)); float wall=smoothstep(.1,.35,r)*smoothstep(.9,.5,r)*uW2.y; vec3 c=mix(body,skyBase(R),fr*mix(.7,.28,wall)); fo*=mix(.5,1.,smoothstep(.3,.85,r)); /* down the throat the water is deep, not a mirror of the sky, and the foam thins */ c+=uSunC*pow(max(dot(R,uSun),0.),60.)*1.2*wall;

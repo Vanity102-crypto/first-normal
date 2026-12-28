@@ -2,7 +2,7 @@
 // The water is bent by the same numbers the droplet rides (ebb.js), it really reflects the moon and the beast (a small upside down picture of them, drawn first),
 // and in the dark everything that stirs it wakes a cold light in it, the way a real sea does on some nights.
 import * as THREE from './three.module.js';
-import { HEAD, UNDER } from './shaders.js';
+import { HEAD, UNDER, EDDY } from './shaders.js';
 import { SHAPE, NBUL, NRING, push } from './ebb.js';
 import { BU } from './bakbody.js';
 import { SWELL } from './sections.js';
@@ -12,7 +12,7 @@ const SW = `vec4 swF(vec2 p){ float k=uDeep.z*smoothstep(3200.,500.,length(p-uC.
 `;
 const seaVS = `${HEAD}${UNDER}${SHAPE}uniform vec3 uC,uSwP; uniform vec4 uSea; varying vec3 vP; varying float vK; ${SW}
 void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.5))*8600., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vK=W.y; vec3 s=shapeF(p); vP=vec3(p.x,W.x+swF(p).x+s.x,-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
-const seaFS = `${HEAD}${UNDER}${SHAPE}uniform vec3 uC,uSwP,uGlowC,uFoamC; uniform vec4 uSea,uEcl,uPrc[${NPRC}],uSv,uRip,uMn; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uStreak; uniform vec4 uLane,uLine; varying vec3 vP; varying float vK; ${SW}
+const seaFS = `${HEAD}${UNDER}${EDDY}${SHAPE}uniform vec3 uC,uSwP,uGlowC,uFoamC; uniform vec4 uSea,uEcl,uPrc[${NPRC}],uSv,uRip,uMn; uniform sampler2D uRefl; uniform vec2 uRes; uniform float uStreak; uniform vec4 uLane,uLine; varying vec3 vP; varying float vK; ${SW}
 vec2 rip(vec2 p,float t,float D){ vec2 a=vec2(t*.035,t*.021), b=vec2(-t*.027,t*.034); float n=smoothstep(260.,20.,D); vec2 q=mat2(.812,.584,-.584,.812)*p, w=mat2(-.39,.921,-.921,-.39)*p; return (tx(p*.0043+a*.4).rg-.5)*.42+(tx(p*.011+a).gb-.5)*.50*smoothstep(3800.,500.,D)+(tx(q*.029+b).gb-.5)*.42*smoothstep(1500.,120.,D)+(tx(w*.083-a*1.9).rb-.5)*.34*n+(tx(q*.33+b*5.).gr-.5)*.30*smoothstep(150.,8.,D); }
 void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(vP.x,-vP.z); float t=uTime*uWat2.y;
   vec3 sh=shapeF(p); vec2 sl=rip(p,t,D)*mix(1.,.30,smoothstep(200.,4200.,D)); vec4 sw=swF(p); sl+=sw.yz*1.4+sh.yz;
@@ -20,7 +20,8 @@ void main(){ if(vK<.02) discard; float pk=smoothstep(.0,.7,vK); vec3 rp=vP-camer
   // where something stands up out of the sea or goes into it: white water round it, streaming off it
   for(int i=0;i<${NPRC};i++){ vec4 b=uPrc[i]; if(b.w<=0.) continue; vec2 d=p-b.xy; float l=length(d); if(l>b.z*3.2) continue; float e=l-b.z; float n=tx(p*.0061+vec2(0.,uTime*.012)).r*.6+tx(p*.019-uTime*.01).g*.4; float a=smoothstep(b.z*1.1,0.,e-n*b.z*.55)*smoothstep(-b.z*.5,-b.z*.05,e+n*b.z*.2); fo+=a*b.w*(.35+.9*n); gw+=smoothstep(b.z*2.1,0.,abs(e))*b.w*.6; sl+=d/max(l,1.)*sin(l*.16-uTime*2.2)*.12*smoothstep(b.z*2.2,0.,abs(e))*b.w; }
   for(int i=0;i<${NRING};i++){ vec4 b=uRng[i]; if(b.w<=0.) continue; float l=length(p-b.xy)-b.z, w=uRgW[i]; float n=tx(p*.013).r*.6+tx(p*.041+uTime*.01).g*.4; fo+=smoothstep(w*1.3,0.,abs(l-w*.15))*smoothstep(2.,14.,b.w)*smoothstep(.30,.72,n+.18)*.9; gw+=smoothstep(w*1.7,0.,abs(l))*smoothstep(0.,8.,b.w); }
-  if(uWhl.w>.5){ vec2 d=p-uWhl.xy; float l=length(d)/uWhl.z; if(l<1.35){ float an=atan(d.y,d.x), sp=an*4.+log(max(l,.02))*9.+uTime*(.9+.7/(l+.18)); float arm=pow(.5+.5*sin(sp),4.)*(.45+.6*tx(vec2(sp*.06,l*2.6)).r); float k=smoothstep(1.35,.7,l); fo+=arm*k*1.7*smoothstep(.02,.2,l); gw+=(arm*3.2+.3)*k; float edg=exp(-abs(l-.98)*16.); fo+=edg*.5*tx(p*.009).r; gw+=edg*1.2; sl+=vec2(-d.y,d.x)/max(length(d),1.)*cos(sp)*.18*k; } }
+  if(uWhl.w>.5){ vec2 d=p-uWhl.xy; float l=length(d)/uWhl.z; if(l<1.35){ float an=atan(d.y,d.x), e1=eddy(an,l,uTime,p*.0061), k=smoothstep(1.35,.75,l), st=smoothstep(.49,.68,e1+.10*smoothstep(1.,.3,l)), n=tx(p*.0137+uTime*.004).g; // it turns: torn foam winding in, a broken white lip where the sea starts to go over, and churned water at the bottom
+    fo+=st*k*1.15+smoothstep(.22,0.,abs(l-.95+(n-.5)*.22))*smoothstep(.42,.62,e1*.6+n*.5)*.9+smoothstep(.20,.05,l+(n-.5)*.12)*.8; gw+=(st*2.4+.3)*k; sl+=vec2(-d.y,d.x)/max(length(d),1.)*(e1-.5)*.55*k+d/max(length(d),1.)*(n-.5)*.35*k; } }
   if(uStreak>.01){ vec2 q=vec2(p.x*.013+tx(p*.002).r*.5,p.y*.0011-uTime*.16*uStreak); float st=smoothstep(.62,.86,tx(q).r*.65+tx(q*vec2(2.7,1.9)).g*.35); fo+=st*uStreak*.5; gw+=st*uStreak*.35; } // the sea running out toward it
   // the shadow of its tail before it lands: a dark way across the water with a cold edge, narrowing as it comes. uLane: x, from, to, how close it is
   float shd=0.; if(uLane.w>.001){ float w=mix(150.,62.,uLane.w), dx=abs(p.x-uLane.x), in1=smoothstep(-20.,60.,p.y-uLane.y)*smoothstep(40.,-60.,p.y-uLane.z); float q=dx/w; shd=smoothstep(1.05,.55,q)*in1*min(uLane.w*1.6,.85); float ed=exp(-abs(q-1.)*14.)*in1; gw+=ed*(1.5+1.5*uLane.w)*(.65+.35*sin(uTime*(10.+14.*uLane.w)-p.y*.03)); fo+=ed*.35*uLane.w; }
