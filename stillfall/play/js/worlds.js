@@ -160,8 +160,16 @@ export const ROOST = WORLDS.length; WORLDS.push({ name: 'Roost', line: 'The moun
   reed: [0, 1], reedC: ['#6a4a60', '#ffd0c8', 0], stone: '#4c5468', emis: ['#ffe0b0', 1.8], air: ['#ffffff', 0.8, 3], music: 7, kit: [],
   late: {}, grade: [1.0, 1.0, 1.01] });
 
+// The harbour of the false moon, behind its own gate at the end of the river. The dust of a dead moon under a black sky, until somebody hangs a second one over it.
+// As in Roost the ground is not made of the numbers in land: see mooring.js for it and klin.js for the fight. bare: nothing on its course but the way out
+export const MOORING = WORLDS.length; WORLDS.push({ name: 'Mooring', line: 'Somebody has been here before you', like: 14, len: 15000, bare: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#e8dcff', '#2a2440'], danger: 0, stones: 0, beams: 0, gates: 0,
+  sun: [-58, 24], sunC: ['#dfe4ff', 2.1], disc: 0.8, glow: 0.35, zen: '#030309', mid: '#0a0920', hor: '#241f48', amb: ['#5a58a0', 0.34],
+  sand: '#8a84a0', sand2: '#4a4668', wet: 0, spark: 0.6, veins: ['#c8d8ff', 0], cloud: 0, cloudC: '#1a1830', star: 1.7, neb: ['#3a2a8a', '#a04a7a', 0.75], aur: 0,
+  planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000028, mist: 0.03,
+  reed: [0, 1], reedC: ['#1a1830', '#d0c8ff', 0], stone: '#2a2838', emis: ['#ffd68a', 2.0], air: ['#e0e4ff', 0.25, 0], music: 1, kit: [],
+  late: {}, grade: [1.0, 0.99, 1.04] });
 // The way through, every world in the order its bosses grow: a small one first, the biggest last, and a calmer world after each fight.
-// Amber, Lull (the cyclops), Tide, Fathom, Bloom, Cinder (Threnody), the soul stage, Crown, Roost (the Kunpeng), Shelf, Hush (the Buddha), Squall, Ebb (the Bakunawa), Horizon, then Vigil (Everwake) to end it.
-// A new world goes in here where it belongs. The space world goes in SPACE_AT, just before Vigil
-export const WAY = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, LAST], SPACE_AT = WAY.indexOf(LAST);
+// Amber, Lull (the cyclops), Tide, Fathom, Bloom, Cinder (Threnody), the soul stage, Crown, Roost (the Kunpeng), Shelf, Hush (the Buddha), Squall, Ebb (the Bakunawa), Horizon, Mooring (Klin), then Vigil (Everwake) to end it.
+// A new world goes in here where it belongs. New ones out in space go in SPACE_AT, just before Vigil
+export const WAY = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, MOORING, LAST], SPACE_AT = WAY.indexOf(LAST);
 ORDER.push(...WAY); CORE.push(...ORDER.filter((i) => i < MADE)); FREE.push(...CORE.filter((i) => i !== LAST));

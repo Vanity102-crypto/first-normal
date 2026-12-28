@@ -164,6 +164,15 @@ Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss figh
 ## Where the round nine tests are
 The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, bud3) stay on their own branches and off the site. Fetch one with `git checkout origin/r9-kunpeng -- dev/r9-kun`, run it, and leave it out of the publish. The branches: r9-wild, r9-flow, r9-threnody (dev/r3-wolf), r9-kunpeng, r9-soul, r9-buddha (dev/bud3).
 
+## Klin (world 17, Mooring)
+A warlord whose face is made of about two and a half thousand of his own ships, from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). It has no name bar and no words in it, on purpose. Open from the start, next to Horizon.
+- **The fight, about 170 s:** `calm` (one old wreck on a chain, dive through the lock), `rise` (a false moon comes up, the well opens, his fleet pours out and closes into his face), `fleet` and `tide` (dodge, then dive through the lock on each chain: the ship it held crashes into the moon and breaks it open), `fall` (you fall up into the moon), `heart` (a hall of wheels, gaps in racks of teeth, dive through the heart twice), `free` (the moon breaks, the well takes the face back, sunrise). Three hits start the same part again (`back()`, `resume()`).
+- **Files, all in play/js:** `klin.js` is the fight as plain numbers, no drawing. `mooring.js` is the ground, once in JS and once in GLSL, and they must stay the same. `klinfig.js` is his head traced from the drawing, a mould. `klinhost.js` puts the ships on the mould and moves them, all on the card in one draw (`uHo`: gathered, turned, hit, taken by the well. `uHx`: lost for good, lamps). `klingeo.js` has the other shapes, `klinbody.js` the shaders, `klinview.js` places everything each frame, `klinsnd.js` the music and sounds.
+- **Attacks:** spears (stars burn on the ground where they land), the lance (his face panel fills with light, then a star lights on his brow), the moon's light (stay in the wreck's shadow), and in the hall the racks. Numbers in `ATK`. Rings of wind stand in the safe places and give speed.
+- **Tests:** `node dev/r9-space/sim.mjs 3` flies whole fights, `node dev/r9-space/sim.mjs way` shows that every attack leaves a way out from 135 starts each at 0.6 s reaction. Run both after any change to klin.js. `dev/r9-space/film` keeps the game open without a graphics card and films it: `python3 srv.py 9001 960 540 1`, then `python3 film.py 9001 NAME fleet 2 4 1.1 12 4` (paths at the top are for the machine it was made on).
+- **To see him:** `play/?see=klin`, or in the console `__sf.V.klin.b.resume({ st: 'fleet', rung: 2 })` after a reset.
+- **Not checked:** a real graphics card, a real phone, and the sound by ear.
+
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
 - **When:** `rare.js` decides. Something never met comes about 7 times in 10, and is certain if the last world that could have had one had none, so a first full playthrough meets at least two. After that about 1 run in 5. Never in today's fall, on autopilot or in a made level. `lay()` clears worms, beams and titans out of its stretch when the course is laid out, so nothing pops away in front of you. It starts once the flight has been quiet for a few seconds, and at the latest at `must`.
@@ -171,6 +180,12 @@ Enormous things that are only sometimes there. They are not bosses, most can't b
 - **`?rare=fetch`** makes it come every time its world is flown.
 - **The Fetch (Horizon):** `fetch.js`, `fetchview.js`. Your double, 850 m across, in whatever droplet shape you wear. It repeats your flight 1.5 s late: turns, rolls, boosts, and a clean landing becomes an earthquake. A cloven stone stands ahead. If you line up with the gap it does too, and breaks. If you go round, it goes on into the light. It never hurts you.
 - **Tests:** dev/r9-wild, on branch r9-wild only. `shots.sh SHEET COLUMNS script.js ...` renders moments of the real game in Node (needs `npm i gl@10.0.0-rc.3 jsdom pngjs` in the folder you copy it to). `f8.js` flies in from Squall and times it: 0.01 ms a step, 1.5 ms for the break.
+
+
+
+## The order of the worlds
+- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Mooring (Klin), Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
+- `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world. `save.ow` 14 is the same for Mooring, which came in just before Vigil.
 
 ## Lines made for speed
 Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
