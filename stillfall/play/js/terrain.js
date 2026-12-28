@@ -16,7 +16,7 @@ const WAVES = [
   [2, 0.78, T / 1900, T / 430, 0.55, T / 820, T / 2900, 0.5, 1.7],
   [2, 0.22, -T / 760, T / 263, 0.5, T / 540, T / 1900, 2.6, 0.3],
 ].map((w) => [...w, reg(w[3], w[7]), reg(w[6], w[8])]);
-// fine crests: only ever carved downward, so they never clip the droplet
+// fine crests, on any land with hills to it. They are part of the ground like everything else: what is drawn, what you touch and what things stand on is one height
 const CREST = [
   [2.5, T / 2 / 150, T / 2 / 74, 1.5, T / 260, T / 390, 0.3, 1.9],
   [0.9, -T / 2 / 96, T / 2 / 43, 1.2, T / 140, T / 200, 1.7, 0.6],
@@ -66,12 +66,14 @@ export function height(x, s) {
   if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s); if (Q) h -= Q[11]; // a part of a made level can sit deep under its water
   if (CUT.L.length) h -= cutAt(x, s); // a ravine, see cut.js
   const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t; if (w8) h += w8 * swell(x, s);
+  const ck = Math.min(1, (K(DUNE) + K(BROAD) + K(SWELL) + mt + me) / 10) * Math.max(0, 1 - w8 / 4); if (ck > 0) h += ck * crests(x, s);
   return h;
 }
-// how far the drawn sand dips under the solid ground. Feet have to know
-export function crest(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(sin(c[1] * x + c[2] * s + c[6] + c[3] * sin(c[4] * x + c[5] * s + c[7]))); return d; }
-// the ground as it is drawn, crests and all. Whatever stands on the land stands on this, not on height(), or it hangs a metre or three in the air
-export const floorAt = (x, s) => height(x, s) + crest(x, s);
+function crests(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(sin(c[1] * x + c[2] * s + c[6] + c[3] * sin(c[4] * x + c[5] * s + c[7]))); return d; }
+// there used to be a gap between the ground as it is drawn and the ground you touch, and this was it. It is all in height() now
+export const crest = () => 0;
+// the ground as it is drawn. The same as height()
+export const floorAt = height;
 export const E = 0.5;
 export function slope(x, s) { return [(height(x + E, s) - height(x - E, s)) / (2 * E), (height(x, s + E) - height(x, s - E)) / (2 * E)]; }
 
@@ -90,15 +92,14 @@ export function seaGlsl() { let H = ''; SEA.forEach((w, i) => { H += `q=${f(w[0]
 export function glsl() {
   const arg = (x, i, s = REG[i][0]) => `${f(x)}*p.x+${f(s)}*p.y+uPh[${i}]`; let H = '', C = '';
   for (const w of WAVES) H += `r+=${['ka.x', 'ka.y', 'ka.z'][w[0]]}*${f(w[1])}*sin(${arg(w[2], w[9])}+${f(w[4])}*sin(${arg(w[5], w[10])}));\n`;
-  for (const w of CREST) C += `r-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
+  for (const w of CREST) C += `cr-=${f(w[0])}*abs(sin(${arg(w[1], w[8])}+${f(w[3])}*sin(${arg(w[4], w[9])})));\n`;
   return `uniform float uPh[${NPH}]; uniform vec2 uAmp; uniform vec4 uLa,uLb,uLc,uLd; float sst(float x){ x=clamp(x,0.,1.); return x*x*(3.-2.*x); }
   ${CUTG}  float smoothH(vec2 p){ float r=0., t=sst((p.y-uAmp.x)/uAmp.y); vec4 ka=mix(uLa,uLc,t), kb=mix(uLb,uLd,t); vec4 kc=vec4(0.); if(uSecN>.5) secK(p.y,ka,kb,kc); ${H} r*=1.+.30*sin(${arg(0, iW0)})+.12*sin(${arg(0, iW1)});
     float cn=sst((sin(${arg(0, iC)})-.3)/.5)*kb.z, W=${f(SIDE)}-200.*cn, e=1.-exp(-p.x*p.x/(W*W));
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
     if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
-    float u=fract(p.y/2600.+uPh[${iD}]); return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w-cutH(p); }
-  float terrF(vec2 p, float dk){ float r=0.; ${C} return smoothH(p)+r*dk; }
-  float terrH(vec2 p){ return smoothH(p)-1.6; }
+    float u=fract(p.y/2600.+uPh[${iD}]); float w8=uSecN>.5?kc.x:mix(uSeaA.x,uSeaA.y,sst((p.y-uSeaA.z)/uSeaA.w)), ck=min(1.,(ka.x+ka.y+ka.z+ka.w+kb.x)/10.)*max(0.,1.-w8/4.), cr=0.; if(ck>0.){ ${C} } return r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w-cutH(p)+cr*ck; }
+  float terrF(vec2 p, float dk){ return smoothH(p); }
   `;
 }
