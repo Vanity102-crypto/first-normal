@@ -246,8 +246,8 @@ export class View {
   // put a piece of scenery down once, so that none of its base hangs over the ground drawn under it: the point of its base that is highest over
   // the ground comes down to touch it, a little into it. o.y itself moves, so what you can hit is where you see it
   fit(o, g, p, q, z) {
-    o.fit = 1; if (o.hy != null || water(o.s) > 0) return 0; const F = this.feet(g), v = this._fv || (this._fv = new V3()); if (!F.P.length) return 0; let need = 1e9;
-    for (const f of F.P) { v.set(f[0], f[1], f[2]).multiply(z).applyQuaternion(q); need = Math.min(need, ground(p.x + v.x, o.s - v.z) - (p.y + v.y)); }
+    o.fit = 1; if (o.hy != null) return 0; const wt = water(o.s), F = this.feet(g), v = this._fv || (this._fv = new V3()); if (!F.P.length) return 0; let need = 1e9;
+    for (const f of F.P) { v.set(f[0], f[1], f[2]).multiply(z).applyQuaternion(q); need = Math.min(need, (wt > 0 ? -wt - 12 : ground(p.x + v.x, o.s - v.z)) - (p.y + v.y)); } if (wt > 0) { if (need >= 0) return 0; o.y += need; return need; } /* out at sea its foot goes under the lowest trough, or it would stand on air between two waves */
     const d = need - 0.25 - 0.003 * F.h * z.y; o.y += d; return d;
   }
   place(items, s0, cur) {
