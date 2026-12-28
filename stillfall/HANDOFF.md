@@ -133,3 +133,16 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+
+## The order of the worlds (branch r9-order)
+- worlds.js WAY is the path: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still, Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Vigil. Bosses grow along it (cyclops about 420 m, Threnody 2.7 km, Kunpeng head 2.5 km, Buddha 7 km, Bakunawa, Everwake last). The space world goes in at SPACE_AT, just before Vigil.
+- ORDER is filled from WAY. CORE is the first eleven worlds (places, ciphers, medals, the maker's looks, the Far Shore filter). FREE is CORE without Vigil (endless, today's fall).
+- Saves: save.far is a place in ORDER. A save from before (save.ow below 13) is moved by main.js up12: the same world in the old order (ORDER12), or any world already flown, whichever is further. Test: /tmp/t/order.py style, nine kinds of save.
+- main.js onFrom gives the next world; a shut soul stage is passed by. Fathom, Ebb and Roost stay open from the start. The soul stage opens only after Threnody.
+
+## No words in flight (branch r9-wordless)
+- Callum: "No text. I dont like it anywhere inside the experinece it's another world let sound and visuals do the work". main.js flying() is true in play and photo; card(), say() and lore() show nothing then. Menus, pause, the river, the maker and the Far Shore keep their words.
+- The lessons of the first minute (teach) become signs: #tip.cue with two chevrons that sink (fall down the slope), rise (let go and float) or pulse left and right (steer), and the orb glows (#orb.call) when it is the orb's turn. CSS is in index.html next to the reduced motion rule.
+- Hidden in flight by CSS: the score, the names on the boss bars (#wdHp, #bkHp, #mhud), the time on a medal. The boss bars themselves stay until each boss shows its own wounds on its body (the boss threads).
+- The site's achievement notes (FNA in index.html) wait while window.FNHOLD() is true, so none pops up in flight.
+- Damage already shows on the droplet (a wing comes off, V.lose); the words that went with it are gone.
