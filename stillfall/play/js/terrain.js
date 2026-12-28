@@ -83,10 +83,13 @@ export function height(x, s) {
   const m = 0.55 + 0.45 * sin(r[0] * x + r[1] * s + r[2] + 1.1 * sin(r[3] * x + r[4] * s));
   h = h * wild(s) + e * (m + (0.75 - m) * cn) * K(RNG) * (1 + 0.55 * cn) - K(FALLS) * descent(s);
   if (mt) h += mt * mountain(x, s); if (me) h += me * mesa(x, s); if (Q) h -= Q[11]; // a part of a made level can sit deep under its water
+  // open sea is level apart from its waves. No hill lifts it, no valley or ravine opens it: water fills whatever is under it
+  const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t, wk = Math.max(0, 1 - w8 / 4);
+  if (wk <= 0) return w8 * swell(x, s);
   { const i = Q ? 15 : 9, R = (j) => (A[i + j] || 0) + ((B[i + j] || 0) - (A[i + j] || 0)) * t, a = R(0), b = R(1), c = R(2), d = R(3); if (a || b || c || d) h = relief(x, s, h, a, b, c, d); }
   if (CUT.L.length) h -= cutAt(x, s); // a ravine, see cut.js
-  const w8 = (A[8] || 0) + ((B[8] || 0) - (A[8] || 0)) * t; if (w8) h += w8 * swell(x, s);
-  const ck = Math.min(1, (K(DUNE) + K(BROAD) + K(SWELL) + mt + me) / 10) * Math.max(0, 1 - w8 / 4); if (ck > 0) h += ck * crests(x, s);
+  const ck = Math.min(1, (K(DUNE) + K(BROAD) + K(SWELL) + mt + me) / 10); if (ck > 0) h += ck * crests(x, s);
+  if (w8) h = h * wk + w8 * swell(x, s);
   return h;
 }
 function crests(x, s) { let d = 0; for (const c of CREST) d -= c[0] * Math.abs(sin(c[1] * x + c[2] * s + c[6] + c[3] * sin(c[4] * x + c[5] * s + c[7]))); return d; }
@@ -129,7 +132,7 @@ export function glsl() {
     float m=.55+.45*sin(${arg(RANGE[0], iR0)}+1.1*sin(${arg(RANGE[3], iR1)})); r+=e*mix(m,.75,cn)*kb.y*(1.+.55*cn);
     if(ka.w>.01){ float a=sin(${arg(MT.x, iM0)}+${f(MT.w)}*sin(${arg(MT.wx, iM1)})), q=1.-sqrt(a*a+.012), b=sin(${arg(MT.qx, iM3)}), k=1.-sqrt(b*b+.05); r+=ka.w*(q*q*(.78+.34*sin(${arg(MT.px, iM2)}))+.30*q*k*k); }
     if(kb.x>.01){ float g=.5+.32*sin(${arg(ME.x, iE0)}+${f(ME.w)}*sin(${arg(ME.wx, iE1)}))+.18*sin(${arg(ME.qx, iE2)}); r+=kb.x*(.55*sst((g-.46)/.17)+.45*sst((g-.70)/.17)); }
-    float u=fract(p.y/2600.+uPh[${iD}]); r=r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; float w8=uSecN>.5?kc.x:mix(uSeaA.x,uSeaA.y,sst((p.y-uSeaA.z)/uSeaA.w)), ck=min(1.,(ka.x+ka.y+ka.z+ka.w+kb.x)/10.)*max(0.,1.-w8/4.), cr=0.; if(ck>0.){ ${C} } return reliefH(p,r,uSecN>.5?secR(p.y):mix(uLe,uLf,t))-cutH(p)+cr*ck; }
+    float u=fract(p.y/2600.+uPh[${iD}]); r=r-kb.w*(u<.1?sst(u*10.):1.-sst((u-.1)/.9))-kc.w; float w8=uSecN>.5?kc.x:mix(uSeaA.x,uSeaA.y,sst((p.y-uSeaA.z)/uSeaA.w)), ck=min(1.,(ka.x+ka.y+ka.z+ka.w+kb.x)/10.), cr=0.; if(ck>0.){ ${C} } return (reliefH(p,r,uSecN>.5?secR(p.y):mix(uLe,uLf,t))-cutH(p)+cr*ck)*max(0.,1.-w8/4.); }
   float terrF(vec2 p, float dk){ return smoothH(p); }
   `;
 }

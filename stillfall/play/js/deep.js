@@ -25,7 +25,7 @@ const FISH = [['#ffd23a', '#fff4b0'], ['#2f7dff', '#bfe4ff'], ['#ff7a2a', '#ffff
 
 // ---- shaders
 // whirlpools on the water: x, s, how wide, how deep (0 when there is none). The sheet sinks into each funnel the way the droplet does (tide.js whirlH), and leaves its middle to the whirl's own finer mesh (tidefx.js)
-const WH = `uniform vec4 uWh[4]; float whd(vec2 p){ float d=0.; for(int i=0;i<4;i++){ vec4 w=uWh[i]; if(w.w<=0.) continue; float u=max(0.,1.-distance(p,w.xy)/w.z); d-=w.w*pow(u,2.4); } return d; }
+const WH = `uniform vec4 uWh[4]; float whd(vec2 p){ float d=0.; for(int i=0;i<4;i++){ vec4 w=uWh[i]; if(w.w<=0.) continue; float u=max(0.,1.-distance(p,w.xy)/w.z); d-=w.w*u*u*(3.-2.*u); } return d; }
 float whin(vec2 p){ float k=1.; for(int i=0;i<4;i++){ vec4 w=uWh[i]; if(w.w<=0.) continue; k*=smoothstep(.82,1.04,distance(p,w.xy)/w.z); } return k; }`;
 const sheetVS = `${HEAD}${UNDER}${WH}uniform vec3 uC,uSwP; varying vec3 vP; varying float vL,vK; varying vec2 vG;
 void main(){ vec2 g=position.xy, q=sign(g)*pow(abs(g),vec2(2.3))*7000., p=vec2(uC.x,uC.z)+q; vec2 W=wlev2(p.y); vL=W.y<.02?-1e4:W.x; vK=W.y;

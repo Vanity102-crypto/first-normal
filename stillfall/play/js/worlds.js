@@ -70,7 +70,7 @@ export const WORLDS = [
     reed: [0.1, 1.4], reedC: ['#3a2a2a', '#c06a50', 0.1], stone: '#2c1416', emis: ['#a8fff0', 2.6], air: ['#ff9a78', 0.45, 0], music: 8, kit: ['ruin3', 'pillars', 'ruin2', 'steps'],
     late: { sun: [30, 21], sunC: ['#ff5838', 2.7], moon: [30, 21, 0.088, '#ff3218', 2.5], glow: 0.36, zen: '#020104', mid: '#0c0308', hor: '#2c080c', amb: ['#46488e', 0.78], cloud: 0.12, cloudC: '#200810', star: 2.0, sand: '#663a3a', sand2: '#201018' },
     grade: [1.01, 0.98, 1.0] },
-  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [5, 6, 46, 0, 0, 74, 0, 54, 0, 20, 6, 0.5, 44], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
+  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [0, 0, 0, 0, 0, 0, 0, 0, 44], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
     sun: [-12, 20], sunC: ['#d4e8ec', 1.9], disc: 0, glow: 0.7, zen: '#141c28', mid: '#3c5058', hor: '#a4c0bc', amb: ['#5c80a0', 0.56],
     sand: '#2c4c50', sand2: '#16303c', wet: 1, spark: 0.1, veins: ['#7affc8', 0.0], cloud: 0.92, cloudC: '#3c4a54', star: 0.0, neb: ['#2a80a0', '#d080a0', 0], aur: 0,
     planet: [30, 24, 0.0], pl: ['#c0d0d8', '#8090a0', '#506070'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00046, mist: 0.65,
