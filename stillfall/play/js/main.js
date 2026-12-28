@@ -140,7 +140,9 @@ const OWN = LEVELS.map((l) => cleanL(l)), EXTRA = [DEEP, EBB, ROOST, SOUL, MOORI
 const shut = (i) => i >= LVL ? false : i === SOUL ? !save.soul : EXTRA.includes(i) ? false : at(i) > save.far;
 // places you have been, kept from now on. Older saves have a time, a medal or a win to go by
 function been(i) { if (i === MADE || i === RIVER || i >= LVL || save.vw?.[i]) return; (save.vw ||= {})[i] = 1; store(); }
-const fresh = (i) => i < LVL && i !== ORDER[0] && !shut(i) && !(save.vw?.[i] || save.wb?.[i] || save.mt?.[i] || save.md?.[i] || at(i) >= 0 && at(i) < save.far || i === EBB && save.won?.bakunawa || i === ROOST && save.won?.peng || i === MOORING && save.won?.klin || i === SOUL && save.won?.soul || i === DEEP && save.st?.deep > 0);
+// someone who has never flown is shown no new marks: to them everything is new. The worlds stay open all the same
+const flown = () => save.runs > 0 || Object.keys(save.vw || {}).length > 0;
+const fresh = (i) => i < LVL && i !== ORDER[0] && flown() && !shut(i) && !(save.vw?.[i] || save.wb?.[i] || save.mt?.[i] || save.md?.[i] || at(i) >= 0 && at(i) < save.far || i === EBB && save.won?.bakunawa || i === ROOST && save.won?.peng || i === MOORING && save.won?.klin || i === SOUL && save.won?.soul || i === DEEP && save.st?.deep > 0);
 function real(i) { if (i < LVL) return i; applyL(OWN[i - LVL]); V.remake(); V.hatch(V.cast(MADE)); return MADE; }
 function toMenu() { row = false; fadeOut(() => { mode = 'menu'; $('hud').classList.remove('on'); $('card').classList.remove('on'); tip(''); riv ? riv.home(sel, true) : launch(real(sel), { auto: true, at: 420 }); show('menu'); drawWorlds(); }); }
 let fadeCb = null; function fadeOut(cb) { fadeTo = 1; fadeCb = cb; const h = V.U.uHor.value; fadeC.set(h.x * 0.25, h.y * 0.25, h.z * 0.28); }
