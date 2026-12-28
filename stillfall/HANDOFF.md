@@ -133,3 +133,16 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
 - **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
 - **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
+
+## Lines made for speed (branch r9-flow)
+Ground shapes, wind and currents in the ten worlds between the bosses, put where test pilots found it flat, quiet, or impossible to get speed back. No words anywhere: you see them, hear them and feel them.
+- **lines.js** is all of it as plain numbers. `PLAN` says what each world has and where, in metres from its start. `L` are shapes of the ground: rollers to pump (Lull, Shelf, Horizon), half-pipes and slots with banked walls (`B`), and high spines off to one side (`D` over 0, `side`). `S` are streams: wind along the ground, currents at sea. A stream only ever adds speed, and lets you steer out.
+- **Two ways through:** the wide streams on the way you fly anyway run at 120 to 130 m/s. The narrow ones on the spines, in the slots and in the quick water off to the side run at 150 to 158, with rings on them so you can see there is one.
+- **The ground is still one height:** `lineAt()` in lines.js and `lineH()` in its GLSL are the same sum, and both sit inside `height()` and `smoothH()`. Checked against the baked map to within 13 cm in eight worlds, which is as fine as that map stores heights. At most 8 shapes in view (`NLN`).
+- **A stream inside a shape** follows that shape's line by itself, winding and all. At sea a stream says its own `M`.
+- **linesfx.js** draws them: sand, seeds, spores, ash, snow and dust in thin sheets on the ground, foam and smooth dark water at sea. `LOOK` has how thick, how white, how much it glows and how fine, for each world. The shader is built in `prep()`.
+- **Sound:** `stream` in audio.js as it picks you up, and the wind in your ears rises while it has you (`run` in `wind()`).
+- **Nothing hard stands in them** (`linesClear`). Keep new things out of a line, or build them round it. In Lull, 4100 to 4900 is kept free for the sleeper.
+- **Measuring:** `dev/r9-flow/flow.mjs 0,6` flies worlds with a quick and a slow pilot and sets the slow one down every 130 m. `all.sh 1` does them all in half a minute. `QUIET.md` has the stretches from before and after.
+- After changing `PLAN`: run flow.mjs, groundcheck.js, and take the medal times again (`REF` in medals.js is only for browsers where the worker can't run).
+- **Not checked:** speed on a real graphics card, a phone, and the sound by ear.

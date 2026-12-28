@@ -80,3 +80,18 @@ Kept free on r9-flow: **4100 to 4900**, all the way across. It was the longest f
 - quiet for a quick player: 469-801 (5.5 s), 952-1673 (7.5 s), 3103-3379 (4.2 s), 3405-3957 (7 s)
 - quiet for a slow player: 1696-1986 (5.2 s), 2854-3092 (4.2 s), 4751-4968 (4.5 s)
 - slow player stuck from: 780 (7.1 s), 2210 (7.7 s), 2470 (8.7 s), 2600 (10.6 s), 2730 (7 s), 4030 (8.4 s), 4290 (9.4 s)
+
+# After: what is still quiet on r9-flow
+
+The same measure with the new ground and wind in. Being carried by wind or a current no longer counts as quiet. These are the best places for encounters.
+
+- **Amber:** quick 676-1289 (7.8 s), 3413-4075 (7.1 s), 4487-5160 (5.6 s); slow none
+- **Lull:** quick 857-1758 (8.5 s), 3746-5122 (10.7 s); slow 783-1119 (7.2 s), 4597-5072 (5.1 s)
+- **Tide:** quick 80-330 (5 s), 699-1396 (8.5 s), 1865-2495 (5.1 s), 2835-3639 (6.7 s), 4129-4395 (4.2 s); slow 174-404 (4.4 s), 4730-4992 (4.7 s)
+- **Bloom:** quick 60-294 (5 s), 1907-2707 (7.5 s), 3016-3388 (4.2 s), 3570-4208 (5.4 s); slow 617-884 (4.6 s)
+- **Cinder:** quick 0-346 (6.8 s), 497-1059 (9.5 s), 1400-1826 (6.7 s), 3453-3973 (5.7 s), 3973-4272 (6.2 s), 4643-4887 (4.6 s); slow 125-366 (5 s), 1981-2303 (6.1 s), 3935-4277 (6.3 s), 4705-5047 (4.2 s)
+- **Hush:** quick 509-1172 (8.2 s), 1736-2283 (9.8 s), 2729-3739 (9.2 s), 4078-4769 (7.4 s); slow 1703-2018 (5.5 s), 2122-2442 (4.2 s), 4100-4559 (4.4 s)
+- **Horizon:** quick 469-801 (5.5 s), 3285-3702 (9 s); slow 1349-1671 (6.5 s), 2648-3024 (4.9 s), 4072-4403 (4.7 s)
+- **Crown:** quick 142-394 (4.3 s), 1077-1396 (6.1 s), 2147-3088 (10.8 s), 3991-4965 (10.2 s); slow 1526-1772 (4.6 s), 2673-2935 (4.4 s)
+- **Shelf:** quick 566-1123 (5.8 s), 2371-3402 (9.4 s); slow none
+- **Squall:** quick 870-1211 (6.1 s), 1420-1688 (4.9 s), 2051-3019 (10 s), 3362-3657 (5.7 s), 3657-4003 (5 s); slow none

@@ -3,7 +3,7 @@
 // Every world has its own mix, see `land` in worlds.js: dunes, broad hills, long swells, mountains, mesas,
 // the ranges to either side, how much the canyons pinch, how deep the great descents go, and open sea, which is the one that moves.
 const T = Math.PI * 2;
-import { CUT, cutAt, CUTG } from './cut.js'; import { LN, lineAt, LING } from './lines.js'; // lines made for speed, and // ravines, cut out of whatever the land is
+import { CUT, cutAt, CUTG } from './cut.js'; import { LN, lineAt, LING } from './lines.js'; // lines made for speed, and ravines, cut out of whatever the land is
 // every wave that moves with s gets a slot here, so its phase can be taken at a floating origin
 const REG = [], reg = (f, p) => { REG.push([f, p]); return REG.length - 1; };
 // group (0 dune, 1 broad, 2 swell), share, x freq, s freq, warp size, warp x freq, warp s freq, phases
