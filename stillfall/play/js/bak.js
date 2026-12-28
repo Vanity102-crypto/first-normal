@@ -111,7 +111,7 @@ export class Bak {
     // one gong always on its way to you, and something always coming at you between them
     if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(960 + this.R() * 120, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
     // nothing is thrown at you that would still be going on when you get to the gong: first you dodge, then you ring
-    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.1, blade: 5.2, shards: 5.2 }[k] || 0) + 1.7) return; } this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
+    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.8, blade: 6.0, shards: 5.5 }[k] || 0) + 1.7) return; } if (k === 'blade' && p.y - SEA.lv > 85) return; /* never while you are up in the air: there would be no way down in time */ this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
     if (k === 'tail') this.slam(p); else if (k === 'blade') this.rake(p); else if (k === 'shards') this.volley(p, o.many ?? 5); else if (k === 'arch') { const s = p.s + 1500; this.arch(pathX(s) + (this.R() - 0.5) * 120, s, (this.R() - 0.5) * 0.5, 980, 900, 290); this.next += 1.2; }
   }
   busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.shards.some((q) => q.t < q.T + 0.5)); }
