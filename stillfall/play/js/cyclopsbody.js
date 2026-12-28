@@ -31,15 +31,15 @@ function prims() {
   add(B.hip, E(0, 33, 2.5, 13.5, 7.5, 9.5, { k: 3 }), ...both((d) => [E(d * 7, 31, 5, 7.5, 7, 7, { k: 2.5 })]));
   add(B.spine, E(0, 41, -0.5, 10.8, 8, 9.0, { k: 3.5 }), E(0, 47.5, -4, 9.6, 9, 7.2, { k: 3, rot: [0.12, 0, 0] }), ...both((d) => [E(d * 8.6, 44, -2, 3.8, 8.5, 5.6, { k: 2.5, rot: [0, 0, d * 0.18] })]));
   add(B.chest, E(0, 63, -2.5, 15, 13.5, 10.5, { k: 4, rot: [0.28, 0, 0] }), E(0, 75.5, 4, 16.5, 10.5, 10, { k: 4.5, rot: [0.5, 0, 0] }), E(0, 82, 0.5, 11, 6, 8, { k: 3.5 }),
-    ...both((d) => [E(d * 13.6, 64, 2.5, 6, 12.5, 6.4, { k: 3.2, rot: [0.15, 0, d * 0.42] }), E(d * 10.5, 86.2, -0.5, 9.8, 5, 6.6, { k: 3.2, rot: [0, 0, d * -0.36] }),
+    ...both((d) => [E(d * 12.6, 68.5, 0.6, 5.6, 16, 7.2, { k: 4, rot: [0.12, 0, d * -0.30] }), E(d * 10.5, 86.2, -0.5, 9.8, 5, 6.6, { k: 3.2, rot: [0, 0, d * -0.36] }),
       ]));
   // the stomach in three rows, the way he drew it
-  for (const [y, z, w] of [[56.5, -12.0, 3.3], [50.8, -11.6, 3.1], [45.2, -11.0, 2.9]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 2.6, 1.15, { k: 1.8 })]));
+  for (const [y, z, w] of [[57.2, -11.1, 3.5], [51.2, -10.8, 3.3], [45.2, -10.2, 3.1]]) add(B.spine, ...both((d) => [E(d * 3.3, y, z, w, 3.0, 1.2, { k: 2.6 })]));
   // the head: small, low and forward, with no neck to speak of. The eye sits on top of it in a socket ringed with flesh
   const ax = EA, so = [EYE[0] + ax[0] * 0.4, EYE[1] + ax[1] * 0.4, EYE[2] + ax[2] * 0.4];
   add(B.head, cut(E(0, 85.9, -12.0, 6.9, 6.3, 6.5, { k: 2.4 }), so, ER + 0.35), cut(E(0, 82.6, -13.0, 5.4, 3.4, 4.6, { k: 2.4 }), so, ER + 0.35),
     cut(T(EYE, ax, ER + 0.15, 0.95, { k: 1.2 }), so, ER + 0.25));
-  add(B.chest, E(0, 81.5, -8.5, 6.4, 5.5, 6.2, { k: 3 }), E(0, 70.5, -9.6, 14.5, 6.2, 3.0, { k: 3.4, rot: [0.40, 0, 0] }));
+  add(B.chest, E(0, 81.5, -8.5, 6.4, 5.5, 6.2, { k: 3 }), ...both((d) => [E(d * 7.4, 71.8, -8.6, 9.0, 5.6, 3.0, { k: 3.0, rot: [0.34, d * -0.24, d * 0.06] })]));
   // shoulders: high round caps. The arms come after with a small blend, so they hang free of the trunk
   add(B.upL, E(23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, 0.25] })); add(B.upR, E(-23.4, 81.5, -2.8, 5.3, 7.2, 5.5, { k: 3.6, rot: [0, 0, -0.25] }));
   for (const d of [1, -1]) {
@@ -96,7 +96,8 @@ export function build(h = 0.42) {
   for (const d of [1, -1]) rigid(needle(d), d > 0 ? B.ndL : B.ndR, ND, HORN, (x, y) => 0.6 + 0.4 * Math.min(1, (22 - y) / 6));
   // the eye: a ball that turns in its socket, and a lid over the top of it that comes down when it blinks
   { const g = new THREE.SphereGeometry(ER, 40, 28); g.rotateX(Math.PI / 2); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.eye, EY, [1, 1, 1]); }
-  { const g = new THREE.SphereGeometry(ER + 0.3, 36, 14, Math.PI * 1.08, Math.PI * 0.84, 0.04, Math.PI * 0.56); g.rotateX(0.62); const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.lid, LD, SKIN, () => 0.8); }
+  // it is a band that runs from the front edge up over the ball and far down behind it, so when it closes nothing opens at the back
+  { const g = new THREE.SphereGeometry(ER + 0.3, 40, 26, 0, 2.9, 0.1, Math.PI - 0.2), p = g.attributes.position, nn = g.attributes.normal; for (const at of [p, nn]) for (let i = 0; i < p.count; i++) { const x = at.getY(i), a0 = at.getX(i), b0 = at.getZ(i), c = Math.cos(0.39), s = Math.sin(0.39); /* x = -cos, z = sin of the sweep: from the front (-z) up (+y) and back */ const f = -a0, u = b0; at.setXYZ(i, x, f * s + u * c, -(f * c - u * s)); } const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 0, -1), new THREE.Vector3(...EA)); g.applyQuaternion(q); g.translate(...EYE); rigid(g, B.lid, LD, SKIN, () => 0.8); }
   // the world it carries on its back, rough as a stone, with the lights of whoever still lives on it (the shader finds them)
   { const g = new THREE.SphereGeometry(1, 64, 44), P = g.attributes.position, R = (x, y, z) => Math.sin(x * 2.1 + Math.sin(z * 3.3)) * Math.sin(y * 2.7 + 1.3) * Math.sin(z * 1.9 + Math.sin(x * 4.1)) + 0.4 * Math.sin(x * 7.3 + y * 5.1) * Math.sin(z * 6.7 - y * 3.9);
     for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), r = WR * (1 + 0.035 * R(x, y, z) + 0.012 * Math.sin(x * 23 + y * 17) * Math.sin(z * 19)); P.setXYZ(i, x * r + WC[0], y * r + WC[1], z * r + WC[2]); } g.computeVertexNormals(); rigid(g, B.chest, WD, [0.30, 0.31, 0.33], (x, y, z) => clamp01(0.45 + 0.55 * (y - WC[1] + WR) / (WR * 1.3))); }
