@@ -127,6 +127,22 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
 
+## The Kunpeng (branch r9-kun)
+The Peng is now one whale-bird, and the fight has a second half. All its parts are drawn from numbers, so the picture and what can hurt you always agree.
+- `peng.js`: the fight. Parts: calm, wake, climb, storm, beak, then `turn` (it rolls you off and climbs away), `fall` (through cloud, over an ocean, it dives past you), `kun` (beside you over the sea) and `free`. In `kun` it runs moves (`mv_quill`, `mv_shed`, `mv_sweep`, `mv_leap`), then `mv_tire`: a wing hangs with ice on it, and you dive through the ice. Three of those win. `OUT` says which moves come before each. No words anywhere: each move has its own call, wind-up and mark on the water, and the eyes in its feathers open before it acts (`eyes`).
+- `kun.js`: where its whole body is. Only the head decides; the rest follows the head's own path. `kunview.js` hangs the wings, mantle, crest, whiskers and tail feathers on it. `kunsea.js` is the ocean, the stone pillars, the birds and its reflection.
+- `penghead.js` is the sculpted head, `pengbody.js` the body, the feathers and the standing feathers on its back (`pileVS`), `roost.js` the ground of its back and of the ocean.
+- Tests: `node dev/r9-kun/fair.mjs all 2` tries every attack from many places, speeds and drifts (RE is how late you react, ST how hard you steer). `fairbak.mjs` does the same for the Bakunawa. `fight.mjs 0.6 6` flies the whole fight.
+- Attack times are in `ATK` at the top of `peng.js` and `bak.js`. If you change one, run the tests again.
+
+## Publishing, step by step
+1. Commit, `git fetch origin main`, merge main. If only the import map in `play/index.html` conflicts, take either side: stamp.py writes it again.
+2. `node --input-type=module --check < file` for every file in `play/js`.
+3. `python3 stillfall/tools/stamp.py` (new cache number, addresses, and glcheck, which must be clean).
+4. `python3 dev/r4-bakunawa/zip.py . <path to esbuild>` for the offline zip.
+5. Commit, push the branch and `HEAD:main`. Never force.
+6. Wait for the Pages deployment (`gh api repos/Vanity102-crypto/first-normal/deployments?per_page=1`, then its statuses) and check that `stillfall/sw.js` on the site has the new number.
+Checks each time: `stillfall/tools/groundcheck.js` in every world, the boss fights for anything that changed, and a new, an old and a finished save.
 ## The Far Shore (levels people made)
 - **What it is:** Player levels on the start screen, the second gate on the river, and a plain web page at `stillfall/levels/`. Find a level, press it and fly, like it, go on to the next. Post is in the maker.
 - **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` the small pictures (SVG, drawn from a short list of numbers), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
