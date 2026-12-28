@@ -2,6 +2,7 @@
 import { BOSS, BEAST } from './names.js'; // what things are called
 import { WORLDS, MADE } from './worlds.js';
 import { profile, NONE, MELT, MAXP, lakeOf } from './sections.js';
+import { cleanAir, tune, skyOf, EVE } from './air.js'; // every setting of the light, the sky and the ground's look
 import { SKIT, SGROUP } from './spacekit.js'; // what you can put down out in space
 
 // To put a level in the game: save it as a file in the maker, then paste what is in the file in here, with a comma after it
@@ -42,7 +43,7 @@ export const KIT = {
   0: ['Broken gate', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin0'], 1: ['Triangle', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin1'], 2: ['Hourglass', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin2'], 3: ['Tower', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'ruin3'],
   4: ['Bowl', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'dish'], 5: ['Pillars', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'pillars'], 6: ['Ribs', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'ribs'], 7: ['Tree', '#b9b4cc', 0, 0, [0.3, 1, 4], 'Turn', 'tree'], 8: ['Cage', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'lattice'], 9: ['Rings', '#b9b4cc', 0, 0, [0.3, 1, 5], 'Turn', 'rings'],
 };
-export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Water that moves', 'vpT'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LM'], ['Left behind', '0123456789']];
+export const GROUPS = [['Helps you', 'gultn'], ['Hurts you', 'srbw'], ['Water that moves', 'vpT'], ['Alive', 'ABCDEFGHIJK'], ['Alive and huge', 'LMN'], ['Left behind', '0123456789']];
 // the land itself: a ravine to drop into (ravine.js, the last slider is how long it runs), and the mountain that sits and strikes (buddha.js). It sits on whichever side of the path you put it
 KIT.Y = ['Ravine', '#c9a27a', 0, 0, [0.6, 1, 1.5], 'How long']; KIT.W = [BOSS.mount, '#ff7a5c', 0, 0, [0.6, 1, 1.25]];
 GROUPS[1][1] += 'W'; GROUPS.push(['The land', 'Y']);
@@ -58,11 +59,12 @@ export function clean(o) {
   if (!o || typeof o !== 'object') return null; const d = fresh(), f = o.fill || {}, L = Array.isArray(o.land) ? o.land : d.land, top = [40, 60, 40, 260, 110, 280, 1, 140, 62];
   const l = { v: 1, name: words(o.name, 22).trim() || 'No name', line: words(o.line, 70), look: Math.round(num(o.look, 0, 10, 0)), day: Math.round(num(o.day, 0, 2, 2)), cloud: num(o.cloud, 0, 2, 1), lay: Math.round(num(o.lay, 1, 5, 1)), rays: Math.round(num(o.rays, 0, 10, WORLDS[Math.round(num(o.look, 0, 10, 0))].rays || 0)), storm: num(o.storm, 0, 1, 0), sand: hex(o.sand), sky: hex(o.sky), sun: hex(o.sun), land: top.map((m, i) => num(L[i], 0, m, d.land[i])), len: Math.round(num(o.len, 1500, 20000, 5200)), high: o.high ? 1 : 0, eye: o.eye ? 1 : 0, seed: Math.round(num(o.seed, 1, 9999, 1)), fill: { r: f.r ? 1 : 0, w: f.w ? 1 : 0, a: f.a ? 1 : 0, s: f.s ? 1 : 0, t: num(f.t, 0, 1, 0) },
     things: (Array.isArray(o.things) ? o.things : []).filter((t) => Array.isArray(t) && KIT[t[0]] && Object.hasOwn(KIT, t[0])).slice(0, 500).map((t) => { const K = KIT[t[0]]; return [String(t[0]), Math.round(num(t[1], -600, 600, 0)), Math.round(num(t[2], 0, 20000, 0)), Math.round(num(t[3], 0, K[3], K[2])), +num(t[4], K[4][0], K[4][2], K[4][1]).toFixed(2), Math.round(num(t[5], 0, 300, 100))]; }) };
-  Object.assign(l, part(o, l)); const sec = (Array.isArray(o.sec) ? o.sec : []).filter((q) => q && typeof q === 'object').slice(0, MAXP - 1).map((q) => ({ at: Math.round(num(q.at, 0, 20000, 0)), ...look(q), ...part(q, look(q)) })).sort((a, b) => a.at - b.at), keep = []; let last = 0;
+  Object.assign(l, part(o, l), airs(o)); const sec = (Array.isArray(o.sec) ? o.sec : []).filter((q) => q && typeof q === 'object').slice(0, MAXP - 1).map((q) => ({ at: Math.round(num(q.at, 0, 20000, 0)), ...look(q), ...part(q, look(q)), ...airs(q) })).sort((a, b) => a.at - b.at), keep = []; let last = 0;
   for (const q of sec) { q.at = Math.max(q.at, last + GAP); if (q.at > l.len - 300) break; keep.push(q); last = q.at; } l.sec = keep; return l;
 }
 // one part of a level: how it looks. The level itself is the first part, the rest start further along (sec)
 const top9 = [40, 60, 40, 260, 110, 280, 1, 140, 62], d9 = [24, 24, 0, 0, 0, 95, 1, 70, 0];
+const airs = (o) => { const r = {}, a = cleanAir(o.air), e = cleanAir(o.eve); if (a) r.air = a; if (e) r.eve = e; return r; }; // only there when somebody changed something, so older levels stay as they are, print and all
 function look(o) { const L = Array.isArray(o.land) ? o.land : d9, k = Math.round(num(o.look, 0, 10, 0)); return { look: k, day: Math.round(num(o.day, 0, 2, 2)), cloud: num(o.cloud, 0, 2, 1), lay: Math.round(num(o.lay, 1, 5, 1)), rays: Math.round(num(o.rays, 0, 10, WORLDS[k].rays || 0)), storm: num(o.storm, 0, 1, 0), sand: hex(o.sand), sky: hex(o.sky), sun: hex(o.sun), land: top9.map((m, i) => num(L[i], 0, m, d9[i])) }; }
 // what is new in a part: what kind of place it is (0 land, 1 sea, 2 clear water, 3 under the sea, 4 space), the water and the sky out there
 // Water is one kind with two switches, see (you can see into it) and under (you can dive into it). Clear water and under the sea were 2 and 3, and come in as water with both on
@@ -70,7 +72,7 @@ export const KINDS = ['Land', 'Water', 'Water', 'Water', 'Space'];
 function part(o, l) { const k0 = Math.round(num(o.kind, 0, 4, 0)), old = k0 === 2 || k0 === 3, k = old ? 1 : k0, sp = k === 4, sw = (v) => v == null ? (old ? 1 : 0) : v ? 1 : 0; return { kind: k, see: k === 1 ? sw(o.see) : 0, under: k === 1 ? sw(o.under) : 0, sw: num(o.sw, 0, 1, 0), wat: Math.round(num(o.wat, 0, 200, 14)), dep: Math.round(num(o.dep, 0, 900, k0 === 3 ? 110 : 0)), wcol: hex(o.wcol), cl: num(o.cl, 0, 1, 0.7), fish: Math.round(num(o.fish, 0, 10, 5)), cor: num(o.cor, 0, 1, 0.7), wv: num(o.wv, 0.25, 3, 1), ch: num(o.ch, 0, 1, 0), grav: num(o.grav, 0.2, 1, sp ? 0.45 : 1), pl: Math.round(num(o.pl, 0, 3, sp ? 2 : 0)), rk: num(o.rk, 0, 1, sp ? 0.6 : 0), st: num(o.st, 0, 1, sp ? 0.8 : 0) }; }
 // a part is never shorter than this, so one melt is over before the next begins
 export const GAP = MELT + 260;
-export const PARTF = ['look', 'day', 'cloud', 'lay', 'rays', 'storm', 'sand', 'sky', 'sun', 'land', 'kind', 'see', 'under', 'sw', 'wat', 'dep', 'wcol', 'cl', 'fish', 'cor', 'wv', 'ch', 'grav', 'pl', 'rk', 'st'];
+export const PARTF = ['look', 'day', 'cloud', 'lay', 'rays', 'storm', 'sand', 'sky', 'sun', 'land', 'kind', 'see', 'under', 'sw', 'wat', 'dep', 'wcol', 'cl', 'fish', 'cor', 'wv', 'ch', 'grav', 'pl', 'rk', 'st', 'air', 'eve'];
 const mix = (a, b, t) => '#' + [1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t).toString(16).padStart(2, '0')).join('');
 // turn one into a world the rest of the game can read. It always lives in the same spare place at the end of the list
 export function apply(l) {
@@ -83,14 +85,18 @@ export function apply(l) {
 }
 // how one part looks, as a world the rest of the game can read
 function face(l, extra, eye) {
-  const b = WORLDS[l.look], k = {}, sp = l.kind === 4;
+  const A = l.air, own = A?.w != null, b = own ? { ...WORLDS[l.look], ...skyOf(A.w), late: null } : WORLDS[l.look], k = {}, sp = l.kind === 4;
   if (l.sand) { k.sand = l.sand; k.sand2 = mix(l.sand, '#241a34', 0.38); } if (l.sky) { k.zen = l.sky; k.mid = mix(l.sky, b.hor, 0.55); } if (l.sun) k.sunC = [l.sun, b.sunC[1]];
   if (lakeOf(l)) { k.wet = 0; if (!l.sand) { k.sand = l.dep < 40 ? '#ead9a8' : '#bfae84'; k.sand2 = mix(k.sand, '#3a4a5a', 0.4); } } // the floor of clear water is sand
   // out past the sky: black overhead, stars all round, grey dust underfoot, and the planets come in close
   if (sp) Object.assign(k, { zen: l.sky || '#030210', mid: mix(l.sky || '#0a0820', b.neb[0], 0.25), hor: mix('#0c0818', b.hor, 0.15), star: 1.8, neb: [b.neb[0], b.neb[1], 0.8], aur: 0, bh: 0, fog: 0.00011, mist: 0.1, glow: 0.22, disc: 1.2, cloud: 0, sunC: [l.sun || '#fff4e8', 2.6], amb: ['#5a5880', 0.42], sand: l.sand || '#6c6a76', sand2: mix(l.sand || '#6c6a76', '#14121e', 0.5), wet: 0, spark: 1.4, planet: [30, 22, 0.32], pl: [mix(b.emis[0], '#ffffff', 0.4), b.neb[1], b.neb[0]], ring: [-0.4, 1.4, 0.55, 0], reedC: ['#3a3848', '#c8c0e0', 0] });
+  if (sp && own) for (const n of ['zen', 'mid', 'hor', 'neb', 'fog', 'mist', 'glow', 'disc', 'sunC', 'amb']) delete k[n]; // a sky somebody picked for out here
   if (sp) k.planet = [30, 22, 0]; // the worlds out there are real now, ones you fly past (space.js), so none is painted on the sky
   const D = b.deck || [170, 80, 0.44, 0.9, mix(b.cloudC, '#ffffff', 0.45), b.hor, 0.04], cl = sp ? 0 : l.cloud, w = { ...b, ...k, ...extra, like: l.look, land: l.land.slice(), chaos: l.storm > 0.5 ? 1 : 0, storm: sp ? 0 : l.storm * 0.7, flash: l.storm > 0.3 && !sp ? 1 : 0, flashC: b.flashC || ['#c8d4ff', 1.5], cloud: sp ? 0 : Math.min(0.95, (b.cloud || 0.12) * l.cloud + l.storm * 0.3), deck: eye ? [330, 120, Math.min(0.75, 0.5 * l.cloud), D[3], D[4], D[5], D[6]] : cl > 0.05 ? [Math.max(D[0], l.land[3] * 0.6 + l.land[4] * 1.2 + 60), l.lay > 1 ? D[1] * 2.4 * l.lay : D[1], Math.min(0.8, D[2] * l.cloud), ...D.slice(3)] : null, lay: eye || cl <= 0.05 ? 1 : l.lay, rays: sp ? 0 : l.rays };
-  const late = { ...(b.late || {}), ...k }; if (sp) delete late.cloud; w.late = l.day === 2 ? late : {}; if (l.day === 1) Object.assign(w, { ...late, cloud: w.cloud, deck: w.deck }); if (l.day === 2) { delete late.deck; delete late.cloud; } return w;
+  Object.assign(w, tune(w, A));
+  const late = { ...(b.late || {}), ...k }; if (A) Object.assign(late, tune({ ...w, ...late }, A)); if (sp) delete late.cloud; w.late = l.day === 2 ? late : {}; if (l.day === 1) Object.assign(w, { ...late, cloud: w.cloud, deck: w.deck }); if (l.day === 2) { delete late.deck; delete late.cloud; }
+  if (l.eve) { const e = face({ ...l, air: { ...(l.eve.w == null ? A : null), ...l.eve }, eve: null, day: 0 }, {}, eye), t = w.late = {}; for (const n of EVE) if (e[n] != null) t[n] = e[n]; if (!e.deck !== !w.deck) delete t.deck; } // what it has turned into by the end
+  return w;
 }
 // how the start of a level looks, as a world, for its gate on the river (river.js) and its picture in the lists
 export const look0 = (l) => face(l, {}, 0);

@@ -23,7 +23,7 @@ export const start = (w, s0, at = 0) => { const q = newState(s0 + at); q.x = pat
   if (w.high && !at) { let g = -1e9; for (let d = 0; d < 1800; d += 60) g = Math.max(g, height(pathX(q.s + d), q.s + d)); q.y = g + 640; q.vy = -4; q.vs = Math.max(q.vs, 125); q.boost = 1.6; q.water = Math.max(q.water, 0.7); q.grounded = false; } return q; };
 const copy = (o) => JSON.parse(JSON.stringify(o));
 // the autopilot from the title screen: falls when it pays, steers for the next ring and round anything that hurts
-function auto(q, it, c, inp, w) {
+export function auto(q, it, c, inp, w) {
   inp.fall = pilot(q) && !q.lift; inp.boost = q.water >= 1 && !q.fall && Math.round(q.t * 10) % 120 < 2; let t = null;
   for (let i = c.i; i < it.length; i++) { const o = it[i]; if (o.s > q.s + 170) break; if (o.on && o.s > q.s + 14 && o.t === 'gate' && Math.abs(o.x - q.x) < 90) { t = o; break; } }
   inp.steer = t ? clamp((t.x - q.x) / 14, -1, 1) : clamp((pathX(q.s + 60) - q.x) / 20, -1, 1);
