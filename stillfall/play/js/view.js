@@ -300,7 +300,7 @@ export class View {
   // build these shaders now, side by side and without a draw, so nothing stalls when they first show. A boss or a world that makes its meshes late calls this with them, shown or not
   precompile(list) { const L = (list || []).filter((o) => o && o.parent); if (!L.length) return Promise.resolve(); let pr; try { pr = Promise.all(L.map((o) => this.r.compileAsync(o, this.cam, this.scene))); } catch { pr = Promise.resolve(); } return Promise.race([pr.catch(() => {}), new Promise((y) => setTimeout(y, 8000))]); }
   // draw one thing for the first time where nobody sees it, on a few pixels: that hands its shape and its pictures to the graphics card now, one thing at a time, and not all of them at once in the middle of a fight
-  first(o) {
+  meet(o) {
     const r = this.r, was = r.getRenderTarget(), M = this.main, t = this._f1 || (this._f1 = new THREE.Scene()), one = (mat, rt) => { const m = o.isPoints ? new THREE.Points(o.geometry, mat) : new THREE.Mesh(o.geometry, mat); m.frustumCulled = false; t.add(m); rt.scissorTest = true; rt.scissor.set(0, 0, 4, 4); r.setRenderTarget(rt); r.render(t, this.cam); rt.scissorTest = false; t.remove(m); };
     try { one(o.material, M); if (o.castShadow && this.shade?.n) one(this.shade.mat(o.material), this.shade.rt[1]); } catch { /* it is met later, as before */ } r.setRenderTarget(was);
   }
