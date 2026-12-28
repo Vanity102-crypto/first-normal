@@ -290,6 +290,7 @@ export const reedFS = `${HEAD}uniform vec3 uRc1,uRc2,uShipL; uniform vec4 uShip;
   float nl=dot(N,uSun), bk=max(dot(-V,uSun),0.), tr=(.30+.70*bk*bk)*smoothstep(.35,-.9,nl*sign(dot(N,V)))+.55*bk*bk*bk; vec3 c=al*uSunC*(.16+.62*smoothstep(-.25,1.,abs(nl))+tr*.75*(.35+.65*vt))*vSh; c+=al*vec3(1.12,1.1,.50)*uSunC*bk*bk*vt*vt*mix(.75,1.7,uTurf)*vSh; c+=al*(uAmb*(1.05+.4*N.y)+uHor*.22+uMid*.10); c*=mix(mix(.44,.62,uTurf),1.08,smoothstep(0.,.75,vt)); c+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),26.)*.10*vt*vSh; c*=1.+vGu*.42*vt; { vec3 q=uShip.xyz-vP; float d2=dot(q,q); c+=(al+.03)*uShipL*2.2/(1.+d2*.045); }
   c+=uRc2*uRg*pow(vt,5.)*(.35+vR*2.4)*mix(1.,.35,uTurf); gl_FragColor=vec4(fogged(c,rp,vP.y+30.),0.); }`;
 // the animals on the ground. iG: walk, squash, glow, seed
+// A leg (M 1) reaches down or draws up to the ground under its own foot, so on a slope every foot stands on the land and the body stays level
 export const beastVS = `${HEAD}attribute vec4 aX,aG,aC,iG; attribute vec2 iL; varying vec3 vP,vN,vL,vHp,vHn; varying float vE,vG,vY,vAO; varying vec4 vC;
 const vec3 T1[6]=vec3[6](vec3(.90,.28,.20),vec3(.96,.68,.18),vec3(.14,.58,.58),vec3(.22,.42,.84),vec3(.96,.52,.62),vec3(.60,.48,.88)); const vec3 T2[5]=vec3[5](vec3(.14,.18,.34),vec3(.92,.86,.72),vec3(.18,.36,.26),vec3(.46,.14,.20),vec3(.20,.20,.24));
 const vec3 T3[4]=vec3[4](vec3(.11,.09,.10),vec3(.40,.22,.13),vec3(.70,.38,.17),vec3(.30,.26,.27)); const vec3 T4[5]=vec3[5](vec3(.93,.80,.62),vec3(.52,.51,.56),vec3(.86,.50,.22),vec3(.32,.27,.34),vec3(.94,.92,.90));
@@ -298,7 +299,8 @@ void main(){ vec3 p=position,n=normal; vL=position; vHn=normal; vHp=position*pow
   vC=vec4(pow(aC.rgb,vec3(2.2)),aC.a); if(aC.a>1.5){ vec3 q=aC.a<2.5?T1[int(fract(sd*3.17)*6.)]:aC.a<3.5?T2[int(fract(sd*5.71+.3)*5.)]:aC.a<4.5?T3[int(fract(sd*4.37)*4.)]:T4[int(fract(sd*2.93)*5.)]; vC=vec4(pow(q,vec3(2.2)),.86); }
   if(vE<-.7){ float bl=smoothstep(.965,.98,fract(uTime*.21+sd*1.7))*smoothstep(1.,.985,fract(uTime*.21+sd*1.7)); p.y=mix(p.y,aC.y,bl*.94); vC.a=0.; }
   if(M<.5){ p.xz*=1.+.012*sin(uTime*1.9+sd*5.); }
-  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z); }
+  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z);
+    vec4 fw=instanceMatrix*vec4(p.x,0.,p.z,1.); float fd=clamp((land(vec2(fw.x,-fw.z)).x-fw.y)/max(length(instanceMatrix[1].xyz),.01)-.25,-.45*aG.y,.45*aG.y); p.y+=fd*clamp(1.-position.y/max(aG.y,.01),0.,1.); }
   else if(M<2.5){ float w=sin(uTime*.5+sd*9.)*.7+.3*sin(uTime*1.7+sd*5.), gz=aG.x>.2?smoothstep(-.1,.45,sin(uTime*.21+sd*7.))*(1.-iL.y)*aG.x+.05*sin(uTime*5.+sd)*step(.2,sin(uTime*.21+sd*7.)):iL.y*aG.x; rot(p,n,(w*aG.w*(1.-.6*abs(iL.y))+iG.y*.5+gz*(aG.x>.2?-1.:1.))*W,aG.y,aG.z); float a=iL.x*W,c=cos(a),s=sin(a); p.z-=aG.z; p.xz=mat2(c,-s,s,c)*p.xz; p.z+=aG.z; n.xz=mat2(c,-s,s,c)*n.xz; }
   else if(M<3.5) rot(p,n,(sin(uTime*2.3+sd*20.+aG.x)*aG.w-iG.y*1.2)*W,aG.y,aG.z);
   else if(M<4.5){ float d=sign(aG.x), sw=sin(g+(d>0.?3.1416:0.))*.75*aG.w*(1.-iL.y*step(.5,d)); rot(p,n,sw*W,aG.y,0.); float a=(d*(.10+.06*sin(uTime*1.3+sd*7.))-d*iL.y*(2.35+.42*sin(uTime*9.+sd*9.))*step(.5,d))*aG.w*W, c=cos(a),s=sin(a); p.xy-=aG.xy; p.xy=mat2(c,-s,s,c)*p.xy; p.xy+=aG.xy; n.xy=mat2(c,-s,s,c)*n.xy; }
