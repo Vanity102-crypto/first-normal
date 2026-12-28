@@ -17,7 +17,7 @@ Read `OBJECTIVES.md` before deciding anything, and `NEXT.md` for what to do. Bot
 | Blot | `bl/` | `bl/build.py` |
 | Over Here | `oh/index.html`, `oh/game.js` | `oh/build.py`, art from `node oh/test/art.mjs` |
 | From Zero | `fz/game.html`, `fz/q.json`, `fz/more.py` | `fz/build.py` |
-| Visiting Hours | `vh/eng.js`, `boss.js`, `game.js`, `art.py` | `vh/build.py` |
+| Visiting Hours | `vh/eng.js`, `boss.js`, `feel.js` (what they say), `game.js`, `art.py`. Checks: `vh/runs.js`, `thru.py`, `teach.py` | `vh/build.py` |
 | Mind the Owls (folder `terminus`) | `owl/` | `owl/build.py` |
 | Proper Conduct | `pc2/game.js`, `boss.js`, `game.html` | `pc2/build.py` |
 | Model Citizen | `mc/` | `mc/build.py` (not in all4.sh) |
