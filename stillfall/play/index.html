@@ -88,7 +88,7 @@ i.md{display:inline-block;width:14px;height:14px;border-radius:50%;background:va
 @media(max-height:520px){.title svg{width:auto;height:30vh}#menu{gap:8px}#menu #tn{display:none}#menu #worlds{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}#menu #worlds button{flex:none}#menu .row{gap:4px 18px}#menu .row .lnk{font-size:17px}.line{display:none}.box{gap:6px}.box h2{font-size:34px}.lst button{font-size:20px;min-height:38px}}
 /* in flight nothing is written: no score, no names on the bosses' bars, no time on a medal (main.js flying). A lesson is a sign (#tip.cue), and the orb glows when it is its turn */
 #hud #score,#mdl b,#wdHp>b,#bkHp>b,#mhud>b{display:none!important}
-#tip.cue{top:auto;bottom:calc(26% + env(safe-area-inset-bottom));width:120px;height:90px;display:block;transform:translateX(-50%)}#tip.cue i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:solid #fff;border-width:0 4px 4px 0;filter:drop-shadow(0 0 10px rgba(0,0,0,.6));opacity:.85}
+#tip.cue{top:auto;bottom:calc(46% + env(safe-area-inset-bottom));width:120px;height:90px;display:block;transform:translateX(-50%)}#tip.cue i{position:absolute;left:50%;top:50%;width:34px;height:34px;margin:-17px 0 0 -17px;border:solid #fff;border-width:0 4px 4px 0;filter:drop-shadow(0 0 10px rgba(0,0,0,.6));opacity:.85}
 #tip.cue[data-k=down] i{transform:rotate(45deg);animation:cdn 1.3s ease-in-out infinite}#tip.cue[data-k=down] i+i{animation-delay:.33s}
 #tip.cue[data-k=up] i{transform:rotate(-135deg);animation:cup 1.3s ease-in-out infinite}#tip.cue[data-k=up] i+i{animation-delay:.33s}
 #tip.cue[data-k=side] i{transform:translateX(-40px) rotate(135deg);animation:cfa 1.6s ease-in-out infinite}#tip.cue[data-k=side] i+i{transform:translateX(40px) rotate(-45deg)}
