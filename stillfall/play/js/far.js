@@ -2,7 +2,7 @@
 // This file is the page itself and what happens around a flight of one. farnet.js talks to the server, farpic.js draws the pictures, farset.js holds the levels that come with the game.
 // It knows nothing about the 3D. What it needs from the game comes in as g (see main.js), and stillfall/levels/ uses the same file as a plain web page.
 //   g: { show(id), screen(), say(text, secs), ui(n), fly(level), out(gate), make(), edit(level, id), back(), chill(), make3d } . A page without the game leaves out what it has not got
-import { WORLDS, ORDER } from './worlds.js';
+import { WORLDS, CORE as ORDER } from './worlds.js'; // a level looks like one of the first eleven worlds
 import { clean } from './levels.js';
 import { print, picOf, guess, kindOf } from './farlevel.js';
 import { picture } from './farpic.js';

@@ -7,6 +7,7 @@ import { settle } from './settle.js';
 import { wilds } from './wild.js';
 import { foes, clearFoes } from './foes.js'; // the things out to get you
 import { KITW, tides } from './tide.js'; // water that moves: whirlpools, wave pools and tidal waves
+import { lines, linesClear, lineRings } from './lines.js'; // ground and wind made for speed
 import { ravines, ravFill } from './ravine.js'; // the ground opening under you
 import { seated, budFill } from './buddha.js'; // the one sitting in Hush
 export function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -18,6 +19,7 @@ export function build(world, s0, seed, chill = false) { const now = sea.t; sea.t
 function lay(world, s0, seed, chill) {
   const L = long(world), R = rng(seed), r = (a, b) => a + (b - a) * R(), out = [], add = (o) => { o.id = out.length; out.push(o); return o; };
   const end = s0 + L, first = s0 + INTRO, G = world.gates || 0.15, big = world.land[3];
+  lines(world, s0, L, seed); // the lines made for speed change the ground too, so they go in with the ravines (lines.js)
   const cuts = ravines(world, s0, L, seed); // the ravines go in first, so everything else stands on the ground with them already cut (ravine.js)
   if (world.bare) { add({ t: 'portal', x: 0, y: height(0, end), s: end, r: 400, on: true }); return out; } // nothing on it but the way out, see soul.js
   // crests along the path
@@ -78,6 +80,7 @@ function lay(world, s0, seed, chill) {
     }
     for (let s = s0 + 650; s < end - 700; s += r(420, 600)) { const x = pathX(s) + (R() < 0.5 ? -1 : 1) * r(40, 150); lifts.push(add({ t: 'lift', x, y: height(x, s), s, r: 44, top: 20000, v: 92 })); }
   }
+  lineRings(s0, L, add, height); // rings on the high spines, the slots and the quick water (lines.js)
   // the animals, in herds, most of them where you can reach
   (world.herds || []).forEach(([k, n, m], h) => { for (let i = 0; i < m; i++) { const s = s0 + 330 + (L - 620) * (i + 0.15 + 0.7 * R()) / m, x = pathX(s) + (i % 3 === 2 ? (R() < 0.5 ? -1 : 1) * r(80, 210) : r(-38, 38)); for (let j = 0; j < n; j++) add({ t: 'beast', k, x: x + (j ? r(-46, 46) : 0), y: 0, s: s + (j ? r(-52, 52) : 0), z: j % 3 === 1 && n > 2 ? r(0.5, 0.68) : r(0.9, 1.25), r: 8, h: 26, ph: r(0, 6.28) + h, hg: h * 100 + i }); } });
   // the giants. The path goes under them, or close enough
@@ -101,7 +104,7 @@ function lay(world, s0, seed, chill) {
   settle(keep, seed);
   clearFoes(keep);
   if (world.made) return finish(ravFill(cuts, budFill(made(world, s0, keep, R).concat(keep.filter((o) => o.t === 'buddha'))), 1));
-  return finish(ravFill(cuts, budFill(keep)));
+  return finish(linesClear(ravFill(cuts, budFill(keep)), s0, L));
 }
 // what may be out on the open sea: whatever swims or flies, and of the ruins the ones that could stand drowned. Nothing walks on the waves, and no stairs or trees grow out of them
 const AFLOAT = (k) => k === 'turtle' || !!BEASTS[k]?.fly || !!BEASTS[k]?.long, DROWN = { steps: 'ruin3', dish: 'ruin0', tree: 'ruin3', barrels: 'ruin0', rings: 'ruin2' };

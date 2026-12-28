@@ -88,8 +88,11 @@ export const WORLDS = [
     red: { sunC: ['#ff3a1a', 1.7], disc: 5, glow: 1.1, zen: '#080104', mid: '#2a0408', hor: '#7c100a', amb: ['#4a1e2a', 0.38], cloudC: '#20070a', sand: '#3c1a18', sand2: '#1c0a0e', stone: '#1c0c0e', emis: ['#ff3a18', 2.8], veins: ['#ff2a10', 0.9], deck: [330, 120, 0.68, 1.2, '#2c0c10', '#ff2a10', 0.14], fog: 0.00040, mist: 0.9, air: ['#ff6a40', 1.0, 1], beast: ['#7a3a34', '#1c0a0e'] },
     grade: [1.0, 1.0, 1.0] },
 ];
-// the way through. New worlds go on the end of the list above so nobody's save breaks, and in here wherever they belong
-export const ORDER = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10], LAST = 10, FREE = ORDER.filter((i) => i !== LAST); // the last one is a fight, so it stays out of endless and today's fall
+// the way through, filled in at the end of this file once every world has its number (WAY). New worlds go on the end of WORLDS so nobody's save breaks, and into WAY wherever they belong
+// CORE: the eleven first worlds, the ones with places, ciphers and medals. FREE: those that endless and today's fall pick from; the last one is a fight, so it stays out
+export const ORDER = [], CORE = [], LAST = 10, FREE = [];
+// the order before the bosses' worlds joined the path. Saves from then keep how far they got by it (main.js)
+export const ORDER12 = [0, 6, 1, 2, 7, 3, 8, 4, 9, 5, 10];
 
 // the spare place at the end. Whatever is open in the level maker goes in here, see levels.js
 export const MADE = WORLDS.length; WORLDS.push({ ...WORLDS[0], name: 'Made', like: 0, made: { fill: {}, things: [] } });
@@ -120,7 +123,7 @@ export const RIVER = WORLDS.length; WORLDS.push({ name: 'River', line: 'Every wo
 
 // The soul stage, behind the gate of the warden of Cinder. Only beating him opens it, and its own gate goes on to Shelf. See soul.js
 // The opposite of Cinder: still black water, no sun to speak of, and the only light is the souls'. bare: nothing on its course but the way out
-export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 6000, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
+export const SOUL = WORLDS.length; WORLDS.push({ name: 'Still', line: 'Where everything that fell comes to rest', like: 14, len: 12100, bare: 1, soul: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#aab4c8', '#141824'], danger: 0, stones: 0, beams: 0, gates: 0,
   sun: [-9, 11], sunC: ['#cfe0f6', 0.62], disc: 1.7, glow: 0.55, zen: '#010309', mid: '#08101f', hor: '#2e4258', amb: ['#46587e', 0.26],
   sand: '#04060a', sand2: '#020307', wet: 1, spark: 0, veins: ['#000000', 0], cloud: 0, cloudC: '#0a0e18', star: 1.0, neb: ['#1a2e6a', '#3a6a86', 0.30], aur: 0.12,
   planet: [30, 22, 0.0], pl: ['#c8d8f0', '#7a8aa8', '#3a4458'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00020, mist: 0.42,
@@ -156,3 +159,9 @@ export const ROOST = WORLDS.length; WORLDS.push({ name: 'Roost', line: 'The moun
   planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000115, mist: 0.20,
   reed: [0, 1], reedC: ['#6a4a60', '#ffd0c8', 0], stone: '#4c5468', emis: ['#ffe0b0', 1.8], air: ['#ffffff', 0.8, 3], music: 7, kit: [],
   late: {}, grade: [1.0, 1.0, 1.01] });
+
+// The way through, every world in the order its bosses grow: a small one first, the biggest last, and a calmer world after each fight.
+// Amber, Lull (the cyclops), Tide, Fathom, Bloom, Cinder (Threnody), the soul stage, Crown, Roost (the Kunpeng), Shelf, Hush (the Buddha), Squall, Ebb (the Bakunawa), Horizon, then Vigil (Everwake) to end it.
+// A new world goes in here where it belongs. The space world goes in SPACE_AT, just before Vigil
+export const WAY = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, LAST], SPACE_AT = WAY.indexOf(LAST);
+ORDER.push(...WAY); CORE.push(...ORDER.filter((i) => i < MADE)); FREE.push(...CORE.filter((i) => i !== LAST));
