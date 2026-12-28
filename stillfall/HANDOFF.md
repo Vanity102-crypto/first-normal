@@ -105,3 +105,12 @@ The bosses, the wild ones and everything in the sea were looked at from all side
 - **The stall when the Buddha woke:** `V.meet(o)` hands one part at a time to the graphics card before the fight, and `V.renew(s)` lays changed land again a few rows a frame. Use `renew` and not `V.fresh()` when something changes in the middle of a flight. Not timed on a real graphics card yet.
 - **Looking at a model:** `cd dev/r6-models && node look.mjs OUTDIR grazer,ram,turtle` draws it from several sides.
 - **Merged in:** main at cache 65, with the conflicts in sim.js and view.js settled.
+
+## The Far Shore (levels people made)
+- **What it is:** Player levels on the start screen, the second gate on the river, and a plain web page at `stillfall/levels/`. Find a level, press it and fly, like it, go on to the next. Post is in the maker.
+- **Files, all in play/js:** `far.js` is the page and what happens around a flight, `farcss.js` how it looks, `farpic.js` the small pictures (SVG, drawn from a short list of numbers), `farnet.js` the server's address and the player's key, `farlevel.js` what the game and the server both need to know about a level, `farset.js` the twelve levels made by Stillfall (made by `dev/r8-shared/starters.mjs`, never edit it by hand). The name of the place is `PLACE` in `names.js`.
+- **In main.js** it only hears about flights: `far.began` when one of a made level starts or starts over, `far.ended` at its end, `far.own` when the maker tests its own from the start. A level is put in place once the picture is dark (`pre` in `begin`), because the one before it may still be on the screen. Doing it earlier crashes the picture.
+- **What counts:** only flights from the start and not in chill mode. A level has to be flown to the end by its maker before it can go up.
+- **Server:** `stillfall-backend/`, its README says how to look after the levels. After a change to `levels.js`, `sections.js`, `spacekit.js` or `farlevel.js`, run `node rules.mjs --check` there. If it is out of date, `npm run rules` and deploy the function again. After a change to the land, `node dev/r8-shared/starters.mjs check`.
+- **With the server off** the page shows the twelve levels that come with the game, and everything else is as before.
+- **Tests:** `dev/r8-shared/test`. `real.mjs` runs the whole game in Node with software graphics, no browser, in about 15 seconds.
