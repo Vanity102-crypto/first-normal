@@ -20,7 +20,7 @@ async function load() {
 // ---------- what bends. Every point goes with one bone or is shared between two: [bone, the other one, how much of the other]
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 // a finger's three bones, from the sculpture
-const LEN = [[0.0360, 0.0225, 0.0175], [0.0420, 0.0270, 0.0195], [0.0395, 0.0250, 0.0190], [0.0315, 0.0200, 0.0165]];
+const LEN = [[0.0410, 0.0256, 0.0199], [0.0479, 0.0308, 0.0222], [0.0450, 0.0285, 0.0217], [0.0359, 0.0228, 0.0188]];
 export const JOINT = [0, 1, 2, 3].map((f) => { const [x, y, a] = FING[f], s = Math.sin(a), c = Math.cos(a); let L = 0; return [0, 1, 2].map((k) => { const p = [x + s * L, y - c * L, 0.002 + L * 0.05]; L += LEN[f][k]; return p; }); });
 export const THUMBJ = [[-0.026, -0.022, 0.006], [-0.0555, -0.0520, 0.0135], [-0.0740, -0.0800, 0.0165]];
 const BEND = {
@@ -29,5 +29,6 @@ const BEND = {
     if (y > -0.088) return [0, 0, 0]; let bf = 0, bd = 9, bt = 0; for (let f = 0; f < 4; f++) { const [fx, fy, a] = FING[f], s = Math.sin(a), c = Math.cos(a), dx = x - fx, dy = y - fy, t = dx * s - dy * c, d = Math.abs(dx * c + dy * s); if (d < bd) { bd = d; bf = f; bt = t; } }
     const b = 1 + bf * 3, l = LEN[bf]; if (bt < l[0] * 0.6) return [0, b, sm(-0.010, 0.010, bt)]; if (bt < l[0] + l[1] * 0.55) return [b, b + 1, sm(l[0] - 0.006, l[0] + 0.006, bt)]; return [b + 1, b + 2, sm(l[0] + l[1] - 0.005, l[0] + l[1] + 0.005, bt)]; },
   arm: (x, y) => [0, 1, sm(-0.255, -0.385, y)].map((v, i) => i === 2 ? 1 - sm(-0.385, -0.255, y) : v),
+  bare: (x, y) => [0, 1, sm(-0.255, -0.385, y)].map((v, i) => i === 2 ? 1 - sm(-0.385, -0.255, y) : v),
   monk: (x, y) => { const X = Math.abs(x), o = x > 0 ? 3 : 1; if (y < 0.64 && X < 0.21 && !(y > 0.60 && X > 0.14)) return [0, 0, 0]; if (X < 0.19) return [0, o, sm(0.085, 0.145, X)]; return [o, o + 1, sm(0.225, 0.285, X)]; },
 };

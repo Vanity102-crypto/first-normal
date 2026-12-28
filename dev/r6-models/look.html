@@ -1,0 +1,20 @@
+<!doctype html><body style="margin:0;background:#667"><script type="importmap">{"imports":{"three":"/stillfall/play/js/three.module.js"}}</script><script type="module">
+// every creature on its own, from all sides and in motion: look.html is driven by look.mjs
+import * as THREE from '/stillfall/play/js/three.module.js';
+import { creature, KINDS } from '/stillfall/play/js/creatures.js';
+import { soulBeast, SOULKINDS } from '/stillfall/play/js/soulbeasts.js';
+import * as S from '/stillfall/play/js/shaders.js';
+const r = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true }); document.body.append(r.domElement); r.setPixelRatio(1);
+const vs = 'uniform float uTime;' + S.beastVS.slice(S.beastVS.indexOf('attribute vec4 aX')).replace(/land\(vec2\([^)]*\)\)\.x/g, '0.');
+const fs = `varying vec3 vP,vN,vL; varying float vE,vG,vAO; varying vec4 vC; uniform vec3 uOwn; void main(){ vec3 N=normalize(vN),V=normalize(cameraPosition-vP),L=normalize(vec3(.5,.8,-.45)); vec3 al=mix(uOwn,vC.rgb,min(vC.a,1.)); float ao=clamp(vAO,0.,1.); vec3 c=al*(max(dot(N,L),0.)*1.5*mix(1.,ao,.4)+(.35+.25*N.y)*ao)+pow(1.-max(dot(N,V),0.),3.)*.12; if(vE<-.7) c=vE<-1.6?vec3(1.):vE<-1.2?vec3(.9)*(.4+.6*max(dot(N,L),0.)):vec3(.02); else c+=vec3(1.,.75,.35)*max(vE,0.)*.6; gl_FragColor=vec4(pow(c,vec3(.4545)),1.); }`;
+const cache = {}; window.KINDS = KINDS; window.SOULKINDS = SOULKINDS; window.make = (k) => cache[k] || (cache[k] = SOULKINDS.includes(k) ? soulBeast(k) : creature(k));
+window.sheet = (k, w = 420, h = 360, o = {}) => { const g = make(k); g.computeBoundingBox(); const b = g.boundingBox, c = b.getCenter(new THREE.Vector3()), R = o.R || b.getSize(new THREE.Vector3()).length() / 2; if (o.at) c.set(...o.at);
+  const ig = new THREE.InstancedBufferGeometry(); for (const n in g.attributes) ig.setAttribute(n, g.attributes[n]); ig.setIndex(g.index); ig.setAttribute('iG', new THREE.InstancedBufferAttribute(new Float32Array([0, 0, 0, o.seed ?? 0.37]), 4)); ig.setAttribute('iL', new THREE.InstancedBufferAttribute(new Float32Array(2), 2));
+  const m = new THREE.InstancedMesh(ig, new THREE.ShaderMaterial({ vertexShader: vs, fragmentShader: fs, uniforms: { uTime: { value: 0 }, uOwn: { value: new THREE.Color(0.42, 0.36, 0.30) } } }), 1); m.setMatrixAt(0, new THREE.Matrix4()); m.frustumCulled = false; m.instanceMatrix.needsUpdate = true;
+  const sc = new THREE.Scene(); sc.background = new THREE.Color(0x8a94a4); sc.add(m); if (!o.air) { const f = new THREE.Mesh(new THREE.CircleGeometry(R * 1.6, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x5b6048 })); sc.add(f); }
+  // the views: [turn, how high, where in the step, seconds]
+  const VW = o.v || [[0, .12, 0, 0], [.7, .25, .8, 1.3], [1.57, .05, 1.57, 2.1], [1.57, .05, 4.71, 3.3], [2.5, .3, 3.1, 4.4], [3.14, .12, 0, 5], [.6, 1.2, 2.4, 6], [.8, -.5, 5.5, 7]]; const nx = o.nx || 4, ny = Math.ceil(VW.length / nx); r.setSize(w * nx, h * ny); r.setScissorTest(true);
+  VW.forEach(([a, e, gt, t], i) => { const cam = new THREE.PerspectiveCamera(28, w / h, R * .05, R * 20), D = R * (o.d || 4.1); cam.position.set(c.x + Math.sin(a) * Math.cos(e) * D, c.y + Math.sin(e) * D, c.z - Math.cos(a) * Math.cos(e) * D); cam.lookAt(c); if (sc.children[1]) sc.children[1].visible = e >= 0; ig.attributes.iG.array[0] = gt; ig.attributes.iG.needsUpdate = true; m.material.uniforms.uTime.value = t; const X = (i % nx) * w, Y = (ny - 1 - (i / nx | 0)) * h; r.setViewport(X, Y, w, h); r.setScissor(X, Y, w, h); r.render(sc, cam); });
+  return { tri: g.index.count / 3, min: b.min.toArray().map((v) => +v.toFixed(2)), max: b.max.toArray().map((v) => +v.toFixed(2)) }; };
+window.ready = true;
+</script>

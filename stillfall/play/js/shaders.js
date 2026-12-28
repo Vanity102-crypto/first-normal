@@ -296,9 +296,10 @@ const vec3 T3[4]=vec3[4](vec3(.11,.09,.10),vec3(.40,.22,.13),vec3(.70,.38,.17),v
 void rot(inout vec3 p,inout vec3 n,float a,float y,float z){ float c=cos(a),s=sin(a); p.y-=y; p.z-=z; p.yz=mat2(c,s,-s,c)*p.yz; p.y+=y; p.z+=z; n.yz=mat2(c,s,-s,c)*n.yz; }
 void main(){ vec3 p=position,n=normal; vL=position; vHn=normal; vHp=position*pow(length(instanceMatrix[1].xyz),.72); float M=aX.y,W=aX.w,sd=iG.w,g=iG.x; vE=aX.x; vAO=aX.z;
   vC=vec4(pow(aC.rgb,vec3(2.2)),aC.a); if(aC.a>1.5){ vec3 q=aC.a<2.5?T1[int(fract(sd*3.17)*6.)]:aC.a<3.5?T2[int(fract(sd*5.71+.3)*5.)]:aC.a<4.5?T3[int(fract(sd*4.37)*4.)]:T4[int(fract(sd*2.93)*5.)]; vC=vec4(pow(q,vec3(2.2)),.86); }
+  else if(aC.a>1.){ float vk=(aC.a-1.)*5., v1=fract(sd*5.3+.17), v2=fract(sd*9.1+.41); vC.rgb*=mix(vec3(1.),vec3(.62+.76*v1)*mix(vec3(1.),v2<.5?vec3(1.28,.92,.62):vec3(.86,.94,1.10),.75),vk); vC.a=.88; }
   if(vE<-.7){ float bl=smoothstep(.965,.98,fract(uTime*.21+sd*1.7))*smoothstep(1.,.985,fract(uTime*.21+sd*1.7)); p.y=mix(p.y,aC.y,bl*.94); vC.a=0.; }
   if(M<.5){ p.xz*=1.+.012*sin(uTime*1.9+sd*5.); }
-  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z); }
+  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z); p.y-=aG.y*(1.-cos(sin(q)*aG.w))*W*smoothstep(aG.y*.9,0.,position.y); }
   else if(M<2.5){ float w=sin(uTime*.5+sd*9.)*.7+.3*sin(uTime*1.7+sd*5.), gz=aG.x>.2?smoothstep(-.1,.45,sin(uTime*.21+sd*7.))*(1.-iL.y)*aG.x+.05*sin(uTime*5.+sd)*step(.2,sin(uTime*.21+sd*7.)):iL.y*aG.x; rot(p,n,(w*aG.w*(1.-.6*abs(iL.y))+iG.y*.5+gz*(aG.x>.2?-1.:1.))*W,aG.y,aG.z); float a=iL.x*W,c=cos(a),s=sin(a); p.z-=aG.z; p.xz=mat2(c,-s,s,c)*p.xz; p.z+=aG.z; n.xz=mat2(c,-s,s,c)*n.xz; }
   else if(M<3.5) rot(p,n,(sin(uTime*2.3+sd*20.+aG.x)*aG.w-iG.y*1.2)*W,aG.y,aG.z);
   else if(M<4.5){ float d=sign(aG.x), sw=sin(g+(d>0.?3.1416:0.))*.75*aG.w*(1.-iL.y*step(.5,d)); rot(p,n,sw*W,aG.y,0.); float a=(d*(.10+.06*sin(uTime*1.3+sd*7.))-d*iL.y*(2.35+.42*sin(uTime*9.+sd*9.))*step(.5,d))*aG.w*W, c=cos(a),s=sin(a); p.xy-=aG.xy; p.xy=mat2(c,-s,s,c)*p.xy; p.xy+=aG.xy; n.xy=mat2(c,-s,s,c)*n.xy; }
@@ -308,9 +309,11 @@ void main(){ vec3 p=position,n=normal; vL=position; vHn=normal; vHp=position*pow
   else if(M<8.5) p.x+=(sin(uTime*(aG.x>.5?1.8:13.)+sd*9.+(p.y-aG.y)*(aG.x>.5?.9:0.))*aG.w*(p.y-aG.y)*(aG.x>.5?2.:1.))*W;
   else if(M<9.5) p.z+=(abs(fract(g*.3183)*2.-1.)-.5)*2.*aG.w*W;
   else if(M<10.5){ float d=sign(aG.y), e=max(abs(p.x)-abs(aG.y),0.), a=(sin(uTime*aG.x*(.85+sd*.3)+sd*30.-e*.26)+.15)*aG.w*W*(.62+.38*sin(uTime*.7+sd*17.)), c=cos(a), s=sin(a); p.x=d*(min(abs(p.x),abs(aG.y))+e*c); p.y+=e*s; n.xy=mat2(c,d*s,-d*s,c)*n.xy; }
-  else p.x+=sin(uTime*aG.x+sd*30.-p.z*.85)*aG.w*(max(p.z+1.2,0.)+.2);
+  else if(M<11.5) p.x+=sin(uTime*aG.x+sd*30.-p.z*.85)*aG.w*(max(p.z+1.2,0.)+.2);
+  else { float q=g+aG.x, k=aG.y<0.?abs(p.z)+aG.y:abs(p.x)-aG.y; k=smoothstep(0.,aG.z,k)*W; p.z+=sin(q)*aG.w*k; p.y+=max(0.,-cos(q))*aG.w*.55*k; }
   float up=max(position.y,0.); p.y+=(.5-.5*cos(2.*g))*.028*up; p.x+=sin(g)*.018*up;
-  p.y*=1.-iG.y*.55; p.xz*=1.+iG.y*.35; vY=position.y; vec4 q=instanceMatrix*vec4(p,1.); vN=mat3(instanceMatrix)*n; vP=q.xyz; if(vE>0.) vE+=iG.z*step(.05,vE); vG=q.y-land(vec2(q.x,-q.z)).x; gl_Position=projectionMatrix*viewMatrix*q; }`;
+  p.y*=1.-iG.y*.55; p.xz*=1.+iG.y*.35; vY=position.y; vec4 q=instanceMatrix*vec4(p,1.); if((M>.5&&M<1.5)||M>11.5){ float hp=M>11.5?3.:aG.y, sc=length(instanceMatrix[1].xyz), dl=land(vec2(q.x,-q.z)).x-land(vec2(instanceMatrix[3].x,-instanceMatrix[3].z)).x; q.y+=clamp(dl,-.42*hp*sc,.34*hp*sc)*smoothstep(hp*.95,0.,position.y)*step(.95,instanceMatrix[1].y/sc); }
+  vN=mat3(instanceMatrix)*n; vP=q.xyz; if(vE>0.) vE+=iG.z*step(.05,vE); vG=q.y-land(vec2(q.x,-q.z)).x; gl_Position=projectionMatrix*viewMatrix*q; }`;
 export const beastFS = `${HEAD}${GROUND}${HIDE}uniform vec3 uEmis,uBc1,uBc2; varying vec3 vP,vN,vL,vHp,vHn; varying float vE,vG,vY,vAO; varying vec4 vC;
 void main(){ vec3 rp=vP-cameraPosition; { float q=length(rp), k=smoothstep(3.,11.,q); vec3 sv=uShip.xyz-cameraPosition; float sl=length(sv); if(sl<90.&&q<sl-1.) k=min(k,mix(.16,1.,smoothstep(.975,.90,dot(rp,sv)/(q*sl)))); if(k<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>k) discard; } vec3 V=-normalize(rp),N=normalize(vN); float fz=tx(vL.xz*.047+vL.y*.031).r*.7+tx(vL.zy*.13+vL.x*.09).g*.3-.5; N=normalize(N+vec3(fz,0.,-fz)*.16); vec3 pal=mix(uBc2,uBc1,smoothstep(-.35,.75,N.y+fz*.6)), al=mix(pal,vC.rgb*(.86+.5*(fz+.28)),vC.a);
   float D=length(rp), wet=0., gl=0.; if(vE<.3&&vE>-.7){ float lum=dot(vC.rgb,vec3(.3,.6,.1)), horn=vC.a*smoothstep(.035,.012,lum), bone=vC.a*smoothstep(.42,.62,lum)*(1.-horn), skin=1.-max(horn,bone), nr=smoothstep(520.,60.,D), cl=smoothstep(110.,12.,D);
