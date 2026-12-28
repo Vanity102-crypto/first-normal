@@ -314,7 +314,7 @@ export class View {
   saw(m, g) { const S = this.seen1 || (this.seen1 = new WeakSet()); const p = m && this.r.properties.get(m).currentProgram; if (p) S.add(p); if (g) S.add(g); }
   isNew(o) { const S = this.seen1 || (this.seen1 = new WeakSet()), p = this.r.properties.get(o.material).currentProgram; return p && !S.has(p) || !S.has(o.geometry); }
   // one thing a frame goes to the card ahead of time, out of sight, so that a boss or a world is all there already when it shows. Not on phones, where memory is short
-  feed() {
+  feedCard() {
     if (this.shade?.phone || window.__test && !window.__hold) return; let q = this.fq; if (!q || !q.length) { this.fqT = (this.fqT || 0) - 1; if (this.fqT > 0) return; this.fqT = 90; q = this.fq = []; this.scene.traverse((o) => { if ((o.isMesh || o.isPoints || o.isLine) && !Array.isArray(o.material) && o.material && o.geometry?.attributes.position && this.isNew(o)) q.push(o); }); }
     for (let n = 0; q.length && n < 40; n++) { const o = q.shift(); if (!o.parent || !this.isNew(o)) continue; const p = this.r.properties.get(o.material).currentProgram; if (!p || !p.isReady()) continue; this.meet(o); this.fedN = (this.fedN || 0) + 1; return; }
   }
@@ -397,7 +397,7 @@ export class View {
     // beams from the arrays
     const b = st.beam; this.array.visible = this.beam.visible = false; U.uBeam.value.w = 0; if (b) { const y = height(b.x, b.s), f = b.fire, k = f < 2.1 ? f / 2.1 : 1 + Math.min(1.9, (f - 2.1) * 1.3); U.uBeam.value.set(b.x, b.s - O, b.r, k); this.array.visible = true; const up = Math.min(1, f * 1.6); this.array.position.set(b.x, y + 330 - 90 * (1 - Math.pow(1 - up, 3)) + 0, -(b.s - O)); this.array.rotation.set(-Math.PI / 2, 0, this.time * 0.4 * (1 + k * 3)); this.array.scale.setScalar(0.001 + up); const on = f > 2.1 && f < 3.6; this.beam.visible = f > 0.5; const r = on ? b.r * (0.95 + Math.sin(this.time * 50) * 0.05) * Math.min(1, (f - 2.1) * 12) * Math.min(1, (3.6 - f) * 5) : 0.35 + k * 0.5; this.beam.scale.set(r, 300, r); this.beam.position.set(b.x, y + 130, -(b.s - O)); this.beam.material.uniforms.uK.value = on ? 3.4 : 0.7 * k; if (f > 3.6) this.beam.visible = false; }
     this.storm(st, dt); { const L = this.P.fin.uniforms.uLens.value, k = this.alive.lens, on = this.q > 0 && st.live !== true ? 1 : 0; this.mois = (this.mois || 0) + ((this.inC > 0.25 ? 0.75 : 0) - (this.mois || 0)) * (1 - Math.exp(-dt * (this.inC > 0.25 ? 2.2 : 0.5))); L.set(Math.max(k[0], this.mois) * on * (this.U.uUw.value.x > 0.01 ? 0 : 1), /* no drops on the glass while it is under water: they look like bubbles */ k[1] * on, k[2] * on); }
-    this.post(st); this.feed();
+    this.post(st); this.feedCard();
   }
   poseShip(st, dt) {
     const U = this.U, p = st.p, s = this.ship, o = this.open = (this.open ?? 1) + ((st.open ? 1 : 0) - (this.open ?? 1)) * (1 - Math.exp(-dt * (st.open ? 6 : 13)));
