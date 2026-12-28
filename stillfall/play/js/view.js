@@ -7,7 +7,7 @@ import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { phases, NPH, NSEA, seaPh, amp, height, floorAt, ground, water } from './terrain.js';
 import { shapes, merged, frame, triShape, PLACES } from './landmarks.js';
-import { WORLDS, MADE, EBB, ROOST } from './worlds.js';
+import { WORLDS, MADE, EBB, ROOST, MOORING } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
@@ -291,7 +291,7 @@ export class View {
   // where the skin of a glider is, over a point on the ground. null if there is nothing there
   rayY(w, x, s) { const dx = (x - w.px) / w.s, dz = -(s - w.s0) / w.s, u = Math.abs(dx) / 1.02; if (u >= 0.98) return null; const le = -0.62 + 0.95 * Math.pow(u, 1.45), ch = 1.04 * Math.pow(1 - u, 0.72) * (1 - 0.30 * Math.sin(u * 3.14)) + 0.012, t = (dz - le) / ch; if (t < 0 || t > 1) return null; const th = Math.sin(3.14159 * t), rl = w.rl || 0; return w.py + w.s * (0.17 * th * Math.exp(-u * u * 20) + 0.03 * th * (1 - u) + Math.sin((this.time % 3600) * 0.95 + w.ph - u * 1.5) * u * u * 0.36 + 0.05 * u + dx * Math.tan(rl)); }
   // build the next landmarks while nothing else is happening, never in the middle of a turn
-  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (WORLDS[w]?.worm) go(() => { this.precompile(this.wormM); this.shade?.early(this.wormM); }); /* a worm must be ready before the first one wakes */ if (w === EBB) go(() => this.bak?.early()); if (w === ROOST) go(() => this.peng?.early()); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
+  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (WORLDS[w]?.worm) go(() => { this.precompile(this.wormM); this.shade?.early(this.wormM); }); /* a worm must be ready before the first one wakes */ if (w === EBB) go(() => this.bak?.early()); if (w === ROOST) go(() => this.peng?.early()); if (w === MOORING) go(() => this.klin?.early()); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
   // draw everything once behind the loading screen so no shader is met for the first time in flight
   // every shader is built before the first flight. compileAsync lets the driver build them side by side and without freezing (one long stall here can make a graphics driver give up), then one draw finishes the job
   async warm(st) { const l = []; this.herd = []; this.placeG.set(-1, null); this.placeG.delete(-1); const shown = (o) => { for (let q = o; q; q = q.parent) if (!q.visible) return false; return true; }; this.scene.traverse((o) => { if (o.isMesh || o.isPoints || o.isLine) l.push(o); }); this.cam.position.set(0, 60, 0);
@@ -353,7 +353,7 @@ export class View {
     this.deep.frame(st, dt);
     if (this.tr >= 0) { this.tr += dt / 5.5; const t = Math.min(1, this.tr); U.uFront.value.z = 40 + 5200 * t * t; U.uFront.value.w = Math.max(0.0005, (1 - t) * (this.fk ?? 1)); if (this.tr >= 1) this.setWorld(this.to, 0); } if (this.tr < 0 && st.pr != null) this.pr = st.pr; this.tone(dt); this.items = st.items;
     this.deep.after(st, dt); this.aqua.draw(dt, this.deep.sheet.visible || U.uSecN.value > 0.5 || (this.q > 0 && Math.max(U.uWet.value.x, U.uWet.value.y) > 0.5));
-    this.peng?.tone(); this.bak?.tone(); // the Bakunawa takes the moon out of the sky (bakview.js)
+    this.klin?.tone(); this.peng?.tone(); this.bak?.tone(); // the Bakunawa takes the moon out of the sky (bakview.js)
     this.bake(c.x, c.s); this.paint(st.live); this.track(p);
     this.pulses.forEach((u) => { u.r += u.sp * dt; u.k *= Math.exp(-dt * 0.95); }); this.pulses = this.pulses.filter((u) => u.k > 0.02); for (let i = 0; i < 6; i++) { const u = this.pulses[i]; if (u) U.uPulse.value[i].set(u.x, u.s - O, u.r, u.k); else U.uPulse.value[i].w = 0; }
     this.camY = c.y; this.cam.position.set(c.x, c.y, -(c.s - O)); this.cam.up.set(Math.sin(c.roll || 0), Math.cos(c.roll || 0), 0); this.cam.lookAt(c.tx, c.ty, -(c.ts - O)); this.cam.fov = c.fov * (this.cam.aspect < 1 ? 1.18 : 1); this.cam.updateProjectionMatrix(); this.cam.updateMatrixWorld();
@@ -363,7 +363,7 @@ export class View {
     this.bud?.update(st, dt); // the seated one in Hush (budfx.js)
     this.mount?.update(st, dt); // the seated mountain at the end of Hush (mountfx.js)
     this.soul?.update(st, dt); // the soul stage: its souls, its lake and its creatures (soul.js)
-    this.peng?.update(st, dt); this.bak?.update(st, dt); // the Bakunawa, its sea and its moon (bakview.js)
+    this.klin?.update(st, dt); this.peng?.update(st, dt); this.bak?.update(st, dt); // the Bakunawa, its sea and its moon (bakview.js)
     this.wild.update(st, dt);
     this.foes.update(st, dt);
     this.rav.update(st, dt);
