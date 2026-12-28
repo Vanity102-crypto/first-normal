@@ -8,7 +8,7 @@ export function likest(pic) {
   const P = Array.isArray(pic?.p) && pic.p.length ? pic.p.slice(0, 8) : [[0, 0, 0, 2]], T = new Set((Array.isArray(pic?.t) ? pic.t : []).slice(0, 26).map((t) => String(t?.[0] ?? '')[0]));
   let part = P[0], long = -1; P.forEach((q, i) => { const w = n(P[i + 1]?.[0] ?? 1000, 0, 1000, 0) - n(q[0], 0, 1000, 0); if (w > long) { long = w; part = q; } });
   const look = n(part[1], 0, 10, 0), kind = n(part[2], 0, 4, 0), day = n(part[3], 0, 2, 2), tags = BIG.filter(([k]) => [...k].some((c) => T.has(c))).map(([, t]) => t), seed = n(pic?.s, 1, 9999, 1) + look * 31;
-  let best = SET[0], top = -99; SET.forEach((q, i) => { const [, l, k, d, tag] = q, at = tags.indexOf(tag); const v = (l === look ? 5 : 0) + (k === kind ? 6 : kind && k && kind !== 4 && k !== 4 ? 2.5 : 0) + (d === day ? 1.5 : 0) + (at === 0 ? 2.5 : at > 0 ? 1.2 : tag === 'plain' && !tags.length ? 2 : 0) + ((seed * 7919 + i * 104729) % 97) / 97; if (v > top) { top = v; best = q; } });
+  let best = SET[0], top = -99; SET.forEach((q, i) => { const [, l, k, d, tag] = q, at = tags.indexOf(tag); const v = (l === look ? 5 : 0) + (k === kind ? 6 : kind && k && kind !== 4 && k !== 4 ? 2.5 : 0) + ((d === 1) === (day === 1) ? 1.5 : 0) + (at === 0 ? 2.5 : at > 0 ? 1.2 : tag === 'plain' && !tags.length ? 2 : 0) + ((seed * 7919 + i * 104729) % 97) / 97; if (v > top) { top = v; best = q; } });
   return best;
 }
 // c: a level as the list gives it, or { pic }. wide: it is shown large
