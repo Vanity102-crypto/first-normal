@@ -69,13 +69,16 @@ Repo: Vanity102-crypto/first-normal. Branch `main` is the live site (GitHub Page
 - **Sky behind you:** `skyMap` runs the painted sky on past its right edge and melts it into the left one, so there's no seam or mirror. `back.py PORT OUT ids` looks straight back.
 - **Whirlpools:** foam comes from `eddy()` in shaders.js. Never let a turning speed that depends on the distance from the middle run with `uTime`: it winds up into rings.
 - **Nothing is built in the middle of a frame:** `hold()` in view.js keeps a thing out of the picture until its shader is ready, and `early()` in shade.js builds the shadow versions ahead. In tests it's off unless `window.__hold` is set. `late.py` names anything that would still stop the picture.
+- **Shaders ahead of time:** `sweep()` in view.js goes through the scene at every world start and builds what isn't built yet, six at a time, and `warmPost()` builds the full-picture passes side by side before the start screen. `hold()` stays as the last guard. `tools/stalls.py` flies a world and lists every frame that builds or uploads something.
 - **Grass:** blades are stored in packs, neighbours together, so the graphics card can skip whole tufts outside the picture. Its haze is worked out at the corners.
 - **Not done:** frame rate on a real graphics card or phone has not been measured since this work. Before it, Lull and Hush ran at 85 fps on an RX 6700 XT, with single stops of 237 and 532 ms.
 
 ## How to publish now (since cache 58)
 1. Pull main first, never force push.
 2. Run `python3 stillfall/tools/stamp.py`. It raises the cache number in sw.js and gives every game file an address with its own content in it (the import map in play/index.html), so a browser can never mix old and new files after an update. Skipping it leaves changed files at their old addresses for up to 10 minutes in players' caches.
-3. Rebuild the offline zip, commit, push.
+3. Rebuild the offline zip (`dev/r4-bakunawa/zip.py REPO ESBUILD`), commit, push.
+4. Before the push, from `dev/r4-light`, against a local server: `worlds.py PORT 0,1,2` opens each world and an `old` saved level, `starts.py PORT new,old,ow11,won,lost,broken,kill` starts the game with new and old saves and after lost graphics, `zipcheck.py ZIP` opens the offline copy, and `gc.py` runs tools/groundcheck.js. Fly the boss tests when boss files changed.
+5. After the push, wait for the Pages deploy, then read stillfall/sw.js on the real site: it names the version.
 Notes: View now takes `new View(canvas, { pp })` (pp is the power preference, used by the lighter retry). `V.warm()` is now async and builds shaders with compileAsync. If the 3D start fails, the start screen shows the real reason in small print and a Try again button; a code error first fetches every file fresh once.
 
 ## Branches
