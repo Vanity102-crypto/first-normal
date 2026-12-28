@@ -178,7 +178,7 @@ export class MountView {
   async prep() {
     const V = this.V, seen = new Set(), L = [], add = (o) => { if (!o) return; o.traverse((q) => { const m = q.material; if (!m || !q.geometry) return; const k = q.geometry.uuid + m.vertexShader?.length + '/' + m.fragmentShader?.length + JSON.stringify(m.defines || 0); if (!seen.has(k)) { seen.add(k); L.push(q); } }); };
     add(this.root); for (const o of [this.palms[0].h, this.last.h, this.monks[0].m, this.silk, this.zap_, this.sh[0], this.prints[0], this.rings[0], this.puffs]) add(o);
-    const rest = () => new Promise((y) => setTimeout(y, 40)); for (let i = 0; i < L.length; i += 2) { await V.precompile(L.slice(i, i + 2)); await rest(); } for (const o of L) { V.first(o); await rest(); }
+    const rest = () => new Promise((y) => setTimeout(y, 40)); for (let i = 0; i < L.length; i += 2) { await V.precompile(L.slice(i, i + 2)); await rest(); } for (const o of L) { V.meet(o); await rest(); }
   }
   // a head with its two eyes and their lids. The one in the level maker has the same (budfx.js)
   makeHead(k4, air, own = {}, df = {}) { const { mesh, mat, nm, V, U } = this, H = new THREE.Group(); H.matrixAutoUpdate = false; H.add(mesh('head', mat({ MAP: 1, HEADP: 1, ...df }, { ...nm('head'), uK4: k4, ...own }))); const lm = mat({ ...df }, { uK4: k4, ...own, uSk: v(new V4(0, 0, 1, 0)) });

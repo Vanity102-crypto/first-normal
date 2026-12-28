@@ -6,7 +6,7 @@
 // to send the lava rolling at you, a chain brought down along your line, and at the last he leaves the ground and comes down on you himself.
 // Each of those shows itself before it can hurt you, for longer than it takes to steer clear: where it will land is lit on the ground.
 // Miss a ring and it goes down and comes up again ahead of you, and if there is no more room before him he bounds back a kilometre to make some.
-import { height } from './terrain.js';
+import { height, ground } from './terrain.js';
 import { pathX } from './course.js';
 export const WARD = 3; // Cinder
 // K: his size, model units to world metres. He is about 225 units to the tips of his horns, so this makes him 2,700 metres tall, and you can fly between his legs
@@ -57,7 +57,7 @@ export class Warden {
   // the best place to stand near s: up on a crest, where the ground is fairly even under all four feet, so you see all of him against the sky
   perch(s0, x0, a = 300, b = 300) { let bs = s0, bx = x0, bv = -1e9; for (let s = s0 - a; s <= s0 + b; s += 60) for (let dx = -120; dx <= 120; dx += 60) { const x = clamp(x0 + dx, -160, 160), g = this.gnd(x, s), sl = Math.abs(height(x, s + FEET.h) - height(x, s - FEET.f)), sd = Math.abs(height(x + FEET.x, s) - height(x - FEET.x, s)), v = g - sl * 0.45 - sd * 0.7 - Math.abs(s - s0) * 0.03 - Math.abs(x) * 0.1; if (v > bv) { bv = v; bs = s; bx = x; } } return { s: bs, x: bx }; }
   // the ground under him is the ground under his four feet, not the one spot below his middle
-  gnd(x, s) { const f = FEET; return (height(x - f.x, s - f.f) + height(x + f.x, s - f.f) + height(x - f.x, s + f.h) + height(x + f.x, s + f.h)) / 4; }
+  gnd(x, s) { const f = FEET; return (ground(x - f.x, s - f.f) + ground(x + f.x, s - f.f) + ground(x - f.x, s + f.h) + ground(x + f.x, s + f.h)) / 4; }
   // the body on the ground, or in the air on a bound. He always turns to face you
   body(p, dt) {
     const B = this.b, h = this.hop;

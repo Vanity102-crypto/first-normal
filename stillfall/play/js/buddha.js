@@ -4,7 +4,7 @@
 // its shadow falls on your line and darkens as it comes, the wind turns, the ground hums. Steer out of the shadow, get down under the sweep.
 // This is where it is and what it does. How it looks is budfx.js, how it sounds budsnd.js. Everything here is in its own frame: x across it,
 // y up, z out in front of it, in units of its height (H metres), so the picture and the fight are always the same shape.
-import { height } from './terrain.js';
+import { height, ground as drawn } from './terrain.js';
 import { pathX } from './course.js';
 import { slide } from './sim.js';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ss = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); }, ex = (dt, r) => 1 - Math.exp(-dt * r);
@@ -36,7 +36,7 @@ export function seated(world, s0, L, seed, add) {
   if (world.made) for (const [c, x, at, , z] of world.made.things) if (c === 'W' && at < (world.len || 5200)) { const s = s0 + at, sd = x >= 0 ? 1 : -1, X = pathX(s) + sd * Math.max(Math.abs(x), 150 * z + 90); add(make(X, s, sd, z, ground(X, s, BH * z))); }
 }
 // how the ground lies under where it sits
-function ground(x, s, H) { const r = H * 0.42; let lo = 1e9, hi = -1e9; for (let k = 0; k < 9; k++) { const a = k * 0.785, h = k === 8 ? height(x, s) : height(x + Math.cos(a) * r, s + Math.sin(a) * r * 0.8); lo = Math.min(lo, h); hi = Math.max(hi, h); } return { lo, hi }; }
+function ground(x, s, H) { const r = H * 0.42; let lo = 1e9, hi = -1e9; for (let k = 0; k < 9; k++) { const a = k * 0.785, h = k === 8 ? drawn(x, s) : drawn(x + Math.cos(a) * r, s + Math.sin(a) * r * 0.8); lo = Math.min(lo, h); hi = Math.max(hi, h); } return { lo, hi }; }
 function make(x, s, sd, z, g) { const H = BH * z, fx = -sd, fs = -0.12, l = Math.hypot(fx, fs); return { t: 'buddha', x, s, y: g.lo + (g.hi - g.lo) * 0.35 - H * 0.02, H, sd, z, F: [fx / l, fs / l], r: H * 0.6, st: 'sleep', T: 0 }; }
 // nothing else stands in its lap, in its reach or on the line it strikes. The ice, the stones and the old things go somewhere else,
 // and there is no rising air there, so nobody is carried up out of its reach

@@ -16,7 +16,11 @@ vec3 skyBase(vec3 d){ float y=max(d.y,0.); vec3 c=mix(uHor,uMid,smoothstep(0.,.2
   float s=max(dot(d,uSun),0.); return c+uSunC*uGlow*(pow(s,5.)*.075+pow(s,40.)*.16+pow(s,320.)*.35); }
 uniform sampler2D uPanA,uPanB,uMapN,uMapF,uTrk; uniform float uPanK,uBHd; uniform vec2 uMapC;
 // the sky is painted into a panorama a slice at a time, and everything reads it from there
-vec3 skyMap(vec3 d){ float az=atan(d.x,-d.z); if(abs(az)>1.7453) az=sign(az)*(3.4907-abs(az)); vec2 q=vec2(az/3.4907+.5,pow(asin(clamp(d.y,0.,1.))/1.5708,.74)*.996+.002); return mix(textureLod(uPanA,q,0.).rgb,textureLod(uPanB,q,0.).rgb,uPanK); }
+vec3 pan(float az,float y){ vec2 q=vec2(az/3.4907+.5,pow(asin(clamp(y,0.,1.))/1.5708,.74)*.996+.002); return mix(textureLod(uPanA,q,0.).rgb,textureLod(uPanB,q,0.).rgb,uPanK); }
+// what stands out from the plain sky at another angle, to be put on the plain sky here
+vec3 panOn(float az,vec3 d){ float h=length(d.xz); return pan(az,d.y)-skyBase(vec3(sin(az)*h,d.y,-cos(az)*h)); }
+// the panorama is painted for what is ahead and to the sides. Going round behind you the right side runs on, back over itself at a third of the pace (short of the planets), and melts slowly into the left side doing the same from the other end: no edge, and no mirror picture either
+vec3 skyMap(vec3 d){ float az=atan(d.x,-d.z); if(abs(az)<=1.7453) return pan(az,d.y); float u=(az>0.?az:az+6.28319)-1.7453, k=smoothstep(.12,.88,u/2.7925); vec3 c=vec3(0.); if(k<.998) c+=panOn(1.7453-u*.34,d)*(1.-k); if(k>.002) c+=panOn((2.7925-u)*.34-1.7453,d)*k; return max(c+skyBase(d),0.); }
 // height, slope and sunlight of the ground, baked into two scrolling maps: one near and fine, one far
 @SEA@
 // the real clouds: a layer with a floor and a ceiling. Everything under it asks it for shade, and water and mirrors ask it for a reflection
@@ -309,6 +313,7 @@ export const reedFS = `${HEAD}uniform vec3 uRc1,uRc2,uShipL; uniform vec4 uShip;
   float nl=dot(N,uSun), bk=max(dot(-V,uSun),0.), tr=(.30+.70*bk*bk)*smoothstep(.35,-.9,nl*sign(dot(N,V)))+.55*bk*bk*bk; vec3 c=al*uSunC*(.16+.62*smoothstep(-.25,1.,abs(nl))+tr*.75*(.35+.65*vt))*sS; c+=al*vec3(1.12,1.1,.50)*uSunC*bk*bk*vt*vt*mix(.75,1.7,uTurf)*sS; c+=al*(uAmb*(1.05+.4*N.y)+uHor*.22+uMid*.10); c*=mix(mix(.44,.62,uTurf),1.08,smoothstep(0.,.75,vt)); c+=uSunC*pow(max(dot(N,normalize(V+uSun)),0.),26.)*.10*vt*sS; c*=1.+vGu*.42*vt; { vec3 q=uShip.xyz-vP; float d2=dot(q,q); c+=(al+.03)*uShipL*2.2/(1.+d2*.045); }
   c+=uRc2*uRg*pow(vt,5.)*(.35+vR*2.4)*mix(1.,.35,uTurf); if(bad(c)) c=uAmb*.4; gl_FragColor=vec4(vFa+vFb*clamp(c,0.,3e4),0.); }`;
 // the animals on the ground. iG: walk, squash, glow, seed
+// A leg (M 1) reaches down or draws up to the ground under its own foot, so on a slope every foot stands on the land and the body stays level
 export const beastVS = `${HEAD}attribute vec4 aX,aG,aC,iG; attribute vec2 iL; varying vec3 vP,vN,vL,vHp,vHn; varying float vE,vG,vY,vAO; varying vec4 vC;
 const vec3 T1[6]=vec3[6](vec3(.90,.28,.20),vec3(.96,.68,.18),vec3(.14,.58,.58),vec3(.22,.42,.84),vec3(.96,.52,.62),vec3(.60,.48,.88)); const vec3 T2[5]=vec3[5](vec3(.14,.18,.34),vec3(.92,.86,.72),vec3(.18,.36,.26),vec3(.46,.14,.20),vec3(.20,.20,.24));
 const vec3 T3[4]=vec3[4](vec3(.11,.09,.10),vec3(.40,.22,.13),vec3(.70,.38,.17),vec3(.30,.26,.27)); const vec3 T4[5]=vec3[5](vec3(.93,.80,.62),vec3(.52,.51,.56),vec3(.86,.50,.22),vec3(.32,.27,.34),vec3(.94,.92,.90));
@@ -318,7 +323,8 @@ void main(){ vec3 p=position,n=normal; vL=position; vHn=normal; vHp=position*pow
   else if(aC.a>1.){ float vk=(aC.a-1.)*5., v1=fract(sd*5.3+.17), v2=fract(sd*9.1+.41); vC.rgb*=mix(vec3(1.),vec3(.62+.76*v1)*mix(vec3(1.),v2<.5?vec3(1.28,.92,.62):vec3(.86,.94,1.10),.75),vk); vC.a=.88; }
   if(vE<-.7){ float bl=smoothstep(.965,.98,fract(uTime*.21+sd*1.7))*smoothstep(1.,.985,fract(uTime*.21+sd*1.7)); p.y=mix(p.y,aC.y,bl*.94); vC.a=0.; }
   if(M<.5){ p.xz*=1.+.012*sin(uTime*1.9+sd*5.); }
-  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z); p.y-=aG.y*(1.-cos(sin(q)*aG.w))*W*smoothstep(aG.y*.9,0.,position.y); }
+  else if(M<1.5){ float q=g+aG.x, k=aG.y*.5, f=max(0.,cos(q))*aG.w*1.5*W; rot(p,n,-f*smoothstep(k*1.18,k*.82,position.y),k,aG.z); rot(p,n,sin(q)*aG.w*W,aG.y,aG.z);
+    vec4 fw=instanceMatrix*vec4(p.x,0.,p.z,1.); float fd=clamp((land(vec2(fw.x,-fw.z)).x-fw.y)/max(length(instanceMatrix[1].xyz),.01)-.25,-.45*aG.y,.45*aG.y); p.y+=fd*clamp(1.-position.y/max(aG.y,.01),0.,1.); }
   else if(M<2.5){ float w=sin(uTime*.5+sd*9.)*.7+.3*sin(uTime*1.7+sd*5.), gz=aG.x>.2?smoothstep(-.1,.45,sin(uTime*.21+sd*7.))*(1.-iL.y)*aG.x+.05*sin(uTime*5.+sd)*step(.2,sin(uTime*.21+sd*7.)):iL.y*aG.x; rot(p,n,(w*aG.w*(1.-.6*abs(iL.y))+iG.y*.5+gz*(aG.x>.2?-1.:1.))*W,aG.y,aG.z); float a=iL.x*W,c=cos(a),s=sin(a); p.z-=aG.z; p.xz=mat2(c,-s,s,c)*p.xz; p.z+=aG.z; n.xz=mat2(c,-s,s,c)*n.xz; }
   else if(M<3.5) rot(p,n,(sin(uTime*2.3+sd*20.+aG.x)*aG.w-iG.y*1.2)*W,aG.y,aG.z);
   else if(M<4.5){ float d=sign(aG.x), sw=sin(g+(d>0.?3.1416:0.))*.75*aG.w*(1.-iL.y*step(.5,d)); rot(p,n,sw*W,aG.y,0.); float a=(d*(.10+.06*sin(uTime*1.3+sd*7.))-d*iL.y*(2.35+.42*sin(uTime*9.+sd*9.))*step(.5,d))*aG.w*W, c=cos(a),s=sin(a); p.xy-=aG.xy; p.xy=mat2(c,-s,s,c)*p.xy; p.xy+=aG.xy; n.xy=mat2(c,-s,s,c)*n.xy; }
@@ -331,7 +337,7 @@ void main(){ vec3 p=position,n=normal; vL=position; vHn=normal; vHp=position*pow
   else if(M<11.5) p.x+=sin(uTime*aG.x+sd*30.-p.z*.85)*aG.w*(max(p.z+1.2,0.)+.2);
   else { float q=g+aG.x, k=aG.y<0.?abs(p.z)+aG.y:abs(p.x)-aG.y; k=smoothstep(0.,aG.z,k)*W; p.z+=sin(q)*aG.w*k; p.y+=max(0.,-cos(q))*aG.w*.55*k; }
   float up=max(position.y,0.); p.y+=(.5-.5*cos(2.*g))*.028*up; p.x+=sin(g)*.018*up;
-  p.y*=1.-iG.y*.55; p.xz*=1.+iG.y*.35; vY=position.y; vec4 q=instanceMatrix*vec4(p,1.); if((M>.5&&M<1.5)||M>11.5){ float hp=M>11.5?3.:aG.y, sc=length(instanceMatrix[1].xyz), dl=land(vec2(q.x,-q.z)).x-land(vec2(instanceMatrix[3].x,-instanceMatrix[3].z)).x; q.y+=clamp(dl,-.42*hp*sc,.34*hp*sc)*smoothstep(hp*.95,0.,position.y)*step(.95,instanceMatrix[1].y/sc); }
+  p.y*=1.-iG.y*.55; p.xz*=1.+iG.y*.35; vY=position.y; vec4 q=instanceMatrix*vec4(p,1.); if(M>11.5){ float hp=3., sc=length(instanceMatrix[1].xyz), dl=land(vec2(q.x,-q.z)).x-land(vec2(instanceMatrix[3].x,-instanceMatrix[3].z)).x; q.y+=clamp(dl,-.42*hp*sc,.34*hp*sc)*smoothstep(hp*.95,0.,position.y)*step(.95,instanceMatrix[1].y/sc); }
   vN=mat3(instanceMatrix)*n; vP=q.xyz; if(vE>0.) vE+=iG.z*step(.05,vE); vG=q.y-land(vec2(q.x,-q.z)).x; gl_Position=projectionMatrix*viewMatrix*q; }`;
 export const beastFS = `${HEAD}${GROUND}${HIDE}uniform vec3 uEmis,uBc1,uBc2; varying vec3 vP,vN,vL,vHp,vHn; varying float vE,vG,vY,vAO; varying vec4 vC;
 void main(){ vec3 rp=vP-cameraPosition; { float q=length(rp), k=smoothstep(3.,11.,q); vec3 sv=uShip.xyz-cameraPosition; float sl=length(sv); if(sl<90.&&q<sl-1.) k=min(k,mix(.16,1.,smoothstep(.975,.90,dot(rp,sv)/(q*sl)))); if(k<.999&&fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))>k) discard; } vec3 V=-normalize(rp),N=normalize(vN); float fz=tx(vL.xz*.047+vL.y*.031).r*.7+tx(vL.zy*.13+vL.x*.09).g*.3-.5; N=normalize(N+vec3(fz,0.,-fz)*.16); vec3 pal=mix(uBc2,uBc1,smoothstep(-.35,.75,N.y+fz*.6)), al=mix(pal,vC.rgb*(.86+.5*(fz+.28)),vC.a);

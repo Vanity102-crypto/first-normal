@@ -3,7 +3,7 @@
 import { ACTS } from './names.js';
 import * as THREE from './three.module.js';
 import { HEAD } from './shaders.js';
-import { height } from './terrain.js';
+import { height, ground } from './terrain.js';
 import { WolfFx } from './wardfx.js';
 import { SoulGate } from './soulgate.js';
 import { WolfRig, stance, REST, BI, HEAD as HD, hideSteps, buildCoat, buildHard } from './wolfbody.js';
@@ -233,8 +233,8 @@ export class WardenView {
       S.hip.lerp(I.hip, e); I.hip.copy(S.hip); I.pitch = S.p = sc(S.p, I.pitch); I.roll = S.r = sc(S.r, I.roll); I.twist = S.tw = sc(S.tw, I.twist); I.wide = S.w = sc(S.w, I.wide); I.wideH = S.wh = sc(S.wh, I.wideH); I.tail = S.tl = sc(S.tl, I.tail); I.tailC = S.tc = sc(S.tc, I.tailC); }
     for (let i = 0; i < 3; i++) { I.look[i].copy(look[i]); I.jaw[i] = Math.max(jaw[i], this.jw[i]); I.nod[i] = nod[i]; I.neck[i] = neck[i]; I.tilt[i] = tilt[i]; }
     I.vel = null; I.stepT = 1.15;
-    if (!I.air) { const gz = (z) => (height(...this.sp(M, -34, z)) + height(...this.sp(M, 34, z)) - 2 * r.position.y) / 2 / K, f = gz(56), h = gz(-76), sl = Math.atan2(f - h, 132); this.sl_ = (this.sl_ ?? sl) + (sl - (this.sl_ ?? sl)) * ex(dt, 6); this.lo_ = (this.lo_ ?? 0) + (Math.min(0, Math.min(f, h) + 4) * 0.6 - (this.lo_ ?? 0)) * ex(dt, 6); const k = I.front > 0.02 ? 1 - I.front : 1; I.pitch -= this.sl_ * 0.75 * k; I.hip.y += this.lo_ * k + (f + h) / 2 * 0.5 * k; } // he stands with the slope, not level over it
-    const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (height(q.x, this.V.O - q.z) - r.position.y) / K; };
+    if (!I.air) { const gz = (z) => (ground(...this.sp(M, -34, z)) + ground(...this.sp(M, 34, z)) - 2 * r.position.y) / 2 / K, f = gz(56), h = gz(-76), sl = Math.atan2(f - h, 132); this.sl_ = (this.sl_ ?? sl) + (sl - (this.sl_ ?? sl)) * ex(dt, 6); this.lo_ = (this.lo_ ?? 0) + (Math.min(0, Math.min(f, h) + 4) * 0.6 - (this.lo_ ?? 0)) * ex(dt, 6); const k = I.front > 0.02 ? 1 - I.front : 1; I.pitch -= this.sl_ * 0.75 * k; I.hip.y += this.lo_ * k + (f + h) / 2 * 0.5 * k; } // he stands with the slope, not level over it
+    const gr = (x, zz) => { const q = this.t3.set(x, 0, zz).applyMatrix4(M); return (ground(q.x, this.V.O - q.z) - r.position.y) / K; };
     this.rig.pose(I, Math.min(dt, 0.05), M, gr);
   }
   sp(M, x, z) { const q = (this._sp || (this._sp = new V3())).set(x, 0, z).applyMatrix4(M); return [q.x, this.V.O - q.z]; }

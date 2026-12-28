@@ -1,5 +1,5 @@
 // What stands on the dunes, laid out from a seed so every run of a world is the same course.
-import { height, slope, sea, water } from './terrain.js';
+import { height, slope, sea, water, ground } from './terrain.js';
 import { BEASTS } from './sim.js';
 import { KIT } from './levels.js';
 import { SKIT } from './spacekit.js'; // what is out in space is spacelay.js's, not a thing on the way
@@ -55,7 +55,10 @@ function lay(world, s0, seed, chill) {
   // three places worth leaving the path for, each with a string of light that leads out to it and back
   const mote = (x, s, up = 2.6) => add({ t: 'mote', x, y: height(x, s) + up, s }), homes = [];
   [0.16, 0.47, 0.77].forEach((t, n) => {
-    const s = s0 + L * t + r(-120, 120), side = (n + seed) % 2 ? 1 : -1, x = pathX(s) + side * r(165, 225); homes.push([x, s]);
+    let s = s0 + L * t + r(-120, 120), x; const side = (n + seed) % 2 ? 1 : -1; x = pathX(s) + side * r(165, 225);
+    // the place itself wants ground about as flat as it is wide: the gentlest spot a little further out or along
+    { let best = 1e9, bx = x, bs = s; for (let dx = 0; dx <= 75; dx += 25) for (let ds = -60; ds <= 60; ds += 30) { const X = x + side * dx, S = s + ds; let lo = 1e9, hi = -1e9; for (let k = 0; k < 10; k++) { const a = k * 0.6283, h = ground(X + Math.cos(a) * 45, S + Math.sin(a) * 45); lo = Math.min(lo, h); hi = Math.max(hi, h); } const q = hi - lo + (dx + Math.abs(ds)) * 0.05; if (q < best) { best = q; bx = X; bs = S; } } x = bx; s = bs; }
+    homes.push([x, s]);
     add({ t: 'echo', n, w: (seed - 1000) % 7919 / 77 | 0, x, y: height(x, s), s, r: 62, a: r(-0.3, 0.3) });
     for (let k = 0; k < 15; k++) { const u = k / 15, e = u * u * (3 - 2 * u), q = s - 400 + u * 380; mote(pathX(q) * (1 - e) + x * e, q); }
     for (let k = 1; k < 10; k++) { const u = k / 10, e = u * u * (3 - 2 * u), q = s + 30 + u * 330; mote(x * (1 - e) + pathX(q) * e, q); }
@@ -80,7 +83,7 @@ function lay(world, s0, seed, chill) {
   // the giants. The path goes under them, or close enough
   (world.giants || []).forEach(([k, n], h) => { for (let i = 0; i < n; i++) { const B = BEASTS[k], s = s0 + 420 + (L - 900) * (i + 0.2 + 0.6 * R()) / n, z = { titan: r(5.2, 8.5), longneck: r(3.6, 5.4), skywhale: r(3.4, 6.2) }[k], sd = R() < 0.5 ? -1 : 1, x = pathX(s) + (B.fly ? r(-60, 60) : i % 2 ? sd * r(110, 230) : r(-30, 30)); add({ t: 'beast', k, x, y: 0, s, z, r: B.r * z, h: 40 * z, big: true, ph: r(0, 6.28) + h, hg: 9000 + h * 100 + i }); } });
   if (world.worm) { const [n, H, Rr, rr, open, fins, belly, glow, mouth, eye] = world.worm; for (let i = 0; i < n; i++) { const cs = s0 + 1330 + (L - 1900) * (i + 0.5 * R()) / n, sd = (i + seed) % 2 ? 1 : -1, a = r(-0.5, 0.5), k = r(0.85, 1.12); const o = add({ t: 'worm', wait: 1.2, s: Math.max(s0 + 60, cs - 1120), cs, x: pathX(cs) + r(-30, 30), y: 0, dx: sd * Math.cos(a), ds: Math.sin(a), H: H * k, R: Rr * k, r: rr * r(0.85, 1.15), len: 2.5, rate: chill ? 0.22 : 0.30, sea: world.wet > 0.5 ? 1 : 0, st: [open, fins, belly, glow, mouth, eye] });
-    if (!i) { o.cs = s0 + 1900; o.s = o.cs - 1300; o.x = pathX(o.cs); o.H *= 0.6; o.R *= 1.1; o.r *= 1.4; } else if (cs < s0 + 2600) { o.cs = s0 + 2600 + i * 40; o.s = o.cs - 1120; o.x = pathX(o.cs); } } } // the first one comes early, low and thick, right across the way ahead
+    if (!i) { o.cs = s0 + 1900; o.s = o.cs - 1300; o.x = pathX(o.cs); o.H = 250; o.R *= 1.1; o.r *= 1.4; } else if (cs < s0 + 2600) { o.cs = s0 + 2600 + i * 40; o.s = o.cs - 1120; o.x = pathX(o.cs); } } } // the first one comes early, low and thick, right across the way ahead
   // the great serpents: a few very big ones close to the path. Their own dice, so nothing else moves
   if (world.snakes) { const [n, z0, z1] = world.snakes, D = rng(seed ^ 0x5e7a), d = (a, b) => a + (b - a) * D(); for (let i = 0; i < n; i++) { const s = s0 + 760 + (L - 1500) * (i + 0.3 * D()) / n, z = d(z0, z1); add({ t: 'beast', k: 'serpent', x: pathX(s) + (i % 2 ? 1 : -1) * d(20, 55), y: 0, s, z, r: 8 * z, h: 26 * z, ph: d(0, 6.28), hg: 8000 + i }); } }
   wilds(world, s0, L, seed, add, chill, out); // on the cliffs, in the air, and under the ground. See wild.js
@@ -100,7 +103,15 @@ function lay(world, s0, seed, chill) {
   if (world.made) return finish(ravFill(cuts, budFill(made(world, s0, keep, R).concat(keep.filter((o) => o.t === 'buddha'))), 1));
   return finish(ravFill(cuts, budFill(keep)));
 }
-const finish = (l) => l.filter((o) => o.t !== 'mote').sort((a, b) => a.s - b.s).map((o, i) => { o.id = i; o.on = true; return o; });
+const finish = (l) => ringsClear(l).filter((o) => o.t !== 'mote').sort((a, b) => a.s - b.s).map((o, i) => { o.id = i; o.on = true; return o; });
+// a ring is never half in the ground (view.js draws a gate 36 wide, from 11 under its middle to 20 over it). A ring that cuts into a slope or
+// the wall of a ravine first slides sideways along it to where it is clear, and only if there is no such place nearby goes up until it is
+const gateLow = (x, s, k) => { let g = -1e9; for (let d = -18; d <= 18; d += 4.5) g = Math.max(g, ground(x + d * k, s)); return g + 11.6 * k; };
+function ringsClear(l) {
+  for (const o of l) { if (o.t !== 'gate' || o.mine != null || o.hy != null || water(o.s) > 0) continue; const k = o.sz || 1; if (o.y >= gateLow(o.x, o.s, k)) continue;
+    let bx = null; for (let d = 4; d <= 40 && bx == null; d += 4) for (const sd of [1, -1]) if (o.y >= gateLow(o.x + sd * d, o.s, k)) { bx = o.x + sd * d; break; }
+    if (bx != null) o.x = bx; else o.y = gateLow(o.x, o.s, k); }
+  return l; }
 // a level out of the maker: what you asked to have filled in, and then everything you put down yourself, exactly where you put it
 function made(world, s0, all, R) {
   const f = world.made.fill, on = { gate: f.r, node: f.r, spire: f.t, stone: f.t, beam: f.t, beast: f.a, lift: f.w, tunnel: f.w, ruin: f.s, portal: 1 }, out = all.filter((o) => on[o.t]), sea0 = water(s0 + 1) > 0; let sea_ = sea0;
