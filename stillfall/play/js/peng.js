@@ -57,7 +57,7 @@ export class Peng {
   do_free(p, dt) {
     const T = this.T, H = this.H, W = this.W; if (!this.said.free) { this.said.free = 1; this.stuck = null; this.peck = null; this.rows = []; this.shards = []; this.sweep = null; this.pins = []; FL.bk = null; FL.hump.h = 0; FL.ring = []; p.y = floor(p.x, p.s) + 640; p.vy = 34; p.vx = 0; p.vs = Math.max(p.vs, 112); p.grounded = false; p.inv = 5; this.crown = 0; this.pain = 0; H.jawT = 0.9; this.ev('pg_free', {}); }
     this.dawn += (1 - this.dawn) * ex(dt, 0.55); this.storm = 0; W.base = 0.16; W.amp = 1; this.leanT = 0; H.jawT = 0.8 * (1 - ss((T - 3.5) / 1)); this.pose(p, dt, { x: 0, y: mix(1100, 900, ss(T / 8)), D: 3900 + 500 * ss(T / 6), slow: 0.9, sway: 40, away: ss((T - 3) / 4) }); if (p.y - floor(p.x, p.s) > 60 && T < 12) p.vy += 15 * dt; // it has you on its wind: you come down slowly
-    if (T > 1.6) this.say('fly', 'It has waited a long time for this wind', 4); if (T > 5 && !this.done) { this.done = true; this.po.s = p.s + 4300; } }
+    if (T > 1.6) this.say('fly', 'It has waited a long time for this wind', 4); if (T > 5 && !this.done) { this.done = true; this.po.s = p.s + 3200; } }
   // ---- how it holds its head while it is not using it
   stand(p, dt, y, D) { const H = this.H; H.on = true; H.lid *= Math.exp(-dt * 3); H.jawT = this.cry > 0 ? 0.85 : 0.05; if (this.cry > 0) this.cry -= dt; this.pose(p, dt, { x: 420 * Math.sin(this.t * 0.16), y, D, sway: 160 }); }
   // where the head wants to be: x off your way, y up, D ahead of you. away: it stops looking at you and looks where it is going

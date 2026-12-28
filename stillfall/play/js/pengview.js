@@ -11,7 +11,9 @@ const V3 = THREE.Vector3, V4 = THREE.Vector4, Q4 = THREE.Quaternion, TAU = Math.
 const SNOW = [1.0, 1.04, 1.12], COLD = [0.5, 1.25, 1.9], GOLD = [2.3, 1.35, 0.45], norm = (a) => { const l = Math.hypot(...a) || 1; return a.map((v) => v / l); }, mix3 = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
 export class PengView {
   constructor(V, b) { this.V = V; this.b = b; this.made = false; this.live = false; this.bits = []; this.t = 0; this.wl = [[0, 0], [0, 0]]; this.arc = V.scene.children.find((m) => m.material?.vertexShader?.includes('uniform vec3 uArc') && m.renderOrder === 6); }
-  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); return m; }
+  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); (this.ms ||= []).push(m); return m; }
+  // built, and its shaders made ready a few at a time, while you are still in the world before it (view.js prep)
+  early() { if (this.made) return; this.make(); this.off(); this.V.later(this.ms); }
   make() { if (this.made) return; this.made = true; const put = (m, o) => this.put(m, o); this.body = new PengBody(this.V, put); this.kit = new BakKit(this.V, put, { ice: true }); this.body.grow(); const R = rng(17); this.tuft = Array.from({ length: 116 }, (_, i) => ({ s: i * 26 + R() * 14, d: i % 2 ? 1 : -1, x: 232 + R() * 230, L: 16 + R() * R() * 52, a: (R() - 0.5) * 0.9, q: R() })); this.rocks = Array.from({ length: 26 }, (_, i) => ({ s: i * 110 + R() * 70, x: (R() < 0.5 ? -1 : 1) * (175 + R() * 210), r: 7 + R() * R() * 34, a: R() * TAU, l: (R() - 0.5) * 0.5, q: R() })); this.off(); }
   land(on) { this.rings ||= this.V.scene.children.filter((m) => m.material?.uniforms?.uCell); for (const m of this.rings) m.visible = on; if (this.arc) this.arc.visible = on; }
   off() { if (!this.made || this.isOff) return; this.isOff = true; this.body.show(false); this.kit.show(false); this.bits.length = 0; this.land(true); }

@@ -12,7 +12,9 @@ const V3 = THREE.Vector3, V4 = THREE.Vector4, TAU = Math.PI * 2, clamp = (v, a, 
 const MIST = [0.86, 0.95, 1.05], STEAM = [1.0, 0.94, 0.88], FIRE = [2.2, 0.8, 0.22], GOLD = [2.3, 1.55, 0.6];
 export class BakView {
   constructor(V, bak) { this.V = V; this.bak = bak; this.made = false; this.live = false; this.pulse = 0; this.fl = new Float32Array(6); this.arc = V.scene.children.find((m) => m.material?.vertexShader?.includes('uniform vec3 uArc') && m.renderOrder === 6); } // arc: the ring across other skies. This one is empty but for the moons
-  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); return m; }
+  put(m, o = 0) { m.frustumCulled = false; m.renderOrder = o; this.V.scene.add(m); (this.ms ||= []).push(m); return m; }
+  // built, and its shaders made ready a few at a time, while you are still in the world before it (view.js prep)
+  early() { if (this.made) return; this.make(); this.off(); this.V.later(this.ms); }
   // everything is made the first time the sea is near, not before
   make() { if (this.made) return; this.made = true; const put = (m, o) => this.put(m, o); this.body = new BakBody(this.V, put); this.sea = new BakSea(this.V, put, this.body); this.kit = new BakKit(this.V, put); this.body.grow(); this.off(); }
   off() { if (!this.made || this.isOff) return; this.isOff = true; this.sea.show(false); this.body.show(false, 0, false); this.kit.show(false); }

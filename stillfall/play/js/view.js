@@ -7,7 +7,7 @@ import * as THREE from './three.module.js';
 import * as S from './shaders.js';
 import { phases, NPH, NSEA, seaPh, amp, height } from './terrain.js';
 import { shapes, merged, frame, triShape, PLACES } from './landmarks.js';
-import { WORLDS, MADE } from './worlds.js';
+import { WORLDS, MADE, EBB, ROOST } from './worlds.js';
 import { rng, pathX } from './course.js';
 import { creature, KINDS, wormShape } from './creatures.js';
 import { Wild } from './wildfx.js'; // the wild ones, and what every creature does to the ground
@@ -261,7 +261,7 @@ export class View {
   // where the skin of a glider is, over a point on the ground. null if there is nothing there
   rayY(w, x, s) { const dx = (x - w.px) / w.s, dz = -(s - w.s0) / w.s, u = Math.abs(dx) / 1.02; if (u >= 0.98) return null; const le = -0.62 + 0.95 * Math.pow(u, 1.45), ch = 1.04 * Math.pow(1 - u, 0.72) * (1 - 0.30 * Math.sin(u * 3.14)) + 0.012, t = (dz - le) / ch; if (t < 0 || t > 1) return null; const th = Math.sin(3.14159 * t), rl = w.rl || 0; return w.py + w.s * (0.17 * th * Math.exp(-u * u * 20) + 0.03 * th * (1 - u) + Math.sin((this.time % 3600) * 0.95 + w.ph - u * 1.5) * u * u * 0.36 + 0.05 * u + dx * Math.tan(rl)); }
   // build the next landmarks while nothing else is happening, never in the middle of a turn
-  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
+  prep(w) { const go = window.requestIdleCallback ? (f) => requestIdleCallback(f, { timeout: 4000 }) : (f) => setTimeout(f, 200); this.hatch(this.cast(w)); if (w === EBB) go(() => this.bak?.early()); if (w === ROOST) go(() => this.peng?.early()); if (w >= MADE) return; const q = [0, 1, 2].map((n) => [w * 3 + n, PLACES[w][n]]).filter(([k]) => !this.placeG.has(k)); const next = () => { const j = q.shift(); if (!j) return; if (!this.placeG.has(j[0])) this.placeG.set(j[0], merged(j[1]())); go(next); }; go(next); }
   // draw everything once behind the loading screen so no shader is met for the first time in flight
   // every shader is built before the first flight. compileAsync lets the driver build them side by side and without freezing (one long stall here can make a graphics driver give up), then one draw finishes the job
   async warm(st) { const l = []; this.herd = []; this.placeG.set(-1, null); this.placeG.delete(-1); const wait = []; this.scene.traverse((o) => { if (o.userData.late && !o.visible) wait.push(o); else if (o.isMesh || o.isPoints) { l.push([o, o.visible, o.count]); o.visible = true; if (o.isInstancedMesh) o.count = 1; } }); this.cam.position.set(0, 60, 0); try { await Promise.race([this.r.compileAsync(this.scene, this.cam, this.scene), new Promise((y) => setTimeout(y, 20000))]); } catch { /* the draw below still builds them */ } this.r.setRenderTarget(this.main); this.r.render(this.scene, this.cam); for (const [o, v, c] of l) { o.visible = v; if (o.isInstancedMesh) o.count = c; } const t = new THREE.Scene(); t.add(new THREE.Mesh(this.sky.geometry, this.skyB)); this.r.compileAsync?.(t, this.cam).catch(() => {}); this.later(wait); }
