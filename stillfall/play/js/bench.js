@@ -10,8 +10,8 @@ export function scenes(g) {
   for (const i of WAY) {
     if (i === ROOST) { w(i, { n: 'Kunpeng, its back', go: () => g.peng.resume({ st: 'climb', rung: 1 }), sec: 6 }); w(i, { n: 'Kunpeng, the storm', go: () => g.peng.resume({ st: 'storm', rung: 3 }), sec: 6 }); w(i, { n: 'Kunpeng, the ocean', go: () => g.peng.resume({ st: 'kun', rung: 7 }), sec: 8 }); }
     else if (i === EBB) { w(i, { n: 'Ebb', sec: 4 }); w(i, { n: 'Bakunawa, rising', go: () => g.bak.resume({ st: 'climb', rung: 0 }), wait: 13, sec: 9 }); w(i, { n: 'Bakunawa, the dark', go: () => g.bak.resume({ st: 'dark', rung: 1 }), sec: 6 }); w(i, { n: 'Bakunawa, the falling moon', go: () => g.bak.resume({ st: 'shards', rung: 3 }), sec: 6 }); }
-    else if (i === MOORING) { w(i, { n: 'Klin, the fleet', go: () => g.klin.resume({ st: 'fleet', rung: 1 }), sec: 7 }); w(i, { n: 'Klin, inside the moon', go: () => g.klin.resume({ st: 'heart', rung: 5 }), sec: 6 }); }
-    else { w(i); if (i === 0) w(i, { n: 'From Amber into Lull', at: end(0) - 620, sec: 10 }); if (i === 3) w(i, { n: 'Threnody', at: end(3) - 900, wait: 5, sec: 12 }); if (i === 4) w(i, { n: 'The Buddha', at: end(4) - 900, wait: 3, sec: 13, again: 1, ready: () => g.V.mount.ready, go: () => { g.mount.met = true; g.mount.from = 1; } }); if (i === 10) w(i, { n: 'Everwake', at: 2600, sec: 8 }); }
+    else if (i === MOORING) { w(i, { n: 'Klin, the war', go: () => g.klin.resume({ st: 'war', rung: 1 }), sec: 7 }); w(i, { n: 'Klin, the city', go: () => g.klin.resume({ st: 'world', rung: 1 }), sec: 6 }); }
+    else { w(i); if (i === 6) w(i, { n: 'From Lull into Amber', at: end(6) - 620, sec: 10 }); if (i === 3) w(i, { n: 'Threnody', at: end(3) - 900, wait: 5, sec: 12 }); if (i === 4) w(i, { n: 'The Buddha', at: end(4) - 900, wait: 3, sec: 13, again: 1, ready: () => g.V.mount.ready, go: () => { g.mount.met = true; g.mount.from = 1; } }); if (i === 10) w(i, { n: 'Everwake', at: 2600, sec: 8 }); }
   }
   return L;
 }

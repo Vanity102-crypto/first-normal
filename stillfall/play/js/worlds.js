@@ -6,28 +6,28 @@
 // chaos: storms and worse, calm: animals that stop to look at you
 // sun: [azimuth deg from straight ahead, elevation deg]   colours are sRGB hex, second number is strength
 export const WORLDS = [
-  { name: 'Amber', wave: 0.10, snake: 1.6, calm: 1, giants: [['titan', 3], ['longneck', 2]], worm: [4, 600, 310, 40, 1, 0.10, 1, 0, 0.35, 0], deck: [215, 62, 0.40, 0.75, '#ffd9b8', '#ff9a5a', 0.05], line: 'Where the light is kept', land: [24, 24, 0, 0, 0, 95, 1, 70, 0, 20, 5, 0.6, 56], herds: [['strider', 3, 7], ['moa', 4, 6]], rays: 2, beast: ['#e9b27c', '#7a4a3a'], danger: 0.0, stones: 0, beams: 0,
+  { name: 'Amber', wave: 0.10, snake: 1.6, calm: 1, giants: [['titan', 3], ['longneck', 2]], worm: [4, 600, 310, 40, 1, 0.10, 1, 0, 0.35, 0], deck: [215, 62, 0.40, 0.75, '#ffd9b8', '#ff9a5a', 0.05], line: 'Past the last of the grass', land: [24, 24, 0, 0, 0, 95, 1, 70, 0, 20, 5, 0.6, 56], herds: [['strider', 3, 7], ['moa', 4, 6]], rays: 2, beast: ['#e9b27c', '#7a4a3a'], danger: 0.0, stones: 0, beams: 0,
     sun: [34, 13], sunC: ['#ffad62', 4.0], disc: 1, glow: 1.0, zen: '#23549c', mid: '#cf8c8c', hor: '#ffc58c', amb: ['#6474c4', 0.62],
     sand: '#dc8d4e', sand2: '#b2603f', wet: 0, spark: 0.6, veins: ['#ffb060', 0], cloud: 0.42, cloudC: '#c98a92', star: 0.0, neb: ['#5a78c0', '#e09ab0', 0], aur: 0,
     planet: [-21, 21, 0.215], pl: ['#f6dcc0', '#d99a86', '#a5668a'], ring: [0.35, 0.86, 0.36, 1], bh: 0, bhd: 30, fog: 0.00026, mist: 0.24,
     reed: [0.5, 1.7], reedC: ['#7a5228', '#ffd080', 0.25], stone: '#4a3242', emis: ['#ffd9a0', 1.6], air: ['#ffe2b0', 0.5, 0], music: 0, kit: ['ruin0', 'dish', 'pillars', 'ruin1'],
     late: { sun: [24, 6], sunC: ['#ff8450', 3.8], zen: '#18265f', mid: '#94568c', hor: '#ff9a6c', amb: ['#5a5cb8', 0.60], cloud: 0.55, cloudC: '#8a5c8c', star: 0.55, sand: '#cf7a50', sand2: '#8f4a48', glow: 1.25, mist: 0.40 },
     grade: [1.02, 1.0, 0.97] },
-  { name: 'Tide', calm: 1, giants: [['skywhale', 5]], deck: [118, 74, 0.45, 0.9, '#e8dcf0', '#7fd0c8', 0.04], line: 'A sea that forgot the shore', land: [0, 5, 0, 0, 0, 50, 0.4, 60, 33], snakes: [6, 3.3, 4.8], herds: [['turtle', 3, 7], ['serpent', 1, 5], ['jelly', 4, 5]], rays: 3, beast: ['#7fd0c0', '#1d5a68'], danger: 0.25, stones: 0.15, beams: 0,
+  { name: 'Tide', calm: 1, giants: [['skywhale', 5]], deck: [118, 74, 0.45, 0.9, '#e8dcf0', '#7fd0c8', 0.04], line: 'The desert runs out into the sea', land: [0, 5, 0, 0, 0, 50, 0.4, 60, 33], snakes: [6, 3.3, 4.8], herds: [['turtle', 3, 7], ['serpent', 1, 5], ['jelly', 4, 5]], rays: 3, beast: ['#7fd0c0', '#1d5a68'], danger: 0.25, stones: 0.15, beams: 0,
     sun: [-17, 7], sunC: ['#ffa890', 2.9], disc: 1.5, glow: 1.15, zen: '#123b68', mid: '#5fa9b4', hor: '#ffc4ae', amb: ['#5f9fb8', 0.62],
     sand: '#1b6a74', sand2: '#0c3c52', wet: 1, spark: 0.25, veins: ['#8affea', 0.0], cloud: 0.55, cloudC: '#8d86ac', star: 0.12, neb: ['#2a80a0', '#d080a0', 0.1], aur: 0,
     planet: [24, 27, 0.13], pl: ['#ffe6dc', '#e0a0a8', '#7f6fa0'], ring: [-0.5, 0.8, 0.3, 0], bh: 0, bhd: 30, fog: 0.00032, mist: 0.38,
     reed: [0, 1], reedC: ['#205058', '#a0ffe8', 0], stone: '#1e3444', emis: ['#a8fff0', 2.0], air: ['#d8fff4', 0.35, 0], music: 1, kit: ['ribs', 'ruin2', 'ruin3', 'ribs'],
     late: { sun: [-6, 26], sunC: ['#b8d8ff', 1.7], disc: 2.2, glow: 0.7, zen: '#071d40', mid: '#1f5f7c', hor: '#7fc0c4', amb: ['#4a88b0', 0.58], cloud: 0.36, cloudC: '#35587c', star: 0.8, veins: ['#6affea', 0.55], neb: ['#1c6a90', '#508ad0', 0.35], mist: 0.5 },
     grade: [0.99, 1.0, 1.02] },
-  { name: 'Bloom', wave: 0.25, calm: 1, giants: [['skywhale', 3], ['longneck', 3]], deck: null, line: 'It lights up when you land', land: [17, 46, 6, 0, 0, 100, 0.7, 70, 0, 24, 7, 0.4, 44], herds: [['puff', 7, 6], ['strider', 2, 3], ['jelly', 6, 6], ['snail', 2, 5], ['pip', 5, 4]], rays: 4, beast: ['#9a7cf0', '#33246e'], danger: 0.4, stones: 0.2, beams: 0,
+  { name: 'Bloom', wave: 0.25, calm: 1, giants: [['skywhale', 3], ['longneck', 3]], deck: null, line: 'Nobody has a map of this shore', land: [17, 46, 6, 0, 0, 100, 0.7, 70, 0, 24, 7, 0.4, 44], herds: [['puff', 7, 6], ['strider', 2, 3], ['jelly', 6, 6], ['snail', 2, 5], ['pip', 5, 4]], rays: 4, beast: ['#9a7cf0', '#33246e'], danger: 0.4, stones: 0.2, beams: 0,
     sun: [-40, 32], sunC: ['#b4c4ff', 1.9], disc: 0, glow: 0.35, zen: '#090b2a', mid: '#2c2166', hor: '#a14a92', amb: ['#5f62c8', 0.66],
     sand: '#4a3a86', sand2: '#2a2260', wet: 0.12, spark: 0.9, veins: ['#30ffd2', 1.0], cloud: 0.16, cloudC: '#3a2a6a', star: 1.0, neb: ['#5040d0', '#e04aa8', 0.55], aur: 0.9,
     planet: [26, 24, 0.17], pl: ['#8fd0ff', '#5a6ae0', '#3a2a90'], ring: [0.5, 0.75, 0.42, 1], bh: 0, bhd: 30, fog: 0.00034, mist: 0.42,
     reed: [1, 2.6], reedC: ['#241a58', '#3affd6', 2.6], stone: '#1a1638', emis: ['#5affdc', 2.6], air: ['#7affe4', 1.0, 1], music: 2, kit: ['tree', 'lattice', 'tree', 'pillars'],
     late: { sun: [-26, 40], sunC: ['#b0fff0', 1.9], zen: '#04142c', mid: '#123a66', hor: '#2a8c94', amb: ['#4a80c4', 0.66], sand: '#28508a', sand2: '#1a2c62', veins: ['#ff5ac8', 1.05], neb: ['#1c70c0', '#30d0a0', 0.6], aur: 1.5, reedC: ['#1a2050', '#ff7ad8', 2.8], air: ['#ff9ae0', 1.0, 1] },
     grade: [1.0, 0.99, 1.04] },
-  { name: 'Cinder', snake: 0.7, river: 1, chaos: 1, flashC: ['#ff6a30', 1.5], storm: 0.30, giants: [['titan', 7]], worm: [4, 440, 290, 33, 0.8, 0.4, 1, 1.0, 2.2, 0], deck: [175, 130, 0.54, 1.2, '#2a2834', '#ff4a18', 0.07], line: 'They are watching this one', land: [22, 24, 0, 52, 0, 125, 1, 70, 0, 36, 12, 0.35, 84], herds: [['crawler', 4, 7], ['strider', 2, 2], ['moa', 5, 4]], rays: 2, beast: ['#6a4a4a', '#241418'], danger: 0.5, stones: 0.1, beams: 0.75,
+  { name: 'Cinder', snake: 0.7, river: 1, chaos: 1, flashC: ['#ff6a30', 1.5], storm: 0.30, giants: [['titan', 7]], worm: [4, 440, 290, 33, 0.8, 0.4, 1, 1.0, 2.2, 0], deck: [175, 130, 0.54, 1.2, '#2a2834', '#ff4a18', 0.07], line: 'The far side of the wood is on fire', land: [22, 24, 0, 52, 0, 125, 1, 70, 0, 36, 12, 0.35, 84], herds: [['crawler', 4, 7], ['strider', 2, 2], ['moa', 5, 4]], rays: 2, beast: ['#6a4a4a', '#241418'], danger: 0.5, stones: 0.1, beams: 0.75,
     sun: [12, 10], sunC: ['#ff7a40', 3.4], disc: 4.5, glow: 0.8, zen: '#0c0d16', mid: '#2e1a26', hor: '#9c3c22', amb: ['#4a5f8c', 0.60],
     sand: '#35313a', sand2: '#201e26', wet: 0.06, spark: 0.5, veins: ['#ff5a18', 0.75], cloud: 0.62, cloudC: '#1c1a24', star: 0.0, neb: ['#401018', '#802018', 0], aur: 0,
     planet: [-24, 27, 0.12], pl: ['#7a3a38', '#4a2028', '#2a1018'], ring: [0.3, 0.9, 0.2, 0], bh: 0, bhd: 30, fog: 0.00036, mist: 0.45,
@@ -41,14 +41,14 @@ export const WORLDS = [
     reed: [0.12, 1.1], reedC: ['#8fa4c8', '#ffffff', 0.1], stone: '#5f6f92', emis: ['#ffffff', 1.6], air: ['#ffffff', 0.9, 3], music: 4, kit: ['shards', 'pillars', 'steps', 'ruin1'],
     late: { sun: [-16, 9], sunC: ['#ffb898', 2.9], disc: 1.4, glow: 1.0, zen: '#264a86', mid: '#8094cc', hor: '#ffc4b8', amb: ['#6c84d8', 0.62], sand: '#dfe0f4', sand2: '#a5afe0', cloud: 0.22, star: 0.35, mist: 0.55, aur: 0.35 },
     grade: [1.0, 1.0, 1.01] },
-  { name: 'Horizon', snake: 1.0, chaos: 1, flashC: ['#b48cff', 1.5], storm: 0.24, giants: [['titan', 5], ['skywhale', 4]], worm: [5, 660, 350, 38, 0.9, 0.7, 0, 1.3, 2.6, 0], deck: null, line: 'Let go', land: [30, 30, 14, 0, 0, 120, 1, 80, 0, 30, 9, 0.7, 92], snakes: [5, 3.0, 4.4], herds: [['strider', 3, 5], ['serpent', 1, 3], ['crawler', 3, 3], ['jelly', 5, 5]], rays: 5, beast: ['#5a5470', '#14121e'], danger: 0.6, stones: 0.4, beams: 0.5,
+  { name: 'Horizon', snake: 1.0, chaos: 1, flashC: ['#b48cff', 1.5], storm: 0.24, giants: [['titan', 5], ['skywhale', 4]], worm: [5, 660, 350, 38, 0.9, 0.7, 0, 1.3, 2.6, 0], deck: null, line: 'Where the world stops', land: [30, 30, 14, 0, 0, 120, 1, 80, 0, 30, 9, 0.7, 92], snakes: [5, 3.0, 4.4], herds: [['strider', 3, 5], ['serpent', 1, 3], ['crawler', 3, 3], ['jelly', 5, 5]], rays: 5, beast: ['#5a5470', '#14121e'], danger: 0.6, stones: 0.4, beams: 0.5,
     sun: [0, 19], sunC: ['#ffc890', 2.4], disc: 0, glow: 0.35, zen: '#020209', mid: '#0a0d24', hor: '#4a2f2a', amb: ['#5560a8', 0.95],
     sand: '#443f52', sand2: '#282a40', wet: 0.3, spark: 2.2, veins: ['#ffc070', 0.16], cloud: 0.0, cloudC: '#101020', star: 1.3, neb: ['#28409a', '#b0563a', 0.5], aur: 0,
     planet: [-60, 30, 0.0], pl: ['#000000', '#000000', '#000000'], ring: [0, 1, 0, 0], bh: 1, bhd: 30, fog: 0.00026, mist: 0.4,
     reed: [0, 1], reedC: ['#101020', '#ffd090', 1], stone: '#0c0c14', emis: ['#ffd9a0', 2.6], air: ['#ffe0b0', 0.9, 1], music: 5, kit: ['ruin1', 'lattice', 'rings', 'ruin3'],
     late: { sunC: ['#ffd4a0', 3.1], glow: 0.6, mid: '#160f2a', hor: '#6a3c2a', amb: ['#6260a4', 0.95], veins: ['#ffc070', 0.6], neb: ['#5a38a8', '#e07848', 0.7], bhd: 17 },
     grade: [1.01, 1.0, 1.0] },
-  { name: 'Lull', wave: 0.55, flowers: 0.16, calm: 1, giants: [['longneck', 6]], deck: [142, 120, 0.42, 1.0, '#ffffff', '#c8e0a0', 0.05], line: 'Flat, fast and full of animals', land: [3.5, 7, 7, 0, 0, 34, 0, 26, 0, 14, 7, 0.35, 26], herds: [['grazer', 6, 7], ['puff', 6, 4], ['pip', 6, 6], ['moa', 4, 4], ['snail', 2, 4]], rays: 3, beast: ['#e8d9b8', '#8a6a4c'], danger: 0.05, stones: 0, beams: 0, gates: 0.5,
+  { name: 'Lull', wave: 0.55, flowers: 0.16, calm: 1, giants: [['longneck', 6]], deck: [142, 120, 0.42, 1.0, '#ffffff', '#c8e0a0', 0.05], line: 'Everything you know is here', land: [3.5, 7, 7, 0, 0, 34, 0, 26, 0, 14, 7, 0.35, 26], herds: [['grazer', 6, 7], ['puff', 6, 4], ['pip', 6, 6], ['moa', 4, 4], ['snail', 2, 4]], rays: 3, beast: ['#e8d9b8', '#8a6a4c'], danger: 0.05, stones: 0, beams: 0, gates: 0.5,
     sun: [26, 17], sunC: ['#ffd68c', 3.5], disc: 1, glow: 0.95, zen: '#1c5cb0', mid: '#74abda', hor: '#f4e2bc', amb: ['#5c88e0', 0.68],
     sand: '#6f9440', sand2: '#456f3a', wet: 0, spark: 0.1, veins: ['#ffe080', 0], cloud: 0.60, cloudC: '#c4d4e4', star: 0.0, neb: ['#5a78c0', '#e09ab0', 0], aur: 0,
     planet: [-26, 24, 0.15], pl: ['#eef4ff', '#b8cfe8', '#8fa8d0'], ring: [0.4, 0.8, 0.4, 0], bh: 0, bhd: 30, fog: 0.00030, mist: 0.40,
@@ -62,7 +62,7 @@ export const WORLDS = [
     reed: [0.05, 1.2], reedC: ['#6a4a60', '#ffd0c8', 0.1], stone: '#4c3c54', emis: ['#ffd6e4', 1.8], air: ['#ffffff', 0.5, 3], music: 7, kit: ['shards', 'steps', 'pillars', 'ruin0'],
     late: { sun: [-20, 34], sunC: ['#ffeedd', 3.0], glow: 0.5, zen: '#1f58ac', mid: '#7aa8de', hor: '#ffe8dc', amb: ['#7898dc', 0.62], cloud: 0.42, cloudC: '#c8d0e4', star: 0, sand: '#7c6c84', sand2: '#525070', mist: 0.40 },
     grade: [1.01, 1.0, 1.01] },
-  { name: 'Shelf', snake: 1.4, wave: 0.12, flowers: 0.04, giants: [['titan', 3], ['longneck', 2]], deck: null, line: 'Every edge is a ramp', land: [6, 10, 0, 0, 50, 110, 0.5, 60, 0, 22, 10, 0.8, 52], herds: [['grazer', 4, 4], ['crawler', 3, 4], ['moa', 5, 5], ['snail', 2, 4]], rays: 2, beast: ['#f0e0c0', '#9a5a3c'], danger: 0.3, stones: 0.25, beams: 0, gates: 0.3, band: 1,
+  { name: 'Shelf', snake: 1.4, wave: 0.12, flowers: 0.04, giants: [['titan', 3], ['longneck', 2]], deck: null, line: 'Up out of the dark, into the red', land: [6, 10, 0, 0, 50, 110, 0.5, 60, 0, 22, 10, 0.8, 52], herds: [['grazer', 4, 4], ['crawler', 3, 4], ['moa', 5, 5], ['snail', 2, 4]], rays: 2, beast: ['#f0e0c0', '#9a5a3c'], danger: 0.3, stones: 0.25, beams: 0, gates: 0.3, band: 1,
     // night, under a blood moon. The moon is the only light, low and red, so every mesa throws a long shadow. Rings, mouths and your line keep their own glow
     sun: [34, 15], sunC: ['#ff6a44', 2.6], disc: 0, glow: 0.3, zen: '#020103', mid: '#0e0306', hor: '#360a0c', amb: ['#4c4f98', 0.80], moon: [34, 15, 0.088, '#ff3c1e', 2.3],
     sand: '#6e4040', sand2: '#24121a', wet: 0, spark: 0.9, veins: ['#ffb060', 0], cloud: 0.07, cloudC: '#240a0e', star: 1.6, neb: ['#4a1430', '#b04030', 0.16], aur: 0,
@@ -70,7 +70,7 @@ export const WORLDS = [
     reed: [0.1, 1.4], reedC: ['#3a2a2a', '#c06a50', 0.1], stone: '#2c1416', emis: ['#a8fff0', 2.6], air: ['#ff9a78', 0.45, 0], music: 8, kit: ['ruin3', 'pillars', 'ruin2', 'steps'],
     late: { sun: [30, 21], sunC: ['#ff5838', 2.7], moon: [30, 21, 0.088, '#ff3218', 2.5], glow: 0.36, zen: '#020104', mid: '#0c0308', hor: '#2c080c', amb: ['#46488e', 0.78], cloud: 0.12, cloudC: '#200810', star: 2.0, sand: '#663a3a', sand2: '#201018' },
     grade: [1.01, 0.98, 1.0] },
-  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'The waves are the hills', land: [0, 0, 0, 0, 0, 0, 0, 0, 44], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
+  { name: 'Squall', chaos: 1, flashC: ['#b8d4ff', 1.5], storm: 0.62, giants: [['skywhale', 3]], worm: [6, 390, 260, 27, 0.35, 1.7, 1, 0.8, 1.2, 1], deck: [138, 170, 0.66, 1.3, '#7488a0', '#5a8878', 0.05], line: 'You come up in the middle of it', land: [0, 0, 0, 0, 0, 0, 0, 0, 44], herds: [['turtle', 2, 4]], rays: 0, still: 1, beast: ['#a8c4c8', '#2c4454'], danger: 0.2, stones: 0.15, beams: 0, gates: 0.35, flash: 1,
     sun: [-12, 20], sunC: ['#d4e8ec', 1.9], disc: 0, glow: 0.7, zen: '#141c28', mid: '#3c5058', hor: '#a4c0bc', amb: ['#5c80a0', 0.56],
     sand: '#2c4c50', sand2: '#16303c', wet: 1, spark: 0.1, veins: ['#7affc8', 0.0], cloud: 0.92, cloudC: '#3c4a54', star: 0.0, neb: ['#2a80a0', '#d080a0', 0], aur: 0,
     planet: [30, 24, 0.0], pl: ['#c0d0d8', '#8090a0', '#506070'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.00046, mist: 0.65,
@@ -162,14 +162,17 @@ export const ROOST = WORLDS.length; WORLDS.push({ name: 'Roost', line: 'The moun
 
 // The harbour of the false moon, behind its own gate at the end of the river. The dust of a dead moon under a black sky, until somebody hangs a second one over it.
 // As in Roost the ground is not made of the numbers in land: see mooring.js for it and klin.js for the fight. bare: nothing on its course but the way out
-export const MOORING = WORLDS.length; WORLDS.push({ name: 'Mooring', line: 'Somebody has been here before you', like: 14, len: 15000, bare: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#e8dcff', '#2a2440'], danger: 0, stones: 0, beams: 0, gates: 0,
+export const MOORING = WORLDS.length; WORLDS.push({ name: 'Mooring', line: 'There is no more ground', like: 14, len: 15000, bare: 1, calm: 1, still: 1, giants: [], deck: null, land: [0, 0, 0, 0, 0, 0, 0, 0, 0], herds: [], rays: 0, beast: ['#e8dcff', '#2a2440'], danger: 0, stones: 0, beams: 0, gates: 0,
   sun: [-58, 24], sunC: ['#dfe4ff', 2.1], disc: 0.8, glow: 0.35, zen: '#030309', mid: '#0a0920', hor: '#241f48', amb: ['#5a58a0', 0.34],
   sand: '#8a84a0', sand2: '#4a4668', wet: 0, spark: 0.6, veins: ['#c8d8ff', 0], cloud: 0, cloudC: '#1a1830', star: 1.7, neb: ['#3a2a8a', '#a04a7a', 0.75], aur: 0,
   planet: [40, 40, 0], pl: ['#ffffff', '#ffffff', '#ffffff'], ring: [0, 1, 0, 0], bh: 0, bhd: 30, fog: 0.000028, mist: 0.03,
   reed: [0, 1], reedC: ['#1a1830', '#d0c8ff', 0], stone: '#2a2838', emis: ['#ffd68a', 2.0], air: ['#e0e4ff', 0.25, 0], music: 1, kit: [],
   late: {}, grade: [1.0, 0.99, 1.04] });
-// The way through, every world in the order its bosses grow: a small one first, the biggest last, and a calmer world after each fight.
-// Amber, Lull (the cyclops), Tide, Fathom, Bloom, Cinder (Threnody), the soul stage, Crown, Roost (the Kunpeng), Shelf, Hush (the Buddha), Squall, Ebb (the Bakunawa), Horizon, Mooring (Klin), then Vigil (Everwake) to end it.
+// The way through is one journey: out of the meadow, over the desert, to the sea and under it, up through the storm to the night water, ashore in the glowing wood, into the fire and what is under it,
+// then climbing the whole way, canyons, peaks, the bird, the snow, until the ground runs out.
+// Lull, Amber, Tide, Fathom, Squall, Ebb (the Bakunawa), Bloom, Cinder (Threnody), the soul stage, Shelf, Crown, Roost (the Kunpeng), Hush (the Buddha), Horizon, Mooring (Klin), then Vigil (Everwake) to end it.
 // A new world goes in here where it belongs. New ones out in space go in SPACE_AT, just before Vigil
-export const WAY = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, MOORING, LAST], SPACE_AT = WAY.indexOf(LAST);
+export const WAY = [6, 0, 1, DEEP, 9, EBB, 2, 3, SOUL, 8, 7, ROOST, 4, 5, MOORING, LAST], SPACE_AT = WAY.indexOf(LAST);
+// the way as it was until cache 81. A save counts how far it got along it
+export const ORDER14 = [0, 6, 1, DEEP, 2, 3, SOUL, 7, ROOST, 8, 4, 9, EBB, 5, MOORING, LAST];
 ORDER.push(...WAY); CORE.push(...ORDER.filter((i) => i < MADE)); FREE.push(...CORE.filter((i) => i !== LAST));
