@@ -55,6 +55,7 @@ export function wolfSound(S, n, d, t) {
   if (n === 'wd_crash') { thud(S, t, 1.6); chain(S, t, 0.5, 10, 0.05); return true; }
   // a ring bursts: iron giving way, a chain whipping back, the head it fed choking out
   if (n === 'wd_hit') { S.clang(t, 96, 0.08, 3.2); S.clang(t + 0.04, 151, 0.05, 2.4); S.hit(t, 0.55, 1800, 0.8, 0.5); S.deep(t, 0.6, 70, 22, 2.4, 0.004); chain(S, t + 0.05, 1.2, 40, 0.08); S.glow(t + 0.25, [0, 7, 11], 0.03, 3.4, 0.1, 0.12); growl(S, t + 0.3, 0.12, 90, 40, 1.6, 26, 900, 0.05); return true; }
+  if (n === 'wd_crack') { S.clang(t, 128, 0.07, 2.2); S.clang(t + 0.05, 201, 0.04, 1.6); S.hit(t, 0.45, 1500, 0.8, 0.4); S.deep(t, 0.4, 80, 28, 1.6, 0.004); chain(S, t + 0.04, 0.8, 24, 0.07); growl(S, t + 0.25, 0.09, 100, 50, 1.1, 26, 900, 0.05); return true; }
   if (n === 'wd_miss') { chain(S, t, 0.4, 8, 0.04); S.knock(t, 180, 0.12, 0.3, 1400); return true; }
   // beaten: a howl from the heads he has left, as the chain drags him under
   if (n === 'wd_sleep') { for (let i = 0; i < 3; i++) { const o = S.osc('triangle', 220 * [1, 1.26, 0.8][i], t + 0.3 + i * 0.35, 0.5, 4.2, 0.05, [S.fx, S.rev]); o.frequency.setValueAtTime(220 * [1, 1.26, 0.8][i], t + 0.3 + i * 0.35); o.frequency.linearRampToValueAtTime(380 * [1, 1.26, 0.8][i], t + 1.2 + i * 0.35); o.frequency.exponentialRampToValueAtTime(150 * [1, 1.26, 0.8][i], t + 4.2 + i * 0.35); }

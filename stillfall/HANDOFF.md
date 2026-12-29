@@ -187,7 +187,8 @@ A warlord as big as a galaxy whose face is a swarm of his own drones, from Callu
 - **Bakunawa:** `whirl()` and `swirl()` in bak.js. It breathes in and the sea falls in on itself on your line (`ATK.eddy`, drawn with the same `SEA.wh` as the big one at the end). It pulls, its eye hurts, and skirting it close slings you on. Most of the falling moon pieces are gone.
 - **Kunpeng:** `blow()` and `wind()` in peng.js. One wing beat, then a wind across its whole back that carries you while its feathers stand up against it (`ATK.gale`). The falling ice is gone.
 - **Heads:** `headFor()` in bakbody.js and pengbody.js sculpts each head once, and `warmRest()` in view.js asks for both when the start is done. If a head is still not ready the fight waits (`b.wait`) and the neck stays hidden, so nobody sees a neck without a head.
-- Threnody and Everwake leave shorter pauses. Their own checks for a way out are the same.
+- **Threnody:** each head's chain has to be broken three times (`LINKS` in wolf.js, two in chill mode). The first two only crack it (`crack()`, event `wd_crack`), the bar (`wardhud.js`) goes down a piece each time, and a head going to sleep takes one of your hits away. The fight went from about 65 s to about 170 s. Medal times leave the fight out, as before.
+- **The Buddha:** his plan runs 1.2, 1.3 and 1.4 times as fast with each eye. Everwake does two things at once more often. Both still go through the same checks for a way out.
 
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.

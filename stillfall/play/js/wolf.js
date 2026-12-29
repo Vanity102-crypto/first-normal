@@ -14,6 +14,7 @@ export const K = 10;
 const HOME = 5200, WAKE = 700, NEAR = 2400; // how far past the end of Cinder he lies, how far before its end he wakes, and how close you may get while a ring still stands
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, k) => a + (b - a) * k, ease = (u) => { u = clamp(u, 0, 1); return u * u * (3 - 2 * u); }, ex = (dt, r) => 1 - Math.exp(-dt * r), rnd = (a, b) => a + (b - a) * Math.random();
 // the rings: how far in front of him each stands, and to which side of his line. Ring 0 feeds his left head, 1 the right, 2 the middle
+export const LINKS = 3; // how many times each head's chain has to be broken before the head goes to sleep
 export const RING = { d: [4700, 3750, 2800], dx: [0, -50, 50], R: 50, H: 42, head: [0, 2, 1] }; // H: how high its middle stands. It is sunk into the ground a little, so you can skim through it
 // where his feet stand, in metres from the middle of him: to the side, in front and behind
 export const FEET = { x: 27 * 1.32 * K, f: 58 * K, h: 74 * K };
@@ -165,13 +166,15 @@ export class Warden {
     for (const r of this.rings) { if (!r.on) { r.gone += dt; continue; } if (r.late > 0) { r.late -= dt; if (r.late <= 0) this.e('wd_rise', { x: r.x, y: r.g, s: r.s, i: r.i }); } else if (this.st === 'fight') r.up = Math.min(1, r.up + dt / 1.1);
       r.v *= Math.exp(-dt * 4); r.g += (Math.max(height(r.x, r.s), this.lava(r.s) + 4) - r.g) * ex(dt, 6); r.k += ((this.st === 'fight' || this.st === 'wake' ? 1 : 0.3) - r.k) * ex(dt, 2);
       if (this.st !== 'fight' || !pp || this.see) continue; const cy = r.g + RING.H;
-      if (pp.s < r.s && p.s >= r.s) { const dx = p.x - r.x, dy = p.y - cy; if (dx * dx + dy * dy < (RING.R - 4) ** 2 * (this.chill ? 1.5 : 1)) this.burst(r, p); else { r.miss++; this.e('wd_miss', { x: r.x, s: r.s, y: cy }); this.again(p); break; } }
+      if (pp.s < r.s && p.s >= r.s) { const dx = p.x - r.x, dy = p.y - cy; if (dx * dx + dy * dy < (RING.R - 4) ** 2 * (this.chill ? 1.5 : 1)) { this.burst(r, p); break; } else { r.miss++; this.e('wd_miss', { x: r.x, s: r.s, y: cy }); this.again(p); break; } }
       // the ring draws you a little, the way a gate does, once you are lined up with it
       const ds = r.s - p.s; if (ds > 0 && ds < 260 && Math.abs(p.x - r.x) < 110 && !p.ride) { const k = 1 - ds / 260; p.vx += clamp(r.x - p.x, -40, 40) * 1.6 * k * dt; const need = (cy - p.y) / Math.max(0.5, ds / Math.max(60, p.vs)); if (Math.abs(need) > 3) { p.vy += clamp(need - p.vy, -60, 60) * 2.2 * k * dt; if (p.grounded && need > 6) { p.grounded = false; p.y += 0.5; } } } }
   }
   // you went by a ring: it goes down behind you and they all come up again ahead, and he makes room if he has to
   again(p) { let k = 0; const on = this.rings.filter((o) => o.on), need = p.s + 1000 + 1000 * (on.length - 1) + RING.d[2]; if (need > this.b.s + 60) { this.retreat(p, need); return; } for (const o of on) { o.s = Math.max(p.s + 1000 + 1000 * k, this.b.s - RING.d[o.i]); o.x = clamp(pathX(o.s) * 0.8 + RING.dx[o.i], -300, 300); o.g = height(o.x, o.s); o.up = 0; o.late = 0.3 + 0.4 * k; k++; } }
-  burst(r, p) { r.on = false; r.burst = 1; const h = RING.head[r.i]; this.hits++; this.stage = Math.min(2, this.hits); this.slT[h] = 1; this.hitT = 1; this.rage = this.hits; p.inv = Math.max(p.inv, 1.6); p.boost = Math.max(p.boost || 0, 1.2); p.water = Math.min(1, (p.water || 0) + 0.4);
+  // the first times, the chain only cracks: he staggers, and the ring comes up out of the ground again further on, with him awake and angrier
+  crack(r, p) { r.n = (r.n || 0) + 1; this.hitT = 0.75; this.rage = Math.min(3, this.hits + r.n * 0.3); p.inv = Math.max(p.inv, 1.0); p.boost = Math.max(p.boost || 0, 0.8); p.water = Math.min(1, (p.water || 0) + 0.3); this.e('wd_crack', { n: r.n, x: r.x, y: r.g + RING.H, s: r.s, h: RING.head[r.i] }); this.next = Math.min(this.next, 0.3); this.again(p); }
+  burst(r, p, now) { if (!now && (r.n || 0) + 1 < (this.chill ? 2 : LINKS)) { this.crack(r, p); return; } if (this.wound > 0) this.wound--; r.on = false; r.burst = 1; const h = RING.head[r.i]; this.hits++; this.stage = Math.min(2, this.hits); this.slT[h] = 1; this.hitT = 1; this.rage = this.hits; p.inv = Math.max(p.inv, 1.6); p.boost = Math.max(p.boost || 0, 1.2); p.water = Math.min(1, (p.water || 0) + 0.4);
     this.e('wd_hit', { n: this.hits, x: r.x, y: r.g + RING.H, s: r.s, h }); this.log.push(['ring', r.i, +p.t?.toFixed?.(2)]); if (this.hits >= 3) this.win(p); else this.ssnap(p, r); }
   // three rings gone: the last head goes dark, and the chain to his gate drags him down into the ground, which opens under him
   win(p) { this.st = 'beaten'; this.T = this.see ? 0 : -0.6; this.act = null; this.hop = null; this.wait = null; this.orbs.forEach((o) => { o.boom = o.boom || 0.001; }); if (this.flood) this.flood.cut = 1; this.zones.forEach((z) => { z.on = 0; z.dead = 1; }); this.slT = [0, 0, 0]; this.sl = [0, 0, 0]; this.aw = [1, 1, 1]; this.anim = this.see ? 'fall' : 'reel'; this.aT = 0; this.e('wd_sleep', this.mark(140)); }
@@ -202,7 +205,7 @@ export class Warden {
     if (k === 'sleep') { if (this.st !== 'beaten') this.win(p); return; }
     if (this.st === 'beaten') { this.st = 'fight'; this.slT = [0, 0, 0]; this.aw = [1, 1, 1]; this.life = 1; this.sink = 0; this.pit = 0; this.shed = 0; this.poured = 0; this.leapt = 0; this.sea = null; this.done = false; this.gate.want = 1; this.rings = [0, 1, 2].map((i) => this.ringAt(i)); this.hits = 0; this.stage = 0; }
     if (this.st !== 'fight') return; this.act = null; this.hop = null; this.wait = null; this.crouch = this.rear = 0;
-    if (k === 'snap') { const r = this.rings.find((o) => o.on); if (r) this.burst(r, p); return; } if (k === 'bound') { const B = this.b, s = B.s; this.bound(s + 1100, B.x, 2.6, 420, () => this.bound(s, B.x, 2.6, 420)); return; }
+    if (k === 'snap') { const r = this.rings.find((o) => o.on); if (r) this.burst(r, p, 1); return; } if (k === 'bound') { const B = this.b, s = B.s; this.bound(s + 1100, B.x, 2.6, 420, () => this.bound(s, B.x, 2.6, 420)); return; }
     if (k === 'chest') this.sea = null; if (this['s' + k]) this['s' + k](p); }
   // a slow orbit round him, for the page that shows him on his own
   look(cam, dt) { if (!this.b) return; this.seeA += dt * 0.11; const B = this.b, c = { x: B.x, y: B.g + B.h + 84 * K, s: B.s }, a = this.seeA, y = Math.sin(a) * 1.1, d = (this.seeD || 3300) + 500 * Math.sin(a * 0.63), F = this.seeCam;
