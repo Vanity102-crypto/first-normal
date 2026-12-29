@@ -173,6 +173,11 @@ The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, r9-
 ## What is solid (81)
 You can only run into what you can see. `solids.js` cuts each landmark's own shape into a grid of cells once and keeps the droplet out of the cells there is stone in, so an arch lets you through and its legs do not. `stance()` there is how a landmark stands, and view.js draws with the same function: change it in that one place. Towers and trees still cost a hit, everything else turns you aside (`bump()` in sim.js). The camera is kept out of the same things (`camera()` in main.js). The autopilot's times stay the same in nine worlds of eleven, so the main line is clear of them.
 
+## The way into Fathom and Ebb (83)
+- **What was wrong:** Fathom and Ebb have land and water in parts (`sec`) that lie in one fixed place, `world number * LEN`. Flown into through a gate, the game kept the ground of the world before, so Fathom had no sea, only dunes, until you were below where its top should be. Started from the menu they were right, and that was the only way 82 was tested.
+- **Now:** `portal()` hands a next world with a `sec.own` to `fixed()` in main.js, which starts that world in its own place inside a short flash and puts back speed, water, score, time and the run. `arrive()` is what every gate does last: the name, the time, the save. Endless and the title flight never go to these two.
+- **Always test the gates, not only the menu.** Fly every crossing along `WAY` from the world before, boss worlds with the boss beaten, and look at a picture on the far side.
+
 ## Klin (world 17, Mooring), made again for 82
 A warlord as big as a galaxy whose face is a swarm of his own drones, from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). Callum's word on 81: too easy, too small, no health bar, ships instead of a swarm. No words in the fight.
 - **The fight, about 330 s:** `calm`, `rise` (the galaxy opens and the swarm closes into his face), three times `war` (dodge, then) `cut` (cut through the planet he throws) `world` (down its shaft, through the machine cities, to its core) `burst` (it goes up behind you), then `dive`, `eye`, `free`. Three hits start the same part again (`back()`, `resume()`).

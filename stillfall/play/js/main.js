@@ -323,6 +323,13 @@ function gliders(dt) {
 let loreT = 0; function lore(a, b) { if (flying()) return; const e = $('lore'); e.children[0].textContent = a; e.children[1].textContent = b; e.classList.add('on'); loreT = 6.5; }
 // the end of a level somebody made
 function madeEnd() { $('hud').classList.remove('testing'); const t = p.t - run.t0; mode = 'end'; $('hud').classList.remove('on'); tip(''); p.ride = null; document.querySelector('#end h2').textContent = WORLDS[MADE].name; document.querySelector('#end h2+p').textContent = 'That is the end of it.'; stat([[clock(t), 'to get there'], [kmh(p.top), 'km/h at the fastest'], [num(p.hi) + '\u00a0m', 'at the highest'], [run.bounce, 'creatures hit, just for fun']]); $('eTxt').textContent = ''; $('bShare').hidden = true; $('bLv3').textContent = row ? 'Back to the start' : far.flying() ? far.homeName() : maker.homeName(); snd.hush(); boss.on = false; show('end'); far.ended(t, chill, run.full); }
+// Fathom and Ebb have a land and water of their own that lie in one fixed place (sections.js). Their gate takes you there, in a flash of their light, and you go on as fast as you came with everything you had.
+// Without this the way in kept the plain ground of the world before, and there was no sea
+function fixed(L, was) {
+  const w = nxt, q = p; fade = fadeTo = 1; w === EBB ? fadeC.set(0.10, 0.16, 0.32) : fadeC.set(0.84, 0.98, 1); fadeCb = () => { if (mode !== 'play') return; const r = run; launch(w); mode = 'play'; run = r; been(w);
+    for (const k of ['t', 'water', 'flow', 'best', 'jet', 'bounce', 'score', 'clean', 'perfect', 'top', 'hi', 'maxAir']) if (q[k] != null) p[k] = q[k]; p.vs = Math.max(p.vs, q.vs); p.boost = 1.6; p.inv = Math.max(p.inv, 1.2); ps = { ...p }; arrive(L, was, false); };
+}
+function arrive(L, was, same) { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
 function portal() {
   if (world === MADE) { if (mode === 'play') madeEnd(); else if (mode === 'menu' && !fadeCb) fadeOut(() => launch(MADE, { auto: true, at: 100 })); return; }
   const here = p.s, same = nxt === world && !(mode === 'play' && daily); if (!same) { rad = 1.8; shake = 0.8; }
@@ -332,12 +339,13 @@ function portal() {
   if (L) medalLeg(was, L);
   if (L) feats.done(was);
   if (mode === 'play' && world === LAST && !drift) { endT = 0.001; p.ride = null; $('hud').classList.remove('on'); tip(''); return; }
+  if (mode === 'play' && !drift && WORLDS[nxt].sec?.own) { fixed(L, was); return; }
   laying?.(); /* it is long done, but the course must be there */ s0 += len(); world = nxt; if (drift || auto) lap++; nxt = pickNext(world); nextBuilt = false; if (!auto && mode === 'play') been(world); V.change(world, p.x, here, same); snd.w = WORLDS[world].like ?? world; accent(world); while (items.length && items[0].s < s0 - 300) items.shift(); cur.i = 0;
   if (world !== WARD) warden.ext = 0; if (world !== HUSH) mount.ext = 0;
   if (world !== was) heal({ V, p, snd, boss, warden, live: mode === 'play' && !auto }); // every world starts you whole (heal.js)
   if (world !== was) feats.enter(world);
   if (world === SOUL && mode === 'play' && !save.soul) { save.soul = 1; store(); earn('soul'); } // the soul stage, reached once, opens its gate on the river of time
-  if (mode === 'play') { if (!same) card(WORLDS[world].name, WORLDS[world].line); if (L && !chill) say(`${WORLDS[was].name} in ${clock(L.t)}, ${num(L.sc)} points${L.nb ? '. Your fastest yet' : ''}`, 3.4); if (!drift && at(world) > save.far) { save.far = at(world); if (world <= LAST) save.open = Math.max(save.open, world); store(); } if (!drift && hint < 5) hint = 0; }
+  if (mode === 'play') arrive(L, was, same);
 }
 const nextWorld = () => nxt;
 function tick() {
