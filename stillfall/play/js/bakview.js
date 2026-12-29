@@ -40,7 +40,8 @@ export class BakView {
   draw(st, dt) {
     const V = this.V, b = this.bak, B = this.body, S = this.sea, K = this.kit, O = V.O, H = b.H, lv = SEA.lv, c = st.cam, p = st.p, t = this.t, u = B.S, e = b.dark; for (const s of B.strips) s.on = false; const W0 = 1000;
     // ---- the head and neck
-    B.headOn = H.on; if (H.on) {
+    b.wait = !B.ready; if (B.ready && !this.had) { this.had = true; if (this.late && !H.swim && b.st !== 'maw') { H.y = Math.min(H.y, -1500); H.vy = 0; } } if (H.on && !B.ready && !H.swim) this.late = true; const seen = H.on && (B.ready || H.swim); /* never a neck without its head */
+    B.headOn = H.on; this.cut = seen ? this.cut : null; if (seen) {
       const m = u.uHm.value, F = (this._F ||= new V3()).set(H.fx, H.fy, -H.fs).normalize(), X = (this._X ||= new V3()).set(0, 1, 0).cross(F).normalize(), Y = (this._Y ||= new V3()).copy(F).cross(X); // it rolls a little into the way it is moving
       const rl = clamp(-H.vx * 0.0006, -0.25, 0.25) + Math.sin(b.t * 0.41) * 0.04; X.applyAxisAngle(F, rl); Y.applyAxisAngle(F, rl); m.makeBasis(X, Y, F); m.scale((this._s ||= new V3()).setScalar(HS)); m.setPosition(H.x, H.y, -(H.s - O));
       const L = this._L ||= Array.from({ length: NP }, () => [0, 0, 0, 0]); let w = 0; for (let i = 0; i < NP; i++) { L[i] = b.neck(i / (NP - 1)); if (i) w += Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1], L[i][2] - L[i - 1][2]) / ((L[i][3] + L[i - 1][3]) / 2); }
@@ -83,7 +84,8 @@ export class BakView {
     if (this.cut && rnd() < 0.7) { const c = this.cut, a = rnd() * TAU; K.puff(c[0] + Math.cos(a) * c[3] * 1.2, lv + 40, c[2] + Math.sin(a) * c[3] * 1.2, Math.cos(a) * 50, 30 + rnd() * 40, p.vs * 0.8, 190, 70, 5, MIST, 0.16, 6); }
     if (b.streak > 0.3 && H.on && b.st === 'climb') { const m = b.from(0, 0, 60), a = (rnd() - 0.5) * 2.4, d = 900 + rnd() * 1500, x = m[0] + Math.sin(a) * d, s = m[2] - Math.cos(a) * d; K.puff(x, lv + 60, s, (m[0] - x) * 0.42, (m[1] - lv) * 0.42 + 40, (m[2] - s) * 0.42 + p.vs, 90, 40, 3, MIST, 0.20 * b.streak); }
     for (const q of b.shards) if (q.land && q.t - q.T < 5 && rnd() < 0.5) K.puff(q.x + (rnd() - 0.5) * q.r, q.gy + q.r * 0.5, q.s + (rnd() - 0.5) * q.r, (rnd() - 0.5) * 8, 16 + rnd() * 18, 0, q.r * 0.5, 16, 3, STEAM, 0.30, -4); else if (!q.land && q.t > 0.1 && rnd() < 0.8) K.puff(q.px, q.py, q.ps, 0, 0, 0, q.r * 0.7, 18, 1.6, [0.5, 0.45, 0.44], 0.24);
-    if (SEA.wh.D > 20) { const w = SEA.wh, a = rnd() * TAU, r = w.R * (0.35 + rnd() * 0.5); K.puff(w.x + Math.cos(a) * r, lv - w.D * Math.pow(1 - r / w.R, 2.2) + 14, w.s + Math.sin(a) * r, -Math.sin(a) * 120, 14, Math.cos(a) * 120, 70, 40, 2.6, MIST, 0.16); }
+    { const e = b.eddy; if (e && !e.out && SEA.wh.D > 30) for (let i = 0; i < 3; i++) { const a = rnd() * TAU, r = 14 + rnd() * 40; K.puff(e.x + Math.cos(a) * r, lv - SEA.wh.D * 0.6 + rnd() * 30, e.s + Math.sin(a) * r, -Math.sin(a) * 90 * e.sp, 70 + rnd() * 60, Math.cos(a) * 90 * e.sp, 16, 30, 1.5, MIST, 0.34); } }
+    if (SEA.wh.D > 20) { const w = SEA.wh, a = rnd() * TAU, r = w.R * (0.35 + rnd() * 0.5); K.puff(w.x + Math.cos(a) * r, lv - w.D * Math.pow(1 - r / w.R, 2.2) + 14, w.s + Math.sin(a) * r, -Math.sin(a) * 120, 14, Math.cos(a) * 120, w.R > 1000 ? 70 : 24, 40, 2.6, MIST, 0.16); }
   }
   // a big throw of water at one place. n: how many pieces, r: how big round, v: how hard
   splash(x, s, n, r, v, c = MIST, a = 0.42) { const lv = Math.max(SEA.lv, -1e9); for (let i = 0; i < n; i++) { const q = rnd() * TAU, d = Math.sqrt(rnd()) * r, k = 1 - d / r * 0.6; this.kit.puff(x + Math.cos(q) * d, lv + 8, s + Math.sin(q) * d, Math.cos(q) * v * 0.45, v * (0.4 + rnd() * 0.8) * k, Math.sin(q) * v * 0.45, r * (0.18 + rnd() * 0.16), r * 0.16, 2.2 + rnd() * 2.2, c, a, v * 0.42); } }
@@ -99,6 +101,6 @@ export class BakView {
     if (n === 'bk_land') { const k = near(700); this.splash(d.x, d.s, 9, d.r * 1.6, 90, STEAM, 0.5); for (let i = 0; i < 6; i++) K.puff(d.x + (rnd() - 0.5) * d.r, d.gy + 10, d.s + (rnd() - 0.5) * d.r, (rnd() - 0.5) * 90, 30 + rnd() * 50, (rnd() - 0.5) * 90, d.r * 0.5, 60, 0.7, FIRE, 0.4); V.sand.fan(120 * k + 20, () => { const a = rnd() * TAU, v = 20 + 60 * rnd(); V.sand.add(d.x, d.gy + 3, d.s, Math.cos(a) * v, 30 + 60 * rnd(), Math.sin(a) * v, (this._k ||= new V3()).set(0.8, 0.45, 0.25), 0.35, 2.4); }); return [1.5 * k, 0.4 * k, -6 * k, 0]; }
     if (n === 'bk_scrape') { V.burst(p.x, p.y - 1, p.s, 16, 14, V.core, 0, 0.3, 0.5, p.vs * 0.8, 10); return [0.35, 0, -3, 0]; }
     if (n === 'bk_flinch') { this.pulse = 2.5; const m = b.from(0, -4, 40); for (let i = 0; i < 16; i++) K.puff(m[0] + (rnd() - 0.5) * 500, m[1] + (rnd() - 0.5) * 260, m[2] + (rnd() - 0.5) * 300, (rnd() - 0.5) * 260, (rnd() - 0.3) * 200, -160, 130, 150, 1.6, GOLD, 0.34); this.splash(b.H.bx, b.H.bs, 12, 800, 160); return [1.1, 0.4, 0, 0]; }
-    if (n === 'bk_whirl') return [0.9, 0.2, 0, 0]; if (n === 'bk_free') { V.fresh?.(); K.pu.L.length = 0; return [1.6, 1.4, 0, 0]; } if (n === 'bk_sink') return [0.5, 0, 0, 0]; return [0, 0, 0, 0];
+    if (n === 'bk_eddy') return [0.5, 0.1, 0, 0]; if (n === 'bk_sling') { V.burst(p.x, p.y, p.s, 60, 50, (this._g ||= new V3()).set(0.5, 1.4, 1.9), 0, 0.6, 1.1, p.vs * 0.9, 6); return [0.7, 1.1, 0, 0.03]; } if (n === 'bk_whirl') return [0.9, 0.2, 0, 0]; if (n === 'bk_free') { V.fresh?.(); K.pu.L.length = 0; return [1.6, 1.4, 0, 0]; } if (n === 'bk_sink') return [0.5, 0, 0, 0]; return [0, 0, 0, 0];
   }
 }

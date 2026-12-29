@@ -121,6 +121,8 @@ const CLD = `float bil(vec2 p){ vec2 q=p/4096.; vec4 a=ts(q*2.+vec2(uTime*.0012,
 const cldVS = `${HEAD}${PU}${CLD}uniform vec3 uC; uniform float uCy; varying vec3 vP; void main(){ vec2 g=position.xy, p=vec2(uC.x,uC.z+2600.)+sign(g)*pow(abs(g),vec2(1.8))*8800.; vP=vec3(p.x,uCy+bil(p),-p.y); gl_Position=projectionMatrix*viewMatrix*vec4(vP,1.); }`;
 const cldFS = `${HEAD}${PU}${CLD}uniform float uCy; varying vec3 vP; void main(){ vec3 rp=vP-cameraPosition; float D=length(rp); vec3 V=-rp/D; vec2 p=vec2(vP.x,-vP.z); float e=max(14.,D*.008), h=bil(p); vec2 g=vec2(bil(p+vec2(e,0.))-h,bil(p+vec2(0.,e))-h)/e; vec4 n=tx(p*46./4096.+uTime*.002), n2=tx(p*130./4096.-uTime*.003); vec3 N=normalize(vec3(-g.x*1.1-(n.r-.5)*.8,1.,g.y*1.1+(n.g-.5)*.8)); float hk=smoothstep(60.,470.,h+60.*(n2.r-.5)); float nl=dot(N,uSun); vec3 c=uSunC*(smoothstep(-.35,.9,nl)*(.18+.62*hk)+.05)+(uAmb*.75+uMid*.35)*(.35+.65*hk)+uHor*.10; float bk=pow(max(dot(-V,uSun),0.),5.); c+=uSunC*bk*hk*.55; gl_FragColor=vec4(fogged(c,rp,60.),0.); }`;
 
+// its head, sculpted in a worker. Asked for as soon as the game has nothing else to do (view.js warmRest), because on a busy computer it can take half a minute, and nobody should ever see a neck without one
+let made = null; export function headFor(Q) { const h = [1.35, 1.0, 0.82][Q] ?? 1.0; return (made ||= new Promise((y) => { const here = () => y(sculptHead(h)); try { const w = new Worker(new URL('./penghead.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); y(data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(h); } catch { here(); } })); }
 export class PengBody {
   constructor(V, put) {
     const U = V.U, v = (value) => ({ value }), mat = V.mat; this.V = V; const S = this.S = { ...uni(v, V4), uC: v(new V3()), uC2: v(new THREE.Vector2()), uFoot: v(new V3()), uTh: v(new V4(0, 0, 1e6, 0)), uTh2: v(new V4()), uKun: v(new V4(0, -1e9, 0, 0)), uOpen: v(0.12), uPg: v(new V4(0, 1, 0, 0)), uGap: v(new V4()), uSwp: v(new V4()), uCy: v(-3000), uHm: v(new THREE.Matrix4()), uJaw: v(new V4()), uLid: v(1) };
@@ -137,8 +139,8 @@ export class PengBody {
     this.ready = false;
   }
   grow() {
-    if (this.asked) return this.asked; const h = [1.35, 1.0, 0.82][this.V.q] ?? 1.0, got = (g) => { this.headG.setAttribute('position', new THREE.BufferAttribute(g.P, 3)); this.headG.setAttribute('normal', new THREE.BufferAttribute(g.N, 3)); this.headG.setAttribute('aH', new THREE.BufferAttribute(g.A, 4)); this.headG.setIndex(new THREE.BufferAttribute(g.I, 1)); this.geo = g; this.ready = true; };
-    return (this.asked = new Promise((y) => { try { const w = new Worker(new URL('./penghead.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { got(data); w.terminate(); y(); }; w.onerror = () => { w.terminate(); got(sculptHead(h)); y(); }; w.postMessage(h); } catch { got(sculptHead(h)); y(); } }));
+    if (this.asked) return this.asked; const got = (g) => { this.headG.setAttribute('position', new THREE.BufferAttribute(g.P, 3)); this.headG.setAttribute('normal', new THREE.BufferAttribute(g.N, 3)); this.headG.setAttribute('aH', new THREE.BufferAttribute(g.A, 4)); this.headG.setIndex(new THREE.BufferAttribute(g.I, 1)); this.geo = g; this.ready = true; };
+    return (this.asked = headFor(this.V.q).then(got));
   }
   // how high the top of its head is over every place when it lies tipped down by D, so its beak can be ridden (peng.js ramp)
   tops(D) {

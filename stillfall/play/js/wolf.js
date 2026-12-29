@@ -101,7 +101,7 @@ export class Warden {
   fight(p, dt) {
     const B = this.b; if (this.hop) return; const a = this.act, dw = B.s - p.s, r = this.rings.find((o) => o.on), rd = r ? r.s - p.s : 1e9;
     if (!this.see && dw < NEAR && (!a || a.ph === 0 || dw < 900) && !(a && a.k === 'pounce')) { this.retreat(p); return; }
-    if (a) { if (this['u' + a.k](a, p, dt) === true) { this.act = null; this.anim = 'stand'; this.aT = 0; this.next = [0.9, 0.6, 0.4][this.stage] * (this.chill ? 1.6 : 1); } return; }
+    if (a) { if (this['u' + a.k](a, p, dt) === true) { this.act = null; this.anim = 'stand'; this.aT = 0; this.next = [0.7, 0.4, 0.2][this.stage] * (this.chill ? 1.6 : 1); } return; }
     if (this.see || this.over) return; this.next -= dt; if (this.next > 0) return;
     if (rd < 330 && rd > -40) { this.next = 0.2; this.anim = 'brace'; return; } // the last stretch to a ring is yours: he braces on his chains and the ring burns brighter
     if (this.stage > 0 && !this.poured) { this.schest(p); return; } // the first thing he does when you have hurt him: he opens his chest

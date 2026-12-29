@@ -68,7 +68,7 @@ export class Mountain {
   // his eyes come open one at a time, the snow comes off his shoulders, and you see all of him once
   waking(dt, p) { const t = this.T, e = this.short ? 2.6 : 8.0; p.inv = Math.max(p.inv, 0.4); this.cine = this.short ? 0 : clamp(Math.min(t / 0.01, (e - 0.9 - t) / 0.01), 0, 1); const o = this.short ? 0.8 : 3.4; if (t > o) { if (!this.told) { this.told = 1; this.ev('bm_eye', { ...this.mark(EYES[this.eye]), i: this.eye }); } this.want[this.eye] = 1; } if (t > e) this.go(); }
   go() { this.st = 'fight'; this.T = 0; this.cine = 0; this.cuts = 0; this.pT = 0; this.step_ = 0; this.plan = PLAN[this.eye]; this.want[this.eye] = 1; this.ev('bm_go', { eye: this.eye }); }
-  fight(dt, p) { this.pT += dt / (this.chill ? 1.25 : 1); this.storm += ((this.eye === 0 ? 0 : 1) - this.storm) * ex(dt, 0.5); if (this.over) return; const P = this.plan, n = P.length - 1;
+  fight(dt, p) { this.pT += dt * (this.chill ? 0.8 : [1.2, 1.3, 1.4][this.eye] ?? 1.3); this.storm += ((this.eye === 0 ? 0 : 1) - this.storm) * ex(dt, 0.5); if (this.over) return; const P = this.plan, n = P.length - 1;
     while (this.step_ < n && this.pT >= P[this.step_][0]) { const [, k, a, b] = P[this.step_++]; this['a_' + k](p, a, b); } if (this.pT >= P[n]) { this.pT -= P[n]; this.step_ = 0; }
     // nothing falls on you until there is somewhere to go. What waits is tried again, a little to one side or a little later
     for (const q of this.queue) q.at -= dt; if (this.stand && this.stand.s > p.s - 60) return; const q = this.queue[0]; if (q && q.at <= 0) { if (this.serve(q, p)) this.queue.shift(); else { q.at = 0.15; if (++q.tries > 40) this.queue.shift(); } } }

@@ -18,13 +18,13 @@ export const NP = 96, GR = 30, GY = 31; // points along a length of it; how big 
 export const NEED = [3, 6]; // how many gongs end the dark, and how many end the fall of the moon
 export const NECK = 20.5 * HS, SKY = [4 * Math.PI / 180, 15.5 * Math.PI / 180, 6000, 0.066]; // how thick it is behind the head. Where the moon hangs: across, up, how far, how big
 // the attacks. tell: from the first sign to when it can hurt you
-export const ATK = { tail: { tell: 3.1, len: 1900, r: 34 }, blade: { tell: 2.5, run: 1.35, high: 46, far: 1500 }, shard: { tell: 3.2, r: 40, hot: 1.5 } };
+export const ATK = { tail: { tell: 3.1, len: 1900, r: 34 }, blade: { tell: 2.5, run: 1.35, high: 46, far: 1500 }, shard: { tell: 3.2, r: 40, hot: 1.5 }, eddy: { tell: 2.8, R: 340, D: 105, eye: 54, pull: 44 } };
 const tailAt = (u) => 15 + 48 * Math.pow(1 - u, 0.85) + 34 * Math.exp(-u * 11); // how thick its tail is along it
 export class Bak {
   constructor() { this.see = false; this.reset(); }
   reset() {
     this.st = 'off'; this.T = 0; this.t = 0; this.ext = 0; this.hold = false; this.done = false; this.rung = 0; this.hits = 0; this.over = false; this.dark = 0; this.flash = 0; this.pain = 0; this.its = null; this.po = null; this.streak = 0;
-    this.H = { x: 0, y: -1400, s: 0, vx: 0, vy: 0, vs: 0, fx: 0, fy: 0, fs: -1, jaw: 0, jawT: 0, on: false, bx: 0, bs: 0, br: 1, w: 0, throat: 0 }; this.arches = []; this.gongs = []; this.boats = []; this.shards = []; this.tail = null; this.blade = null; this.moon = { k: 0, in: 0, x: 0, y: 0, s: 0, r: 520, sky: 1, bites: 0, out: 0 }; this.waves = []; this.coils = 0; this.next = 0; this.n = 0; this.gT = 0; this.lvT = 0; this.lvR = 0.3; this.said = {}; this.R = rng(77); this.lump = { w: 0, k: 0, want: 1 }; this.next = 0; this.heard = 0; this.spitT = 0; this.shoal = 0; this.huts = null; this.prc = []; this.ai = -1; this.end = 0; this.inside = 0; seaReset();
+    this.H = { x: 0, y: -1400, s: 0, vx: 0, vy: 0, vs: 0, fx: 0, fy: 0, fs: -1, jaw: 0, jawT: 0, on: false, bx: 0, bs: 0, br: 1, w: 0, throat: 0 }; this.arches = []; this.gongs = []; this.boats = []; this.shards = []; this.tail = null; this.blade = null; this.eddy = null; this.wait = false; this.wt = 0; this.moon = { k: 0, in: 0, x: 0, y: 0, s: 0, r: 520, sky: 1, bites: 0, out: 0 }; this.waves = []; this.coils = 0; this.next = 0; this.n = 0; this.gT = 0; this.lvT = 0; this.lvR = 0.3; this.said = {}; this.R = rng(77); this.lump = { w: 0, k: 0, want: 1 }; this.next = 0; this.heard = 0; this.spitT = 0; this.shoal = 0; this.huts = null; this.prc = []; this.ai = -1; this.end = 0; this.inside = 0; seaReset();
   }
   // three hits: back to the start of the part you were in, with the gongs you had
   back() { return this.st === 'off' || this.st === 'calm' || this.st === 'free' ? undefined : { st: this.st === 'maw' ? 'maw' : this.rung >= NEED[0] ? 'shards' : this.dark > 0.5 ? 'dark' : 'climb', rung: this.rung }; }
@@ -43,7 +43,7 @@ export class Bak {
     // the tide
     const lv = SEA.lv + clamp((this.lvT - SEA.lv) * ex(dt, 0.9), -this.lvR * 40 * dt, this.lvR * 40 * dt); if (Math.abs(lv - SEA.lv) > 1e-6) level(lv);
     this.lump.w += ((this.lump.want ?? 1) - this.lump.w) * ex(dt, 0.7); this.pain = Math.max(0, this.pain - dt * 0.9); this.flash = Math.max(0, this.flash - dt * 0.55);
-    this.body(p, dt); this.sound(p, dt); this.rings(p, dt); this.attacks(p, dt); this.swell(p, dt); this.solid(p);
+    this.body(p, dt); this.sound(p, dt); this.rings(p, dt); this.attacks(p, dt); this.swirl(p, dt); this.swell(p, dt); this.solid(p);
     // the way out stays far off until it is over
     const po = this.po; if (po) { if (!this.done) { const far = Math.max(w.s0 + w.base, p.s + 7000); po.s = far; } po.x = 0; po.y = height(po.x, po.s); po.on = true; this.ext = po.s - (w.s0 + w.base); put(PART.out, po.s - BASE + MW * 0.5 + 60); }
   }
@@ -59,7 +59,7 @@ export class Bak {
     if (d > 2750) this.go('climb');
   }
   do_climb(p, dt) {
-    const H = this.H, T = this.T, M = this.moon; H.on = true;
+    if (this.wait && this.T > 13.9 && this.wt < 20) { this.wt += dt; this.T = 13.9; } /* its head is still being made: it stays down */ const H = this.H, T = this.T, M = this.moon; H.on = true;
     if (T < 11) { // it goes by under you, faster than you, and on ahead
       const u = T / 11; if (!this.said.pass) { this.said.pass = 1; H.sd = p.x > 0 ? -1 : 1; H.x = p.x + H.sd * 700; H.s = p.s - 1300; H.y = -640; H.w = 0; this.ev('bk_pass', {}); } const v = 300 + 130 * u; H.tx = p.x + H.sd * 690; H.x += (H.tx - H.x) * ex(dt, 1.2); H.s += v * dt; H.y = mix(-640, -1500, ss((u - 0.60) / 0.40)); H.fx = -0.05; H.fy = -0.10 * ss((u - 0.5) / 0.5); H.fs = 1; H.swim = 1; H.jawT = 0.03; this.lvT = -8; }
     else if (T < 11.1) { H.swim = 0; H.y = -1500; }
@@ -71,11 +71,11 @@ export class Bak {
   do_dark(p, dt) {
     const T = this.T; this.dark += (1 - this.dark) * ex(dt, 2); this.H.on = true; this.lvT = 3 + 5 * Math.sin(this.t * 0.21); this.lvR = 0.2; this.streak *= Math.exp(-dt); this.H.up = 0; this.H.wide = (this.H.wide || 0) * Math.exp(-dt);
     this.pose(p, dt, { x: 620 * Math.sin(this.t * 0.17), y: this.blade ? 760 : 1050, D: this.blade ? 3300 : 3700, sway: 180 }); this.lump.want = 1 - 0.19 * Math.min(3, this.rung);
-    if (this.rung >= NEED[0] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('shards'); return; } if (T > 3.5) this.fight(p, dt, ['tail', 'blade', 'tail', 'arch', 'blade', 'tail'], { gap: 1.5 }); }
+    if (this.rung >= NEED[0] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('shards'); return; } if (T > 3.5) this.fight(p, dt, ['tail', 'eddy', 'blade', 'tail', 'arch', 'eddy', 'blade'], { gap: 0.8 }); }
   do_shards(p, dt) {
     const T = this.T, H = this.H; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; H.up = 0; if (!this.said.shoal) { this.said.shoal = 1; put(PART.shoal, p.s - BASE + 1700); put(PART.deep2, 1e7 + 9000); this.shoal = p.s + 1900; } const on = p.s > this.shoal; this.lvT = on ? -24 + 9 * Math.sin(this.t * 0.33) : 2; this.lvR = 0.22;
     this.pose(p, dt, { x: -520 * Math.cos(this.t * 0.15), y: 1180, D: 3900, sway: 200 }); this.lump.want = Math.max(0, 0.40 - 0.14 * Math.max(0, this.rung - 2)); H.wide = 0.25;
-    if (this.rung >= NEED[1] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('maw'); return; } if (T > 1.5) this.fight(p, dt, on ? ['shards', 'shards', 'blade', 'shards', 'tail'] : ['tail', 'arch', 'shards'], { gap: 1.1, many: 5 }); }
+    if (this.rung >= NEED[1] && !(this.heard > 0) && this.pain < 0.3 && !this.busy()) { this.go('maw'); return; } if (T > 1.5) this.fight(p, dt, on ? ['shards', 'eddy', 'tail', 'blade', 'eddy', 'tail'] : ['tail', 'arch', 'eddy'], { gap: 0.55, many: 5 }); }
   do_maw(p, dt) {
     const T = this.T, H = this.H, w = SEA.wh; this.dark += (1 - this.dark) * ex(dt, 2); H.on = true; this.lump.want = 0; this.lvT = 0; this.lvR = 0.3; if (!this.said.maw) { this.said.maw = 1; put(PART.shoal, Math.min(W.parts[PART.shoal].at, p.s - BASE - 3000)); put(PART.deep2, p.s - BASE + 1700); w.x = pathX(p.s + 3000); w.s = p.s + 5200; w.R = 2100; w.D = 0; this.ev('bk_whirl', { x: w.x, s: w.s }); this.cl = 0; }
     // the whirlpool opens ahead of you and keeps its distance, and then it does not
@@ -95,7 +95,7 @@ export class Bak {
   moonIn() { return [...this.from(0, -6, -10), 9 * HS]; }
   mouthY(z) { const q = this.from(0, z > 20 ? -9 : mix(-6, -9, clamp((z + 10) / 30, 0, 1)), z); return q[1]; }
   do_free(p, dt) {
-    const T = this.T, H = this.H, M = this.moon; if (!this.said.free) { this.said.free = 1; SEA.wh.D = 0; SEA.wh.k = 0; level(0); this.lvT = 0; this.shards = []; this.tail = this.blade = null; this.arches = []; this.gongs = []; this.waves = []; H.x = -620; H.y = 1150; H.s = p.s + 4300; H.vx = H.vy = H.vs = 0; H.fx = 0.74; H.fy = 0.5; H.fs = -0.45; H.jaw = H.jawT = 1.15; H.up = 1; p.y = 70; p.x = clamp(pathX(p.s), -200, 200); p.vy = 16; p.vx = 0; p.vs = 95; p.grounded = false; p.inv = 4; M.out = 0.0001; M.in = 0; this.inside = 0; this.lump.k = 0; this.streak = 0; put(PART.deep2, -9000); put(PART.home, p.s - BASE - 2600); this.waves.push({ x: H.x, s: H.s, r: 900, a: 15, w: 190, v: 420, big: 1 }); this.ev('bk_free', {}); }
+    const T = this.T, H = this.H, M = this.moon; if (!this.said.free) { this.said.free = 1; SEA.wh.D = 0; SEA.wh.k = 0; level(0); this.lvT = 0; this.shards = []; this.tail = this.blade = this.eddy = null; this.arches = []; this.gongs = []; this.waves = []; H.x = -620; H.y = 1150; H.s = p.s + 4300; H.vx = H.vy = H.vs = 0; H.fx = 0.74; H.fy = 0.5; H.fs = -0.45; H.jaw = H.jawT = 1.15; H.up = 1; p.y = 70; p.x = clamp(pathX(p.s), -200, 200); p.vy = 16; p.vx = 0; p.vs = 95; p.grounded = false; p.inv = 4; M.out = 0.0001; M.in = 0; this.inside = 0; this.lump.k = 0; this.streak = 0; put(PART.deep2, -9000); put(PART.home, p.s - BASE - 2600); this.waves.push({ x: H.x, s: H.s, r: 900, a: 15, w: 190, v: 420, big: 1 }); this.ev('bk_free', {}); }
     this.dark += (0 - this.dark) * ex(dt, 0.9); M.out = Math.min(1, M.out + dt / 6.5); H.jawT = 1.15 * (1 - ss((T - 3.5) / 2.5)); H.wide = 0.8 * (1 - ss((T - 3) / 2)); H.up = 1 - ss((T - 4.5) / 3);
     if (T < 6.5) this.pose(p, dt, { x: -620, y: 1150, D: 4300, slow: 0.8, sway: 40 }); else { const u = ss((T - 6.5) / 11); H.x += dt * 26; H.y -= (40 + 260 * u) * dt; H.s += (p.vs + 90) * dt; H.fy += (-0.5 * u - H.fy) * ex(dt, 0.5); if (H.y < -2600) H.on = false; if (T > 9) this.ev1('sink', 'bk_sink'); }
     if (T > 2.5 && !this.done) { this.done = true; this.po.s = p.s + 3900; const keep = this.R; for (let i = 0; i < 70; i++) { const sd = i % 2 ? 1 : -1, s = p.s + 420 + i * 48 + keep() * 40; this.boats.push({ x: pathX(s) + sd * (30 + keep() * 260), s, a: keep() * TAU, z: 0.8 + keep() * 0.7, ph: keep() * 9, joy: 1 }); } } }
@@ -111,10 +111,10 @@ export class Bak {
     // one gong always on its way to you, and something always coming at you between them
     if (!this.gongs.some((g) => !g.rung && g.s > p.s - 10) && this.T > this.gT) this.gong(960 + this.R() * 120, p, 46); if (this.T < this.next || this.busy()) return; const k = pat[this.n % pat.length];
     // nothing is thrown at you that would still be going on when you get to the gong: first you dodge, then you ring
-    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.8, blade: 6.0, shards: 5.5 }[k] || 0) + 1.7) return; } if (k === 'blade' && p.y - SEA.lv > 85) return; /* never while you are up in the air: there would be no way down in time */ this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
-    if (k === 'tail') this.slam(p); else if (k === 'blade') this.rake(p); else if (k === 'shards') this.volley(p, o.many ?? 5); else if (k === 'arch') { const s = p.s + 1500; this.arch(pathX(s) + (this.R() - 0.5) * 120, s, (this.R() - 0.5) * 0.5, 980, 900, 290); this.next += 1.2; }
+    { let m = 1e9; for (const g of this.gongs) if (!g.rung && g.s > p.s) m = Math.min(m, (g.s - p.s) / Math.max(62, p.vs)); if (m < ({ tail: 3.8, blade: 6.0, shards: 5.5, eddy: 5.6 }[k] || 0) + 1.7) return; } if (k === 'blade' && p.y - SEA.lv > 85) return; /* never while you are up in the air: there would be no way down in time */ this.n++; this.next = this.T + (o.gap ?? 1.4) * (this.chill ? 1.8 : 1);
+    if (k === 'tail') this.slam(p); else if (k === 'blade') this.rake(p); else if (k === 'eddy') this.whirl(p); else if (k === 'shards') this.volley(p, o.many ?? 5); else if (k === 'arch') { const s = p.s + 1500; this.arch(pathX(s) + (this.R() - 0.5) * 120, s, (this.R() - 0.5) * 0.5, 980, 900, 290); this.next += 1.2; }
   }
-  busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.shards.some((q) => q.t < q.T + 0.5)); }
+  busy() { return !!(this.tail && this.tail.t < ATK.tail.tell + 0.8 || this.blade || this.eddy && !this.eddy.out || this.shards.some((q) => q.t < q.T + 0.5)); }
   // ---- gongs. A great bronze one in a bamboo frame on a raft, with boats round it. at: how far ahead, off: how far off your way it can be
   gong(at, p, off) { const s = p.s + at, x = clamp(pathX(s) + (this.R() * 2 - 1) * off, -260, 260), g = { x, s, y: 0, rung: 0, t: 0, sw: 0, sv: 0, k: 0, id: this.gid = (this.gid || 0) + 1 }; this.gongs.push(g); for (let i = 0; i < 9; i++) { const sd = i % 2 ? 1 : -1; this.boats.push({ x: x + sd * (62 + this.R() * 190), s: s + (this.R() - 0.45) * 330, a: this.R() * TAU, z: 0.8 + this.R() * 0.6, ph: this.R() * 9, g: g.id }); } this.ev('bk_raft', g); return g; }
   village(s0) { const R = this.R; for (let i = 0; i < 26; i++) { const sd = i % 2 ? 1 : -1, s = s0 + 120 + i * 74 + R() * 50; this.boats.push({ x: pathX(s) + sd * (46 + R() * 210), s, a: R() * TAU, z: 0.8 + R() * 0.7, ph: R() * 9 }); } this.huts = []; for (let i = 0; i < 30; i++) { const sd = R() < 0.5 ? 1 : -1, s = s0 + 160 + (i / 30) * 1750 + R() * 60; this.huts.push({ x: pathX(s) + sd * (125 + R() * 230), s, a: R() * TAU, z: 0.85 + R() * 0.5, k: i }); } }
@@ -130,6 +130,10 @@ export class Bak {
   // ---- what it throws at you
   slam(p) { const A = ATK.tail, tell = A.tell * (this.chill ? 1.35 : 1); const lead = clamp(p.x + p.vx * 0.55, -380, 380), s = p.s + p.vs * tell; this.tail = { x: lead, s: s + 760, t: 0, tell, side: this.R() < 0.5 ? 1 : -1, hit: 0 }; this.ev('bk_tail', this.tail); }
   rake(p) { const A = ATK.blade; this.blade = { t: 0, tell: A.tell * (this.chill ? 1.3 : 1), hit: 0, s: p.s + A.far }; this.H.jawT = 0.5; this.ev('bk_charge', { x: this.H.x, y: this.H.y, s: this.H.s }); }
+  // the sea falls in on itself where it breathes: a whirlpool on your line. It takes hold of you from far out, and in the middle of it there is no way through. Go round close, and it slings you on
+  whirl(p) { const A = ATK.eddy, T = A.tell * (this.chill ? 1.4 : 1), V = clamp(p.vs, 74, 125); this.eddy = { x: clamp(p.x + p.vx * 0.5 + (this.R() * 2 - 1) * 26, -230, 230), s: p.s + V * (T + 1.3), t: 0, tell: T, out: 0, R: A.R * (this.chill ? 0.8 : 1), sp: this.R() < 0.5 ? 1 : -1 }; this.ev('bk_eddy', this.eddy); }
+  swirl(p, dt) { const e = this.eddy, w = SEA.wh, A = ATK.eddy; if (!e || this.st === 'maw' || this.st === 'free') { this.eddy = null; return; } e.t += dt; if (e.out) e.out += dt; const k = ss(e.t / e.tell) * (1 - ss((e.out - 0.15) / 1.6)); w.x = e.x; w.s = e.s; w.R = e.R; w.D = A.D * k; if (e.out > 2) { w.D = 0; this.eddy = null; return; }
+    const dx = e.x - p.x, ds = e.s - p.s, l = Math.hypot(dx, ds) || 1, q = clamp(1 - l / (e.R * 1.3), 0, 1) * k; if (q > 0 && !p.dead) p.x += dx / l * A.pull * Math.sqrt(q) * (this.chill ? 0.5 : 1) * dt; if (k > 0.55 && l < A.eye + 2 && p.y < SEA.lv + 70) this.slap(p, e.x, p.s, 'eddy'); if (!e.out && ds < -10) { e.out = 1e-3; if (Math.abs(dx) < A.eye + 60 && Math.abs(dx) > A.eye) { p.boost = Math.max(p.boost, 0.9); p.water = Math.min(1, p.water + 0.35); this.ev('bk_sling', { x: p.x, y: p.y, s: p.s }); } } }
   volley(p, n) { const A = ATK.shard, T = A.tell * (this.chill ? 1.3 : 1), lane = (this.R() * 2 - 1) * 70, gapAt = Math.floor(this.R() * n); this.moon.bites = Math.min(6, this.moon.bites + 1); this.ev('bk_bite', { n: this.moon.bites }); this.H.jawT = 0.85; this.spitT = 1.2;
     const V = clamp(p.vs, 56, 118), wd = 98, open = 1 + gapAt % (n - 1), mid = clamp(p.x + p.vx * 0.5, -300, 300); for (let i = 0; i < n; i++) { const dl = i * 0.24, t = T + dl, s = p.s + V * t + 130 + (this.R() - 0.5) * 40, x = mid + (i - (n - 1) / 2) * wd + (i >= open ? 34 : -34) + (this.R() - 0.5) * 14; this.shards.push({ x, s, t: -dl, T, r: A.r * (0.82 + this.R() * 0.36), hit: 0, land: 0, q: this.R(), hx: this.H.x, hy: this.H.y, hs: this.H.s, g: 0 }); } }
   slap(p, x, s, why) { // a piece of you comes off

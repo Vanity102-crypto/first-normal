@@ -173,15 +173,21 @@ The test pilots named below (dev/r9-wild, r9-flow, r9-kun, r9-soul, r3-wolf, r9-
 ## What is solid (81)
 You can only run into what you can see. `solids.js` cuts each landmark's own shape into a grid of cells once and keeps the droplet out of the cells there is stone in, so an arch lets you through and its legs do not. `stance()` there is how a landmark stands, and view.js draws with the same function: change it in that one place. Towers and trees still cost a hit, everything else turns you aside (`bump()` in sim.js). The camera is kept out of the same things (`camera()` in main.js). The autopilot's times stay the same in nine worlds of eleven, so the main line is clear of them.
 
-## Klin (world 17, Mooring)
-A warlord whose face is made of about two and a half thousand of his own drones (they were ships until 81), from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). It has no name bar and no words in it, on purpose. Open from the start, next to Horizon.
-- **The fight, about 170 s:** `calm` (one old wreck on a chain, dive through the lock), `rise` (a false moon comes up, the well opens, his fleet pours out and closes into his face), `fleet` and `tide` (dodge, then dive through the lock on each chain: the ship it held crashes into the moon and breaks it open), `fall` (you fall up into the moon), `heart` (a hall of wheels, gaps in racks of teeth, dive through the heart twice), `free` (the moon breaks, the well takes the face back, sunrise). Three hits start the same part again (`back()`, `resume()`).
-- **Files, all in play/js:** `klin.js` is the fight as plain numbers, no drawing. `mooring.js` is the ground, once in JS and once in GLSL, and they must stay the same. `klinfig.js` is his head traced from the drawing, a mould. `klinhost.js` puts the ships on the mould and moves them, all on the card in one draw (`uHo`: gathered, turned, hit, taken by the well. `uHx`: lost for good, lamps). `klingeo.js` has the other shapes, `klinbody.js` the shaders, `klinview.js` places everything each frame, `klinsnd.js` the music and sounds.
-- **Attacks:** the run (his drones string walls of light down both sides of a way that winds and closes in, `string()` and `way()`, lit on the ground first), the lance (his face panel fills with light, then a star lights on his brow), the moon's light (stay in the wreck's shadow), and in the hall the racks. Numbers in `ATK`. Rings of wind stand in the safe places and give speed.
-- **The harbour:** pairs of tusks stand over the valley every 1,450 m. `tuskAt()` and `tusk()` in mooring.js are where they are and their line; klinview.js draws them and `tusks()` in klin.js keeps you out of them. The teeth in the hall hold you and then go down, you never pass through one that stands.
-- **Tests:** `node dev/r9-space/sim.mjs 3` flies whole fights, `node dev/r9-space/sim.mjs way` shows that every attack leaves a way out from 135 starts each at 0.6 s reaction. Run both after any change to klin.js. `dev/r9-space/film` keeps the game open without a graphics card and films it: `python3 srv.py 9001 960 540 1`, then `python3 film.py 9001 NAME fleet 2 4 1.1 12 4` (paths at the top are for the machine it was made on).
-- **To see him:** `play/?see=klin`, or in the console `__sf.V.klin.b.resume({ st: 'fleet', rung: 2 })` after a reset.
-- **Not checked:** a real graphics card, a real phone, and the sound by ear.
+## Klin (world 17, Mooring), made again for 82
+A warlord as big as a galaxy whose face is a swarm of his own drones, from Callum's drawing (`stillfall-art/00-klin.jpg`: tall helm, falling eyes, dark face panel, stars). Callum's word on 81: too easy, too small, no health bar, ships instead of a swarm. No words in the fight.
+- **The fight, about 330 s:** `calm`, `rise` (the galaxy opens and the swarm closes into his face), three times `war` (dodge, then) `cut` (cut through the planet he throws) `world` (down its shaft, through the machine cities, to its core) `burst` (it goes up behind you), then `dive`, `eye`, `free`. Three hits start the same part again (`back()`, `resume()`).
+- **Attacks:** `salvo` (artillery, marked on the ground first), `sword` (strikes one after another, each marked by its line), `boulder` (captured planets on harnesses), `row` and `iris` inside. Numbers in `ATK`.
+- **Health:** `klinhud.js`, five segments, one for each wound, no words.
+- **Files, all in play/js:** `klin.js` is the fight as plain numbers. `mooring.js` is the ground (0: the river, 1 and 2: the shaft), once in JS and once in GLSL, and they must stay the same. `klinfig.js` is his head traced from the drawing. `klinhost.js` moves the swarm on the card in one draw. `klingeo.js` shapes (made in `klinworker.js`), `klinbody.js` shaders, `klinview.js` places everything, `klinsnd.js` music and sounds.
+- **To see him:** `play/?see=klin`, or in the console `__sf.V.klin.b.resume({ st: 'war', rung: 2 })` after a reset.
+- **Tests flown for 82:** whole fights by a pilot 0.2, 0.35 and 0.5 s late (won every time, 2 to 5 hits), and a way out of every run of sword strikes from 30 starts in each stage. The old `dev/r9-space` tests are for the old fight and no longer fit.
+- **Not checked:** a real phone, and the sound by ear.
+
+## Bosses that do one thing each (82)
+- **Bakunawa:** `whirl()` and `swirl()` in bak.js. It breathes in and the sea falls in on itself on your line (`ATK.eddy`, drawn with the same `SEA.wh` as the big one at the end). It pulls, its eye hurts, and skirting it close slings you on. Most of the falling moon pieces are gone.
+- **Kunpeng:** `blow()` and `wind()` in peng.js. One wing beat, then a wind across its whole back that carries you while its feathers stand up against it (`ATK.gale`). The falling ice is gone.
+- **Heads:** `headFor()` in bakbody.js and pengbody.js sculpts each head once, and `warmRest()` in view.js asks for both when the start is done. If a head is still not ready the fight waits (`b.wait`) and the neck stays hidden, so nobody sees a neck without a head.
+- Threnody and Everwake leave shorter pauses. Their own checks for a way out are the same.
 
 ## The rare ones
 Enormous things that are only sometimes there. They are not bosses, most can't be beaten, and none has a word on screen: sound, light and motion explain them.
@@ -194,7 +200,7 @@ Enormous things that are only sometimes there. They are not bosses, most can't b
 
 
 ## The order of the worlds
-- `WAY` at the end of worlds.js is the way through: Amber, Lull, Tide, Fathom, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Crown, Roost, Shelf, Hush, Squall, Ebb, Horizon, Mooring (Klin), Vigil. Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
+- `WAY` at the end of worlds.js is the way through: Lull, Amber, Tide, Fathom, Squall, Ebb, Bloom, Cinder, Still (the soul stage, shut until Threnody is beaten), Shelf, Crown, Roost, Hush, Horizon, Mooring (Klin), Vigil. (Since 82, Callum's wish: Lull first, and a journey from meadow to sea to fire to the heights to space. A save's old place is moved over in main.js.) Move a world there and everything follows: the river of time, what comes next, what is open. World numbers never change, because saves use them.
 - `CORE` is the first eleven worlds, the ones with places, ciphers and medals. `FREE` is what endless and today's fall pick from. `ORDER12` is the order before cache 72: `up12()` in main.js uses it once to carry an older save over (`save.ow` 13), so nobody loses a world. `save.ow` 14 is the same for Mooring, which came in just before Vigil.
 
 ## Lines made for speed

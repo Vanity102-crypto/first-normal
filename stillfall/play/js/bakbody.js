@@ -135,6 +135,8 @@ void main(){ float t=position.x; vec3 c=bc(t), d=normalize(bc(t+.01)-c), u=norma
 const barbFS = `${HEAD}${UNDER}${BU}${BF}varying vec3 vP,vN,vQ; void main(){ vec3 rp=vP-cameraPosition; vec3 V=-normalize(rp), N=normalize(vN); vec3 al=mix(vec3(.05,.075,.085),vec3(.16,.05,.09),vQ.x); vec3 col=hide(al,N,V,.9,1.,vQ.x); col+=uGlowC*uBk.x*(smoothstep(.93,1.,vQ.x)*3.+smoothstep(.8,1.,sin(vQ.x*60.-uTime*2.))*.25);
 ${seen} }`;
 
+// its head, sculpted in a worker. Asked for as soon as the game has nothing else to do (view.js warmRest), because on a busy computer it can take half a minute, and nobody should ever see a neck without one
+let made = null; export function headFor(Q) { const h = [1.5, 1.05, 0.85][Q] ?? 1.05; return (made ||= new Promise((y) => { const here = () => y(sculptHead(h)); try { const w = new Worker(new URL('./bakhead.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { w.terminate(); y(data); }; w.onerror = () => { w.terminate(); here(); }; w.postMessage(h); } catch { here(); } })); }
 export class BakBody {
   constructor(V, put) {
     const U = V.U, v = (value) => ({ value }), mat = V.mat; this.V = V;
@@ -159,8 +161,8 @@ export class BakBody {
   }
   // sculpt the head, off to one side
   grow() {
-    if (this.asked) return this.asked; const h = [1.5, 1.05, 0.85][this.V.q] ?? 1.05; const got = (g) => { this.headG.setAttribute('position', new THREE.BufferAttribute(g.P, 3)); this.headG.setAttribute('normal', new THREE.BufferAttribute(g.N, 3)); this.headG.setAttribute('aH', new THREE.BufferAttribute(g.A, 4)); this.headG.setIndex(new THREE.BufferAttribute(g.I, 1)); this.ready = true; };
-    return (this.asked = new Promise((y) => { try { const w = new Worker(new URL('./bakhead.js', import.meta.url), { type: 'module' }); w.onmessage = ({ data }) => { got(data); w.terminate(); y(); }; w.onerror = () => { w.terminate(); got(sculptHead(h)); y(); }; w.postMessage(h); } catch { got(sculptHead(h)); y(); } }));
+    if (this.asked) return this.asked; const got = (g) => { this.headG.setAttribute('position', new THREE.BufferAttribute(g.P, 3)); this.headG.setAttribute('normal', new THREE.BufferAttribute(g.N, 3)); this.headG.setAttribute('aH', new THREE.BufferAttribute(g.A, 4)); this.headG.setIndex(new THREE.BufferAttribute(g.I, 1)); this.ready = true; };
+    return (this.asked = headFor(this.V.q).then(got));
   }
   // lay one length of it. P: NP points [x, y, s, r]. w0: how far along the beast its first point is, up: which way its back faces (a function of the point, or one direction)
   lay(i, P, w0, up, wet = 0) {

@@ -40,7 +40,7 @@ A browser flying game in another world: you dive, glide and land to keep your sp
 
 ## The world order
 
-Amber, Lull (cyclops), Tide, Fathom, Bloom, Cinder (Threnody), Still (the soul stage), Crown, Roost (Kunpeng), Shelf, Hush (Buddha), Squall, Ebb (Bakunawa), Horizon, Klin's space world, Vigil (Everwake, the finale).
+Lull (cyclops), Amber, Tide, Fathom, Squall, Ebb (Bakunawa), Bloom, Cinder (Threnody), Still (the soul stage), Shelf, Crown, Roost (Kunpeng), Hush (Buddha), Horizon, Klin's space world, Vigil (Everwake, the finale).
 
 ## Where the work is
 
@@ -54,7 +54,7 @@ New since 74: fewer freezes and smoother loading, a hidden speed test (add ?benc
 
 **Measured on Callum's PC** (RX 6700 XT, Chrome, 1920 x 945, best picture, nothing else running): about 155 frames a second on average, 124 in the slowest place. For part of the same day it gave 90 to 107 for every version and nobody knows why, so compare versions in turns, never one after the other. Compared that way, branch `r11-smooth` was NOT faster than 79. The waits for the card only move to other moments, and in the slow spells its stops in Tide were longer. It stays off.
 
-**Stops that are left:** 130 to 180 ms in Amber about 3 s in and 75 to 95 ms on the way into Lull (the first draw with a new shader waits for the graphics driver; letting the shader rest for a second did not help), and 82 ms as the Bakunawa rises. Inside Klin's moon something can fill the whole view for a moment.
+**Stops that are left:** 130 to 180 ms in Amber about 3 s in and 75 to 95 ms on the way into Lull (the first draw with a new shader waits for the graphics driver; letting the shader rest for a second did not help), and 82 ms as the Bakunawa rises.
 
 Known small glitches: hard-edged spray in Lull and faint rings in Vigil, both on phones, and a creature's leg that can pass in front of the camera in Hush.
 

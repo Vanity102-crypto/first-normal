@@ -39,14 +39,14 @@ export class Boss {
     if (this.next > 0 || this.cast > 0 || !calm || this.wait) return;
     const free = this.clear(p); if (this.ringT < 0) { if (free) this.halo(p, ev, chill); return; } if (this.imps.some((o) => !o.m && !o.boom)) return; // one thing at a time, unless it can share the way through
     const L = ['light', 'wall', 'rise', ...(prog > 0.05 ? ['swarm', 'barrage'] : []), ...(prog > 0.10 ? ['twist'] : [])].filter((k) => k !== this.last && k !== this.last2 && (free || k !== 'wall' && k !== 'swarm')); if (!L.length) return; const k = L[Math.floor(Math.random() * L.length)]; this.last2 = this.last; this.last = k; this.wide = Math.max(this.wide, 0.6); this[k](p, ev, prog, chill);
-    if (!chill && this.stage > 0 && Math.random() < 0.30 + 0.14 * this.stage) { const n = this.next; if (k === 'rise' || k === 'twist') this.light(p, ev, prog, chill, 5); this.next = n; } // later on it does two at once
+    if (!chill && this.stage > 0 && Math.random() < 0.42 + 0.16 * this.stage) { const n = this.next; if (k === 'rise' || k === 'twist') this.light(p, ev, prog, chill, 5); this.next = n; } // later on it does two at once
     this.next *= chill ? 1.6 : 1;
   }
   // light comes down where the cloud has opened. White, then red, then it strikes
   light(p, ev, prog, chill, few) {
     const n = few || [8, 11, 13, 16][this.stage] - (chill ? 4 : 0), T = (chill ? 2.8 : 2.3) - 0.3 * prog, v = Math.max(p.vs, 60), S = p.s + v * (T + 0.7) + 30, L = []; this.path(p, S + v * n * 0.3 + 60, 0.45 + 0.1 * this.stage);
     for (let i = 0; i < n * 3 && L.length < n; i++) { const s = S + v * L.length * 0.26, q = rnd(18, 25), c = this.at(s), sd = Math.random() < 0.5 ? -1 : 1, x = c + sd * (HW + q + (L.length % 3 === 0 ? rnd(0, 10) : rnd(16, 130))); if (Math.abs(x) > 420 || Math.abs(x - this.at(s - q)) < HW + q || Math.abs(x - this.at(s + q)) < HW + q || L.some((o) => Math.hypot(o.x - x, (o.s - s) * 0.6) < 46)) continue; L.push({ x, s, r: q, t: -L.length * 0.15, T, sd: Math.random() }); }
-    this.pillars.push(...L); this.next = T + lerp(2.4, 1.1, prog); ev('pillars', { first: this.first('light') }); }
+    this.pillars.push(...L); this.next = T + lerp(2.0, 0.9, prog); ev('pillars', { first: this.first('light') }); }
   // the bad one. Beam after beam on both sides of you, so close that you feel them, and the way between them bends. Follow it
   barrage(p, ev, prog, chill) { this.rain = { n: [16, 20, 24, 30][this.stage] >> (chill ? 1 : 0), t: 0, i: 0 }; this.next = this.rain.n * 0.17 + 2.6 - prog; this.path(p, p.s + Math.max(p.vs, 60) * (this.next + 1.4) + 200, 0.85); ev('barrage', { first: this.first('barrage') }); }
   pour(p, dt) { const r = this.rain; if (!r) return; r.t -= dt; if (r.t > 0) return; r.t = 0.17; const T = 1.5, v = Math.max(p.vs, 60), s = p.s + v * (T + (r.i & 1 ? 0.25 : rnd(0.35, 0.9))) + 12; this.path(p, s + 90, 0.85); const q = rnd(13, 17), sd = r.i & 1 ? 1 : -1; let x = this.at(s) + sd * (HW + q + (r.i % 4 < 2 ? rnd(0, 5) : rnd(12, 80))); for (const e of [-q, q, -q * 2, q * 2]) { const c = this.at(s + e); if (Math.abs(x - c) < HW + q) x = c + sd * (HW + q); } this.pillars.push({ x, s, r: q, t: 0, T, D: 0.8, sd: Math.random() }); if (++r.i >= r.n) this.rain = null; }
